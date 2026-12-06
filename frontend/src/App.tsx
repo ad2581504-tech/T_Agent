@@ -26,7 +26,6 @@ import {
   OverlayDrawer,
   Spinner,
   Switch,
-  Textarea,
   Tooltip,
 } from '@fluentui/react-components';
 import {
@@ -41,9 +40,12 @@ import {
   DismissCircle20Filled,
   Eye20Regular,
   Keyboard20Regular,
+  ArrowUp24Filled,
+  Compose20Regular,
+  Delete16Regular,
+  Navigation24Regular,
   Play24Filled,
-  Send24Filled,
-  Settings24Regular,
+  Settings20Regular,
   Stop24Filled,
   SubtractCircle20Regular,
 } from '@fluentui/react-icons';
@@ -264,7 +266,49 @@ interface Consent {
   allowAlways: boolean;
 }
 
-let nextId = 1;
+interface Chat {
+  id: string;
+  title: string;
+  updatedAt: number;
+  feed: FeedItem[];
+}
+
+const CHATS_KEY = 't_agent.chats.v1';
+const MAX_CHATS = 60;
+
+// Sohbetler yalnızca bu bilgisayarda (WebView localStorage) saklanır.
+function loadChats(): Chat[] {
+  try {
+    const raw = localStorage.getItem(CHATS_KEY);
+    const chats = raw ? (JSON.parse(raw) as Chat[]) : [];
+    // Uygulama kapanırken yarım kalan adımlar "çalışıyor" görünmesin.
+    return chats.map((c) => ({
+      ...c,
+      feed: c.feed.map((it) =>
+        it.kind === 'step' && it.status === 'running' ? { ...it, status: 'skipped' } : it,
+      ),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function newChatId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function dayLabel(ts: number): string {
+  const d = new Date(ts);
+  const today = new Date();
+  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((startOf(today) - startOf(d)) / 86_400_000);
+  if (diff === 0) return 'Bugün';
+  if (diff === 1) return 'Dün';
+  if (diff < 7) return 'Bu hafta';
+  return d.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+}
+
+let nextId = Date.now();
 
 export default function App() {
   const [snap, setSnap] = useState<AgentStateSnapshot>({
@@ -272,7 +316,11 @@ export default function App() {
     goal: '',
     kill_active: false,
   });
-  const [feed, setFeed] = useState<FeedItem[]>([]);
+  const [chats, setChats] = useState<Chat[]>(loadChats);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 760);
+  // Olaylar, görevin başlatıldığı sohbete yazılır (kullanıcı başka sohbete geçse bile).
+  const runChatId = useRef<string | null>(null);
   const [goal, setGoal] = useState('');
   const [starting, setStarting] = useState(false);
   const [consents, setConsents] = useState<Consent[]>([]);
@@ -290,9 +338,29 @@ export default function App() {
   const goalInput = useRef<HTMLTextAreaElement>(null);
   const dark = usePrefersDark();
 
-  const push = useCallback((item: NewFeedItem) => {
-    setFeed((prev) => [...prev, { ...item, id: nextId++ }]);
+  const setFeed = useCallback((fn: (prev: FeedItem[]) => FeedItem[]) => {
+    const target = runChatId.current;
+    if (!target) return;
+    setChats((prev) =>
+      prev.map((c) => (c.id === target ? { ...c, feed: fn(c.feed), updatedAt: Date.now() } : c)),
+    );
   }, []);
+
+  const push = useCallback(
+    (item: NewFeedItem) => setFeed((prev) => [...prev, { ...item, id: nextId++ }]),
+    [setFeed],
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CHATS_KEY, JSON.stringify(chats.slice(0, MAX_CHATS)));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [chats]);
+
+  const active = chats.find((c) => c.id === activeId) ?? null;
+  const feed = active?.feed ?? [];
 
   const busy = BUSY.includes(snap.state) || starting;
 
@@ -425,7 +493,7 @@ export default function App() {
       disposed = true;
       unlisten?.();
     };
-  }, [push, refresh]);
+  }, [push, setFeed, refresh]);
 
   // ---------------------------------------------------------------- eylemler
 
@@ -433,6 +501,21 @@ export default function App() {
     const text = goal.trim();
     if (!text || busy) return;
     setGoal('');
+    let chatId = activeId;
+    if (!chatId || !chats.some((c) => c.id === chatId)) {
+      chatId = newChatId();
+      const chat: Chat = { id: chatId, title: text, updatedAt: Date.now(), feed: [] };
+      setChats((prev) => [chat, ...prev]);
+      setActiveId(chatId);
+    } else {
+      // Son kullanılan sohbet listenin başına çıkar.
+      const id = chatId;
+      setChats((prev) => {
+        const c = prev.find((x) => x.id === id);
+        return c ? [c, ...prev.filter((x) => x.id !== id)] : prev;
+      });
+    }
+    runChatId.current = chatId;
     push({ kind: 'goal', text });
     setStarting(true);
     try {
@@ -509,6 +592,32 @@ export default function App() {
     }
   };
 
+  const newChat = () => {
+    setActiveId(null);
+    setGoal('');
+    if (window.innerWidth < 760) setSidebarOpen(false);
+    goalInput.current?.focus();
+  };
+
+  const openChat = (id: string) => {
+    setActiveId(id);
+    if (window.innerWidth < 760) setSidebarOpen(false);
+  };
+
+  const deleteChat = (id: string) => {
+    if (busy && runChatId.current === id) return;
+    setChats((prev) => prev.filter((c) => c.id !== id));
+    if (activeId === id) setActiveId(null);
+  };
+
+  // Kutu, içeriğe göre en fazla ~6 satıra kadar büyür.
+  useEffect(() => {
+    const el = goalInput.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
+  }, [goal]);
+
   const consent = consents[0];
   const modelLabel = (v: string) => MODELS.find((m) => m.value === v)?.label;
 
@@ -516,126 +625,206 @@ export default function App() {
 
   return (
     <FluentProvider theme={dark ? darkTheme : lightTheme}>
-      <div className="app">
-        <header className="topbar">
-          <div className="brand">
-            <img src="/favicon.svg" alt="" width={28} height={28} />
-            <span className="brand-name">T_Agent</span>
-          </div>
-          <Badge
-            appearance="tint"
-            size="large"
-            shape="rounded"
-            color={STATE_COLORS[snap.state] ?? 'informative'}
-            aria-live="polite"
-          >
-            {STATE_LABELS[snap.state] ?? snap.state}
-          </Badge>
-          <div className="spacer" />
-          {busy && (
-            <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
-              <Button className="stop" size="large" icon={<Stop24Filled />} onClick={stop}>
-                Durdur
-              </Button>
+      <div className={`app ${sidebarOpen ? 'with-sidebar' : ''}`}>
+        <nav className="sidebar" aria-label="Sohbetler" hidden={!sidebarOpen}>
+          <div className="sidebar-top">
+            <div className="brand">
+              <img src="/favicon.svg" alt="" width={26} height={26} />
+              <span className="brand-name">T_Agent</span>
+            </div>
+            <Tooltip content="Kenar çubuğunu kapat" relationship="label">
+              <Button
+                appearance="subtle"
+                icon={<Navigation24Regular />}
+                onClick={() => setSidebarOpen(false)}
+              />
             </Tooltip>
-          )}
-          {snap.kill_active && !busy && (
-            <Button size="large" icon={<Play24Filled />} onClick={resume}>
-              Devam et
-            </Button>
-          )}
-          <Tooltip content="Ayarlar" relationship="label">
-            <Button
-              size="large"
-              appearance="subtle"
-              icon={<Settings24Regular />}
-              onClick={() => setShowSettings(true)}
-            />
-          </Tooltip>
-        </header>
+          </div>
+          <Button
+            className="new-chat"
+            appearance="subtle"
+            icon={<Compose20Regular />}
+            onClick={newChat}
+          >
+            Yeni sohbet
+          </Button>
 
-        <main className="feed">
-          <div className="column">
-            {hasKey === false && (
-              <MessageBar intent="warning" className="banner">
-                <MessageBarBody>
-                  <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
-                  Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin.{' '}
-                  <Link onClick={() => setShowSettings(true)}>Anahtar ekle</Link>
-                </MessageBarBody>
-              </MessageBar>
+          <div className="chat-list">
+            {chats.length === 0 && (
+              <p className="chat-empty">Önceki sohbetleriniz burada görünecek.</p>
             )}
-
-            {feed.length === 0 ? (
-              <div className="empty">
-                <h1 className="ask">Bilgisayarda ne yapmamı istersiniz?</h1>
-                <p className="lede">
-                  Ne istediğinizi kendi cümlelerinizle yazın. Ekrana bakıp işi adım adım yaparım, ne
-                  yaptığımı mavi imleçle gösteririm ve önemli bir adımdan önce size sorarım.
-                </p>
-                <div className="examples" role="list" aria-label="Örnek görevler">
-                  {EXAMPLES.map((ex) => (
+            {chats.map((c, i) => {
+              const label = dayLabel(c.updatedAt);
+              const showLabel = i === 0 || dayLabel(chats[i - 1].updatedAt) !== label;
+              const running = busy && runChatId.current === c.id;
+              return (
+                <div key={c.id}>
+                  {showLabel && <div className="chat-group">{label}</div>}
+                  <div className={`chat-item ${c.id === activeId ? 'active' : ''}`}>
                     <button
-                      key={ex}
-                      role="listitem"
-                      className="example"
-                      onClick={() => {
-                        setGoal(ex);
-                        goalInput.current?.focus();
-                      }}
+                      className="chat-open"
+                      aria-current={c.id === activeId ? 'page' : undefined}
+                      onClick={() => openChat(c.id)}
+                      title={c.title}
                     >
-                      {ex}
+                      {running && <Spinner size="extra-tiny" className="chat-spin" />}
+                      <span className="chat-title">{c.title}</span>
                     </button>
-                  ))}
+                    {!running && (
+                      <Tooltip content="Sohbeti sil" relationship="label">
+                        <Button
+                          className="chat-delete"
+                          size="small"
+                          appearance="transparent"
+                          icon={<Delete16Regular />}
+                          onClick={() => deleteChat(c.id)}
+                        />
+                      </Tooltip>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <ol className="items">
-                {feed.map((it) => (
-                  <FeedRow key={it.id} item={it} />
-                ))}
-                {busy && (
-                  <li className="item working">
-                    <Spinner size="extra-tiny" />
-                    {STATE_LABELS[snap.state]}…
-                  </li>
-                )}
-              </ol>
-            )}
-            <div ref={feedEnd} />
+              );
+            })}
           </div>
-        </main>
 
-        <footer className="composer">
-          <div className="column composer-row">
-            <Textarea
-              ref={goalInput}
-              className="goal-input"
+          <Button
+            className="sidebar-settings"
+            appearance="subtle"
+            icon={<Settings20Regular />}
+            onClick={() => setShowSettings(true)}
+          >
+            Ayarlar
+          </Button>
+        </nav>
+        {sidebarOpen && <div className="scrim" onClick={() => setSidebarOpen(false)} />}
+
+        <div className="main">
+          <header className="topbar">
+            {!sidebarOpen && (
+              <>
+                <Tooltip content="Sohbetleri göster" relationship="label">
+                  <Button
+                    appearance="subtle"
+                    icon={<Navigation24Regular />}
+                    onClick={() => setSidebarOpen(true)}
+                  />
+                </Tooltip>
+                <Tooltip content="Yeni sohbet" relationship="label">
+                  <Button appearance="subtle" icon={<Compose20Regular />} onClick={newChat} />
+                </Tooltip>
+              </>
+            )}
+            <div className="spacer" />
+            <Badge
+              appearance="tint"
               size="large"
-              resize="none"
-              aria-label="Görev"
-              placeholder="Örneğin: Hastane randevusu sayfasını aç"
-              value={goal}
-              onChange={(_, d) => setGoal(d.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void start();
-                }
-              }}
-              disabled={busy}
-            />
-            <Button
-              appearance="primary"
-              size="large"
-              icon={<Send24Filled />}
-              onClick={start}
-              disabled={busy || !goal.trim()}
+              shape="rounded"
+              color={STATE_COLORS[snap.state] ?? 'informative'}
+              aria-live="polite"
             >
-              Başlat
-            </Button>
-          </div>
-        </footer>
+              {STATE_LABELS[snap.state] ?? snap.state}
+            </Badge>
+            {busy && (
+              <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
+                <Button className="stop" icon={<Stop24Filled />} onClick={stop}>
+                  Durdur
+                </Button>
+              </Tooltip>
+            )}
+            {snap.kill_active && !busy && (
+              <Button icon={<Play24Filled />} onClick={resume}>
+                Devam et
+              </Button>
+            )}
+          </header>
+
+          <main className="feed">
+            <div className="column">
+              {hasKey === false && (
+                <MessageBar intent="warning" className="banner">
+                  <MessageBarBody>
+                    <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
+                    Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin.{' '}
+                    <Link onClick={() => setShowSettings(true)}>Anahtar ekle</Link>
+                  </MessageBarBody>
+                </MessageBar>
+              )}
+
+              {feed.length === 0 ? (
+                <div className="empty">
+                  <h1 className="ask">Bilgisayarda ne yapmamı istersiniz?</h1>
+                  <p className="lede">
+                    Kendi cümlelerinizle yazın. Ekrana bakıp işi adım adım yaparım, ne yaptığımı
+                    mavi imleçle gösteririm ve önemli bir adımdan önce size sorarım.
+                  </p>
+                  <div className="examples" role="list" aria-label="Örnek görevler">
+                    {EXAMPLES.map((ex) => (
+                      <button
+                        key={ex}
+                        role="listitem"
+                        className="example"
+                        onClick={() => {
+                          setGoal(ex);
+                          goalInput.current?.focus();
+                        }}
+                      >
+                        {ex}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <ol className="items">
+                  {feed.map((it) => (
+                    <FeedRow key={it.id} item={it} />
+                  ))}
+                  {busy && runChatId.current === activeId && (
+                    <li className="item working">
+                      <Spinner size="extra-tiny" />
+                      {STATE_LABELS[snap.state]}…
+                    </li>
+                  )}
+                </ol>
+              )}
+              <div ref={feedEnd} />
+            </div>
+          </main>
+
+          <footer className="composer">
+            <div className="column">
+              <div className={`pill ${busy ? 'disabled' : ''}`}>
+                <textarea
+                  ref={goalInput}
+                  rows={1}
+                  aria-label="Görev"
+                  placeholder={busy ? 'Görev sürüyor…' : 'Bir görev yazın'}
+                  value={goal}
+                  onChange={(e) => setGoal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void start();
+                    }
+                  }}
+                  disabled={busy}
+                />
+                <Tooltip content="Başlat (Enter)" relationship="label">
+                  <Button
+                    className="send"
+                    appearance="primary"
+                    shape="circular"
+                    icon={<ArrowUp24Filled />}
+                    onClick={start}
+                    disabled={busy || !goal.trim()}
+                  />
+                </Tooltip>
+              </div>
+              <p className="composer-hint">
+                Önemli adımlardan önce size sorarım. Acil durdurma: Ctrl+Alt+Shift+K
+              </p>
+            </div>
+          </footer>
+        </div>
       </div>
 
       <OverlayDrawer
