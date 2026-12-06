@@ -1,13 +1,14 @@
-name: Release (Windows MSI)
+name: Windows MSI
 
-# GitHub'da bir Release yayımlayın (ör. v0.2.0), elle çalıştırın veya v*
-# etiketi itin. Windows'ta .msi derler ve Release'e ekler.
+# Her push'ta Windows .msi derler ve iş akışının "Artifacts" bölümüne koyar.
+# Bir Release yayımlandığında veya v* etiketi itildiğinde .msi Release'e de eklenir.
 on:
   workflow_dispatch:
+  push:
+    branches: [ main, "claude/**" ]
+    tags: [ "v*" ]
   release:
     types: [ published ]
-  push:
-    tags: [ "v*" ]
 
 permissions:
   contents: write
@@ -23,7 +24,10 @@ jobs:
           node-version: "22"
       - working-directory: ./frontend
         run: npm ci
-      - uses: tauri-apps/tauri-action@v0
+
+      # Etiket / Release: .msi'yi Release'e ekle.
+      - if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
+        uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -32,3 +36,13 @@ jobs:
           releaseBody: "Windows yükleyicisi (.msi). İndirip çift tıklayın."
           releaseDraft: false
           prerelease: false
+
+      # Diğer durumlar: yalnızca derle.
+      - if: ${{ !(startsWith(github.ref, 'refs/tags/') || github.event_name == 'release') }}
+        uses: tauri-apps/tauri-action@v0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: T_Agent-msi
+          path: target/release/bundle/msi/*.msi
+          if-no-files-found: error
