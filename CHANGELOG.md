@@ -3,6 +3,13 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [Yayımlanmadı]
+
+### Değişenler
+- Varsayılan model `moonshotai/kimi-k3.1-pro` (bilgisayar kullanımında daha güçlü); Ayarlar'da model önerileri
+- Yapay zekâ imleci yenilendi: yumuşak gölgeli daha büyük ok, hafif kavisli ve yumuşak hızlanıp yavaşlayan hareket, basma efekti + iki halkalı tıklama dalgası, gölgeli etiket hapı, yazarken "Yazıyor •••" göstergesi, yuvarlak köşeli hedef vurgusu ve ekran kenarında yumuşak parıltı
+- `cargo run -p agent-windows --example overlay_preview` imleç animasyonunu Windows olmadan PNG kareleri olarak üretir
+
 ## [0.2.0] — 2026-12 — Çalışan ajan döngüsü, yapay zekâ imleci, sade arayüz
 
 ### Değişenler

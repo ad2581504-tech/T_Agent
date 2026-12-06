@@ -172,7 +172,7 @@ pub fn render_loop(state: Arc<Mutex<OverlayState>>) -> Result<(), String> {
                         shown = true;
                     }
                     if st.dirty {
-                        draw(&mut pixmap, &st, (vx, vy), font.as_ref());
+                        draw(&mut pixmap, &st, (vx, vy), font.as_ref(), Instant::now());
                         st.dirty = false;
                         present = true;
                     }
