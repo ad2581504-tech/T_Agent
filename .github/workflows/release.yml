@@ -1,0 +1,32 @@
+name: Release (Windows MSI)
+
+# Elle çalıştırın (Actions → Release → Run workflow) veya v* etiketi itin.
+# Windows'ta .msi derler ve bir GitHub Release'e ekler.
+on:
+  workflow_dispatch:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: write
+
+jobs:
+  msi:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: ./frontend
+        run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: "T_Agent v__VERSION__"
+          releaseBody: "Windows yükleyicisi (.msi). İndirip çift tıklayın."
+          releaseDraft: false
+          prerelease: false
