@@ -1,0 +1,230 @@
+//! Girdi enjeksiyonu: tuş adı → VK eşlemesi (platform bağımsız) ve
+//! Windows yürütücü.
+//!
+//! Tuş eşlemesi saflıkta tutulur ki Linux üzerinde de birim testiyle
+//! doğrulansın (Türkçe planlayıcı çıktıları dahil).
+
+#[cfg(windows)]
+pub mod executor;
+
+#[cfg(windows)]
+pub use executor::WindowsExecutor;
+
+/// Windows sanal tuş kodları (VK_*). Windows kütüphanesinden bağımsız
+/// tutulmuştur; `executor` bunları `VIRTUAL_KEY(vk)`ye çevirir.
+pub mod vk {
+    pub const CONTROL: u16 = 0x11;
+    pub const SHIFT: u16 = 0x10;
+    pub const MENU: u16 = 0x12; // Alt
+    pub const LWIN: u16 = 0x5B;
+    pub const RETURN: u16 = 0x0D;
+    pub const ESCAPE: u16 = 0x1B;
+    pub const TAB: u16 = 0x09;
+    pub const SPACE: u16 = 0x20;
+    pub const BACK: u16 = 0x08;
+    pub const DELETE: u16 = 0x2E;
+    pub const INSERT: u16 = 0x2D;
+    pub const HOME: u16 = 0x24;
+    pub const END: u16 = 0x23;
+    pub const PRIOR: u16 = 0x21; // Page Up
+    pub const NEXT: u16 = 0x22; // Page Down
+    pub const LEFT: u16 = 0x25;
+    pub const UP: u16 = 0x26;
+    pub const RIGHT: u16 = 0x27;
+    pub const DOWN: u16 = 0x28;
+    pub const CAPITAL: u16 = 0x14; // Caps Lock
+    pub const SNAPSHOT: u16 = 0x2C; // Print Screen
+    pub const SCROLL: u16 = 0x91;
+    pub const PAUSE: u16 = 0x13;
+    pub const NUMLOCK: u16 = 0x90;
+    pub const APPS: u16 = 0x5D; // Sağ tık menü tuşu
+    pub const F1: u16 = 0x70;
+    pub const OEM_1: u16 = 0xBA; // ;:
+    pub const OEM_PLUS: u16 = 0xBB; // =+
+    pub const OEM_COMMA: u16 = 0xBC; // ,<
+    pub const OEM_MINUS: u16 = 0xBD; // -_
+    pub const OEM_PERIOD: u16 = 0xBE; // .>
+    pub const OEM_2: u16 = 0xBF; // /?
+    pub const OEM_3: u16 = 0xC0; // `~
+    pub const OEM_4: u16 = 0xDB; // [{
+    pub const OEM_5: u16 = 0xDC; // \|
+    pub const OEM_6: u16 = 0xDD; // ]}
+    pub const OEM_7: u16 = 0xDE; // '"
+    pub const NUMPAD0: u16 = 0x60;
+
+    /// Bir VK kodunun modifier (basılı tutulan) tuş olup olmadığı.
+    pub fn is_modifier(vk: u16) -> bool {
+        matches!(vk, CONTROL | SHIFT | MENU | LWIN)
+    }
+}
+
+/// Tuş adını VK koduna çevirir. Kabul edilen biçimler:
+/// İngilizce (`ctrl`, `enter`, `pageup`, `f5`, `a`, `1`, `;` …) ve
+/// planlayıcı için Türkçe takma adlar (`giriş`, `esc`, `yukarı`, `sol` …).
+///
+/// Bilinmeyen tuş için `None`.
+pub fn key_to_vk(key: &str) -> Option<u16> {
+    let k = key.trim().to_lowercase();
+    // "İ" Türkçe küçük harfi "i" + birleşik nokta (U+0307) üretir; onu at.
+    let k: String = k.chars().filter(|c| *c != '\u{307}').collect();
+    let k = k.as_str();
+    Some(match k {
+        "ctrl" | "control" | "kontrol" => vk::CONTROL,
+        "shift" | "değiştir" => vk::SHIFT,
+        "alt" | "option" => vk::MENU,
+        "win" | "meta" | "super" | "windows" | "pencere" => vk::LWIN,
+        "enter" | "return" | "ret" | "giriş" | "gonder" => vk::RETURN,
+        "esc" | "escape" | "kaç" | "kac" => vk::ESCAPE,
+        "tab" | "sekme" => vk::TAB,
+        "space" | "boşluk" | "bosluk" => vk::SPACE,
+        "backspace" | "geri" | "geri sil" => vk::BACK,
+        "delete" | "del" | "sil" => vk::DELETE,
+        "insert" | "ins" | "ekle" => vk::INSERT,
+        "home" | "başlangıç" | "baslangic" => vk::HOME,
+        "end" | "son" => vk::END,
+        "pageup" | "pgup" | "yukarı sayfa" | "yukari sayfa" => vk::PRIOR,
+        "pagedown" | "pgdn" | "aşağı sayfa" | "asagi sayfa" => vk::NEXT,
+        "up" | "yukarı" | "yukari" => vk::UP,
+        "down" | "aşağı" | "asagi" => vk::DOWN,
+        "left" | "sol" => vk::LEFT,
+        "right" | "sağ" | "sag" => vk::RIGHT,
+        "capslock" | "caps" | "büyük harf" | "buyuk harf" => vk::CAPITAL,
+        "printscreen" | "prtsc" | "print" => vk::SNAPSHOT,
+        "scrolllock" | "scroll" => vk::SCROLL,
+        "pause" | "break" | "duraklat" => vk::PAUSE,
+        "numlock" => vk::NUMLOCK,
+        "menu" | "apps" | "context" | "menü" => vk::APPS,
+        _ => {
+            if let Some(rest) = k.strip_prefix("f") {
+                if let Ok(n) = rest.parse::<u16>() {
+                    if (1..=24).contains(&n) {
+                        return Some(vk::F1 + n - 1);
+                    }
+                }
+            }
+            if let Some(rest) = k.strip_prefix("numpad") {
+                if let Ok(n) = rest.parse::<u16>() {
+                    if n <= 9 {
+                        return Some(vk::NUMPAD0 + n);
+                    }
+                }
+            }
+            let chars: Vec<char> = k.chars().collect();
+            if chars.len() == 1 {
+                let c = chars[0];
+                if c.is_ascii_lowercase() {
+                    return Some((b'A' + c as u8 - b'a') as u16);
+                }
+                if c.is_ascii_digit() {
+                    return Some((b'0' + c as u8 - b'0') as u16);
+                }
+                return match c {
+                    ';' => Some(vk::OEM_1),
+                    '=' => Some(vk::OEM_PLUS),
+                    ',' => Some(vk::OEM_COMMA),
+                    '-' => Some(vk::OEM_MINUS),
+                    '.' => Some(vk::OEM_PERIOD),
+                    '/' => Some(vk::OEM_2),
+                    '`' => Some(vk::OEM_3),
+                    '[' => Some(vk::OEM_4),
+                    '\\' => Some(vk::OEM_5),
+                    ']' => Some(vk::OEM_6),
+                    '\'' => Some(vk::OEM_7),
+                    _ => None,
+                };
+            }
+            return None;
+        }
+    })
+}
+
+/// Tuş kombinasyonunu (ör. `["ctrl", "s"]`) modifier/main olarak böler.
+/// Modifier'lar girilen sırayla, ana tuşlar sonra basılır.
+pub fn split_combo(keys: &[String]) -> Option<(Vec<u16>, Vec<u16>)> {
+    if keys.is_empty() {
+        return None;
+    }
+    let mut modifiers = Vec::new();
+    let mut mains = Vec::new();
+    for key in keys {
+        let vk = key_to_vk(key)?;
+        if vk::is_modifier(vk) {
+            modifiers.push(vk);
+        } else {
+            mains.push(vk);
+        }
+    }
+    if modifiers.is_empty() && mains.is_empty() {
+        return None;
+    }
+    Some((modifiers, mains))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn english_aliases() {
+        assert_eq!(key_to_vk("ctrl"), Some(vk::CONTROL));
+        assert_eq!(key_to_vk("CONTROL"), Some(vk::CONTROL));
+        assert_eq!(key_to_vk(" enter "), Some(vk::RETURN));
+        assert_eq!(key_to_vk("esc"), Some(vk::ESCAPE));
+        assert_eq!(key_to_vk("pageup"), Some(vk::PRIOR));
+        assert_eq!(key_to_vk("f1"), Some(vk::F1));
+        assert_eq!(key_to_vk("f12"), Some(vk::F1 + 11));
+        assert_eq!(key_to_vk("a"), Some(b'A' as u16));
+        assert_eq!(key_to_vk("z"), Some(b'Z' as u16));
+        assert_eq!(key_to_vk("5"), Some(b'5' as u16));
+        assert_eq!(key_to_vk(";"), Some(vk::OEM_1));
+        assert_eq!(key_to_vk("numpad7"), Some(vk::NUMPAD0 + 7));
+    }
+
+    #[test]
+    fn turkish_aliases() {
+        assert_eq!(key_to_vk("giriş"), Some(vk::RETURN));
+        assert_eq!(key_to_vk("yukarı"), Some(vk::UP));
+        assert_eq!(key_to_vk("aşağı"), Some(vk::DOWN));
+        assert_eq!(key_to_vk("sol"), Some(vk::LEFT));
+        assert_eq!(key_to_vk("sağ"), Some(vk::RIGHT));
+        assert_eq!(key_to_vk("boşluk"), Some(vk::SPACE));
+        assert_eq!(key_to_vk("sil"), Some(vk::DELETE));
+        // "ı" sorunsuz normalize edilir.
+        assert_eq!(key_to_vk("GİRİŞ"), Some(vk::RETURN));
+    }
+
+    #[test]
+    fn unknown_key_is_none() {
+        assert_eq!(key_to_vk("hyper"), None);
+        assert_eq!(key_to_vk(""), None);
+        assert_eq!(key_to_vk("f25"), None);
+        assert_eq!(key_to_vk("ab"), None);
+    }
+
+    #[test]
+    fn modifier_detection() {
+        assert!(vk::is_modifier(vk::CONTROL));
+        assert!(vk::is_modifier(vk::SHIFT));
+        assert!(vk::is_modifier(vk::MENU));
+        assert!(vk::is_modifier(vk::LWIN));
+        assert!(!vk::is_modifier(vk::RETURN));
+    }
+
+    #[test]
+    fn combo_split() {
+        let keys: Vec<String> = ["ctrl", "shift", "t"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let (mods, mains) = split_combo(&keys).expect("böl");
+        assert_eq!(mods, vec![vk::CONTROL, vk::SHIFT]);
+        assert_eq!(mains, vec![b'T' as u16]);
+
+        let single: Vec<String> = vec!["enter".to_string()];
+        let (mods, mains) = split_combo(&single).expect("böl");
+        assert!(mods.is_empty());
+        assert_eq!(mains, vec![vk::RETURN]);
+
+        assert!(split_combo(&[]).is_none());
+    }
+}

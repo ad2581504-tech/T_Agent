@@ -1,0 +1,161 @@
+================================================================================
+TÜBİTAK Bilgisayar Kullanıcısı Ajanı — Windows .msi Kurulum Talimatları
+================================================================================
+
+Bu dosya, projeyi Windows ortamında derleyip MSI yükleyici haline getirmek
+için gereken adımları açıklar. MSI paketlemesi yalnızca Windows'ta yapılabilir
+(Tauri'nin MSI ara zinciri Linux'ta çalışmaz).
+
+--------------------------------------------------------------------------------
+ÖN KOŞULLAR (Windows makinesinde)
+--------------------------------------------------------------------------------
+
+1. Rust (rustup) kurulu olmalı.
+2. `cargo-tauri` CLI eklentisi kurulu olmalı.
+3. (İsteğe bağlı) Kod imzalama sertifikası (üretim MSI için).
+
+--------------------------------------------------------------------------------
+ADIM 1 — Rust'u kur (yoksa)
+--------------------------------------------------------------------------------
+
+PowerShell (Yönetici olarak çalıştırılmadı, kullanıcı düzeyinde):
+
+    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+
+Kurulumdan sonra terminali kapatıp açın (PATH'i güncellemesi için):
+
+    rustc --version
+    cargo --version
+
+--------------------------------------------------------------------------------
+ADIM 2 — cargo-tauri CLI'yi kur
+--------------------------------------------------------------------------------
+
+    cargo install cargo-tauri --version 2.8
+
+Kontrol:
+
+    cargo tauri --version
+
+--------------------------------------------------------------------------------
+ADIM 3 — Projeyi Windows'a kopyala
+--------------------------------------------------------------------------------
+
+Tüm depoyu (bu klasörün içeriği) Windows makinesine kopyalayın. Önemli dosyalar:
+
+    Cargo.toml              (çalışma alanı kökü)
+    agent-core/
+    agent-providers-nim/
+    agent-windows/
+    src-tauri/              (tauri.conf.json, build.rs, main.rs, commands.rs, ...)
+    frontend/dist/          (React yapısı; zaten mevcut)
+    .env                    (NIM API anahtarı — GİZLI, commitlemeyin)
+
+Not: `target/` ve `node_modules/` klasörleri kopyalanmamalıdır (yeniden
+derlenir).
+
+--------------------------------------------------------------------------------
+ADIM 4 — .env dosyasını hazırla
+--------------------------------------------------------------------------------
+
+Kök dizinde `.env` dosyasını oluşturun (örnek zaten mevcut, içeriği şu
+şekilde olmalı):
+
+    NIM_API_KEY=nvapi-XXXXXXXXXXXXXXXXXXXXXXXX-ÖRNEK
+    NIM_BASE_URL=https://integrate.api.nvidia.com/v1
+    NIM_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
+
+Uyarı: Bu dosya asla versiyon kontrolüne (git) eklenmemelidir.
+
+--------------------------------------------------------------------------------
+ADIM 5 — Release derle (Windows)
+--------------------------------------------------------------------------------
+
+Proje kökünde PowerShell'de:
+
+    cargo build --release
+
+Bu komut `target/release/tubitak-bilgisayar-kullanicisi.exe` dosyasını
+üretir. Derleme hata vermeli değil (CI'de zaten doğrulanmıştır).
+
+--------------------------------------------------------------------------------
+ADIM 6 — MSI paketle (cargo-tauri)
+--------------------------------------------------------------------------------
+
+Aynı dizinde:
+
+    cargo tauri build
+
+Bu komut şunları yapar:
+  - Tauri 2 kabuğunu derler (`src-tauri/tauri.conf.json` okunur)
+  - `frontend/dist/` içeriğini yerleştirir
+  - Windows MSI yükleyicisini üretir
+
+Çıktı dosyası (varsayılan; kurulum dili tauri.conf.json'da `tr-TR` olarak ayarlı):
+
+    target/release/bundle/msi/TÜBİTAK Bilgisayar Kullanıcısı Ajanı_0.1.0_x64_tr-TR.msi
+
+Not: Yükleyici adındaki Türkçe karakterler (Ü, İ, ı) bazı dosya yöneticilerinde
+kopyalama sırasında bozunabilir; sorun yaşarsanız dosyayı zip'leyerek taşıyın
+veya productName'i ASCII tutun.
+
+--------------------------------------------------------------------------------
+ADIM 7 — (İsteğe bağlı) MSI'yi kodla imzala
+--------------------------------------------------------------------------------
+
+Üretim sürümü için bir kod imzalama sertifikanız varsa,
+`src-tauri/tauri.conf.json` içindeki `bundle.windows` bölümüne sertifika
+bilgilerini ekleyin veya `cargo tauri build` esasında `--signing-certificate`
+ parametresini kullanın.
+
+Örnek (tauri.conf.json):
+
+    {
+      "bundle": {
+        "windows": {
+          "certificateThumbprint": "İMZA_PARMAK_İZİNİZ",
+          "certificatePassword": "ŞİFRENİZ"
+        }
+      }
+    }
+
+--------------------------------------------------------------------------------
+ADIM 8 — MSI'yi yükle ve çalıştır
+--------------------------------------------------------------------------------
+
+Oluşturulan `.msi` dosyasını çift tıklayarak yükleyin. Uygulama Başlat
+menüsünde "TÜBİTAK Bilgisayar Kullanıcısı" olarak görünür.
+
+İlk çalıştırmada:
+  1. Ayarlar → API Anahtarı ekranında NIM API anahtarını girin (Windows
+     Credential Manager'da saklanır).
+  2. İzin panosundan gerekli yetenekleri açın (varsayılan: hepsi kapalı).
+  3. Bir hedef girin ve "Başlat" düğmesine basın.
+  4. Acil durdurma: Ctrl+Alt+Shift+K (klavye kısayolu) veya sistem tepsisinde
+     "Durdur (Kill Switch)" düğmesi.
+
+--------------------------------------------------------------------------------
+SORUN GİDERME
+--------------------------------------------------------------------------------
+
+• "tauri-build komutu bulunamadı" → `cargo install cargo-tauri` çalıştırın.
+• Derleme hatası (windows crate) → `cargo check --target x86_64-pc-windows-msvc`
+  komutunu Linux'ta çalıştırarak doğrulayın (zaten yapılmıştır).
+• `frontend/dist/` yoksa → `frontend/` klasöründe `npm install && npm run build`
+  çalıştırın.
+
+--------------------------------------------------------------------------------
+DOSYA KATKI DAĞITIMI (MSI içinde)
+--------------------------------------------------------------------------------
+
+MSI şunları içerir:
+  - tubitak-bilgisayar-kullanicisi.exe (ana uygulama)
+  - WebView2 Runtime bağımlılığı (Tauri 2)
+  - Uygulama simgeleri ve kayıt defteri girişleri
+  - Kullanıcı verileri: %APPDATA%/com.tubitak.bilgisayar-kullanicisi
+    (audit.jsonl, permissions.json, bütçe durumu)
+
+----------------------------------------------------------------================
+Bitiş
+----------------------------------------------------------------================

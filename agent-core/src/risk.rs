@@ -1,0 +1,262 @@
+//! Risk sınıflandırıcı — hangi eylemlerin onay modalı gerektireceğini,
+//! hangilerinin tamamen engelleneceğini belirler.
+//!
+//! Kurallar (MVP):
+//! - Parola/credential alanına yazma → **engelle** (ikinci savunma hattı).
+//! - Finans, silme, yönetici/sistem ayarları → **High** (modal onay).
+//! - Uygulama allowlist'i dışındaki uygulama → **Medium** (bilgi notu).
+//! - Diğer tıklama/yazma/kaydırma → **Low** (doğrudan yürüt).
+
+use std::collections::HashSet;
+
+use regex::Regex;
+use serde::{Deserialize, Serialize};
+use std::sync::OnceLock;
+
+use crate::types::{Action, RiskLevel, ScreenElement};
+
+/// Sınıflandırma sonucu.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct RiskClassification {
+    pub level: RiskLevel,
+    pub reasons: Vec<String>,
+    /// Modal onay gerekli mi?
+    pub requires_modal: bool,
+    /// Tamamen engellendi mi (yürütülmez)?
+    pub blocked: bool,
+}
+
+impl RiskClassification {
+    fn low() -> Self {
+        Self {
+            level: RiskLevel::Low,
+            reasons: Vec::new(),
+            requires_modal: false,
+            blocked: false,
+        }
+    }
+}
+
+fn finance_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?i)(ödeme|satın\s+al|sipariş\s+ver|transfer|iban|kredi\s+kart[ıi]|3d\s+secure|pay\b|checkout|purchase|wire\s+transfer|fatura\s+öde)",
+        )
+        .expect("geçerli desen")
+    })
+}
+
+fn destructive_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)^\s*(sil|kaldır|delete|remove|biçimlendir|format|sıfırla|reset|discard|purge|kalıcı\s+olarak\s+sil)\b")
+            .expect("geçerli desen")
+    })
+}
+
+fn admin_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?i)(yönetici\s+olarak\s+çalıştır|run\s+as\s+administrator|registry|kayıt\s+defteri|grup\s+politikası|group\s+policy|servis\s+yöneticisi|disk\s+biçimlendir|firewall\s+kural)",
+        )
+        .expect("geçerli desen")
+    })
+}
+
+fn credential_word_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?i)(password|passwd|parola|şifre|kimlik\s+bilgisi|credential|api\s*key|token)",
+        )
+        .expect("geçerli desen")
+    })
+}
+
+/// Kullanıcı tanımlı uygulama allowlist'i ile risk sınıflandırıcısı.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RiskClassifier {
+    /// Küçük harfe çevrilmiş uygulama adları. Boşsa "her şey orta risk".
+    pub allowlist: HashSet<String>,
+}
+
+impl RiskClassifier {
+    pub fn new(allowlist: Vec<String>) -> Self {
+        Self {
+            allowlist: allowlist.into_iter().map(|s| s.to_lowercase()).collect(),
+        }
+    }
+
+    /// Bir eylemi sınıflandırır. `element`: eylemin hedeflediği ekran öğesi.
+    pub fn classify(&self, action: &Action, element: Option<&ScreenElement>) -> RiskClassification {
+        let mut c = RiskClassification::low();
+
+        // 1) Parola alanına yazma — koşulsuz engel.
+        if let Action::TypeText { text, element_id } = action {
+            if let Some(el) = element {
+                if el.is_password
+                    || credential_word_re().is_match(&el.caption)
+                    || credential_word_re().is_match(&el.text)
+                {
+                    c.blocked = true;
+                    c.level = RiskLevel::High;
+                    c.requires_modal = false;
+                    c.reasons.push(
+                        "Parola/credential alanına yazma güvenlik nedeniyle engellendi.".into(),
+                    );
+                    return c;
+                }
+            }
+            if element_id.is_none() && credential_word_re().is_match(text) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons
+                    .push("Yazılan metin credential benzeri içeriyor.".into());
+            }
+        }
+
+        // 2) Hedef öğe üzerinden kurallar.
+        if let Some(el) = element {
+            let caption_blob = format!("{} {}", el.caption, el.text);
+
+            if finance_re().is_match(&caption_blob) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons
+                    .push("Finansal işlem hedefi tespit edildi.".into());
+            }
+            if destructive_re().is_match(&el.caption) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons
+                    .push("Geri alınamaz silme/biçimlendirme hedefi.".into());
+            }
+            if admin_re().is_match(&caption_blob) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons.push("Yönetici/sistem ayarı hedefi.".into());
+            }
+
+            // Allowlist dışı uygulama.
+            if !el.app.is_empty() && !self.allowlist.is_empty() {
+                let app = el.app.to_lowercase();
+                let allowed = self.allowlist.iter().any(|a| app.contains(a.as_str()));
+                if !allowed && c.level == RiskLevel::Low {
+                    c.level = RiskLevel::Medium;
+                    c.reasons
+                        .push(format!("Hedef uygulama allowlist dışı: {}", el.app));
+                }
+            }
+        }
+
+        // 3) Metin içeriği (TypeText) üzerinden finans kontrolü.
+        if let Action::TypeText { text, .. } = action {
+            if finance_re().is_match(text) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons
+                    .push("Yazılan metin finansal içerik barındırıyor.".into());
+            }
+            if destructive_re().is_match(text) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons
+                    .push("Yazılan metin geri alınamaz işlem içeriyor.".into());
+            }
+        }
+
+        c
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::{BBox, ElementRole};
+
+    fn el(caption: &str, app: &str, password: bool) -> ScreenElement {
+        ScreenElement {
+            id: "el-1".into(),
+            bbox: BBox::new(10.0, 10.0, 100.0, 30.0),
+            role: ElementRole::Button,
+            caption: caption.into(),
+            confidence: 0.9,
+            text: String::new(),
+            is_password: password,
+            automation_id: String::new(),
+            class_name: String::new(),
+            app: app.into(),
+        }
+    }
+
+    #[test]
+    fn password_field_typing_blocked() {
+        let rc = RiskClassifier::default();
+        let action = Action::TypeText {
+            text: "gizli".into(),
+            element_id: Some("el-1".into()),
+        };
+        let target = el("Parola", "Chrome", true);
+        let c = rc.classify(&action, Some(&target));
+        assert!(c.blocked);
+        assert_eq!(c.level, RiskLevel::High);
+    }
+
+    #[test]
+    fn financial_click_requires_modal() {
+        let rc = RiskClassifier::default();
+        let action = Action::Click {
+            x: 1.0,
+            y: 2.0,
+            button: Default::default(),
+            element_id: None,
+        };
+        let target = el("Ödemeyi Onayla", "Banka", false);
+        let c = rc.classify(&action, Some(&target));
+        assert!(c.requires_modal);
+        assert_eq!(c.level, RiskLevel::High);
+    }
+
+    #[test]
+    fn delete_button_high_risk() {
+        let rc = RiskClassifier::default();
+        let action = Action::Click {
+            x: 1.0,
+            y: 2.0,
+            button: Default::default(),
+            element_id: None,
+        };
+        let c = rc.classify(&action, Some(&el("Sil", "Outlook", false)));
+        assert_eq!(c.level, RiskLevel::High);
+    }
+
+    #[test]
+    fn ordinary_click_is_low() {
+        let rc = RiskClassifier::new(vec!["notepad".into()]);
+        let action = Action::Click {
+            x: 1.0,
+            y: 2.0,
+            button: Default::default(),
+            element_id: None,
+        };
+        let c = rc.classify(&action, Some(&el("Kaydet", "Notepad", false)));
+        assert_eq!(c.level, RiskLevel::Low);
+        assert!(!c.requires_modal);
+        assert!(!c.blocked);
+    }
+
+    #[test]
+    fn non_allowlisted_app_medium() {
+        let rc = RiskClassifier::new(vec!["notepad".into()]);
+        let action = Action::Click {
+            x: 1.0,
+            y: 2.0,
+            button: Default::default(),
+            element_id: None,
+        };
+        let c = rc.classify(&action, Some(&el("Tamam", "MysteryApp", false)));
+        assert_eq!(c.level, RiskLevel::Medium);
+    }
+}

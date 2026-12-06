@@ -1,0 +1,494 @@
+//! Windows girdi yürütücü.
+//!
+//! Sıralı savunma:
+//! 1. Kill switch (`set_kill_switch`) her eylemin başında ve adımlar arasında
+//!    kontrol edilir.
+//! 2. **Parola alanı ikinci kontrolü**: yazmadan hemen önce odaklanan UIA
+//!    elemanı `is_password` ise yazma engellenir (runtime'daki risk katmanına
+//!    ek bir savunma hattı).
+//! 3. Enjeksiyon: feature `uwp-injector` açıksa UWP `InputInjector` denenir;
+//!    kullanılamazsa `SendInput`'a düşülür. Metin yazma (Unicode) ve tekerlek
+//!    her zaman `SendInput` ile yapılır (UWP bu yolları kapsamaz).
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+
+use agent_core::action_executor::ActionExecutor;
+use agent_core::error::{AgentError, Result};
+use agent_core::overlay_renderer::{CursorStyle, OverlayRenderer};
+use agent_core::types::{Action, ActionOutcome, MouseButton};
+
+use super::{split_combo, vk};
+
+use windows::Win32::Foundation::POINT;
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
+    KEYEVENTF_UNICODE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
+    MOUSEEVENTF_WHEEL, MOUSEINPUT, MOUSE_EVENT_FLAGS, VIRTUAL_KEY,
+};
+use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, SetCursorPos};
+
+#[cfg(feature = "uwp-injector")]
+use windows::UI::Input::Preview::Injection::{
+    InjectedInputKeyOptions, InjectedInputKeyboardInfo, InjectedInputMouseInfo,
+    InjectedInputMouseOptions, InputInjector,
+};
+#[cfg(feature = "uwp-injector")]
+use windows_collections::IIterable;
+
+/// Animasyon adımı sayısı (gerçek imleç overlay ile birlikte hareket eder).
+const MOVE_STEPS: u32 = 8;
+/// Adım arası süre (ms).
+const MOVE_STEP_MS: u64 = 15;
+/// Tıkla basılı tutma süresi (ms).
+const CLICK_HOLD_MS: u64 = 30;
+/// Çift tık aralığı (ms).
+const DOUBLE_GAP_MS: u64 = 60;
+/// Tekerlek birimi (WHEEL_DELTA).
+const WHEEL_DELTA: i32 = 120;
+
+/// Fabrika.
+pub fn create(overlay: Option<Arc<dyn OverlayRenderer>>) -> Arc<dyn ActionExecutor> {
+    Arc::new(WindowsExecutor::new(overlay))
+}
+
+/// Windows girdi yürütücüsü.
+pub struct WindowsExecutor {
+    kill: AtomicBool,
+    overlay: Option<Arc<dyn OverlayRenderer>>,
+}
+
+impl WindowsExecutor {
+    pub fn new(overlay: Option<Arc<dyn OverlayRenderer>>) -> Self {
+        Self {
+            kill: AtomicBool::new(false),
+            overlay,
+        }
+    }
+
+    fn check_kill(&self) -> Result<()> {
+        if self.kill.load(Ordering::SeqCst) {
+            Err(AgentError::Killed)
+        } else {
+            Ok(())
+        }
+    }
+
+    /// İmleci hedefe animasyonla taşır (gerçek imleç + overlay).
+    async fn animate_to(&self, x: f64, y: f64) -> Result<()> {
+        let (cx, cy) = cursor_pos()?;
+        for step in 1..=MOVE_STEPS {
+            self.check_kill()?;
+            let t = step as f64 / MOVE_STEPS as f64;
+            let px = cx + (x - cx) * t;
+            let py = cy + (y - cy) * t;
+            set_cursor_pos(px, py)?;
+            if let Some(overlay) = &self.overlay {
+                let _ = overlay.move_cursor(px, py);
+            }
+            if step < MOVE_STEPS {
+                tokio::time::sleep(Duration::from_millis(MOVE_STEP_MS)).await;
+            }
+        }
+        set_cursor_pos(x, y)?;
+        if let Some(overlay) = &self.overlay {
+            let _ = overlay.move_cursor(x, y);
+        }
+        Ok(())
+    }
+
+    /// Bir tuşa bas-bırak.
+    async fn press_vk(&self, code: u16) -> Result<()> {
+        self.check_kill()?;
+        self.key_event(code, false)?;
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        self.check_kill()?;
+        self.key_event(code, true)
+    }
+
+    /// Fare düğmesi bas/ bırak: UWP yolu varsa o, yoksa SendInput.
+    fn mouse_button(&self, flags: MOUSE_EVENT_FLAGS) -> Result<()> {
+        #[cfg(feature = "uwp-injector")]
+        {
+            if let Some(res) = uwp::attempt_mouse(flags, 0) {
+                return res;
+            }
+        }
+        send_mouse(flags, 0)
+    }
+
+    /// Bir tuş olayı (bas/ bırak): UWP yolu varsa o, yoksa SendInput.
+    fn key_event(&self, code: u16, up: bool) -> Result<()> {
+        #[cfg(feature = "uwp-injector")]
+        {
+            if let Some(res) = uwp::attempt_key(code, up) {
+                return res;
+            }
+        }
+        send_key(code, up)
+    }
+
+    /// Sol tık (geri bildirim overlay'e iletilir).
+    async fn click(&self, button: MouseButton) -> Result<()> {
+        let (down, up, label) = match button {
+            MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, "sol"),
+            MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, "sağ"),
+            MouseButton::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, "orta"),
+        };
+        self.check_kill()?;
+        if let Some(overlay) = &self.overlay {
+            let _ = overlay.set_cursor_style(CursorStyle::Clicking);
+        }
+        self.mouse_button(down)?;
+        tokio::time::sleep(Duration::from_millis(CLICK_HOLD_MS)).await;
+        self.check_kill()?;
+        self.mouse_button(up)?;
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        if let Some(overlay) = &self.overlay {
+            let _ = overlay.set_cursor_style(CursorStyle::Ready);
+        }
+        tracing::debug!("{label} tık uygulandı");
+        Ok(())
+    }
+
+    /// Yazma öncesi ikinci savunma: odak parola alanındaysa `true`.
+    fn typing_blocked_by_password() -> bool {
+        let automation = match uiautomation::UIAutomation::new()
+            .or_else(|_| uiautomation::UIAutomation::new_direct())
+        {
+            Ok(a) => a,
+            Err(e) => {
+                tracing::warn!("parola denetimi başlatılamadı (yazmaya izin veriliyor): {e}");
+                return false;
+            }
+        };
+        match automation.get_focused_element() {
+            Ok(el) => {
+                let password = el.is_password().unwrap_or(false);
+                if password {
+                    tracing::warn!(
+                        "parola alanına yazma denemesi ikinci savunma tarafından engellendi"
+                    );
+                }
+                password
+            }
+            Err(_) => false,
+        }
+    }
+}
+
+fn done(detail: impl Into<String>) -> ActionOutcome {
+    ActionOutcome {
+        success: true,
+        detail: detail.into(),
+    }
+}
+
+fn cursor_pos() -> Result<(f64, f64)> {
+    let mut pt = POINT { x: 0, y: 0 };
+    unsafe { GetCursorPos(&mut pt) }
+        .map_err(|e| AgentError::Action(format!("imleç konumu alınamadı: {e}")))?;
+    Ok((pt.x as f64, pt.y as f64))
+}
+
+fn set_cursor_pos(x: f64, y: f64) -> Result<()> {
+    unsafe { SetCursorPos(x.round() as i32, y.round() as i32) }
+        .map_err(|e| AgentError::Action(format!("imleç taşınamadı: {e}")))?;
+    Ok(())
+}
+
+/// `SendInput` ile tekli olay gönderimi.
+fn send_inputs(inputs: &[INPUT]) -> Result<()> {
+    if inputs.is_empty() {
+        return Ok(());
+    }
+    let sent = unsafe { SendInput(inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        return Err(AgentError::Action(format!(
+            "SendInput {sent}/{} olay gönderemedi (UIPI/ekran kilidi?)",
+            inputs.len()
+        )));
+    }
+    Ok(())
+}
+
+fn send_mouse(flags: MOUSE_EVENT_FLAGS, data: u32) -> Result<()> {
+    let input = INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT {
+                dx: 0,
+                dy: 0,
+                mouseData: data,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    send_inputs(&[input])
+}
+
+fn send_key(code: u16, up: bool) -> Result<()> {
+    let flags = if up {
+        KEYEVENTF_KEYUP
+    } else {
+        Default::default()
+    };
+    let input = INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(code),
+                wScan: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    send_inputs(&[input])
+}
+
+/// Unicode karakter yaz (SendInput; UWP bu yolu desteklemez).
+fn type_char(c: char) -> Result<()> {
+    let code = c as u32;
+    let units: Vec<u16> = if code > 0xFFFF {
+        let cp = code - 0x10000;
+        vec![(0xD800 + (cp >> 10)) as u16, (0xDC00 + (cp & 0x3FF)) as u16]
+    } else {
+        vec![code as u16]
+    };
+    let mut inputs = Vec::with_capacity(units.len());
+    for unit in units {
+        inputs.push(INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VIRTUAL_KEY(0),
+                    wScan: unit,
+                    dwFlags: KEYEVENTF_UNICODE,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        });
+    }
+    send_inputs(&inputs)
+}
+
+fn wheel(data: i32, horizontal: bool) -> Result<()> {
+    let flags = if horizontal {
+        MOUSEEVENTF_HWHEEL
+    } else {
+        MOUSEEVENTF_WHEEL
+    };
+    send_mouse(flags, data as u32)
+}
+
+/// UWP `InputInjector` yolu (feature `uwp-injector`).
+///
+/// Injector COM apartmanı nedeniyle iş parçacığı yerelinde saklanır; ilk
+/// deneme başarısız olursa o iş parçacığında kalıcı olarak SendInput'a düşülür.
+#[cfg(feature = "uwp-injector")]
+mod uwp {
+    use super::*;
+
+    thread_local! {
+        static INJECTOR: std::cell::RefCell<Option<InputInjector>> =
+            const { std::cell::RefCell::new(None) };
+        static TRIED: AtomicBool = const { AtomicBool::new(false) };
+    }
+
+    /// Injector hazır ise `f` ile çalışır; UWP kullanılamıyorsa `None`.
+    fn with_injector<F>(f: F) -> Option<Result<()>>
+    where
+        F: FnOnce(&InputInjector) -> Option<Result<()>>,
+    {
+        use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
+        // COM apartmanı (yoksa eklenir; mevcut model değiştirilmez).
+        let _ = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
+        INJECTOR.with(|cell| {
+            let mut slot = cell.borrow_mut();
+            if slot.is_none() && !TRIED.with(|t| t.swap(true, Ordering::SeqCst)) {
+                match InputInjector::TryCreate() {
+                    Ok(injector) => *slot = Some(injector),
+                    Err(e) => {
+                        tracing::debug!("InputInjector kullanılamıyor, SendInput'a düşülüyor: {e}")
+                    }
+                }
+            }
+            let injector = slot.as_ref()?;
+            f(injector)
+        })
+    }
+
+    /// Fare düğmesi olayı dener (`None` → SendInput'a düş).
+    pub fn attempt_mouse(flags: MOUSE_EVENT_FLAGS, data: u32) -> Option<Result<()>> {
+        with_injector(|injector| {
+            let info: InjectedInputMouseInfo = match InjectedInputMouseInfo::new() {
+                Ok(info) => info,
+                Err(_) => return None,
+            };
+            info.SetMouseOptions(InjectedInputMouseOptions(flags.0))
+                .ok()?;
+            if data != 0 {
+                info.SetMouseData(data).ok()?;
+            }
+            // COM arayüzü için `Type::Default = Option<Self>`, bu yüzden
+            // tek elemanlı bir `Option` vektörü ile IIterable oluşturulur.
+            let items: IIterable<InjectedInputMouseInfo> = vec![Some(info)].into();
+            match injector.InjectMouseInput(&items) {
+                Ok(()) => Some(Ok(())),
+                Err(e) => {
+                    tracing::debug!("InjectMouseInput başarısız, SendInput'a düşülüyor: {e}");
+                    None
+                }
+            }
+        })
+    }
+
+    /// Tuş olayı dener (`None` → SendInput'a düş).
+    pub fn attempt_key(code: u16, up: bool) -> Option<Result<()>> {
+        with_injector(|injector| {
+            let info = match InjectedInputKeyboardInfo::new() {
+                Ok(info) => info,
+                Err(_) => return None,
+            };
+            info.SetVirtualKey(code).ok()?;
+            let options = if up {
+                InjectedInputKeyOptions::KeyUp
+            } else {
+                InjectedInputKeyOptions(0)
+            };
+            info.SetKeyOptions(options).ok()?;
+            // COM arayüzü için `Type::Default = Option<Self>`, bu yüzden
+            // tek elemanlı bir `Option` vektörü ile IIterable oluşturulur.
+            let items: IIterable<InjectedInputKeyboardInfo> = vec![Some(info)].into();
+            match injector.InjectKeyboardInput(&items) {
+                Ok(()) => Some(Ok(())),
+                Err(e) => {
+                    tracing::debug!("InjectKeyboardInput başarısız, SendInput'a düşülüyor: {e}");
+                    None
+                }
+            }
+        })
+    }
+}
+
+#[async_trait::async_trait]
+impl ActionExecutor for WindowsExecutor {
+    async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
+        self.check_kill()?;
+        match action {
+            Action::Wait { ms } => {
+                let capped = (*ms).min(30_000);
+                tokio::time::sleep(Duration::from_millis(capped)).await;
+                Ok(done(format!("{capped} ms bekledi")))
+            }
+            Action::Done { summary } => Ok(done(summary.clone())),
+            Action::Fail { reason } => Ok(ActionOutcome {
+                success: false,
+                detail: reason.clone(),
+            }),
+            Action::MoveMouse { x, y } => {
+                self.animate_to(*x, *y).await?;
+                Ok(done(format!("imleç ({x:.0}, {y:.0}) konumuna taşındı")))
+            }
+            Action::Click { x, y, button, .. } => {
+                self.animate_to(*x, *y).await?;
+                self.click(*button).await?;
+                let label = match button {
+                    MouseButton::Left => "sol",
+                    MouseButton::Right => "sağ",
+                    MouseButton::Middle => "orta",
+                };
+                Ok(done(format!("({x:.0}, {y:.0}) konumuna {label} tıklandı")))
+            }
+            Action::DoubleClick { x, y, .. } => {
+                self.animate_to(*x, *y).await?;
+                self.click(MouseButton::Left).await?;
+                tokio::time::sleep(Duration::from_millis(DOUBLE_GAP_MS)).await;
+                self.click(MouseButton::Left).await?;
+                Ok(done(format!("({x:.0}, {y:.0}) konumuna çift tıklandı")))
+            }
+            Action::RightClick { x, y } => {
+                self.animate_to(*x, *y).await?;
+                self.click(MouseButton::Right).await?;
+                Ok(done(format!("({x:.0}, {y:.0}) konumuna sağ tıklandı")))
+            }
+            Action::TypeText { text, .. } => {
+                if Self::typing_blocked_by_password() {
+                    return Err(AgentError::Action(
+                        "odak parola alanında; yazma ikinci savunma tarafından engellendi".into(),
+                    ));
+                }
+                let mut count = 0usize;
+                for c in text.chars() {
+                    self.check_kill()?;
+                    match c {
+                        '\n' | '\r' => self.press_vk(vk::RETURN).await?,
+                        '\t' => self.press_vk(vk::TAB).await?,
+                        _ => type_char(c)?,
+                    }
+                    count += 1;
+                    if count % 25 == 0 {
+                        tokio::time::sleep(Duration::from_millis(5)).await;
+                    }
+                }
+                Ok(done(format!("{count} karakter yazıldı")))
+            }
+            Action::PressKeys { keys } => {
+                if Self::typing_blocked_by_password() {
+                    return Err(AgentError::Action(
+                        "odak parola alanında; tuş basımı ikinci savunma tarafından engellendi"
+                            .into(),
+                    ));
+                }
+                let (modifiers, mains) = split_combo(keys)
+                    .ok_or_else(|| AgentError::Action("geçersiz tuş kombinasyonu".into()))?;
+                for m in &modifiers {
+                    self.check_kill()?;
+                    self.key_event(*m, false)?;
+                    tokio::time::sleep(Duration::from_millis(15)).await;
+                }
+                for k in &mains {
+                    self.check_kill()?;
+                    self.key_event(*k, false)?;
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                    self.key_event(*k, true)?;
+                    tokio::time::sleep(Duration::from_millis(15)).await;
+                }
+                for m in modifiers.iter().rev() {
+                    self.key_event(*m, true)?;
+                }
+                Ok(done(format!("tuşlar: {}", keys.join("+"))))
+            }
+            Action::Scroll { x, y, dx, dy } => {
+                self.animate_to(*x, *y).await?;
+                if *dy != 0 {
+                    wheel(dy.saturating_mul(WHEEL_DELTA), false)?;
+                }
+                if *dx != 0 {
+                    wheel(dx.saturating_mul(WHEEL_DELTA), true)?;
+                }
+                Ok(done(format!("kaydırıldı (dx={dx}, dy={dy})")))
+            }
+        }
+    }
+
+    fn set_kill_switch(&self, active: bool) {
+        self.kill.store(active, Ordering::SeqCst);
+        if active {
+            tracing::warn!("kill switch etkin — girdi enjeksiyonu kapatıldı");
+        }
+    }
+
+    fn notify_move(&self, x: f64, y: f64) {
+        if let Some(overlay) = &self.overlay {
+            let _ = overlay.move_cursor(x, y);
+        }
+    }
+}

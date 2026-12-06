@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Uygulama simgesi kaynağı. Yeniden üretmek için:
+       cargo tauri icon assets/app-icon.svg -o src-tauri/icons -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#937bff"/>
+      <stop offset="1" stop-color="#4b32c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <!-- İmleç: bilgisayar kullanımı ajanı -->
+  <path d="M300 235 L300 669 L411.6 563.6 L486 731 L566.6 693.8 L492.2 532.6 L641 520.2 Z"
+        fill="#ffffff" stroke="#ffffff" stroke-width="28" stroke-linejoin="round" stroke-linecap="round"/>
+  <!-- Ajan göstergesi -->
+  <circle cx="706" cy="330" r="58" fill="#3dc993" stroke="#ffffff" stroke-width="18"/>
+</svg>

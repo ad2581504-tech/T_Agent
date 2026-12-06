@@ -1,0 +1,50 @@
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `npm run build`
+
+> tubitak-frontend@0.1.0 build
+> vite build
+
+[36mvite v5.4.21 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 34 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  0.48 kB[22m[1m[22m[2m │ gzip:  0.33 kB[22m
+[2mdist/[22m[35massets/index-C4Sovz4s.css  [39m[1m[2m  5.92 kB[22m[1m[22m[2m │ gzip:  1.74 kB[22m
+[2mdist/[22m[36massets/index-Dy3iY5Km.js   [39m[1m[2m155.54 kB[22m[1m[22m[2m │ gzip: 50.21 kB[22m
+[32m✓ built in 7.45s[39m
+warning: unused workspace dependency `anyhow`
+  --> Cargo.toml:22:1
+   |
+22 | anyhow = "1"
+   | ^^^^^^
+   |
+   = note: `cargo::unused_workspace_dependencies` is set to `warn` by default
+help: consider removing the workspace dependency `anyhow`
+warning: workspace (manifest) generated 1 warning
+   Compiling agent-core v0.1.0 (C:\Users\Aziz\Desktop\T_Agent\agent-core)
+   Compiling tubitak-bilgisayar-kullanicisi v0.1.0 (C:\Users\Aziz\Desktop\T_Agent\src-tauri)
+error[E0308]: mismatched types
+  --> src-tauri\build.rs:5:31
+   |
+ 5 |       const COMMANDS: &[&str] = [
+   |  _____________________-------___^
+   | |                     |
+   | |                     expected because of the type of the constant
+ 6 | |         "agent_start_goal",
+ 7 | |         "agent_send_message",
+ 8 | |         "agent_resolve_consent",
+...  |
+21 | |         "agent_audit_view",
+22 | |     ];
+   | |_____^ expected `&[&str]`, found `[&str; 16]`
+   |
+help: consider borrowing here
+   |
+ 5 |     const COMMANDS: &[&str] = &[
+   |                               +
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `tubitak-bilgisayar-kullanicisi` (build script) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+       Error failed to build app: failed to build app

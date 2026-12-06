@@ -1,0 +1,27 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Ana pencere (main): ajan komutları ve arka uç olaylarını dinleme izinleri.",
+  "local": true,
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-agent-start-goal",
+    "allow-agent-send-message",
+    "allow-agent-resolve-consent",
+    "allow-agent-trigger-kill",
+    "allow-agent-reset-kill",
+    "allow-agent-state",
+    "allow-agent-permissions",
+    "allow-agent-set-permission",
+    "allow-agent-settings",
+    "allow-agent-set-settings",
+    "allow-agent-set-api-key",
+    "allow-agent-api-key-present",
+    "allow-agent-audit",
+    "allow-agent-models",
+    "allow-agent-budget-status",
+    "allow-agent-audit-view"
+  ]
+}

@@ -1,0 +1,24 @@
+//! Eylem yürütücü trait'i (fare, klavye, bekleme).
+
+use async_trait::async_trait;
+
+use crate::error::Result;
+use crate::types::{Action, ActionOutcome};
+
+/// Eylemleri gerçek girdiye çeviren platform implementasyonu.
+///
+/// Güvenlik sözleşmesi:
+/// - Çağran taraf (runtime) izin ve risk kontrolünü **önceden** yapar.
+/// - Parola alanlarına yazma burada da ikinci bir savunma olarak engellenir.
+/// - Kill switch aktifse hiçbir eylem uygulanmaz.
+#[async_trait]
+pub trait ActionExecutor: Send + Sync {
+    /// Tek bir eylemi uygula.
+    async fn execute(&self, action: &Action) -> Result<ActionOutcome>;
+
+    /// Kill switch durumunu sorgula (executor kendi kontrolünü de yapar).
+    fn set_kill_switch(&self, active: bool);
+
+    /// Görsel geri bildirim için overlay'e hareket bildir (varsa).
+    fn notify_move(&self, _x: f64, _y: f64) {}
+}

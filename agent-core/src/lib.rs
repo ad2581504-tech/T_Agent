@@ -1,0 +1,39 @@
+//! `agent-core` — arayüzden bağımsız bilgisayar-kullanımı ajanı çalışma zamanı.
+//!
+//! Bu crate platform bilmez: ekran yakalama, girdi enjeksiyonu ve overlay
+//! işlemleri `agent-windows` gibi platform crate'leri tarafından
+//! [ScreenCapture], [ActionExecutor], [OverlayRenderer] trait'leriyle
+//! uygulanır. Güvenlik varsayılanı: **her şey kapalı** (default-deny).
+//!
+//! Modül haritası:
+//! - [runtime]  : AgentRuntime — planla → uygula → gözlemle döngüsü
+//! - [planner]  : TaskPlanner — LLM tabanlı adım planlayıcı
+//! - [provider] : Provider trait — NIM vb. sağlayıcılar için
+//! - [permission] : PermissionManager — izin/rıza akışı
+//! - [audit]    : AuditLog — PII maskeli denetim kaydı
+//! - [guard_model] : GuardModel — prompt injection tespiti
+//! - [redaction] : KVKK/PII maskeleme
+//! - [risk]     : RiskClassifier — riskli eylem sınıflandırma
+
+pub mod action_executor;
+pub mod audit;
+pub mod budget;
+pub mod error;
+pub mod guard_model;
+pub mod overlay_renderer;
+pub mod permission;
+pub mod planner;
+pub mod provider;
+pub mod redaction;
+pub mod risk;
+pub mod runtime;
+pub mod screen_parser;
+pub mod secrets;
+pub mod terminology;
+pub mod types;
+
+pub use error::{AgentError, Result};
+
+/// Sistem isteminin (system prompt) sabit sürümü. Kullanıcı tarafından
+/// değiştirilemez; planlayıcı her isteğin başına bu metni ekler.
+pub const SYSTEM_PROMPT_VERSION: &str = "sys-prompt/1.0.0";

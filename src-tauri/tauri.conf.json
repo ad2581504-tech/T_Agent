@@ -1,0 +1,47 @@
+{
+    "$schema":  "https://schema.tauri.app/config/2",
+    "productName":  "TÜBİTAK Bilgisayar Kullanıcısı Ajanı",
+    "version":  "0.1.0",
+    "identifier":  "com.tubitak.bilgisayar-kullanicisi",
+    "build":  {
+                  "frontendDist":  "../frontend/dist",
+                  "devUrl":  "http://localhost:5173",
+                  "beforeDevCommand":  {
+                                           "script":  "npm run dev",
+                                           "cwd":  "../frontend"
+                                       },
+                  "beforeBuildCommand":  {
+                                             "script":  "npm run build",
+                                             "cwd":  "../frontend"
+                                         }
+              },
+    "app":  {
+                "windows":  [
+                                {
+                                    "title":  "TÜBİTAK Bilgisayar Kullanıcısı",
+                                    "width":  1200,
+                                    "height":  800,
+                                    "resizable":  true,
+                                    "fullscreen":  false,
+                                    "alwaysOnTop":  false
+                                }
+                            ],
+                "security":  {
+                                 "csp":  null
+                             }
+            },
+    "bundle":  {
+                   "active":  true,
+                   "targets":  "msi",
+                   "icon":  [
+                                "icons/icon.png",
+                                "icons/icon.ico"
+                            ],
+                   "windows":  {
+                                   "wix":  {
+                                               "language":  "tr-TR",
+                                               "upgradeCode":  "498ebd08-8a81-56a4-88e1-2f20b05a7c9a"
+                                           }
+                               }
+               }
+}
