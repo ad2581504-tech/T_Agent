@@ -1,6 +1,53 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import {
+  Badge,
+  Button,
+  Caption1,
+  Combobox,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  DrawerBody,
+  DrawerHeader,
+  DrawerHeaderTitle,
+  Field,
+  FluentProvider,
+  Input,
+  Link,
+  MessageBar,
+  MessageBarBody,
+  MessageBarTitle,
+  Option,
+  OverlayDrawer,
+  Spinner,
+  Switch,
+  Textarea,
+  Tooltip,
+} from '@fluentui/react-components';
+import {
+  ArrowClockwise16Regular,
+  CheckmarkCircle20Filled,
+  Circle20Regular,
+  Cloud20Regular,
+  Cursor20Filled,
+  CursorClick24Regular,
+  CursorHover20Regular,
+  Dismiss24Regular,
+  DismissCircle20Filled,
+  Eye20Regular,
+  Keyboard20Regular,
+  Play24Filled,
+  Send24Filled,
+  Settings24Regular,
+  Stop24Filled,
+  SubtractCircle20Regular,
+} from '@fluentui/react-icons';
+import { darkTheme, lightTheme } from './theme';
 
 // ---------------------------------------------------------------------------
 // Rust tipleri (serde: snake_case) ile birebir eşleşen tipler
@@ -128,6 +175,54 @@ const STATE_LABELS: Record<AgentState, string> = {
   killed: 'Durduruldu',
 };
 
+const CAP_ICONS: Record<Capability, JSX.Element> = {
+  api_access: <Cloud20Regular />,
+  screen_capture: <Eye20Regular />,
+  mouse: <CursorClick24Regular />,
+  keyboard: <Keyboard20Regular />,
+  overlay: <CursorHover20Regular />,
+};
+
+const CAP_HINTS: Record<Capability, string> = {
+  api_access: 'Ekran görüntüsünü modele gönderir',
+  screen_capture: 'Ne yapacağına karar vermek için ekrana bakar',
+  mouse: 'Sizin yerinize tıklar ve kaydırır',
+  keyboard: 'Sizin yerinize yazar ve tuşlara basar',
+  overlay: 'Ne yaptığını ekranda mavi imleçle gösterir',
+};
+
+type BadgeColor = 'informative' | 'brand' | 'warning' | 'success' | 'danger';
+
+const STATE_COLORS: Record<AgentState, BadgeColor> = {
+  idle: 'informative',
+  planning: 'brand',
+  executing: 'brand',
+  observing: 'brand',
+  awaiting_consent: 'warning',
+  completed: 'success',
+  failed: 'danger',
+  killed: 'danger',
+};
+
+const MODELS: { value: string; label: string }[] = [
+  { value: 'moonshotai/kimi-k3.1-pro', label: 'Kimi K3.1 Pro (önerilen)' },
+  { value: 'moonshotai/kimi-k3', label: 'Kimi K3' },
+  { value: 'qwen/qwen3.5-397b-a17b', label: 'Qwen3.5 397B' },
+  { value: 'nvidia/nemotron-3.5-super-vl-120b-a12b', label: 'Nemotron 3.5 Super VL (hızlı)' },
+];
+
+function usePrefersDark(): boolean {
+  const query = '(prefers-color-scheme: dark)';
+  const [dark, setDark] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const on = (e: MediaQueryListEvent) => setDark(e.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return dark;
+}
+
 const RISK_LABELS: Record<RiskLevel, string> = {
   low: 'Düşük risk',
   medium: 'Orta risk',
@@ -136,7 +231,11 @@ const RISK_LABELS: Record<RiskLevel, string> = {
 
 const BUSY: AgentState[] = ['planning', 'executing', 'observing', 'awaiting_consent'];
 
-const EXAMPLES = ['Not Defteri\'ni aç ve "Merhaba" yaz', "Hesap Makinesi'nde 128 * 46 hesapla"];
+const EXAMPLES = [
+  'Not Defteri\'ni aç ve "Merhaba" yaz',
+  "Hesap Makinesi'nde 128 * 46 hesapla",
+  "Chrome'u aç ve yarının hava durumuna bak",
+];
 
 // ---------------------------------------------------------------------------
 // Akış öğeleri
@@ -188,6 +287,8 @@ export default function App() {
   const [notice, setNotice] = useState('');
 
   const feedEnd = useRef<HTMLDivElement>(null);
+  const goalInput = useRef<HTMLTextAreaElement>(null);
+  const dark = usePrefersDark();
 
   const push = useCallback((item: NewFeedItem) => {
     setFeed((prev) => [...prev, { ...item, id: nextId++ }]);
@@ -409,254 +510,372 @@ export default function App() {
   };
 
   const consent = consents[0];
+  const modelLabel = (v: string) => MODELS.find((m) => m.value === v)?.label;
 
   // ---------------------------------------------------------------- arayüz
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <img src="/favicon.svg" alt="" width={22} height={22} />
-          <span>T_Agent</span>
-        </div>
-        <div className={`status status-${snap.state}`}>
-          <span className="dot" />
-          {STATE_LABELS[snap.state] ?? snap.state}
-        </div>
-        <div className="spacer" />
-        {busy && (
-          <button className="btn danger" onClick={stop}>
-            Durdur
-          </button>
-        )}
-        {snap.kill_active && !busy && (
-          <button className="btn" onClick={resume}>
-            Devam et
-          </button>
-        )}
-        <button
-          className={`btn ghost ${showSettings ? 'active' : ''}`}
-          onClick={() => setShowSettings((v) => !v)}
-        >
-          Ayarlar
-        </button>
-      </header>
+    <FluentProvider theme={dark ? darkTheme : lightTheme}>
+      <div className="app">
+        <header className="topbar">
+          <div className="brand">
+            <img src="/favicon.svg" alt="" width={28} height={28} />
+            <span className="brand-name">T_Agent</span>
+          </div>
+          <Badge
+            appearance="tint"
+            size="large"
+            shape="rounded"
+            color={STATE_COLORS[snap.state] ?? 'informative'}
+            aria-live="polite"
+          >
+            {STATE_LABELS[snap.state] ?? snap.state}
+          </Badge>
+          <div className="spacer" />
+          {busy && (
+            <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
+              <Button className="stop" size="large" icon={<Stop24Filled />} onClick={stop}>
+                Durdur
+              </Button>
+            </Tooltip>
+          )}
+          {snap.kill_active && !busy && (
+            <Button size="large" icon={<Play24Filled />} onClick={resume}>
+              Devam et
+            </Button>
+          )}
+          <Tooltip content="Ayarlar" relationship="label">
+            <Button
+              size="large"
+              appearance="subtle"
+              icon={<Settings24Regular />}
+              onClick={() => setShowSettings(true)}
+            />
+          </Tooltip>
+        </header>
 
-      <div className="body">
         <main className="feed">
-          {hasKey === false && (
-            <div className="banner">
-              NVIDIA NIM API anahtarı yok.{' '}
-              <button className="link" onClick={() => setShowSettings(true)}>
-                Ayarlar
-              </button>{' '}
-              bölümünden ekleyin.
-            </div>
-          )}
+          <div className="column">
+            {hasKey === false && (
+              <MessageBar intent="warning" className="banner">
+                <MessageBarBody>
+                  <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
+                  Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin.{' '}
+                  <Link onClick={() => setShowSettings(true)}>Anahtar ekle</Link>
+                </MessageBarBody>
+              </MessageBar>
+            )}
 
-          {feed.length === 0 ? (
-            <div className="empty">
-              <p className="empty-title">Bilgisayarda ne yapmamı istersiniz?</p>
-              <p className="muted">
-                Görevi yazın. Ajan ekrana bakar, mavi imleçle ne yaptığını gösterir ve riskli
-                adımlarda onayınızı ister.
-              </p>
-              <div className="examples">
-                {EXAMPLES.map((ex) => (
-                  <button key={ex} className="chip" onClick={() => setGoal(ex)}>
-                    {ex}
-                  </button>
-                ))}
+            {feed.length === 0 ? (
+              <div className="empty">
+                <h1 className="ask">Bilgisayarda ne yapmamı istersiniz?</h1>
+                <p className="lede">
+                  Ne istediğinizi kendi cümlelerinizle yazın. Ekrana bakıp işi adım adım yaparım, ne
+                  yaptığımı mavi imleçle gösteririm ve önemli bir adımdan önce size sorarım.
+                </p>
+                <div className="examples" role="list" aria-label="Örnek görevler">
+                  {EXAMPLES.map((ex) => (
+                    <button
+                      key={ex}
+                      role="listitem"
+                      className="example"
+                      onClick={() => {
+                        setGoal(ex);
+                        goalInput.current?.focus();
+                      }}
+                    >
+                      {ex}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : (
-            <ol className="items">
-              {feed.map((it) => (
-                <FeedRow key={it.id} item={it} />
-              ))}
-              {busy && <li className="item note muted">{STATE_LABELS[snap.state]}…</li>}
-            </ol>
-          )}
-          <div ref={feedEnd} />
+            ) : (
+              <ol className="items">
+                {feed.map((it) => (
+                  <FeedRow key={it.id} item={it} />
+                ))}
+                {busy && (
+                  <li className="item working">
+                    <Spinner size="extra-tiny" />
+                    {STATE_LABELS[snap.state]}…
+                  </li>
+                )}
+              </ol>
+            )}
+            <div ref={feedEnd} />
+          </div>
         </main>
 
-        {showSettings && (
-          <aside className="settings">
-            <section>
-              <h3>API anahtarı</h3>
-              <p className="muted small">
-                {hasKey ? 'Anahtar kayıtlı.' : 'Anahtar yok.'} build.nvidia.com adresinden
-                alabilirsiniz. Windows Kimlik Bilgisi Yöneticisi'nde saklanır.
-              </p>
+        <footer className="composer">
+          <div className="column composer-row">
+            <Textarea
+              ref={goalInput}
+              className="goal-input"
+              size="large"
+              resize="none"
+              aria-label="Görev"
+              placeholder="Örneğin: Hastane randevusu sayfasını aç"
+              value={goal}
+              onChange={(_, d) => setGoal(d.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void start();
+                }
+              }}
+              disabled={busy}
+            />
+            <Button
+              appearance="primary"
+              size="large"
+              icon={<Send24Filled />}
+              onClick={start}
+              disabled={busy || !goal.trim()}
+            >
+              Başlat
+            </Button>
+          </div>
+        </footer>
+      </div>
+
+      <OverlayDrawer
+        position="end"
+        size="medium"
+        open={showSettings}
+        onOpenChange={(_, d) => setShowSettings(d.open)}
+      >
+        <DrawerHeader>
+          <DrawerHeaderTitle
+            action={
+              <Button
+                appearance="subtle"
+                aria-label="Kapat"
+                icon={<Dismiss24Regular />}
+                onClick={() => setShowSettings(false)}
+              />
+            }
+          >
+            Ayarlar
+          </DrawerHeaderTitle>
+        </DrawerHeader>
+        <DrawerBody className="settings">
+          {notice && (
+            <MessageBar intent={notice.includes('kaydedildi') ? 'success' : 'error'}>
+              <MessageBarBody>{notice}</MessageBarBody>
+            </MessageBar>
+          )}
+
+          <section>
+            <h2>API anahtarı</h2>
+            <Field
+              label={
+                hasKey ? 'Anahtar kayıtlı. Değiştirmek için yenisini girin.' : 'NVIDIA NIM anahtarı'
+              }
+              hint="build.nvidia.com adresinden ücretsiz alınır. Windows Kimlik Bilgisi Yöneticisi'nde saklanır."
+            >
               <div className="row">
-                <input
-                  className="input"
+                <Input
+                  className="grow"
                   type="password"
                   placeholder="nvapi-…"
                   value={keyInput}
-                  onChange={(e) => setKeyInput(e.target.value)}
+                  onChange={(_, d) => setKeyInput(d.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') void saveKey();
                   }}
                 />
-                <button className="btn" onClick={saveKey} disabled={!keyInput.trim()}>
+                <Button onClick={saveKey} disabled={!keyInput.trim()}>
                   Kaydet
-                </button>
+                </Button>
               </div>
-            </section>
+            </Field>
+          </section>
 
-            {settings && (
-              <section>
-                <h3>Model</h3>
-                <input
-                  className="input mono"
-                  list="model-options"
-                  value={settings.model}
+          {settings && (
+            <section>
+              <h2>Model</h2>
+              <Field hint="Ekran görüntüsü okuyabilen (görsel) bir model olmalıdır.">
+                <Combobox
+                  freeform
+                  aria-label="Model"
+                  value={modelLabel(settings.model) ?? settings.model}
+                  selectedOptions={[settings.model]}
                   onChange={(e) => setSettings({ ...settings, model: e.target.value })}
                   onBlur={() => void saveSettings(settings)}
-                />
-                <datalist id="model-options">
-                  <option value="moonshotai/kimi-k3.1-pro">Kimi K3.1 Pro (önerilen)</option>
-                  <option value="moonshotai/kimi-k3">Kimi K3</option>
-                  <option value="qwen/qwen3.5-397b-a17b">Qwen3.5 397B</option>
-                  <option value="nvidia/nemotron-3.5-super-vl-120b-a12b">Nemotron 3.5 Super VL (hızlı)</option>
-                </datalist>
-                <p className="muted small">Ekran görüntüsü okuyabilen (görsel) bir model olmalıdır.</p>
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={settings.thinking}
-                    onChange={(e) => void saveSettings({ ...settings, thinking: e.target.checked })}
-                  />
-                  Düşünme modu (daha isabetli, daha yavaş)
-                </label>
-              </section>
-            )}
+                  onOptionSelect={(_, d) => {
+                    if (d.optionValue) void saveSettings({ ...settings, model: d.optionValue });
+                  }}
+                >
+                  {MODELS.map((m) => (
+                    <Option key={m.value} value={m.value} text={m.label}>
+                      <div className="model-opt">
+                        <span>{m.label}</span>
+                        <Caption1 className="mono">{m.value}</Caption1>
+                      </div>
+                    </Option>
+                  ))}
+                </Combobox>
+              </Field>
+              <Switch
+                className="switch"
+                checked={settings.thinking}
+                onChange={(_, d) => void saveSettings({ ...settings, thinking: d.checked })}
+                label="Düşünme modu: daha isabetli, daha yavaş"
+              />
+            </section>
+          )}
 
-            <section>
-              <h3>İzinler</h3>
-              <p className="muted small">Kapalı izinler görev sırasında sorulur.</p>
+          <section>
+            <h2>İzinler</h2>
+            <p className="hint">Kapalı olan izinler görev sırasında size sorulur.</p>
+            <ul className="perms">
               {CAPABILITIES.map((cap) => {
                 const g = grants.find((x) => x.capability === cap);
                 return (
-                  <label key={cap} className="check">
-                    <input
-                      type="checkbox"
+                  <li key={cap} className="perm">
+                    <span className="perm-icon" aria-hidden>
+                      {CAP_ICONS[cap]}
+                    </span>
+                    <span className="perm-text">
+                      <span>{CAP_LABELS[cap]}</span>
+                      <Caption1 className="hint">{CAP_HINTS[cap]}</Caption1>
+                    </span>
+                    <Switch
+                      aria-label={CAP_LABELS[cap]}
                       checked={g?.enabled ?? false}
-                      onChange={(e) => void togglePermission(cap, e.target.checked)}
+                      onChange={(_, d) => void togglePermission(cap, d.checked)}
                     />
-                    {CAP_LABELS[cap]}
-                  </label>
+                  </li>
                 );
               })}
-            </section>
+            </ul>
+          </section>
 
-            <section>
-              <h3>Kullanım</h3>
-              <p className="muted small">
-                Bugün:{' '}
-                {budget
-                  ? `${budget.daily_tokens.toLocaleString('tr-TR')} token, $${budget.daily_spent_usd.toFixed(4)}`
-                  : '…'}
-              </p>
-              <p className="muted small">Acil durdurma: Ctrl+Alt+Shift+K</p>
-            </section>
+          <section>
+            <h2>Bugünkü kullanım</h2>
+            <p className="usage">
+              {budget ? (
+                <>
+                  <strong>{budget.daily_tokens.toLocaleString('tr-TR')}</strong> token,{' '}
+                  <strong>${budget.daily_spent_usd.toFixed(4)}</strong>
+                </>
+              ) : (
+                '…'
+              )}
+            </p>
+            <p className="hint">
+              Acil durdurma her yerde çalışır: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+
+              <kbd>K</kbd>
+            </p>
+          </section>
 
-            <section>
-              <div className="row between">
-                <h3>Kayıtlar</h3>
-                <button className="link small" onClick={loadAudit}>
-                  Yenile
-                </button>
-              </div>
-              <ul className="audit">
-                {audit.length === 0 && <li className="muted small">Kayıt yok.</li>}
-                {[...audit].reverse().map((e, i) => (
-                  <li key={`${e.ts_ms}-${i}`}>
-                    <span className="mono muted">
-                      {new Date(e.ts_ms).toLocaleTimeString('tr-TR')}
-                    </span>{' '}
+          <section>
+            <div className="row between">
+              <h2>Kayıtlar</h2>
+              <Button
+                size="small"
+                appearance="subtle"
+                icon={<ArrowClockwise16Regular />}
+                onClick={loadAudit}
+              >
+                Yenile
+              </Button>
+            </div>
+            <ul className="audit">
+              {audit.length === 0 && <li className="hint">Henüz kayıt yok.</li>}
+              {[...audit].reverse().map((e, i) => (
+                <li key={`${e.ts_ms}-${i}`}>
+                  <span className="audit-time">
+                    {new Date(e.ts_ms).toLocaleTimeString('tr-TR')}
+                  </span>
+                  <span className="audit-main">
                     <span className="mono">{e.event}</span>{' '}
                     <span className={`outcome outcome-${e.outcome}`}>{e.outcome}</span>
-                    {e.detail && <div className="small muted">{e.detail}</div>}
-                  </li>
-                ))}
-              </ul>
-            </section>
+                    {e.detail && <span className="hint audit-detail">{e.detail}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </DrawerBody>
+      </OverlayDrawer>
 
-            {notice && <p className="small notice">{notice}</p>}
-          </aside>
-        )}
-      </div>
-
-      <footer className="composer">
-        <textarea
-          className="input"
-          rows={2}
-          placeholder="Örn. Chrome'u aç ve bugünkü hava durumuna bak"
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void start();
-            }
-          }}
-          disabled={busy}
-        />
-        <button className="btn primary" onClick={start} disabled={busy || !goal.trim()}>
-          Başlat
-        </button>
-      </footer>
-
-      {consent && (
-        <div className="modal-backdrop">
-          <div className="modal" role="dialog" aria-modal="true">
-            <div className="row between">
-              <h3>{consent.title}</h3>
-              <span className={`risk risk-${consent.risk}`}>{RISK_LABELS[consent.risk]}</span>
-            </div>
-            <p className="pre">{consent.body}</p>
-            {consent.screenshot && (
-              <img
-                className="shot"
-                src={`data:image/png;base64,${consent.screenshot}`}
-                alt="Ekran görüntüsü"
-              />
-            )}
-            <div className="row end">
-              <button className="btn ghost" onClick={() => decide(consent, 'reject')}>
-                Reddet
-              </button>
-              {consent.allowAlways && (
-                <button className="btn" onClick={() => decide(consent, 'approve_always')}>
-                  Her zaman izin ver
-                </button>
-              )}
-              <button className="btn primary" onClick={() => decide(consent, 'approve')}>
-                İzin ver
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+      <Dialog open={!!consent} modalType="alert">
+        <DialogSurface className="consent">
+          {consent && (
+            <DialogBody>
+              <DialogTitle>{consent.title}</DialogTitle>
+              <DialogContent>
+                <Badge
+                  appearance="tint"
+                  shape="rounded"
+                  color={
+                    consent.risk === 'high'
+                      ? 'danger'
+                      : consent.risk === 'medium'
+                        ? 'warning'
+                        : 'informative'
+                  }
+                >
+                  {RISK_LABELS[consent.risk]}
+                </Badge>
+                <p className="pre consent-body">{consent.body}</p>
+                {consent.screenshot && (
+                  <img
+                    className="shot"
+                    src={`data:image/png;base64,${consent.screenshot}`}
+                    alt="Eylemden önceki ekran görüntüsü"
+                  />
+                )}
+              </DialogContent>
+              <DialogActions fluid className="consent-actions">
+                <Button size="large" onClick={() => decide(consent, 'reject')}>
+                  Reddet
+                </Button>
+                {consent.allowAlways && (
+                  <Button size="large" onClick={() => decide(consent, 'approve_always')}>
+                    Her zaman izin ver
+                  </Button>
+                )}
+                <Button
+                  size="large"
+                  appearance="primary"
+                  onClick={() => decide(consent, 'approve')}
+                >
+                  İzin ver
+                </Button>
+              </DialogActions>
+            </DialogBody>
+          )}
+        </DialogSurface>
+      </Dialog>
+    </FluentProvider>
   );
 }
 
-function stepMark(status: StepStatus): string {
+function StepIcon({ status }: { status: StepStatus }) {
   switch (status) {
     case 'done':
-      return '✓';
+      return <CheckmarkCircle20Filled className="ic-done" />;
     case 'running':
-      return '•';
+      return <Cursor20Filled className="ic-running" />;
     case 'pending':
+      return <Circle20Regular className="ic-muted" />;
     case 'skipped':
-      return '·';
+      return <SubtractCircle20Regular className="ic-muted" />;
     default:
-      return '✕';
+      return <DismissCircle20Filled className="ic-failed" />;
   }
 }
+
+const STEP_SR: Record<StepStatus, string> = {
+  pending: 'Bekliyor',
+  running: 'Yapılıyor',
+  done: 'Tamamlandı',
+  failed: 'Başarısız',
+  blocked: 'Engellendi',
+  skipped: 'Atlandı',
+};
 
 function FeedRow({ item }: { item: FeedItem }) {
   switch (item.kind) {
@@ -668,20 +887,30 @@ function FeedRow({ item }: { item: FeedItem }) {
       const showDetail = item.detail && item.status !== 'done' && item.status !== 'running';
       return (
         <li className={`item step step-${item.status}`}>
-          <span className="mark" aria-hidden>
-            {stepMark(item.status)}
+          <span className="mark">
+            <StepIcon status={item.status} />
+            <span className="sr">{STEP_SR[item.status]}: </span>
           </span>
-          <span>
+          <span className="step-text">
             {item.text}
-            {showDetail && <span className="small muted"> — {item.detail}</span>}
+            {showDetail && <span className="step-detail">{item.detail}</span>}
           </span>
         </li>
       );
     }
     case 'result':
-      return <li className={`item result ${item.ok ? 'ok' : 'err'}`}>{item.text}</li>;
+      return (
+        <li className="item result">
+          <MessageBar intent={item.ok ? 'success' : 'error'} layout="multiline">
+            <MessageBarBody>
+              <MessageBarTitle>{item.ok ? 'Bitti' : 'Yapamadım'}</MessageBarTitle>
+              {item.text}
+            </MessageBarBody>
+          </MessageBar>
+        </li>
+      );
     case 'note':
-      return <li className="item note small muted">{item.text}</li>;
+      return <li className="item note">{item.text}</li>;
   }
 }
 

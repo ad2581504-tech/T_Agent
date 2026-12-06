@@ -9,6 +9,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // Masaüstü uygulaması: paket yerelden yüklenir, tek parça olması sorun değil.
+    chunkSizeWarningLimit: 1200,
   },
   resolve: {
     alias: {
