@@ -1,9 +1,11 @@
 name: Release (Windows MSI)
 
-# Elle çalıştırın (Actions → Release → Run workflow) veya v* etiketi itin.
-# Windows'ta .msi derler ve bir GitHub Release'e ekler.
+# GitHub'da bir Release yayımlayın (ör. v0.2.0), elle çalıştırın veya v*
+# etiketi itin. Windows'ta .msi derler ve Release'e ekler.
 on:
   workflow_dispatch:
+  release:
+    types: [ published ]
   push:
     tags: [ "v*" ]
 
