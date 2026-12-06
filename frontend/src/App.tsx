@@ -510,10 +510,17 @@ export default function App() {
                 <h3>Model</h3>
                 <input
                   className="input mono"
+                  list="model-options"
                   value={settings.model}
                   onChange={(e) => setSettings({ ...settings, model: e.target.value })}
                   onBlur={() => void saveSettings(settings)}
                 />
+                <datalist id="model-options">
+                  <option value="moonshotai/kimi-k3.1-pro">Kimi K3.1 Pro (önerilen)</option>
+                  <option value="moonshotai/kimi-k3">Kimi K3</option>
+                  <option value="qwen/qwen3.5-397b-a17b">Qwen3.5 397B</option>
+                  <option value="nvidia/nemotron-3.5-super-vl-120b-a12b">Nemotron 3.5 Super VL (hızlı)</option>
+                </datalist>
                 <p className="muted small">Ekran görüntüsü okuyabilen (görsel) bir model olmalıdır.</p>
                 <label className="check">
                   <input

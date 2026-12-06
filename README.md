@@ -2,7 +2,7 @@
 
 Windows masaüstünde çalışan, Türkçe öncelikli, API tabanlı bir
 bilgisayar-kullanımı (computer-use) ajanı MVP'si. Rust + Tauri 2 çalışma alanı,
-NVIDIA NIM API (`nvidia/nemotron-3.5-super-vl-120b-a12b`) üzerinden. TÜBİTAK
+NVIDIA NIM API (`moonshotai/kimi-k3.1-pro`) üzerinden. TÜBİTAK
 2026-2027 projesi. Apache-2.0 lisanslı, açık kaynak.
 
 ## Mimari
@@ -36,7 +36,7 @@ yaptığını yazan bir etiket, tıklamalarda bir dalga ve ekran kenarında ince
 mavi bir çerçeve görünür. İmleç tüm sistem üzerinde (her uygulamada)
 çalışır, fare tıklamalarını engellemez ve ekran görüntülerine girmez.
 
-**Model:** Varsayılan `nvidia/nemotron-3.5-super-vl-120b-a12b` (NVIDIA NIM).
+**Model:** Varsayılan `moonshotai/kimi-k3.1-pro` (NVIDIA NIM, görsel girdi). Daha hızlı alternatifler: `qwen/qwen3.5-397b-a17b`, `nvidia/nemotron-3.5-super-vl-120b-a12b`.
 Ekran görüntüsünü okuyabilen bir model gerekir; `NIM_MODEL` veya Ayarlar'dan
 değiştirilebilir.
 
@@ -60,7 +60,7 @@ cp .env.example .env   # veya NIM_API_KEY'i doğrudan .env'e yazın
 # .env içeriği:
 #   NIM_API_KEY=nvapi-...
 #   NIM_BASE_URL=https://integrate.api.nvidia.com/v1
-#   NIM_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
+#   NIM_MODEL=moonshotai/kimi-k3.1-pro
 
 # 4. Backend derleme denetimi (Linux ana makine; Tauri kabuğu hariç,
 #    platform katmanı mock'larla çalışır)

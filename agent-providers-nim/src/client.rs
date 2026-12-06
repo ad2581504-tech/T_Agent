@@ -223,17 +223,37 @@ impl NimProvider {
         );
         map.insert("temperature".into(), serde_json::json!(request.temperature));
         map.insert("stream".into(), serde_json::json!(stream));
+        let family = ModelFamily::of(&request.model);
         if let Some(max) = request.max_tokens {
+            // Her zaman düşünen modellerde düşünme jetonları da max_tokens'a sayılır.
+            let max = match family {
+                ModelFamily::Kimi => max.max(KIMI_MIN_MAX_TOKENS),
+                ModelFamily::Other => max,
+            };
             map.insert("max_tokens".into(), serde_json::json!(max));
         }
-        if let Some(top_p) = request.top_p {
-            map.insert("top_p".into(), serde_json::json!(top_p));
-        }
-        if let Some(thinking) = request.enable_thinking {
-            map.insert(
-                "chat_template_kwargs".into(),
-                serde_json::json!({ "enable_thinking": thinking }),
-            );
+        match family {
+            ModelFamily::Kimi => {
+                // Kimi K3.x: top_p sabittir, düşünme kapatılamaz; yalnızca
+                // reasoning_effort ayarlanabilir. Hız için "low" kullanılır.
+                let effort = if request.enable_thinking == Some(true) {
+                    "high"
+                } else {
+                    "low"
+                };
+                map.insert("reasoning_effort".into(), serde_json::json!(effort));
+            }
+            ModelFamily::Other => {
+                if let Some(top_p) = request.top_p {
+                    map.insert("top_p".into(), serde_json::json!(top_p));
+                }
+                if let Some(thinking) = request.enable_thinking {
+                    map.insert(
+                        "chat_template_kwargs".into(),
+                        serde_json::json!({ "enable_thinking": thinking }),
+                    );
+                }
+            }
         }
         if stream {
             map.insert(
@@ -256,6 +276,29 @@ impl NimProvider {
             404 => AgentError::provider("nim", format!("Model/uç bulunamadı ({status}): {short}")),
             400 => AgentError::provider("nim", format!("Geçersiz istek ({status}): {short}")),
             _ => AgentError::provider("nim", format!("HTTP {status}: {short}")),
+        }
+    }
+}
+
+/// Kimi modellerinde düşünme + yanıt için en az bu kadar jeton ayrılır.
+const KIMI_MIN_MAX_TOKENS: u32 = 8192;
+
+/// İstek gövdesi model ailesine göre biraz farklıdır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ModelFamily {
+    /// moonshotai/kimi-k3*, kimi-k2.5 …: `reasoning_effort` alır, `top_p` almaz.
+    Kimi,
+    /// Nemotron, Qwen vb.: `top_p` ve `chat_template_kwargs.enable_thinking`.
+    Other,
+}
+
+impl ModelFamily {
+    fn of(model: &str) -> Self {
+        let lower = model.to_ascii_lowercase();
+        if lower.contains("kimi-k3") {
+            ModelFamily::Kimi
+        } else {
+            ModelFamily::Other
         }
     }
 }
@@ -506,6 +549,20 @@ mod tests {
             body["chat_template_kwargs"]["enable_thinking"],
             serde_json::json!(false)
         );
+    }
+
+    #[test]
+    fn kimi_body_uses_reasoning_effort_not_top_p() {
+        let provider = NimProvider::new(NimConfig::default()).unwrap();
+        let req = ChatRequest::new("moonshotai/kimi-k3.1-pro", vec![ChatMessage::user("selam")])
+            .with_top_p(0.95)
+            .with_thinking(false)
+            .with_max_tokens(2048);
+        let body = provider.build_body(&req, true);
+        assert!(body.get("top_p").is_none());
+        assert!(body.get("chat_template_kwargs").is_none());
+        assert_eq!(body["reasoning_effort"], serde_json::json!("low"));
+        assert_eq!(body["max_tokens"], serde_json::json!(8192));
     }
 
     #[test]

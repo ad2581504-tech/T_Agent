@@ -94,7 +94,7 @@ pub struct RuntimeSettings {
 }
 
 /// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir).
-pub const DEFAULT_VISION_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+pub const DEFAULT_VISION_MODEL: &str = "moonshotai/kimi-k3.1-pro";
 
 impl Default for RuntimeSettings {
     fn default() -> Self {
