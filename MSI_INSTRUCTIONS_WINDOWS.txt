@@ -20,8 +20,12 @@ ADIM 1 — Rust'u kur (yoksa)
 
 PowerShell (Yönetici olarak çalıştırılmadı, kullanıcı düzeyinde):
 
-    Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+    winget install --id Rustlang.Rustup -e
+    winget install --id OpenJS.NodeJS.LTS -e
+
+(winget yoksa https://rustup.rs adresinden rustup-init.exe'yi ve
+https://nodejs.org adresinden Node.js LTS'yi indirip kurun. Rust kurulumu
+"Visual Studio C++ Build Tools" isterse kabul edin.)
 
 Kurulumdan sonra terminali kapatıp açın (PATH'i güncellemesi için):
 
@@ -49,7 +53,7 @@ Tüm depoyu (bu klasörün içeriği) Windows makinesine kopyalayın. Önemli do
     agent-providers-nim/
     agent-windows/
     src-tauri/              (tauri.conf.json, build.rs, main.rs, commands.rs, ...)
-    frontend/dist/          (React yapısı; zaten mevcut)
+    frontend/               (React arayüzü; ADIM 5'te derlenir)
     .env                    (NIM API anahtarı — GİZLI, commitlemeyin)
 
 Not: `target/` ve `node_modules/` klasörleri kopyalanmamalıdır (yeniden
@@ -74,9 +78,15 @@ ADIM 5 — Release derle (Windows)
 
 Proje kökünde PowerShell'de:
 
+    cd frontend
+    npm ci
+    npm run build
+    cd ..
     cargo build --release
 
-Bu komut `target/release/tubitak-bilgisayar-kullanicisi.exe` dosyasını
+Arayüz (frontend/dist) exe'nin içine gömülür; bu yüzden önce `npm run build`
+çalıştırılmalıdır (`cargo tauri build` bunu kendisi yapar). Bu komutlar
+`target/release/tubitak-bilgisayar-kullanicisi.exe` dosyasını
 üretir. Derleme hata vermeli değil (CI'de zaten doğrulanmıştır).
 
 --------------------------------------------------------------------------------

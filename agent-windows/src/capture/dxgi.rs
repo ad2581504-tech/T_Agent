@@ -20,8 +20,8 @@ use windows_capture::settings::{
 
 use super::{crop_rgba, gdi, now_ms, preview_png};
 
-/// Yeni kare için en fazla bekleme; süre dolarsa GDI yedeği kullanılır.
-const CAPTURE_WAIT: Duration = Duration::from_millis(450);
+/// Yeni kare için en fazla bekleme; süre dolarsa son kare kullanılır.
+const CAPTURE_WAIT: Duration = Duration::from_millis(150);
 /// DXGI yakalama işleyicisinin hata tipi.
 #[derive(Debug)]
 pub struct CaptureError(pub String);
@@ -157,36 +157,34 @@ impl DxgiCapture {
 
 impl ScreenCapture for DxgiCapture {
     fn capture(&mut self) -> Result<CapturedFrame> {
+        // Windows Graphics Capture yalnızca ekran DEĞİŞTİĞİNDE kare üretir;
+        // ekran sabitse son kare hâlâ günceldir. Yeni kare için kısa bir süre
+        // bekle, gelmezse son kareyi kullan; hiç kare yoksa GDI yedeğine düş.
         let deadline = Instant::now() + CAPTURE_WAIT;
         loop {
-            // Yeni bir kare var mı? (yalnızca yeni olanlar kopyalanır)
-            let fresh = match self.latest.lock() {
-                Ok(slot) => slot
-                    .as_ref()
-                    .filter(|f| f.at_ms > self.last_seen_ms)
-                    .cloned(),
+            let latest = match self.latest.lock() {
+                Ok(slot) => slot.as_ref().cloned(),
                 Err(_) => None,
             };
-            if let Some(data) = fresh {
-                self.last_seen_ms = data.at_ms;
-                self.backend = "dxgi";
-                return Ok(self.finalize(data));
-            }
-            if Instant::now() >= deadline {
+            if let Some(data) = latest {
+                if data.at_ms > self.last_seen_ms || Instant::now() >= deadline {
+                    self.last_seen_ms = data.at_ms;
+                    self.backend = "dxgi";
+                    return Ok(self.finalize(data));
+                }
+            } else if Instant::now() >= deadline {
                 break;
             }
             std::thread::sleep(Duration::from_millis(8));
         }
-        // Ekran değişmedi / oturum kısıtlı → GDI yedeği (her zaman taze).
-        tracing::debug!("DXGI yeni kare üretmedi; GDI yedeği kullanılıyor");
+        tracing::debug!("DXGI henüz kare üretmedi; GDI yedeği kullanılıyor");
         let frame = gdi::capture_now(self.crop.as_ref())?;
         self.backend = "gdi-fallback";
         Ok(frame)
     }
 
-    fn capture_png_preview(&mut self, max_width: u32) -> Result<Vec<u8>> {
-        let frame = self.capture()?;
-        preview_png(&frame, max_width)
+    fn encode_png(&self, frame: &CapturedFrame, max_width: u32) -> Result<Vec<u8>> {
+        preview_png(frame, max_width)
     }
 
     fn backend_name(&self) -> &str {

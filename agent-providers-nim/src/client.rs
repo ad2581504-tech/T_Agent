@@ -1,5 +1,6 @@
 //! NIM HTTP istemcisi: SSE streaming `chat/completions` + `models`.
 
+use std::sync::RwLock;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -36,7 +37,8 @@ impl Default for NimConfig {
             base_url: DEFAULT_BASE_URL.to_string(),
             api_key: String::new(),
             model: DEFAULT_MODEL.to_string(),
-            timeout: Duration::from_secs(120),
+            // Görsel + düşünme modunda yanıtlar uzun sürebilir.
+            timeout: Duration::from_secs(300),
             data_retention: false,
             no_training: true,
         }
@@ -47,13 +49,19 @@ impl NimConfig {
     /// Ortam değişkenlerinden üretir (`NIM_API_KEY`, `NIM_BASE_URL`, `NIM_MODEL`).
     pub fn from_env() -> Self {
         let mut c = Self::default();
-        if let Ok(v) = std::env::var("NIM_API_KEY") {
+        let non_empty = |k: &str| {
+            std::env::var(k)
+                .ok()
+                .map(|v| v.trim().to_string())
+                .filter(|v| !v.is_empty())
+        };
+        if let Some(v) = non_empty("NIM_API_KEY") {
             c.api_key = v;
         }
-        if let Ok(v) = std::env::var("NIM_BASE_URL") {
+        if let Some(v) = non_empty("NIM_BASE_URL") {
             c.base_url = v;
         }
-        if let Ok(v) = std::env::var("NIM_MODEL") {
+        if let Some(v) = non_empty("NIM_MODEL") {
             c.model = v;
         }
         c
@@ -134,23 +142,37 @@ struct ModelEntry {
 pub struct NimProvider {
     http: reqwest::Client,
     config: NimConfig,
+    /// Çalışma anında değiştirilebilir anahtar (Ayarlar → API anahtarı).
+    api_key: RwLock<String>,
 }
 
 impl NimProvider {
+    /// Sağlayıcıyı kurar. Anahtar boş olabilir: uygulama anahtarsız da açılır,
+    /// istek anında anlaşılır bir hata döner.
     pub fn new(config: NimConfig) -> Result<Self> {
-        if config.api_key.trim().is_empty() {
-            return Err(AgentError::provider(
-                "nim",
-                "API anahtarı yok — NIM_API_KEY ortam değişkeni veya Ayarlar → API Anahtarı",
-            ));
-        }
         let http = reqwest::Client::builder()
             .timeout(config.timeout)
             .connect_timeout(Duration::from_secs(15))
             .user_agent(concat!("agent-core-nim/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|e| AgentError::provider("nim", e.to_string()))?;
-        Ok(Self { http, config })
+        let api_key = RwLock::new(config.api_key.trim().to_string());
+        Ok(Self {
+            http,
+            config,
+            api_key,
+        })
+    }
+
+    fn key(&self) -> Result<String> {
+        let key = self.api_key.read().map(|k| k.clone()).unwrap_or_default();
+        if key.is_empty() {
+            return Err(AgentError::provider(
+                "nim",
+                "API anahtarı yok — Ayarlar bölümünden NVIDIA NIM anahtarınızı girin",
+            ));
+        }
+        Ok(key)
     }
 
     pub fn config(&self) -> &NimConfig {
@@ -204,6 +226,15 @@ impl NimProvider {
         if let Some(max) = request.max_tokens {
             map.insert("max_tokens".into(), serde_json::json!(max));
         }
+        if let Some(top_p) = request.top_p {
+            map.insert("top_p".into(), serde_json::json!(top_p));
+        }
+        if let Some(thinking) = request.enable_thinking {
+            map.insert(
+                "chat_template_kwargs".into(),
+                serde_json::json!({ "enable_thinking": thinking }),
+            );
+        }
         if stream {
             map.insert(
                 "stream_options".into(),
@@ -251,13 +282,14 @@ impl Provider for NimProvider {
 
     #[instrument(skip_all, fields(model = %request.model))]
     async fn chat_stream(&self, request: ChatRequest) -> Result<ProviderStream> {
+        let key = self.key()?;
         let body = self.build_body(&request, true);
         debug!(model = %request.model, "NIM chat/stream isteği");
 
         let resp = self
             .http
             .post(self.url("chat/completions"))
-            .bearer_auth(&self.config.api_key)
+            .bearer_auth(&key)
             .json(&body)
             .send()
             .await
@@ -273,7 +305,9 @@ impl Provider for NimProvider {
         let (tx, rx) = tokio::sync::mpsc::channel::<Result<ProviderChunk>>(64);
         tokio::spawn(async move {
             let mut byte_stream = resp.bytes_stream();
-            let mut buf = String::new();
+            // Ham bayt tamponu: çok baytlı UTF-8 karakterler (ör. Türkçe "ş")
+            // iki ağ paketine bölünebilir; satır tamamlanmadan çözülmez.
+            let mut buf: Vec<u8> = Vec::new();
             while let Some(item) = byte_stream.next().await {
                 let bytes = match item {
                     Ok(b) => b,
@@ -284,10 +318,11 @@ impl Provider for NimProvider {
                         return;
                     }
                 };
-                buf.push_str(&String::from_utf8_lossy(&bytes));
+                buf.extend_from_slice(&bytes);
 
-                while let Some(pos) = buf.find('\n') {
-                    let line: String = buf.drain(..=pos).collect();
+                while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
+                    let raw: Vec<u8> = buf.drain(..=pos).collect();
+                    let line = String::from_utf8_lossy(&raw);
                     let line = line.trim();
                     let Some(data) = line.strip_prefix("data:") else {
                         continue;
@@ -331,10 +366,11 @@ impl Provider for NimProvider {
     }
 
     async fn list_models(&self) -> Result<Vec<ModelInfo>> {
+        let key = self.key()?;
         let resp = self
             .http
             .get(self.url("models"))
-            .bearer_auth(&self.config.api_key)
+            .bearer_auth(&key)
             .send()
             .await
             .map_err(|e| AgentError::provider("nim", format!("bağlantı: {e}")))?;
@@ -355,6 +391,16 @@ impl Provider for NimProvider {
                 owned_by: m.owned_by,
             })
             .collect())
+    }
+
+    fn set_api_key(&self, key: &str) {
+        if let Ok(mut k) = self.api_key.write() {
+            *k = key.trim().to_string();
+        }
+    }
+
+    fn has_api_key(&self) -> bool {
+        self.api_key.read().map(|k| !k.is_empty()).unwrap_or(false)
     }
 
     fn estimate_cost_usd(&self, model: &str, usage: &TokenUsage) -> f64 {
@@ -439,8 +485,39 @@ mod tests {
     }
 
     #[test]
-    fn missing_key_is_error() {
-        let err = NimProvider::new(NimConfig::default());
-        assert!(err.is_err());
+    fn missing_key_does_not_fail_construction() {
+        let provider = NimProvider::new(NimConfig::default()).unwrap();
+        assert!(!provider.has_api_key());
+        assert!(provider.key().is_err());
+        provider.set_api_key("  nvapi-test  ");
+        assert!(provider.has_api_key());
+        assert_eq!(provider.key().unwrap(), "nvapi-test");
+    }
+
+    #[test]
+    fn body_includes_thinking_and_top_p() {
+        let provider = NimProvider::new(NimConfig::default()).unwrap();
+        let req = ChatRequest::new("m", vec![ChatMessage::user("selam")])
+            .with_top_p(0.95)
+            .with_thinking(false);
+        let body = provider.build_body(&req, false);
+        assert!((body["top_p"].as_f64().unwrap() - 0.95).abs() < 1e-6);
+        assert_eq!(
+            body["chat_template_kwargs"]["enable_thinking"],
+            serde_json::json!(false)
+        );
+    }
+
+    #[test]
+    fn image_parts_become_data_urls() {
+        let provider = NimProvider::new(NimConfig::default()).unwrap();
+        let msg = ChatMessage::user_with_image("ekrana bak", "image/png", "QUJD".into());
+        let req = ChatRequest::new("m", vec![msg]);
+        let body = provider.build_body(&req, false);
+        assert_eq!(
+            body["messages"][0]["content"][0]["image_url"]["url"],
+            serde_json::json!("data:image/png;base64,QUJD")
+        );
+        assert_eq!(body["messages"][0]["content"][1]["text"], "ekrana bak");
     }
 }

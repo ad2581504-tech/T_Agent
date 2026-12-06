@@ -113,7 +113,13 @@ pub fn agent_set_settings(
     state: State<'_, AppState>,
     settings: RuntimeSettings,
 ) -> CommandResult<()> {
-    state.runtime.set_settings(settings);
+    if settings.model.trim().is_empty() {
+        return Err("Model adı boş olamaz".to_string());
+    }
+    state.runtime.set_settings(RuntimeSettings {
+        model: settings.model.trim().to_string(),
+        ..settings
+    });
     Ok(())
 }
 
@@ -123,22 +129,23 @@ pub fn agent_set_settings(
 
 #[tauri::command]
 pub fn agent_set_api_key(state: State<'_, AppState>, key: String) -> CommandResult<()> {
+    let key = key.trim().to_string();
+    if key.is_empty() {
+        return Err("API anahtarı boş olamaz".to_string());
+    }
     state
         .secure_store
         .set("nim_api_key", &key)
         .map_err(|e| AgentError::Other(e.to_string()).to_string())?;
+    // Yeni anahtar yeniden başlatmadan hemen kullanılır.
+    state.provider.set_api_key(&key);
     Ok(())
 }
 
+/// Anahtar ayarlı mı? (keyring veya `.env` içindeki `NIM_API_KEY`).
 #[tauri::command]
 pub fn agent_api_key_present(state: State<'_, AppState>) -> bool {
-    state
-        .secure_store
-        .get("nim_api_key")
-        .ok()
-        .flatten()
-        .map(|k| !k.trim().is_empty())
-        .unwrap_or(false)
+    state.provider.has_api_key()
 }
 
 // ---------------------------------------------------------------------------

@@ -1,33 +1,25 @@
-﻿import { useState, useEffect, useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 
 // ---------------------------------------------------------------------------
-// Types (mirror agent-core Rust types, snake_case as serialized)
+// Rust tipleri (serde: snake_case) ile birebir eşleşen tipler
 // ---------------------------------------------------------------------------
 
 type AgentState =
-  | 'Idle'
-  | 'Planning'
-  | 'Executing'
-  | 'Observing'
-  | 'AwaitingConsent'
-  | 'Completed'
-  | 'Failed'
-  | 'Killed';
+  | 'idle'
+  | 'planning'
+  | 'executing'
+  | 'observing'
+  | 'awaiting_consent'
+  | 'completed'
+  | 'failed'
+  | 'killed';
 
 type Capability = 'screen_capture' | 'api_access' | 'mouse' | 'keyboard' | 'overlay';
-
-type RiskLevel = 'Low' | 'Medium' | 'High';
-
+type RiskLevel = 'low' | 'medium' | 'high';
+type StepStatus = 'pending' | 'running' | 'done' | 'failed' | 'blocked' | 'skipped';
 type ConsentDecision = 'approve' | 'reject' | 'approve_always';
-
-type MessageRole = 'user' | 'agent' | 'system';
-
-interface ChatMessage {
-  role: MessageRole;
-  text: string;
-}
 
 interface Grant {
   capability: Capability;
@@ -40,8 +32,6 @@ interface Grant {
 interface AuditEntry {
   ts_ms: number;
   event: string;
-  capability?: Capability;
-  target?: string;
   outcome: string;
   detail: string;
 }
@@ -49,7 +39,7 @@ interface AuditEntry {
 interface AgentStateSnapshot {
   state: AgentState;
   goal: string;
-  current_step_id?: number;
+  current_step_id?: number | null;
   kill_active: boolean;
 }
 
@@ -58,837 +48,586 @@ interface RuntimeSettings {
   guard_llm_enabled: boolean;
   guard_model: string;
   terminology_enabled: boolean;
+  thinking: boolean;
 }
 
 interface BudgetStatus {
-  daily_limit_usd: number;
-  monthly_limit_usd: number;
-  daily_token_limit: number;
   daily_spent_usd: number;
-  monthly_spent_usd: number;
   daily_tokens: number;
-  monthly_tokens: number;
-  daily_remaining_usd?: number | null;
-  monthly_remaining_usd?: number | null;
-}
-
-type MouseButton = 'Left' | 'Right' | 'Middle';
-
-interface ActionClick {
-  type: 'click';
-  x: number;
-  y: number;
-  button?: MouseButton;
-  element_id?: string;
-}
-interface ActionDoubleClick {
-  type: 'double_click';
-  x: number;
-  y: number;
-  element_id?: string;
-}
-interface ActionRightClick {
-  type: 'right_click';
-  x: number;
-  y: number;
-}
-interface ActionMoveMouse {
-  type: 'move_mouse';
-  x: number;
-  y: number;
-}
-interface ActionTypeText {
-  type: 'type_text';
-  text: string;
-  element_id?: string;
-}
-interface ActionPressKeys {
-  type: 'press_keys';
-  keys: string[];
-}
-interface ActionScroll {
-  type: 'scroll';
-  x: number;
-  y: number;
-  dx: number;
-  dy: number;
-}
-interface ActionWait {
-  type: 'wait';
-  ms: number;
-}
-interface ActionDone {
-  type: 'done';
-  summary: string;
-}
-interface ActionFail {
-  type: 'fail';
-  reason: string;
 }
 
 type Action =
-  | ActionClick
-  | ActionDoubleClick
-  | ActionRightClick
-  | ActionMoveMouse
-  | ActionTypeText
-  | ActionPressKeys
-  | ActionScroll
-  | ActionWait
-  | ActionDone
-  | ActionFail;
+  | { type: 'click'; x: number; y: number; button?: string; element_id?: string | null }
+  | { type: 'double_click'; x: number; y: number; element_id?: string | null }
+  | { type: 'right_click'; x: number; y: number }
+  | { type: 'move_mouse'; x: number; y: number }
+  | { type: 'type_text'; text: string; element_id?: string | null }
+  | { type: 'press_keys'; keys: string[] }
+  | { type: 'scroll'; x: number; y: number; dx: number; dy: number }
+  | { type: 'wait'; ms: number }
+  | { type: 'done'; summary: string }
+  | { type: 'fail'; reason: string };
 
-interface AgentEventState { kind: 'state'; state: AgentState }
-interface AgentEventStream { kind: 'stream'; text: string }
-interface AgentEventPlan { kind: 'plan'; plan: unknown }
-interface AgentEventStepStart { kind: 'step_start'; step_id: number; intent: string }
-interface AgentEventStepEnd { kind: 'step_end'; step_id: number; status: string; detail: string }
-interface AgentEventActionRequest {
-  kind: 'action_request';
-  request_id: string;
-  action: Action;
-  risk: RiskLevel;
-  reasons: string[];
-  screenshot_png_b64?: string | null;
-  app?: string | null;
+interface Plan {
+  goal: string;
+  thought: string;
+  steps: { id: number; intent: string; action: Action }[];
 }
-interface AgentEventPermissionRequest {
-  kind: 'permission_request';
-  request_id: string;
-  capability: Capability;
-  reason: string;
-  risk: RiskLevel;
-}
-interface AgentEventConsentResolved {
-  kind: 'consent_resolved';
-  request_id: string;
-  approved: boolean;
-}
-interface AgentEventUsage { kind: 'usage'; model: string; usage: unknown; cost_usd: number }
-interface AgentEventGuardAlert { kind: 'guard_alert'; message: string; matched: string[] }
-interface AgentEventLog { kind: 'log'; level: string; message: string }
-interface AgentEventDone { kind: 'done'; summary: string }
-interface AgentEventError { kind: 'error'; message: string }
 
 type AgentEvent =
-  | AgentEventState
-  | AgentEventStream
-  | AgentEventPlan
-  | AgentEventStepStart
-  | AgentEventStepEnd
-  | AgentEventActionRequest
-  | AgentEventPermissionRequest
-  | AgentEventConsentResolved
-  | AgentEventUsage
-  | AgentEventGuardAlert
-  | AgentEventLog
-  | AgentEventDone
-  | AgentEventError;
+  | { kind: 'state'; state: AgentState }
+  | { kind: 'stream'; text: string }
+  | { kind: 'plan'; plan: Plan }
+  | { kind: 'step_start'; step_id: number; intent: string }
+  | { kind: 'step_end'; step_id: number; status: StepStatus; detail: string }
+  | {
+      kind: 'action_request';
+      request_id: string;
+      action: Action;
+      risk: RiskLevel;
+      reasons: string[];
+      screenshot_png_b64?: string | null;
+      app?: string | null;
+    }
+  | {
+      kind: 'permission_request';
+      request_id: string;
+      capability: Capability;
+      reason: string;
+      risk: RiskLevel;
+    }
+  | { kind: 'consent_resolved'; request_id: string; approved: boolean }
+  | { kind: 'usage'; model: string; cost_usd: number }
+  | { kind: 'guard_alert'; message: string; matched: string[] }
+  | { kind: 'log'; level: string; message: string }
+  | { kind: 'done'; summary: string }
+  | { kind: 'error'; message: string };
 
 // ---------------------------------------------------------------------------
-// Constants
+// Etiketler
 // ---------------------------------------------------------------------------
 
-const CAPABILITIES: Capability[] = [
-  'screen_capture',
-  'api_access',
-  'mouse',
-  'keyboard',
-  'overlay',
-];
+const CAPABILITIES: Capability[] = ['api_access', 'screen_capture', 'mouse', 'keyboard', 'overlay'];
 
 const CAP_LABELS: Record<Capability, string> = {
-  screen_capture: 'Ekran GÃ¶rÃ¼ntÃ¼sÃ¼',
-  api_access: 'API EriÅŸimi',
-  mouse: 'Fare KontrolÃ¼',
-  keyboard: 'Klavye KontrolÃ¼',
-  overlay: 'Overlay (Sanal Ä°mleÃ§)',
-};
-
-const RISK_LABELS: Record<RiskLevel, string> = {
-  Low: 'DÃ¼ÅŸÃ¼k',
-  Medium: 'Orta',
-  High: 'YÃ¼ksek',
+  screen_capture: 'Ekranı görme',
+  api_access: 'NVIDIA NIM API',
+  mouse: 'Fare kontrolü',
+  keyboard: 'Klavye kontrolü',
+  overlay: 'Yapay zekâ imleci',
 };
 
 const STATE_LABELS: Record<AgentState, string> = {
-  Idle: 'BoÅŸta',
-  Planning: 'PlanlanÄ±yor',
-  Executing: 'UygulanÄ±yor',
-  Observing: 'GÃ¶zlemleniyor',
-  AwaitingConsent: 'Onay Bekleniyor',
-  Completed: 'TamamlandÄ±',
-  Failed: 'BaÅŸarÄ±sÄ±z',
-  Killed: 'Durduruldu',
+  idle: 'Hazır',
+  planning: 'Düşünüyor',
+  executing: 'Çalışıyor',
+  observing: 'Ekrana bakıyor',
+  awaiting_consent: 'Onay bekliyor',
+  completed: 'Tamamlandı',
+  failed: 'Başarısız',
+  killed: 'Durduruldu',
 };
 
-const RISK_CLASS: Record<RiskLevel, string> = {
-  Low: 'risk-low',
-  Medium: 'risk-medium',
-  High: 'risk-high',
+const RISK_LABELS: Record<RiskLevel, string> = {
+  low: 'Düşük risk',
+  medium: 'Orta risk',
+  high: 'Yüksek risk',
 };
 
-const STATE_CLASS: Record<AgentState, string> = {
-  Idle: 'state-idle',
-  Planning: 'state-planning',
-  Executing: 'state-executing',
-  Observing: 'state-observing',
-  AwaitingConsent: 'state-awaiting-consent',
-  Completed: 'state-completed',
-  Failed: 'state-failed',
-  Killed: 'state-killed',
-};
+const BUSY: AgentState[] = ['planning', 'executing', 'observing', 'awaiting_consent'];
 
-const OUTCOME_CLASS: Record<string, string> = {
-  allowed: 'outcome-ok',
-  ok: 'outcome-ok',
-  denied: 'outcome-denied',
-  blocked: 'outcome-blocked',
-  error: 'outcome-error',
-};
-
-const CAP_RISK: Record<Capability, RiskLevel> = {
-  screen_capture: 'High',
-  api_access: 'Medium',
-  mouse: 'Medium',
-  keyboard: 'High',
-  overlay: 'Low',
-};
+const EXAMPLES = ['Not Defteri\'ni aç ve "Merhaba" yaz', "Hesap Makinesi'nde 128 * 46 hesapla"];
 
 // ---------------------------------------------------------------------------
-// App
+// Akış öğeleri
 // ---------------------------------------------------------------------------
+
+type FeedItem =
+  | { id: number; kind: 'goal'; text: string }
+  | { id: number; kind: 'thought'; text: string }
+  | { id: number; kind: 'step'; stepId: number; text: string; status: StepStatus; detail?: string }
+  | { id: number; kind: 'result'; ok: boolean; text: string }
+  | { id: number; kind: 'note'; text: string };
+
+type NewFeedItem =
+  | { kind: 'goal'; text: string }
+  | { kind: 'thought'; text: string }
+  | { kind: 'step'; stepId: number; text: string; status: StepStatus; detail?: string }
+  | { kind: 'result'; ok: boolean; text: string }
+  | { kind: 'note'; text: string };
+
+interface Consent {
+  requestId: string;
+  title: string;
+  body: string;
+  risk: RiskLevel;
+  screenshot?: string | null;
+  allowAlways: boolean;
+}
+
+let nextId = 1;
 
 export default function App() {
-  const [state, setState] = useState<AgentStateSnapshot>({
-    state: 'Idle',
+  const [snap, setSnap] = useState<AgentStateSnapshot>({
+    state: 'idle',
     goal: '',
-    current_step_id: undefined,
     kill_active: false,
   });
+  const [feed, setFeed] = useState<FeedItem[]>([]);
+  const [goal, setGoal] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [consents, setConsents] = useState<Consent[]>([]);
+  const [showSettings, setShowSettings] = useState(false);
+
   const [grants, setGrants] = useState<Grant[]>([]);
-  const [apiKeyPresent, setApiKeyPresent] = useState(false);
-  const [apiKeyInput, setApiKeyInput] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [streamingText, setStreamingText] = useState('');
-  const [inputValue, setInputValue] = useState('');
-  const [goalValue, setGoalValue] = useState('');
-  const [audit, setAudit] = useState<AuditEntry[]>([]);
-  const [budget, setBudget] = useState<BudgetStatus | null>(null);
+  const [hasKey, setHasKey] = useState<boolean | null>(null);
+  const [keyInput, setKeyInput] = useState('');
   const [settings, setSettings] = useState<RuntimeSettings | null>(null);
-  const [consent, setConsent] = useState<{
-    request_id: string;
-    summary: string;
-    risk: RiskLevel;
-    kind: 'action' | 'permission';
-  } | null>(null);
-  const [loadingState, setLoadingState] = useState<Record<string, boolean>>({});
+  const [budget, setBudget] = useState<BudgetStatus | null>(null);
+  const [audit, setAudit] = useState<AuditEntry[]>([]);
+  const [notice, setNotice] = useState('');
 
-  const lastAssistantIdx = useRef<number | null>(null);
+  const feedEnd = useRef<HTMLDivElement>(null);
 
-  // ------------------------------------------------------------------
-  // Helpers
-  // ------------------------------------------------------------------
-
-  const setLoadingFlag = useCallback((key: string, val: boolean) => {
-    setLoadingState((prev) => ({ ...prev, [key]: val }));
+  const push = useCallback((item: NewFeedItem) => {
+    setFeed((prev) => [...prev, { ...item, id: nextId++ }]);
   }, []);
 
-  const appendSystem = useCallback((text: string) => {
-    setMessages((prev) => [...prev, { role: 'system', text }]);
-  }, []);
+  const busy = BUSY.includes(snap.state) || starting;
 
-  const appendUser = useCallback((text: string) => {
-    setMessages((prev) => [...prev, { role: 'user', text } as ChatMessage]);
-    lastAssistantIdx.current = null;
-    setStreamingText('');
-  }, []);
+  // ---------------------------------------------------------------- yükleme
 
-  const appendStream = useCallback((text: string) => {
-    setStreamingText((prev) => prev + text);
-    setMessages((prev) => {
-      const next = [...prev];
-      if (lastAssistantIdx.current === null) {
-        next.push({ role: 'agent', text } as ChatMessage);
-        lastAssistantIdx.current = next.length - 1;
-      } else {
-        const idx = lastAssistantIdx.current;
-        next[idx] = { ...next[idx], text: next[idx].text + text };
-      }
-      return next;
-    });
-  }, []);
-
-  const finalizeStream = useCallback(() => {
-    setStreamingText('');
-  }, []);
-
-  // ------------------------------------------------------------------
-  // Tauri commands
-  // ------------------------------------------------------------------
-
-  const fetchState = useCallback(async () => {
+  const refresh = useCallback(async () => {
     try {
-      const snap = await invoke<AgentStateSnapshot>('agent_state', {});
-      setState(snap);
-    } catch (e) {
-      console.error('agent_state failed', e);
-    }
-  }, []);
-
-  const fetchPermissions = useCallback(async () => {
-    try {
-      const g = await invoke<Grant[]>('agent_permissions', {});
+      const [s, g, k, st, b] = await Promise.all([
+        invoke<AgentStateSnapshot>('agent_state'),
+        invoke<Grant[]>('agent_permissions'),
+        invoke<boolean>('agent_api_key_present'),
+        invoke<RuntimeSettings>('agent_settings'),
+        invoke<BudgetStatus>('agent_budget_status'),
+      ]);
+      setSnap(s);
       setGrants(g);
-    } catch (e) {
-      console.error('agent_permissions failed', e);
-    }
-  }, []);
-
-  const fetchApiKeyPresent = useCallback(async () => {
-    try {
-      const present = await invoke<boolean>('agent_api_key_present', {});
-      setApiKeyPresent(present);
-    } catch (e) {
-      console.error('agent_api_key_present failed', e);
-    }
-  }, []);
-
-  const fetchAudit = useCallback(async () => {
-    try {
-      const entries = await invoke<AuditEntry[]>('agent_audit', { limit: 50 });
-      setAudit(entries);
-    } catch (e) {
-      console.error('agent_audit failed', e);
-    }
-  }, []);
-
-  const fetchBudget = useCallback(async () => {
-    try {
-      const b = await invoke<BudgetStatus>('agent_budget_status', {});
+      setHasKey(k);
+      setSettings((prev) => prev ?? st);
       setBudget(b);
     } catch (e) {
-      console.error('agent_budget_status failed', e);
+      console.error(e);
     }
   }, []);
 
-  const fetchSettings = useCallback(async () => {
+  const loadAudit = useCallback(async () => {
     try {
-      const s = await invoke<RuntimeSettings>('agent_settings', {});
-      setSettings(s);
+      setAudit(await invoke<AuditEntry[]>('agent_audit', { limit: 100 }));
     } catch (e) {
-      console.error('agent_settings failed', e);
+      console.error(e);
     }
   }, []);
 
-  const startGoal = useCallback(async (goal: string) => {
-    setLoadingFlag('start', true);
-    try {
-      const result = await invoke<string>('agent_start_goal', { goal });
-      appendSystem(`Sunucu yanÄ±tÄ±: ${result}`);
-    } catch (e) {
-      appendSystem(`Hata: ${String(e)}`);
-    } finally {
-      setLoadingFlag('start', false);
-    }
-  }, [appendSystem]);
-
-  const sendMessage = useCallback(async (text: string) => {
-    appendUser(text);
-    setLoadingFlag('send', true);
-    try {
-      const result = await invoke<string>('agent_send_message', { text });
-      appendSystem(`YanÄ±t: ${result}`);
-    } catch (e) {
-      appendSystem(`Hata: ${String(e)}`);
-    } finally {
-      setLoadingFlag('send', false);
-    }
-  }, [appendUser, appendSystem]);
-
-  const setPermission = useCallback(
-    async (cap: Capability, enabled: boolean, remember: boolean) => {
-      setLoadingFlag(`perm-${cap}`, true);
-      try {
-        const g = await invoke<Grant>('agent_set_permission', {
-          capability: cap,
-          enabled,
-          remember,
-        });
-        setGrants((prev) =>
-          prev.map((x) => (x.capability === cap ? g : x)),
-        );
-      } catch (e) {
-        appendSystem(`Ä°zin hatasÄ± (${cap}): ${String(e)}`);
-      } finally {
-        setLoadingFlag(`perm-${cap}`, false);
-      }
-    },
-    [appendSystem],
-  );
-
-  const handleSetApiKey = useCallback(async (key: string) => {
-    setLoadingFlag('api-key', true);
-    try {
-      await invoke<void>('agent_set_api_key', { key });
-      setApiKeyInput('');
-      setApiKeyPresent(true);
-      appendSystem('API anahtarÄ± kaydedildi.');
-    } catch (e) {
-      appendSystem(`API anahtarÄ± hatasÄ±: ${String(e)}`);
-    } finally {
-      setLoadingFlag('api-key', false);
-    }
-  }, [appendSystem]);
-
-  const triggerKill = useCallback(async () => {
-    setLoadingFlag('kill', true);
-    try {
-      await invoke<void>('agent_trigger_kill', { source: 'ui' });
-      appendSystem('Kill switch tetiklendi (kaynak: ui).');
-    } catch (e) {
-      appendSystem(`Kill hatasÄ±: ${String(e)}`);
-    } finally {
-      setLoadingFlag('kill', false);
-    }
-  }, [appendSystem]);
-
-  const resetKill = useCallback(async () => {
-    setLoadingFlag('kill-reset', true);
-    try {
-      await invoke<void>('agent_reset_kill', {});
-      appendSystem('Kill switch sÄ±fÄ±rlandÄ±.');
-    } catch (e) {
-      appendSystem(`SÄ±fÄ±rlama hatasÄ±: ${String(e)}`);
-    } finally {
-      setLoadingFlag('kill-reset', false);
-    }
-  }, [appendSystem]);
-
-  const resolveConsent = useCallback(
-    async (decision: ConsentDecision) => {
-      if (!consent) return;
-      setLoadingFlag('consent', true);
-      try {
-        await invoke<boolean>('agent_resolve_consent', {
-          request_id: consent.request_id,
-          decision,
-        });
-      } catch (e) {
-        appendSystem(`Onay hatasÄ±: ${String(e)}`);
-      } finally {
-        setLoadingFlag('consent', false);
-        setConsent(null);
-      }
-    },
-    [consent, appendSystem],
-  );
-
-  // ------------------------------------------------------------------
-  // Event listener
-  // ------------------------------------------------------------------
-
   useEffect(() => {
-    let unlistenFn: (() => void) | undefined;
-    const init = async () => {
-      unlistenFn = await listen<AgentEvent>('agent-event', (event) => {
-        const ev = event.payload;
-        switch (ev.kind) {
-          case 'state':
-            setState((prev) => ({ ...prev, state: ev.state }));
-            break;
-          case 'stream':
-            appendStream(ev.text);
-            break;
-          case 'step_start':
-            appendSystem(`AdÄ±m baÅŸlÄ±yor: ${ev.intent}`);
-            break;
-          case 'step_end':
-            appendSystem(`AdÄ±m ${ev.step_id} bitti (${ev.status}): ${ev.detail}`);
-            break;
-          case 'done':
-            appendSystem(`TamamlandÄ±: ${ev.summary}`);
-            finalizeStream();
-            break;
-          case 'error':
-            appendSystem(`Hata: ${ev.message}`);
-            finalizeStream();
-            break;
-          case 'action_request': {
-            const summary = describeAction(ev.action);
-            setConsent({
-              request_id: ev.request_id,
-              summary,
-              risk: ev.risk,
-              kind: 'action',
-            });
-            break;
-          }
-          case 'permission_request': {
-            setConsent({
-              request_id: ev.request_id,
-              summary: `${CAP_LABELS[ev.capability]} izni istendi: ${ev.reason}`,
-              risk: ev.risk,
-              kind: 'permission',
-            });
-            break;
-          }
-          case 'consent_resolved':
-            appendSystem(ev.approved ? 'Onay verildi.' : 'Onay reddedildi.');
-            setConsent(null);
-            break;
-          case 'log':
-            appendSystem(`[${ev.level}] ${ev.message}`);
-            break;
-          default:
-            break;
-        }
-      });
-    };
-    void init();
-    return () => {
-      if (unlistenFn) unlistenFn();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appendStream, appendSystem, finalizeStream]);
-
-  // ------------------------------------------------------------------
-  // Initial load + polling
-  // ------------------------------------------------------------------
-
-  useEffect(() => {
-    fetchState();
-    fetchPermissions();
-    fetchApiKeyPresent();
-    fetchAudit();
-    fetchBudget();
-    fetchSettings();
-    const t = setInterval(() => {
-      fetchState();
-      fetchPermissions();
-      fetchAudit();
-    }, 3000);
+    void refresh();
+    const t = setInterval(() => void refresh(), 4000);
     return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchState, fetchPermissions, fetchApiKeyPresent, fetchAudit, fetchBudget, fetchSettings]);
+  }, [refresh]);
 
-  // ------------------------------------------------------------------
-  // Render
-  // ------------------------------------------------------------------
+  useEffect(() => {
+    if (showSettings) void loadAudit();
+  }, [showSettings, loadAudit]);
 
-  const isPermLoading = (cap: Capability) => !!loadingState[`perm-${cap}`];
+  useEffect(() => {
+    feedEnd.current?.scrollIntoView({ block: 'end' });
+  }, [feed]);
+
+  // ---------------------------------------------------------------- olaylar
+
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let disposed = false;
+    void listen<AgentEvent>('agent-event', (event) => {
+      const ev = event.payload;
+      switch (ev.kind) {
+        case 'state':
+          setSnap((prev) => ({
+            ...prev,
+            state: ev.state,
+            kill_active: ev.state === 'killed' ? true : prev.kill_active,
+          }));
+          break;
+        case 'plan':
+          if (ev.plan.thought) push({ kind: 'thought', text: ev.plan.thought });
+          break;
+        case 'step_start':
+          push({ kind: 'step', stepId: ev.step_id, text: ev.intent, status: 'running' });
+          break;
+        case 'step_end':
+          setFeed((prev) => {
+            const next = [...prev];
+            for (let i = next.length - 1; i >= 0; i--) {
+              const it = next[i];
+              if (it.kind === 'step' && it.stepId === ev.step_id) {
+                next[i] = { ...it, status: ev.status, detail: ev.detail };
+                break;
+              }
+            }
+            return next;
+          });
+          break;
+        case 'action_request':
+          setConsents((prev) => [
+            ...prev,
+            {
+              requestId: ev.request_id,
+              title: 'Bu eyleme izin veriyor musunuz?',
+              body: [describeAction(ev.action), ...ev.reasons].join('\n'),
+              risk: ev.risk,
+              screenshot: ev.screenshot_png_b64,
+              allowAlways: !!ev.app,
+            },
+          ]);
+          break;
+        case 'permission_request':
+          setConsents((prev) => [
+            ...prev,
+            {
+              requestId: ev.request_id,
+              title: `${CAP_LABELS[ev.capability]} izni`,
+              body: ev.reason,
+              risk: ev.risk,
+              allowAlways: true,
+            },
+          ]);
+          break;
+        case 'consent_resolved':
+          setConsents((prev) => prev.filter((c) => c.requestId !== ev.request_id));
+          void refresh();
+          break;
+        case 'guard_alert':
+          push({ kind: 'note', text: ev.message });
+          break;
+        case 'done':
+          push({ kind: 'result', ok: true, text: ev.summary });
+          break;
+        case 'error':
+          push({ kind: 'result', ok: false, text: ev.message });
+          break;
+        case 'log':
+          if (ev.level !== 'debug') push({ kind: 'note', text: ev.message });
+          break;
+        default:
+          break;
+      }
+    }).then((fn) => {
+      if (disposed) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }, [push, refresh]);
+
+  // ---------------------------------------------------------------- eylemler
+
+  const start = async () => {
+    const text = goal.trim();
+    if (!text || busy) return;
+    setGoal('');
+    push({ kind: 'goal', text });
+    setStarting(true);
+    try {
+      await invoke<string>('agent_start_goal', { goal: text });
+    } catch (e) {
+      // Görev hataları "error" olayıyla akışa zaten düşer. Komut başlamadan
+      // reddedildiyse (ör. başka görev çalışıyor) sonucu burada göster.
+      setFeed((prev) => {
+        const last = prev[prev.length - 1];
+        if (last && last.kind === 'result') return prev;
+        return [...prev, { id: nextId++, kind: 'result', ok: false, text: String(e) }];
+      });
+    } finally {
+      setStarting(false);
+      void refresh();
+    }
+  };
+
+  const stop = async () => {
+    try {
+      await invoke('agent_trigger_kill', { source: 'ui' });
+    } finally {
+      void refresh();
+    }
+  };
+
+  const resume = async () => {
+    await invoke('agent_reset_kill');
+    setSnap((prev) => ({ ...prev, kill_active: false }));
+    void refresh();
+  };
+
+  const decide = async (c: Consent, decision: ConsentDecision) => {
+    setConsents((prev) => prev.filter((x) => x.requestId !== c.requestId));
+    try {
+      await invoke('agent_resolve_consent', { requestId: c.requestId, decision });
+    } catch (e) {
+      push({ kind: 'note', text: `Onay iletilemedi: ${String(e)}` });
+    }
+  };
+
+  const saveKey = async () => {
+    const key = keyInput.trim();
+    if (!key) return;
+    try {
+      await invoke('agent_set_api_key', { key });
+      setKeyInput('');
+      setHasKey(true);
+      setNotice('API anahtarı kaydedildi.');
+    } catch (e) {
+      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
+    }
+  };
+
+  const saveSettings = async (next: RuntimeSettings) => {
+    setSettings(next);
+    try {
+      await invoke('agent_set_settings', { settings: next });
+    } catch (e) {
+      setNotice(`Ayar kaydedilemedi: ${String(e)}`);
+    }
+  };
+
+  const togglePermission = async (cap: Capability, enabled: boolean) => {
+    try {
+      const g = await invoke<Grant>('agent_set_permission', {
+        capability: cap,
+        enabled,
+        remember: true,
+      });
+      setGrants((prev) => prev.map((x) => (x.capability === cap ? g : x)));
+    } catch (e) {
+      setNotice(`İzin değiştirilemedi: ${String(e)}`);
+    }
+  };
+
+  const consent = consents[0];
+
+  // ---------------------------------------------------------------- arayüz
 
   return (
     <div className="app">
-      <header>
-        <h1>TÃœBÄ°TAK Bilgisayar KullanÄ±cÄ±sÄ±</h1>
-        <span className="chip">
-          <span className={`dot ${state.kill_active ? '' : 'active'}`}></span>
-          {STATE_LABELS[state.state]}
-        </span>
+      <header className="topbar">
+        <div className="brand">
+          <img src="/favicon.svg" alt="" width={22} height={22} />
+          <span>T_Agent</span>
+        </div>
+        <div className={`status status-${snap.state}`}>
+          <span className="dot" />
+          {STATE_LABELS[snap.state] ?? snap.state}
+        </div>
+        <div className="spacer" />
+        {busy && (
+          <button className="btn danger" onClick={stop}>
+            Durdur
+          </button>
+        )}
+        {snap.kill_active && !busy && (
+          <button className="btn" onClick={resume}>
+            Devam et
+          </button>
+        )}
+        <button
+          className={`btn ghost ${showSettings ? 'active' : ''}`}
+          onClick={() => setShowSettings((v) => !v)}
+        >
+          Ayarlar
+        </button>
       </header>
 
-      <div className="main">
-        {/* Sidebar */}
-        <section className="panel sidebar">
-          <div className="scroll">
-            <h2>Durum</h2>
-            <div className="card">
-              <div className="label">
-                <span className={`badge ${STATE_CLASS[state.state]}`}>
-                  {STATE_LABELS[state.state]}
-                </span>
-              </div>
-              {state.goal && <div className="small-note">Hedef: {state.goal}</div>}
-              {state.kill_active && (
-                <div className="small-note" style={{ color: 'var(--danger)' }}>
-                  Kill switch etkin
-                </div>
-              )}
-              <div className="goal-row" style={{ marginTop: 12 }}>
-                <input
-                  className="input"
-                  placeholder="Hedef girin (Ã¶rn. not defteri aÃ§)"
-                  value={goalValue}
-                  onChange={(e) => setGoalValue(e.target.value)}
-                />
-                <button
-                  className="btn"
-                  onClick={() => {
-                    if (goalValue.trim()) {
-                      startGoal(goalValue);
-                      setGoalValue('');
-                    }
-                  }}
-                  disabled={loadingState['start'] || !goalValue.trim()}
-                >
-                  BaÅŸlat
-                </button>
+      <div className="body">
+        <main className="feed">
+          {hasKey === false && (
+            <div className="banner">
+              NVIDIA NIM API anahtarı yok.{' '}
+              <button className="link" onClick={() => setShowSettings(true)}>
+                Ayarlar
+              </button>{' '}
+              bölümünden ekleyin.
+            </div>
+          )}
+
+          {feed.length === 0 ? (
+            <div className="empty">
+              <p className="empty-title">Bilgisayarda ne yapmamı istersiniz?</p>
+              <p className="muted">
+                Görevi yazın. Ajan ekrana bakar, mavi imleçle ne yaptığını gösterir ve riskli
+                adımlarda onayınızı ister.
+              </p>
+              <div className="examples">
+                {EXAMPLES.map((ex) => (
+                  <button key={ex} className="chip" onClick={() => setGoal(ex)}>
+                    {ex}
+                  </button>
+                ))}
               </div>
             </div>
+          ) : (
+            <ol className="items">
+              {feed.map((it) => (
+                <FeedRow key={it.id} item={it} />
+              ))}
+              {busy && <li className="item note muted">{STATE_LABELS[snap.state]}…</li>}
+            </ol>
+          )}
+          <div ref={feedEnd} />
+        </main>
 
-            <h2>API AnahtarÄ± (NIM)</h2>
-            <div className="card">
-              <div className="label">
-                <span className={`badge ${apiKeyPresent ? 'state-idle' : 'state-failed'}`}>
-                  {apiKeyPresent ? 'Anahtar mevcut' : 'Anahtar yok'}
-                </span>
-              </div>
+        {showSettings && (
+          <aside className="settings">
+            <section>
+              <h3>API anahtarı</h3>
+              <p className="muted small">
+                {hasKey ? 'Anahtar kayıtlı.' : 'Anahtar yok.'} build.nvidia.com adresinden
+                alabilirsiniz. Windows Kimlik Bilgisi Yöneticisi'nde saklanır.
+              </p>
               <div className="row">
                 <input
                   className="input"
                   type="password"
-                  placeholder="NIM API anahtarÄ±"
-                  value={apiKeyInput}
-                  onChange={(e) => setApiKeyInput(e.target.value)}
+                  placeholder="nvapi-…"
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void saveKey();
+                  }}
                 />
-                <button
-                  className="btn small secondary"
-                  onClick={() => handleSetApiKey(apiKeyInput)}
-                  disabled={!apiKeyInput || loadingState['api-key']}
-                >
+                <button className="btn" onClick={saveKey} disabled={!keyInput.trim()}>
                   Kaydet
                 </button>
               </div>
-              {loadingState['api-key'] && <span className="small-note">Kaydediliyorâ€¦</span>}
-            </div>
+            </section>
 
-            <h2>Ä°zinler</h2>
-            <div className="card">
+            {settings && (
+              <section>
+                <h3>Model</h3>
+                <input
+                  className="input mono"
+                  value={settings.model}
+                  onChange={(e) => setSettings({ ...settings, model: e.target.value })}
+                  onBlur={() => void saveSettings(settings)}
+                />
+                <p className="muted small">Ekran görüntüsü okuyabilen (görsel) bir model olmalıdır.</p>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={settings.thinking}
+                    onChange={(e) => void saveSettings({ ...settings, thinking: e.target.checked })}
+                  />
+                  Düşünme modu (daha isabetli, daha yavaş)
+                </label>
+              </section>
+            )}
+
+            <section>
+              <h3>İzinler</h3>
+              <p className="muted small">Kapalı izinler görev sırasında sorulur.</p>
               {CAPABILITIES.map((cap) => {
                 const g = grants.find((x) => x.capability === cap);
-                const enabled = g?.enabled ?? false;
-                const risk = g?.risk ?? CAP_RISK[cap];
                 return (
-                  <div
-                    key={cap}
-                    className="label"
-                    style={{
-                      marginBottom: 8,
-                      padding: 8,
-                      borderRadius: 8,
-                      border: `1px solid ${enabled ? 'var(--accent)' : 'transparent'}`,
-                    }}
-                  >
+                  <label key={cap} className="check">
                     <input
                       type="checkbox"
-                      checked={enabled}
-                      onChange={() => setPermission(cap, !enabled, true)}
-                      disabled={isPermLoading(cap)}
+                      checked={g?.enabled ?? false}
+                      onChange={(e) => void togglePermission(cap, e.target.checked)}
                     />
-                    <span>{CAP_LABELS[cap]}</span>
-                    <span className={`risk-badge ${RISK_CLASS[risk]}`}>
-                      {RISK_LABELS[risk]}
-                    </span>
-                  </div>
+                    {CAP_LABELS[cap]}
+                  </label>
                 );
               })}
-              {CAPABILITIES.some(isPermLoading) && <span className="small-note">GÃ¼ncelleniyorâ€¦</span>}
-            </div>
+            </section>
 
-            <h2>Kill Switch</h2>
-            <div className="card">
-              <div className="row" style={{ gap: 6 }}>
-                <button
-                  className="btn danger small"
-                  onClick={triggerKill}
-                  disabled={loadingState['kill']}
-                >
-                  Durdur (Kill Switch)
-                </button>
-                <button
-                  className="btn secondary small"
-                  onClick={resetKill}
-                  disabled={loadingState['kill-reset']}
-                >
-                  SÄ±fÄ±rla
+            <section>
+              <h3>Kullanım</h3>
+              <p className="muted small">
+                Bugün:{' '}
+                {budget
+                  ? `${budget.daily_tokens.toLocaleString('tr-TR')} token, $${budget.daily_spent_usd.toFixed(4)}`
+                  : '…'}
+              </p>
+              <p className="muted small">Acil durdurma: Ctrl+Alt+Shift+K</p>
+            </section>
+
+            <section>
+              <div className="row between">
+                <h3>Kayıtlar</h3>
+                <button className="link small" onClick={loadAudit}>
+                  Yenile
                 </button>
               </div>
-            </div>
+              <ul className="audit">
+                {audit.length === 0 && <li className="muted small">Kayıt yok.</li>}
+                {[...audit].reverse().map((e, i) => (
+                  <li key={`${e.ts_ms}-${i}`}>
+                    <span className="mono muted">
+                      {new Date(e.ts_ms).toLocaleTimeString('tr-TR')}
+                    </span>{' '}
+                    <span className="mono">{e.event}</span>{' '}
+                    <span className={`outcome outcome-${e.outcome}`}>{e.outcome}</span>
+                    {e.detail && <div className="small muted">{e.detail}</div>}
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-            <h2>BÃ¼tÃ§e</h2>
-            <div className="card">
-              {budget ? (
-                <div className="small-note">
-                  GÃ¼nlÃ¼k: ${budget.daily_spent_usd.toFixed(4)} /{' '}
-                  {budget.daily_limit_usd > 0 ? budget.daily_limit_usd : 'âˆ'} <br />
-                  AylÄ±k: ${budget.monthly_spent_usd.toFixed(4)} /{' '}
-                  {budget.monthly_limit_usd > 0 ? budget.monthly_limit_usd : 'âˆ'} <br />
-                  Token (gÃ¼n): {budget.daily_tokens}
-                </div>
-              ) : (
-                <span className="small-note">YÃ¼kleniyorâ€¦</span>
-              )}
-            </div>
-
-            <h2>Ayarlar</h2>
-            <div className="card">
-              {settings ? (
-                <div className="small-note">
-                  Model: {settings.model} <br />
-                  Guard LLM: {settings.guard_llm_enabled ? 'AÃ§Ä±k' : 'KapalÄ±'}
-                </div>
-              ) : (
-                <span className="small-note">YÃ¼kleniyorâ€¦</span>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Main panel: chat + audit */}
-        <section className="panel main-panel">
-          <div className="chat">
-            <div className="messages">
-              {messages.map((m, i) => {
-                if (m.role === 'system') {
-                  return (
-                    <div key={i} className="msg system">
-                      {m.text}
-                    </div>
-                  );
-                }
-                const showStreaming =
-                  m.role === 'agent' &&
-                  streamingText &&
-                  i === messages.length - 1 &&
-                  lastAssistantIdx.current === i;
-                return (
-                  <div key={i} className={`msg ${m.role}`}>
-                    {showStreaming ? streamingText : m.text}
-                  </div>
-                );
-              })}
-              {streamingText && lastAssistantIdx.current === null && (
-                <div className="msg agent">{streamingText}</div>
-              )}
-            </div>
-            <div className="composer">
-              <input
-                className="input"
-                placeholder="Mesaj yazÄ±nâ€¦"
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    if (inputValue.trim()) {
-                      sendMessage(inputValue);
-                      setInputValue('');
-                    }
-                  }
-                }}
-              />
-              <button
-                className="btn"
-                onClick={() => {
-                  if (inputValue.trim()) {
-                    sendMessage(inputValue);
-                    setInputValue('');
-                  }
-                }}
-                disabled={loadingState['send']}
-              >
-                GÃ¶nder
-              </button>
-            </div>
-          </div>
-
-          <div
-            className="panel"
-            style={{
-              borderLeft: '1px solid var(--border)',
-              borderRight: 'none',
-              height: '40%',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div
-              style={{
-                padding: '14px 18px',
-                borderBottom: '1px solid var(--border)',
-                background: '#10141b',
-              }}
-            >
-              <h2
-                style={{
-                  margin: 0,
-                  fontSize: '14px',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.8px',
-                  color: 'var(--muted)',
-                }}
-              >
-                Denetim GÃ¼nlÃ¼ÄŸÃ¼
-              </h2>
-            </div>
-            <div className="scroll" style={{ flex: 1 }}>
-              <table className="audit-table">
-                <thead>
-                  <tr>
-                    <th>Zaman</th>
-                    <th>Olay</th>
-                    <th>SonuÃ§</th>
-                    <th>Detay</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {audit.map((e) => (
-                    <tr key={`${e.ts_ms}-${e.event}-${e.detail}`}>
-                      <td className="mono">
-                        {new Date(e.ts_ms).toLocaleTimeString('tr-TR')}
-                      </td>
-                      <td className="mono">{e.event}</td>
-                      <td className={`mono ${OUTCOME_CLASS[e.outcome] || ''}`}>
-                        {e.outcome}
-                      </td>
-                      <td className="mono">{e.detail}</td>
-                    </tr>
-                  ))}
-                  {audit.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="mono" style={{ color: 'var(--muted)', textAlign: 'center' }}>
-                        KayÄ±t yok
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
+            {notice && <p className="small notice">{notice}</p>}
+          </aside>
+        )}
       </div>
 
-      {/* Consent modal */}
+      <footer className="composer">
+        <textarea
+          className="input"
+          rows={2}
+          placeholder="Örn. Chrome'u aç ve bugünkü hava durumuna bak"
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              void start();
+            }
+          }}
+          disabled={busy}
+        />
+        <button className="btn primary" onClick={start} disabled={busy || !goal.trim()}>
+          Başlat
+        </button>
+      </footer>
+
       {consent && (
         <div className="modal-backdrop">
-          <div className="modal">
-            <h3>Eylem OnayÄ± Gerekli</h3>
-            <p>{consent.summary}</p>
-            <span className={`risk-badge ${RISK_CLASS[consent.risk]}`}>
-              Risk: {RISK_LABELS[consent.risk]}
-            </span>
-            <div className="actions">
-              <button
-                className="btn secondary small"
-                onClick={() => resolveConsent('reject')}
-                disabled={loadingState['consent']}
-              >
+          <div className="modal" role="dialog" aria-modal="true">
+            <div className="row between">
+              <h3>{consent.title}</h3>
+              <span className={`risk risk-${consent.risk}`}>{RISK_LABELS[consent.risk]}</span>
+            </div>
+            <p className="pre">{consent.body}</p>
+            {consent.screenshot && (
+              <img
+                className="shot"
+                src={`data:image/png;base64,${consent.screenshot}`}
+                alt="Ekran görüntüsü"
+              />
+            )}
+            <div className="row end">
+              <button className="btn ghost" onClick={() => decide(consent, 'reject')}>
                 Reddet
               </button>
-              <button
-                className="btn small"
-                onClick={() => resolveConsent('approve')}
-                disabled={loadingState['consent']}
-              >
-                Onayla
-              </button>
-              <button
-                className="btn small"
-                onClick={() => resolveConsent('approve_always')}
-                disabled={loadingState['consent']}
-              >
-                Oturum iÃ§in hatÄ±rla
+              {consent.allowAlways && (
+                <button className="btn" onClick={() => decide(consent, 'approve_always')}>
+                  Her zaman izin ver
+                </button>
+              )}
+              <button className="btn primary" onClick={() => decide(consent, 'approve')}>
+                İzin ver
               </button>
             </div>
           </div>
@@ -898,34 +637,68 @@ export default function App() {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Helpers (module level)
-// ---------------------------------------------------------------------------
+function stepMark(status: StepStatus): string {
+  switch (status) {
+    case 'done':
+      return '✓';
+    case 'running':
+      return '•';
+    case 'pending':
+    case 'skipped':
+      return '·';
+    default:
+      return '✕';
+  }
+}
+
+function FeedRow({ item }: { item: FeedItem }) {
+  switch (item.kind) {
+    case 'goal':
+      return <li className="item goal">{item.text}</li>;
+    case 'thought':
+      return <li className="item thought">{item.text}</li>;
+    case 'step': {
+      const showDetail = item.detail && item.status !== 'done' && item.status !== 'running';
+      return (
+        <li className={`item step step-${item.status}`}>
+          <span className="mark" aria-hidden>
+            {stepMark(item.status)}
+          </span>
+          <span>
+            {item.text}
+            {showDetail && <span className="small muted"> — {item.detail}</span>}
+          </span>
+        </li>
+      );
+    }
+    case 'result':
+      return <li className={`item result ${item.ok ? 'ok' : 'err'}`}>{item.text}</li>;
+    case 'note':
+      return <li className="item note small muted">{item.text}</li>;
+  }
+}
 
 function describeAction(action: Action): string {
   switch (action.type) {
     case 'click':
-      return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna ${action.button ?? 'Left'} tÄ±kla`;
+      return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna tıkla`;
     case 'double_click':
-      return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna Ã§ift tÄ±kla`;
+      return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna çift tıkla`;
     case 'right_click':
-      return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna saÄŸ tÄ±kla`;
+      return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna sağ tıkla`;
     case 'move_mouse':
-      return `Ä°mleci (${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna taÅŸÄ±`;
+      return `İmleci (${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna taşı`;
     case 'type_text':
-      return `Metin yaz: "${action.text.slice(0, 60)}${action.text.length > 60 ? 'â€¦' : ''}"`;
+      return `Yaz: "${action.text.slice(0, 80)}${action.text.length > 80 ? '…' : ''}"`;
     case 'press_keys':
-      return `TuÅŸ kombinasyonu: ${action.keys.join('+')}`;
+      return `Tuşlar: ${action.keys.join(' + ')}`;
     case 'scroll':
-      return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumunda kaydÄ±r (dx=${action.dx}, dy=${action.dy})`;
+      return `Kaydır (${action.dy > 0 ? 'aşağı' : 'yukarı'})`;
     case 'wait':
       return `${action.ms} ms bekle`;
     case 'done':
-      return `GÃ¶rev tamamlandÄ±: ${action.summary}`;
+      return `Bitti: ${action.summary}`;
     case 'fail':
-      return `GÃ¶rev baÅŸarÄ±sÄ±z: ${action.reason}`;
-    default:
-      return 'Bilinmeyen eylem';
+      return `Yapılamadı: ${action.reason}`;
   }
 }
-

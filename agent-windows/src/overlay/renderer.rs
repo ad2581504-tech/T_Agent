@@ -1,39 +1,48 @@
 //! tiny-skia ile overlay çizimi — platform bağımsız ve birim testli.
 //!
-//! Halkalar `Stroke` yerine **halka (annulus)** olarak iki dairenin
-//! `FillRule::EvenOdd` birleşimiyle çizilir; kenarlıklar dört dolu
-//! dikdörtgendir. İpucu metni fontdue ile doğrudan pixmap'e harmanlanır.
+//! Yapay zekâ imleci: beyaz kenarlı mavi bir ok, yanında ne yaptığını
+//! söyleyen mavi bir etiket ve tıklamada genişleyen bir dalga. Ajan
+//! çalışırken ekranın kenarında ince mavi bir çerçeve görünür; böylece
+//! kontrolün yapay zekâda olduğu her uygulamada anlaşılır.
 
 use agent_core::overlay_renderer::{CursorStyle, HighlightStyle};
-use tiny_skia::{Color, FillRule, Paint, Path, PathBuilder, Pixmap, Rect, Transform};
+use tiny_skia::{
+    Color, FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, Rect, Stroke, Transform,
+};
 
-use super::OverlayState;
+use super::{OverlayState, RIPPLE_MS};
 
-/// İpucu metni boyutu (px).
-const TOOLTIP_SIZE: f32 = 14.0;
-/// İpucu dolgu payı (px).
-const TOOLTIP_PAD: f32 = 8.0;
-/// İpucu azami genişlik (px).
-const TOOLTIP_MAX_W: f32 = 360.0;
+/// Etiket metni boyutu (px).
+const TOOLTIP_SIZE: f32 = 13.0;
+/// Etiket yatay dolgu payı (px).
+const TOOLTIP_PAD: f32 = 10.0;
+/// Etiket azami genişlik (px).
+const TOOLTIP_MAX_W: f32 = 380.0;
 /// Vurgu kenar kalınlığı (px).
-const BORDER: f32 = 3.0;
+const BORDER: f32 = 2.0;
+/// Ekran kenarı çerçevesi kalınlığı (px).
+const EDGE: f32 = 3.0;
+/// Ana renk: mavi (#2563EB).
+const BLUE: (u8, u8, u8) = (37, 99, 235);
+/// İmleç etiketi (ipucu yokken).
+const LABEL: &str = "T_Agent";
+/// Ok imleci çokgeni (uç 0,0; piksel).
+const ARROW: [(f32, f32); 7] = [
+    (0.0, 0.0),
+    (0.0, 24.0),
+    (6.0, 18.5),
+    (10.5, 28.0),
+    (14.5, 26.2),
+    (10.2, 17.0),
+    (18.0, 17.0),
+];
 
 /// Vurgu stilinin rengi.
 fn highlight_color(style: HighlightStyle) -> (u8, u8, u8) {
     match style {
-        HighlightStyle::Target => (59, 130, 246),
+        HighlightStyle::Target => BLUE,
         HighlightStyle::Danger => (239, 68, 68),
         HighlightStyle::Success => (34, 197, 94),
-    }
-}
-
-/// İmleç halka rengi (r, g, b, alfa).
-fn cursor_ring(style: CursorStyle) -> (u8, u8, u8, u8) {
-    match style {
-        CursorStyle::Idle => (255, 255, 255, 150),
-        CursorStyle::Ready => (74, 222, 128, 235),
-        CursorStyle::Clicking => (248, 113, 113, 245),
-        CursorStyle::Alert => (251, 191, 36, 245),
     }
 }
 
@@ -50,12 +59,6 @@ fn append_circle(pb: &mut PathBuilder, cx: f32, cy: f32, r: f32) {
     pb.cubic_to(cx - r, cy - k, cx - k, cy - r, cx, cy - r);
     pb.cubic_to(cx + k, cy - r, cx + r, cy - k, cx + r, cy);
     pb.close();
-}
-
-fn circle_path(cx: f32, cy: f32, r: f32) -> Option<Path> {
-    let mut pb = PathBuilder::new();
-    append_circle(&mut pb, cx, cy, r);
-    pb.finish()
 }
 
 /// İki daire arasındaki halka (annulus) — EvenOdd ile.
@@ -98,8 +101,10 @@ fn draw_text(
     x: i32,
     baseline: i32,
     size: f32,
-    color: (u8, u8, u8),
+    // (r, g, b, genel alfa)
+    color: (u8, u8, u8, u8),
 ) {
+    let global_alpha = color.3;
     let mut pen = x as f32;
     let width = pixmap.width() as i32;
     let height = pixmap.height() as i32;
@@ -120,7 +125,7 @@ fn draw_text(
                 if px < 0 || px >= width {
                     continue;
                 }
-                let coverage = bitmap[gy * metrics.width + gx] as u32;
+                let coverage = (bitmap[gy * metrics.width + gx] as u32 * global_alpha as u32) / 255;
                 if coverage == 0 {
                     continue;
                 }
@@ -199,100 +204,134 @@ pub fn draw(
         }
     }
 
-    // --- İmleç halkası ---
-    if state.cursor.is_some() {
-        let (cx, cy) = (
-            (state.cursor_pos.0 - ox as f64) as f32,
-            (state.cursor_pos.1 - oy as f64) as f32,
-        );
-        let (r, g, b, base_a) = cursor_ring(state.cursor_style);
-        let a = scale_alpha(base_a, global);
-        let (outer, inner) = match state.cursor_style {
-            CursorStyle::Idle => (12.0, 9.0),
-            CursorStyle::Ready => (17.0, 13.0),
-            CursorStyle::Clicking => (22.0, 17.0),
-            CursorStyle::Alert => (17.0, 13.0),
-        };
-        if let Some(path) = ring_path(cx, cy, outer, inner) {
-            fill(pixmap, &path, r, g, b, a);
-        }
-        // Tıklama dalgası.
-        if state.cursor_style == CursorStyle::Clicking {
-            if let Some(path) = ring_path(cx, cy, 30.0, 26.0) {
-                fill(pixmap, &path, r, g, b, scale_alpha(120, global));
-            }
-        }
-        // Merkez noktası (sistemin imleci gizliyken görünürlük).
-        if let Some(path) = circle_path(cx, cy, 2.5) {
-            fill(pixmap, &path, 255, 255, 255, scale_alpha(220, global));
+    // --- Ekran kenarı: "yapay zekâ kontrolde" çerçevesi ---
+    let (pw, ph) = (pixmap.width() as f32, pixmap.height() as f32);
+    let edge = (BLUE.0, BLUE.1, BLUE.2, scale_alpha(200, global));
+    fill_rect(pixmap, 0.0, 0.0, pw, EDGE, edge);
+    fill_rect(pixmap, 0.0, ph - EDGE, pw, EDGE, edge);
+    fill_rect(pixmap, 0.0, 0.0, EDGE, ph, edge);
+    fill_rect(pixmap, pw - EDGE, 0.0, EDGE, ph, edge);
+
+    let Some(_) = state.cursor else {
+        return;
+    };
+    let (cx, cy) = (
+        (state.cursor_pos.0 - ox as f64) as f32,
+        (state.cursor_pos.1 - oy as f64) as f32,
+    );
+
+    // --- Tıklama dalgası ---
+    if let Some(at) = state.click_at {
+        let t = (at.elapsed().as_millis().min(RIPPLE_MS) as f32) / RIPPLE_MS as f32;
+        let r = 6.0 + 26.0 * t;
+        let a = scale_alpha((200.0 * (1.0 - t)) as u8, global);
+        if let Some(path) = ring_path(cx, cy, r, (r - 3.0).max(0.0)) {
+            fill(pixmap, &path, BLUE.0, BLUE.1, BLUE.2, a);
         }
     }
 
-    // --- İpucu balonu ---
-    if let Some((text, x, y)) = &state.tooltip {
-        if !text.is_empty() {
-            let tw = font
-                .map(|f| text_width(f, text, TOOLTIP_SIZE))
-                .unwrap_or(120.0);
-            let box_w = (tw + TOOLTIP_PAD * 2.0).min(TOOLTIP_MAX_W);
-            let box_h = TOOLTIP_SIZE + TOOLTIP_PAD * 2.0;
-            let mut bx = (*x - ox as f64) as f32 + 16.0;
-            let mut by = (*y - oy as f64) as f32 - box_h - 16.0;
-            let pw = pixmap.width() as f32;
-            let ph = pixmap.height() as f32;
-            if bx + box_w > pw - 4.0 {
-                bx = (*x - ox as f64) as f32 - box_w - 16.0;
-            }
-            if bx < 4.0 {
-                bx = 4.0;
-            }
-            if by < 4.0 {
-                by = (*y - oy as f64) as f32 + 20.0;
-            }
-            if by + box_h > ph - 4.0 {
-                by = ph - 4.0 - box_h;
-            }
-            // Arka plan + ince kenar.
-            fill_rect(
-                pixmap,
-                bx,
-                by,
-                box_w,
-                box_h,
-                (17, 24, 39, scale_alpha(235, global)),
-            );
-            fill_rect(
-                pixmap,
-                bx,
-                by,
-                box_w,
-                1.0,
-                (255, 255, 255, scale_alpha(60, global)),
-            );
-            if let Some(font) = font {
-                // Kırp: sığmayan karakterler atlanır.
-                let mut shown = String::new();
-                for c in text.chars() {
-                    if text_width(font, &format!("{shown}{c}"), TOOLTIP_SIZE) + TOOLTIP_PAD * 2.0
-                        > box_w
-                    {
-                        break;
-                    }
-                    shown.push(c);
-                }
-                let baseline = by + TOOLTIP_PAD + TOOLTIP_SIZE;
-                draw_text(
-                    pixmap,
-                    font,
-                    &shown,
-                    (bx + TOOLTIP_PAD) as i32,
-                    baseline as i32,
-                    TOOLTIP_SIZE,
-                    (248, 250, 252),
-                );
-            }
-        }
+    // --- Ok imleci: gölge, beyaz kenar, mavi dolgu ---
+    let (r, g, b) = match state.cursor_style {
+        CursorStyle::Alert => (217, 119, 6),
+        _ => BLUE,
+    };
+    if let Some(shadow) = arrow_path(cx + 1.5, cy + 2.0) {
+        fill(pixmap, &shadow, 0, 0, 0, scale_alpha(70, global));
     }
+    if let Some(arrow) = arrow_path(cx, cy) {
+        let mut paint = Paint::default();
+        paint.set_color_rgba8(255, 255, 255, scale_alpha(255, global));
+        let stroke = Stroke {
+            width: 3.0,
+            line_join: LineJoin::Round,
+            line_cap: LineCap::Round,
+            ..Stroke::default()
+        };
+        pixmap.stroke_path(&arrow, &paint, &stroke, Transform::identity(), None);
+        fill(pixmap, &arrow, r, g, b, scale_alpha(255, global));
+    }
+
+    // --- Etiket: ne yaptığını söyleyen mavi hap ---
+    let text: &str = match &state.tooltip {
+        Some((t, _, _)) if !t.trim().is_empty() => t.as_str(),
+        _ => LABEL,
+    };
+    let tw = font
+        .map(|f| text_width(f, text, TOOLTIP_SIZE))
+        .unwrap_or(8.0 * text.chars().count() as f32);
+    let box_w = (tw + TOOLTIP_PAD * 2.0).min(TOOLTIP_MAX_W);
+    let box_h = TOOLTIP_SIZE + 12.0;
+    let mut bx = cx + 20.0;
+    let mut by = cy + 24.0;
+    if bx + box_w > pw - 6.0 {
+        bx = cx - box_w - 8.0;
+    }
+    if by + box_h > ph - 6.0 {
+        by = cy - box_h - 8.0;
+    }
+    bx = bx.max(6.0);
+    by = by.max(6.0);
+    if let Some(pill) = rounded_rect_path(bx, by, box_w, box_h, box_h / 2.0) {
+        fill(pixmap, &pill, r, g, b, scale_alpha(240, global));
+    }
+    if let Some(font) = font {
+        // Sığmayan karakterler "…" ile kısaltılır.
+        let max_text = box_w - TOOLTIP_PAD * 2.0;
+        let mut shown = String::new();
+        let mut cut = false;
+        for c in text.chars() {
+            if text_width(font, &format!("{shown}{c}…"), TOOLTIP_SIZE) > max_text {
+                cut = true;
+                break;
+            }
+            shown.push(c);
+        }
+        if cut {
+            shown.push('…');
+        }
+        let baseline = by + (box_h + TOOLTIP_SIZE) / 2.0 - 2.0;
+        draw_text(
+            pixmap,
+            font,
+            &shown,
+            (bx + TOOLTIP_PAD) as i32,
+            baseline as i32,
+            TOOLTIP_SIZE,
+            (255, 255, 255, global),
+        );
+    }
+}
+
+/// Ok imleci yolu (uç `x, y`).
+fn arrow_path(x: f32, y: f32) -> Option<Path> {
+    let mut pb = PathBuilder::new();
+    let (fx, fy) = ARROW[0];
+    pb.move_to(x + fx, y + fy);
+    for (px, py) in ARROW.iter().skip(1) {
+        pb.line_to(x + px, y + py);
+    }
+    pb.close();
+    pb.finish()
+}
+
+/// Yuvarlak köşeli dikdörtgen yolu.
+fn rounded_rect_path(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<Path> {
+    if w <= 0.0 || h <= 0.0 {
+        return None;
+    }
+    let r = r.min(w / 2.0).min(h / 2.0);
+    let mut pb = PathBuilder::new();
+    pb.move_to(x + r, y);
+    pb.line_to(x + w - r, y);
+    pb.quad_to(x + w, y, x + w, y + r);
+    pb.line_to(x + w, y + h - r);
+    pb.quad_to(x + w, y + h, x + w - r, y + h);
+    pb.line_to(x + r, y + h);
+    pb.quad_to(x, y + h, x, y + h - r);
+    pb.line_to(x, y + r);
+    pb.quad_to(x, y, x + r, y);
+    pb.close();
+    pb.finish()
 }
 
 #[cfg(test)]
@@ -331,18 +370,33 @@ mod tests {
     }
 
     #[test]
-    fn cursor_ring_drawn() {
-        let mut pixmap = Pixmap::new(80, 80).expect("pixmap");
+    fn arrow_cursor_and_label_drawn() {
+        let mut pixmap = Pixmap::new(200, 120).expect("pixmap");
         let mut state = OverlayState::initial();
         state.visible = true;
         state.cursor = Some((40.0, 40.0));
         state.cursor_pos = (40.0, 40.0);
         state.cursor_style = CursorStyle::Ready;
         draw(&mut pixmap, &state, (0, 0), None);
-        // Halka bandı: yarıçap 13..17 → sol kenar (40-15=25).
-        assert!(alpha_at(&pixmap, 25, 40) > 0, "halka bandında piksel");
-        // İç boşluk: yarıçap < 13 → merkez çevresi (40-8=32) boş.
-        assert_eq!(alpha_at(&pixmap, 32, 40), 0, "halka içi boş");
+        // Okun içi (uçtan biraz aşağı-sağ) dolu ve mavi.
+        let i = (52 * 200 + 43) * 4;
+        assert!(pixmap.data()[i + 3] > 200, "ok içi opak olmalı");
+        assert!(pixmap.data()[i + 2] > pixmap.data()[i], "ok mavi olmalı");
+        // Okun solu (uçtan 6 px sol) boş.
+        assert_eq!(alpha_at(&pixmap, 34, 50), 0);
+        // Etiket hapı imlecin sağ altında.
+        assert!(alpha_at(&pixmap, 70, 72) > 0, "etiket çizilmeli");
+    }
+
+    #[test]
+    fn edge_frame_drawn_when_visible() {
+        let mut pixmap = Pixmap::new(100, 100).expect("pixmap");
+        let mut state = OverlayState::initial();
+        state.visible = true;
+        draw(&mut pixmap, &state, (0, 0), None);
+        assert!(alpha_at(&pixmap, 50, 0) > 0);
+        assert!(alpha_at(&pixmap, 0, 50) > 0);
+        assert_eq!(alpha_at(&pixmap, 50, 50), 0);
     }
 
     #[test]
@@ -350,12 +404,14 @@ mod tests {
         let mut pixmap = Pixmap::new(200, 100).expect("pixmap");
         let mut state = OverlayState::initial();
         state.visible = true;
-        state.tooltip = Some(("Merhaba".into(), 60.0, 60.0));
+        state.cursor = Some((60.0, 30.0));
+        state.cursor_pos = (60.0, 30.0);
+        state.tooltip = Some(("Merhaba".into(), 60.0, 30.0));
         draw(&mut pixmap, &state, (0, 0), None);
-        // Kutu imlecin üstünde: y ≈ 60 - h - 16.
+        // Hap imlecin sağ altında: x ≈ 80.., y ≈ 54..
         let mut found = false;
-        for y in 0..100 {
-            for x in 0..200 {
+        for y in 54..80 {
+            for x in 85..140 {
                 if alpha_at(&pixmap, x, y) > 0 {
                     found = true;
                     break;

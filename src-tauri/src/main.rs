@@ -1,7 +1,7 @@
-﻿//! `tubitak-bilgisayar-kullanicisi` â€” Tauri 2 giriÅŸ noktasÄ± (bin crate).
+//! `tubitak-bilgisayar-kullanicisi` — Tauri 2 giriş noktası (bin crate).
 //!
-//! Uygulama durumu (`src_tauri::state::AppState`) kurar, olay akÄ±ÅŸÄ±nÄ±
-//! (`src_tauri::ipc::forward_events`) baÅŸlatÄ±r ve komutlarÄ± kaydeder.
+//! Uygulama durumu (`src_tauri::state::AppState`) kurar, olay akışını
+//! (`src_tauri::ipc::forward_events`) başlatır ve komutları kaydeder.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -43,6 +43,5 @@ fn main() {
             src_tauri::commands::agent_audit_view,
         ])
         .run(tauri::generate_context!())
-        .expect("Tauri uygulamasÄ± baÅŸlatÄ±lamadÄ±");
+        .expect("Tauri uygulaması başlatılamadı");
 }
-

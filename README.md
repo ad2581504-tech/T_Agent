@@ -21,7 +21,24 @@ NVIDIA NIM API (`nvidia/nemotron-3.5-super-vl-120b-a12b`) üzerinden. TÜBİTAK
 - **PII maskeleme:** TCKN, IBAN, kredi kartı, e-posta, telefon ve API anahtarları API'ye gitmeden ve denetim kaydına yazılmadan önce maskelenir.
 - **Prompt injection:** `GuardModel` yerel desen taramasıyla ekran metnini tarar; engellenen içerik API'ye çıkmaz.
 - **API anahtarı:** Windows Credential Manager (keyring) ile saklanır; asla repoya commitlenmez (`.env` git'ten hariç tutulur).
-- **Kill switch:** `Ctrl+Alt+Shift+K` (Windows) ve sistem tepsi "Durdur" ile anlık durdurma.
+- **Kill switch:** `Ctrl+Alt+Shift+K` (uygulama odakta olmasa da çalışır) veya arayüzdeki "Durdur" düğmesi.
+
+## Nasıl çalışır
+
+Her turda: ekran yakalanır → ekran görüntüsü (en fazla 1280 px genişlik) ve
+UI Automation öğe listesi görsel dil modeline gönderilir → model sıradaki
+1-3 eylemi JSON olarak döndürür → eylemler risk/izin katmanlarından geçip
+uygulanır → ekran yeniden yakalanır. Model `done` diyene kadar (en fazla 30
+tur) sürer.
+
+**Yapay zekâ imleci:** Ajan çalışırken ekranda mavi bir ok imleci, yanında ne
+yaptığını yazan bir etiket, tıklamalarda bir dalga ve ekran kenarında ince
+mavi bir çerçeve görünür. İmleç tüm sistem üzerinde (her uygulamada)
+çalışır, fare tıklamalarını engellemez ve ekran görüntülerine girmez.
+
+**Model:** Varsayılan `nvidia/nemotron-3.5-super-vl-120b-a12b` (NVIDIA NIM).
+Ekran görüntüsünü okuyabilen bir model gerekir; `NIM_MODEL` veya Ayarlar'dan
+değiştirilebilir.
 
 ## Gereksinimler
 
@@ -33,7 +50,7 @@ NVIDIA NIM API (`nvidia/nemotron-3.5-super-vl-120b-a12b`) üzerinden. TÜBİTAK
 
 ```sh
 # 1. Depoyu klonlayın / açın
-cd /home/gh0st/Desktop/Tübitak
+git clone <depo-adresi> T_Agent && cd T_Agent
 
 # 2. Windows hedefini ekleyin (çapraz derleme denetimi için)
 rustup target add x86_64-pc-windows-msvc
@@ -45,12 +62,11 @@ cp .env.example .env   # veya NIM_API_KEY'i doğrudan .env'e yazın
 #   NIM_BASE_URL=https://integrate.api.nvidia.com/v1
 #   NIM_MODEL=nvidia/nemotron-3.5-super-vl-120b-a12b
 
-# 4. Backend derleme denetimi (Linux ana makine)
-export PATH="$HOME/.cargo/bin:$PATH"
-cargo check --workspace
-cargo test --workspace
-cargo fmt --check
-cargo clippy --workspace --all-targets -- -D warnings
+# 4. Backend derleme denetimi (Linux ana makine; Tauri kabuğu hariç,
+#    platform katmanı mock'larla çalışır)
+cargo test --workspace --exclude tubitak-bilgisayar-kullanicisi
+cargo fmt --all --check
+cargo clippy --workspace --exclude tubitak-bilgisayar-kullanicisi --all-targets -- -D warnings
 
 # 5. Windows hedefi denetimi (çalıştırılamaz, sadece derlenir)
 cargo check -p agent-windows --target x86_64-pc-windows-msvc
@@ -69,8 +85,8 @@ cd ..
 Windows makinesinde:
 
 ```sh
-cargo build --release --workspace
-cargo tauri build   # src-tauri/tauri.conf.json bundle → .msi (MSI hedefi)
+cd frontend && npm ci && cd ..
+cargo tauri build   # arayüzü derler, exe + .msi üretir (src-tauri/tauri.conf.json)
 ```
 
 `cargo-tauri` eklentisi gerekir: `cargo install cargo-tauri`.
@@ -78,13 +94,14 @@ cargo tauri build   # src-tauri/tauri.conf.json bundle → .msi (MSI hedefi)
 ## İstemci Uygulaması
 
 1. Uygulamayı açın. Tüm izinler varsayılan olarak **kapalıdır**.
-2. Ayarlardan NIM API anahtarını girin (Credential Manager'da saklanır).
-3. Bir hedef girin ve "Başlat"a basın (ör. "Notion'da yeni bir sayfa aç").
-4. Ajan plan üretir, riskli eylemlerde onay modalı gösterir, izin gerektiren
-   eylemlerde izin panosundan onay ister.
-5. Ekrandaki sanal imleç ve vurgular overlay ile gösterilir.
-6. Her şey denetim kaydına (PII maskeli) yazılır.
-7. Acil durdurma: `Ctrl+Alt+Shift+K` veya tepsiden "Durdur".
+2. Ayarlar'dan NIM API anahtarını girin (Credential Manager'da saklanır).
+3. Görevi yazın ve "Başlat"a basın (ör. "Not Defteri'ni aç ve Merhaba yaz").
+4. İlk görevde API, ekran, imleç, fare ve klavye izinleri sorulur
+   ("Her zaman izin ver" seçilirse bir daha sorulmaz). Riskli eylemlerde
+   (ödeme, silme, yönetici ayarları) ayrıca onay istenir.
+5. Ajanın ne yaptığını mavi yapay zekâ imlecinden izleyin.
+6. Her şey denetim kaydına (PII maskeli) yazılır (Ayarlar → Kayıtlar).
+7. Acil durdurma: `Ctrl+Alt+Shift+K` veya "Durdur".
 
 ## Dosya Düzeni
 

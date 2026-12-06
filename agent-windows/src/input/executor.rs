@@ -104,7 +104,7 @@ impl WindowsExecutor {
         self.check_kill()?;
         self.key_event(code, false)?;
         tokio::time::sleep(Duration::from_millis(20)).await;
-        self.check_kill()?;
+        // Tuş her durumda bırakılır.
         self.key_event(code, true)
     }
 
@@ -143,7 +143,7 @@ impl WindowsExecutor {
         }
         self.mouse_button(down)?;
         tokio::time::sleep(Duration::from_millis(CLICK_HOLD_MS)).await;
-        self.check_kill()?;
+        // Düğme kill switch gelse bile bırakılır (takılı kalmasın).
         self.mouse_button(up)?;
         tokio::time::sleep(Duration::from_millis(80)).await;
         if let Some(overlay) = &self.overlay {
@@ -253,28 +253,35 @@ fn send_key(code: u16, up: bool) -> Result<()> {
 }
 
 /// Unicode karakter yaz (SendInput; UWP bu yolu desteklemez).
+///
+/// Her UTF-16 birimi için bas **ve bırak** olayı gönderilir; yalnızca "bas"
+/// gönderilirse bazı uygulamalar (ör. tarayıcılar, Office) karakteri
+/// almaz veya tuşu basılı sanar.
 fn type_char(c: char) -> Result<()> {
-    let code = c as u32;
-    let units: Vec<u16> = if code > 0xFFFF {
-        let cp = code - 0x10000;
-        vec![(0xD800 + (cp >> 10)) as u16, (0xDC00 + (cp & 0x3FF)) as u16]
-    } else {
-        vec![code as u16]
-    };
-    let mut inputs = Vec::with_capacity(units.len());
-    for unit in units {
-        inputs.push(INPUT {
-            r#type: INPUT_KEYBOARD,
-            Anonymous: INPUT_0 {
-                ki: KEYBDINPUT {
-                    wVk: VIRTUAL_KEY(0),
-                    wScan: unit,
-                    dwFlags: KEYEVENTF_UNICODE,
-                    time: 0,
-                    dwExtraInfo: 0,
+    let mut buf = [0u16; 2];
+    let units = c.encode_utf16(&mut buf);
+    let unicode_input = |unit: u16, up: bool| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(0),
+                wScan: unit,
+                dwFlags: if up {
+                    KEYEVENTF_UNICODE | KEYEVENTF_KEYUP
+                } else {
+                    KEYEVENTF_UNICODE
                 },
+                time: 0,
+                dwExtraInfo: 0,
             },
-        });
+        },
+    };
+    let mut inputs = Vec::with_capacity(units.len() * 2);
+    for unit in units.iter() {
+        inputs.push(unicode_input(*unit, false));
+    }
+    for unit in units.iter() {
+        inputs.push(unicode_input(*unit, true));
     }
     send_inputs(&inputs)
 }
@@ -447,29 +454,45 @@ impl ActionExecutor for WindowsExecutor {
                             .into(),
                     ));
                 }
-                let (modifiers, mains) = split_combo(keys)
-                    .ok_or_else(|| AgentError::Action("geçersiz tuş kombinasyonu".into()))?;
-                for m in &modifiers {
-                    self.check_kill()?;
-                    self.key_event(*m, false)?;
-                    tokio::time::sleep(Duration::from_millis(15)).await;
+                let (modifiers, mains) = split_combo(keys).ok_or_else(|| {
+                    AgentError::Action(format!("geçersiz tuş kombinasyonu: {}", keys.join("+")))
+                })?;
+                // Hata veya kill switch olsa bile basılan modifier'lar MUTLAKA
+                // bırakılır; aksi halde Ctrl/Alt/Win takılı kalır.
+                let mut pressed: Vec<u16> = Vec::new();
+                let result: Result<()> = async {
+                    for m in &modifiers {
+                        self.check_kill()?;
+                        self.key_event(*m, false)?;
+                        pressed.push(*m);
+                        tokio::time::sleep(Duration::from_millis(15)).await;
+                    }
+                    for k in &mains {
+                        self.check_kill()?;
+                        self.key_event(*k, false)?;
+                        tokio::time::sleep(Duration::from_millis(25)).await;
+                        self.key_event(*k, true)?;
+                        tokio::time::sleep(Duration::from_millis(15)).await;
+                    }
+                    Ok(())
                 }
-                for k in &mains {
-                    self.check_kill()?;
-                    self.key_event(*k, false)?;
-                    tokio::time::sleep(Duration::from_millis(25)).await;
-                    self.key_event(*k, true)?;
-                    tokio::time::sleep(Duration::from_millis(15)).await;
+                .await;
+                for m in pressed.iter().rev() {
+                    let _ = self.key_event(*m, true);
                 }
-                for m in modifiers.iter().rev() {
-                    self.key_event(*m, true)?;
+                // Yalnız "win" basıldıysa (Başlat menüsü) menünün açılmasını bekle.
+                if result.is_ok() && mains.is_empty() {
+                    tokio::time::sleep(Duration::from_millis(250)).await;
                 }
+                result?;
                 Ok(done(format!("tuşlar: {}", keys.join("+"))))
             }
             Action::Scroll { x, y, dx, dy } => {
                 self.animate_to(*x, *y).await?;
+                // Planlayıcı sözleşmesi: dy > 0 aşağı kaydırır. Windows'ta
+                // pozitif WHEEL değeri yukarı kaydırdığı için işaret çevrilir.
                 if *dy != 0 {
-                    wheel(dy.saturating_mul(WHEEL_DELTA), false)?;
+                    wheel(dy.saturating_mul(-WHEEL_DELTA), false)?;
                 }
                 if *dx != 0 {
                     wheel(dx.saturating_mul(WHEEL_DELTA), true)?;

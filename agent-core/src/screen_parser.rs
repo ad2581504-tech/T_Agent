@@ -16,8 +16,10 @@ pub trait ScreenCapture: Send {
     /// Son kareyi yakala (gerekirse oturumu başlatır).
     fn capture(&mut self) -> Result<CapturedFrame>;
 
-    /// Riskli onay modalı için küçük PNG önizleme (base64 değil, ham PNG).
-    fn capture_png_preview(&mut self, max_width: u32) -> Result<Vec<u8>>;
+    /// Zaten yakalanmış kareyi `max_width` genişliğe küçültüp PNG'ye kodlar
+    /// (ham PNG baytları). Aynı kare hem modele hem onay modalına gider;
+    /// ikinci kez ekran yakalanmaz.
+    fn encode_png(&self, frame: &CapturedFrame, max_width: u32) -> Result<Vec<u8>>;
 
     /// Arka ad ("dxgi", "gdi").
     fn backend_name(&self) -> &str;
@@ -35,25 +37,153 @@ pub trait ScreenParser: Send + Sync {
     fn backend_name(&self) -> &str;
 }
 
-/// Düz metin + eleman JSON birleştirmesi: planlayıcıya giden güvenli yük.
-///
-/// Serbest metin prompt'a yığma yapılmaz; elemanlar JSON şemasıyla gider
-/// (prompt injection savunmasının yapılandırılmış veri şartı).
-pub fn build_observation_payload(result: &ScreenParseResult, max_elements: usize) -> String {
+/// Bir öğenin modele giden sade görünümü (görüntü koordinatlarında).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct CompactElement {
+    pub id: String,
+    pub role: crate::types::ElementRole,
+    pub name: String,
+    /// Merkez (görüntü pikseli).
+    pub x: i64,
+    pub y: i64,
+    pub w: i64,
+    pub h: i64,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub app: String,
+}
+
+/// Modelin tıklayabileceği öğeler önce gelir; adsız kaplar en sona kalır.
+fn element_priority(e: &crate::types::ScreenElement) -> u8 {
+    use crate::types::ElementRole::*;
+    let named = !e.caption.trim().is_empty();
+    let interactive = matches!(
+        e.role,
+        Button
+            | Edit
+            | Hyperlink
+            | Checkbox
+            | RadioButton
+            | ComboBox
+            | ListItem
+            | MenuItem
+            | TabItem
+            | TreeItem
+            | DataItem
+            | Slider
+    );
+    match (interactive, named) {
+        (true, true) => 0,
+        (false, true) => 1,
+        (true, false) => 2,
+        (false, false) => 3,
+    }
+}
+
+/// Planlayıcıya giden güvenli yük: öğeler **JSON** olarak gider (serbest metin
+/// prompt'a yığılmaz — prompt injection savunmasının yapılandırılmış veri
+/// şartı). Koordinatlar `scale` ile görüntü uzayına çevrilir
+/// (`görüntü_px = ekran_px * scale`), böylece model ekran görüntüsünde
+/// gördüğü konumla aynı sayıları kullanır.
+pub fn build_observation_payload(
+    result: &ScreenParseResult,
+    max_elements: usize,
+    scale: f64,
+) -> String {
     #[derive(serde::Serialize)]
     struct Payload<'a> {
-        width: u32,
-        height: u32,
-        elements: &'a [crate::types::ScreenElement],
+        image_width: u32,
+        image_height: u32,
+        elements: Vec<CompactElement>,
         text: &'a str,
     }
-    let elements: Vec<crate::types::ScreenElement> =
-        result.elements.iter().take(max_elements).cloned().collect();
+    let scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let mut ranked: Vec<&crate::types::ScreenElement> = result
+        .elements
+        .iter()
+        .filter(|e| e.bbox.w > 1.0 && e.bbox.h > 1.0)
+        .collect();
+    // Kararlı sıralama: aynı öncelikte ağaç sırası korunur.
+    ranked.sort_by_key(|e| element_priority(e));
+    let elements = ranked
+        .into_iter()
+        .take(max_elements)
+        .map(|e| {
+            let (cx, cy) = e.center();
+            CompactElement {
+                id: e.id.clone(),
+                role: e.role,
+                name: e.caption.clone(),
+                x: (cx * scale).round() as i64,
+                y: (cy * scale).round() as i64,
+                w: (e.bbox.w * scale).round() as i64,
+                h: (e.bbox.h * scale).round() as i64,
+                app: e.app.clone(),
+            }
+        })
+        .collect();
     let payload = Payload {
-        width: result.width,
-        height: result.height,
-        elements: &elements,
+        image_width: (result.width as f64 * scale).round() as u32,
+        image_height: (result.height as f64 * scale).round() as u32,
+        elements,
         text: &result.text_dump,
     };
     serde_json::to_string(&payload).unwrap_or_else(|_| "{\"elements\":[],\"text\":\"\"}".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::{BBox, ElementRole, ScreenElement};
+
+    fn el(id: &str, role: ElementRole, name: &str, bbox: BBox) -> ScreenElement {
+        ScreenElement {
+            id: id.into(),
+            bbox,
+            role,
+            caption: name.into(),
+            confidence: 0.9,
+            text: String::new(),
+            is_password: false,
+            automation_id: String::new(),
+            class_name: String::new(),
+            app: "notepad".into(),
+        }
+    }
+
+    #[test]
+    fn payload_scales_and_prioritizes() {
+        let result = ScreenParseResult {
+            elements: vec![
+                el(
+                    "el-0",
+                    ElementRole::Pane,
+                    "",
+                    BBox::new(0.0, 0.0, 2000.0, 1000.0),
+                ),
+                el(
+                    "el-1",
+                    ElementRole::Button,
+                    "Kaydet",
+                    BBox::new(100.0, 200.0, 80.0, 40.0),
+                ),
+            ],
+            text_dump: "Kaydet".into(),
+            screenshot_png_b64: None,
+            width: 2000,
+            height: 1000,
+            backend: "test".into(),
+            captured_at_ms: 0,
+        };
+        let json = build_observation_payload(&result, 10, 0.5);
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert_eq!(v["image_width"], 1000);
+        assert_eq!(v["elements"][0]["id"], "el-1");
+        assert_eq!(v["elements"][0]["x"], 70); // (100 + 40) * 0.5
+        assert_eq!(v["elements"][0]["y"], 110); // (200 + 20) * 0.5
+        assert_eq!(v["elements"][1]["id"], "el-0");
+    }
 }

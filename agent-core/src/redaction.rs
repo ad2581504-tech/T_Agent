@@ -189,9 +189,7 @@ mod tests {
 
     #[test]
     fn masks_api_keys() {
-        let m = mask_text(
-            "anahtar nvapi-XXXXXXXXXXXXXXXXXXXXXXXX-ÖRNEK",
-        );
+        let m = mask_text("anahtar nvapi-XXXXXXXXXXXXXXXXXXXXXXXX-ÖRNEK");
         assert!(m.contains("[MASKELİ:API_ANAHTARI]"));
         assert!(!m.contains("nvapi-XXXXXX"));
     }

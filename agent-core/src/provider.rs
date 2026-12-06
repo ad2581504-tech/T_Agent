@@ -60,6 +60,21 @@ impl ChatMessage {
         }
     }
 
+    /// Metin + görüntü içeren kullanıcı mesajı (görsel dil modelleri için).
+    pub fn user_with_image(text: impl Into<String>, mime: &str, data_b64: String) -> Self {
+        Self {
+            role: Role::User,
+            content: None,
+            parts: vec![
+                ContentPart::Image {
+                    mime: mime.to_string(),
+                    data_b64,
+                },
+                ContentPart::Text { text: text.into() },
+            ],
+        }
+    }
+
     /// İçeriği tek metne indirger.
     pub fn text(&self) -> String {
         if let Some(t) = &self.content {
@@ -87,6 +102,12 @@ pub struct ChatRequest {
     pub max_tokens: Option<u32>,
     #[serde(default)]
     pub json_mode: bool,
+    /// Nucleus örnekleme (None → sağlayıcı varsayılanı).
+    #[serde(default)]
+    pub top_p: Option<f32>,
+    /// Modelin "düşünme" (reasoning) modu. None → sağlayıcı varsayılanı.
+    #[serde(default)]
+    pub enable_thinking: Option<bool>,
 }
 
 fn default_temperature() -> f32 {
@@ -101,7 +122,24 @@ impl ChatRequest {
             temperature: default_temperature(),
             max_tokens: None,
             json_mode: false,
+            top_p: None,
+            enable_thinking: None,
         }
+    }
+
+    pub fn with_temperature(mut self, t: f32) -> Self {
+        self.temperature = t;
+        self
+    }
+
+    pub fn with_top_p(mut self, p: f32) -> Self {
+        self.top_p = Some(p);
+        self
+    }
+
+    pub fn with_thinking(mut self, on: bool) -> Self {
+        self.enable_thinking = Some(on);
+        self
     }
 
     pub fn with_json_mode(mut self, on: bool) -> Self {
@@ -179,6 +217,15 @@ pub trait Provider: Send + Sync {
 
     /// Sağlayıcıdaki model listesi.
     async fn list_models(&self) -> Result<Vec<ModelInfo>>;
+
+    /// API anahtarını çalışma anında değiştirir (Ayarlar → API anahtarı).
+    /// Varsayılan: hiçbir şey yapmaz.
+    fn set_api_key(&self, _key: &str) {}
+
+    /// Anahtar ayarlı mı? Varsayılan: `true`.
+    fn has_api_key(&self) -> bool {
+        true
+    }
 
     /// Verilen kullanım için maliyet tahmini (USD). Varsayılan: 0.0.
     fn estimate_cost_usd(&self, _model: &str, _usage: &TokenUsage) -> f64 {

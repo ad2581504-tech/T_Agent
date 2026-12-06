@@ -8,8 +8,8 @@ pub async fn forward_events(
     mut rx: tokio::sync::mpsc::UnboundedReceiver<AgentEvent>,
 ) {
     while let Some(event) = rx.recv().await {
-        if let Ok(payload) = serde_json::to_string(&event) {
-            let _ = app.emit("agent-event", payload);
-        }
+        // Olay nesne olarak gönderilir (JSON dizgesi değil): ön uç
+        // `event.payload.kind` alanını doğrudan okur.
+        let _ = app.emit("agent-event", &event);
     }
 }

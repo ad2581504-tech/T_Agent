@@ -393,6 +393,9 @@ pub struct PlanStep {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Plan {
     pub goal: String,
+    /// Modelin bu tur için kısa açıklaması (ekranda ne gördüğü, ne yapacağı).
+    #[serde(default)]
+    pub thought: String,
     pub steps: Vec<PlanStep>,
     pub created_at_ms: i64,
     #[serde(default)]

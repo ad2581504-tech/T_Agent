@@ -5,13 +5,14 @@
 //! [`mask_text`](agent_core::redaction::mask_text) ile maskelenir; elemanlar
 //! yalnızca JSON yükü olarak planlayıcıya gider (prompt injection savunması).
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use agent_core::error::{AgentError, Result};
 use agent_core::redaction::mask_text;
 use agent_core::screen_parser::ScreenParser;
 use agent_core::types::{BBox, CapturedFrame, ElementRole, ScreenElement, ScreenParseResult};
-use uiautomation::types::ControlType;
+use uiautomation::types::{ControlType, Handle};
 use uiautomation::{UIAutomation, UIElement};
 
 /// Maksimum ağaç derinliği.
@@ -161,7 +162,12 @@ fn process_name(_pid: u32) -> String {
 
 impl UiAParser {
     /// Tek bir UIA elemanını [`ScreenElement`]e çevirir; alınmayacaksa `None`.
-    fn element_of(&self, el: &UIElement, counter: &mut u32) -> Option<(ScreenElement, String)> {
+    fn element_of(
+        &self,
+        el: &UIElement,
+        counter: &mut u32,
+        apps: &mut HashMap<u32, String>,
+    ) -> Option<(ScreenElement, String)> {
         // Gizli/çevrimdışı öğeler ve denetim dışı metin yaprakları elenir.
         if el.is_offscreen().unwrap_or(false) {
             return None;
@@ -198,11 +204,30 @@ impl UiAParser {
             is_password,
             automation_id,
             class_name,
-            app: process_name(pid),
+            // Süreç adı süreç başına bir kez sorgulanır (OpenProcess pahalı).
+            app: apps.entry(pid).or_insert_with(|| process_name(pid)).clone(),
         };
         *counter = counter.saturating_add(1);
         Some((element, name))
     }
+}
+
+/// Ön plandaki pencere (kullanıcının baktığı uygulama).
+fn foreground_window() -> Option<isize> {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    let hwnd = unsafe { GetForegroundWindow() };
+    if hwnd.is_invalid() {
+        None
+    } else {
+        Some(hwnd.0 as isize)
+    }
+}
+
+fn handle_of(el: &UIElement) -> Option<isize> {
+    el.get_native_window_handle().ok().map(|h| {
+        let raw: isize = h.into();
+        raw
+    })
 }
 
 impl ScreenParser for UiAParser {
@@ -217,40 +242,68 @@ impl ScreenParser for UiAParser {
             .create_tree_walker()
             .map_err(|e| AgentError::Parse(format!("ağaç yürücüsü: {e}")))?;
 
+        let own_pid = std::process::id();
+        let mut apps: HashMap<u32, String> = HashMap::new();
         let mut elements = Vec::new();
         let mut texts: Vec<String> = Vec::new();
-        let mut stack: Vec<(UIElement, usize)> = vec![(root, 0)];
         let mut counter: u32 = 0;
 
-        while let Some((el, depth)) = stack.pop() {
-            if elements.len() >= self.max_elements {
-                break;
+        // 1) Önce ön plandaki pencere: bütçenin çoğu kullanıcının baktığı
+        //    uygulamaya gider. 2) Sonra masaüstünün geri kalanı (görev çubuğu,
+        //    diğer pencereler). Ajanın kendi penceresi hiç gönderilmez.
+        let fg = foreground_window();
+        let mut starts: Vec<(UIElement, usize)> = Vec::new();
+        if let Some(h) = fg {
+            if let Ok(el) = automation.element_from_handle(Handle::from(h)) {
+                if el.get_process_id().unwrap_or(0) != own_pid {
+                    starts.push((el, 1));
+                }
             }
-            if depth < self.max_depth {
-                // Çocukları ters sırayla yığına koy ki ilk kardeş önce işlensin.
-                let mut children = Vec::new();
-                if let Ok(first) = walker.get_first_child(&el) {
-                    let mut current = first;
-                    loop {
-                        children.push(current.clone());
-                        if children.len() >= MAX_SIBLINGS {
-                            break;
-                        }
-                        match walker.get_next_sibling(&current) {
-                            Ok(next) => current = next,
-                            Err(_) => break,
-                        }
+        }
+        starts.push((root, 0));
+
+        for (start, start_depth) in starts {
+            let mut stack: Vec<(UIElement, usize)> = vec![(start, start_depth)];
+            while let Some((el, depth)) = stack.pop() {
+                if elements.len() >= self.max_elements {
+                    break;
+                }
+                if depth == 1 {
+                    // Üst düzey pencere: kendi uygulamamızı ve zaten gezilen
+                    // ön plan penceresini (ikinci turda) atla.
+                    if el.get_process_id().unwrap_or(0) == own_pid {
+                        continue;
+                    }
+                    if start_depth == 0 && fg.is_some() && handle_of(&el) == fg {
+                        continue;
                     }
                 }
-                for child in children.into_iter().rev() {
-                    stack.push((child, depth + 1));
+                if depth < self.max_depth {
+                    // Çocukları ters sırayla yığına koy ki ilk kardeş önce işlensin.
+                    let mut children = Vec::new();
+                    if let Ok(first) = walker.get_first_child(&el) {
+                        let mut current = first;
+                        loop {
+                            children.push(current.clone());
+                            if children.len() >= MAX_SIBLINGS {
+                                break;
+                            }
+                            match walker.get_next_sibling(&current) {
+                                Ok(next) => current = next,
+                                Err(_) => break,
+                            }
+                        }
+                    }
+                    for child in children.into_iter().rev() {
+                        stack.push((child, depth + 1));
+                    }
                 }
-            }
-            if let Some((element, text)) = self.element_of(&el, &mut counter) {
-                if !text.is_empty() {
-                    texts.push(text);
+                if let Some((element, text)) = self.element_of(&el, &mut counter, &mut apps) {
+                    if !text.is_empty() {
+                        texts.push(text);
+                    }
+                    elements.push(element);
                 }
-                elements.push(element);
             }
         }
 

@@ -28,9 +28,12 @@ const TICK_US: u64 = 8_000;
 /// İmleç animasyonu yakınsama eşiği (piksel).
 #[allow(dead_code)]
 const CURSOR_EPS: f64 = 0.5;
-/// İmleç animasyon katsayısı (her adımda kalan mesafenin oranı).
+/// İmleç animasyon katsayısı (her 8 ms'de kalan mesafenin oranı).
+/// 0.12 ≈ 300 ms'de yumuşak bir süzülme (ease-out).
 #[allow(dead_code)]
-const CURSOR_LERP: f64 = 0.35;
+const CURSOR_LERP: f64 = 0.12;
+/// Tıklama dalgası süresi (ms).
+pub const RIPPLE_MS: u128 = 450;
 
 /// Overlay'in paylaşılan durumu (trait çağrıları ↔ render iş parçacığı).
 #[derive(Debug, Clone)]
@@ -42,6 +45,8 @@ pub struct OverlayState {
     pub cursor_style: CursorStyle,
     pub highlight: Option<(BBox, HighlightStyle)>,
     pub tooltip: Option<(String, f64, f64)>,
+    /// Son tıklama anı (dalga animasyonu için).
+    pub click_at: Option<Instant>,
     /// Görünürlük (sönümleme tamamlanınca `false` olur).
     pub visible: bool,
     /// Sönümleme başlangıcı.
@@ -62,6 +67,7 @@ impl OverlayState {
             cursor_style: CursorStyle::Idle,
             highlight: None,
             tooltip: None,
+            click_at: None,
             visible: false,
             fade_start: None,
             alpha: 255,
@@ -85,6 +91,13 @@ impl OverlayState {
                 self.dirty = true;
             }
         }
+        // Tıklama dalgası: süre boyunca her karede yeniden çiz.
+        if let Some(at) = self.click_at {
+            if at.elapsed().as_millis() >= RIPPLE_MS {
+                self.click_at = None;
+            }
+            self.dirty = true;
+        }
         // Sönümleme (255 → 0 doğrusal).
         if let Some(start) = self.fade_start {
             let elapsed = start.elapsed().as_millis();
@@ -100,6 +113,10 @@ impl OverlayState {
             if linear == 0 {
                 self.visible = false;
                 self.fade_start = None;
+                // Bir sonraki görev temiz başlasın.
+                self.highlight = None;
+                self.tooltip = None;
+                self.click_at = None;
                 self.dirty = true;
             }
         }
@@ -143,20 +160,33 @@ impl WindowsOverlay {
 impl OverlayRenderer for WindowsOverlay {
     fn move_cursor(&self, x: f64, y: f64) -> Result<()> {
         let mut s = lock_state(&self.state)?;
+        if s.cursor.is_none() || !s.visible {
+            // İlk görünüş: gerçek imlecin olduğu yerden süzülmeye başla.
+            s.cursor_pos = window::real_cursor_pos().unwrap_or((x, y));
+        }
         s.cursor = Some((x, y));
         s.fade_start = None;
-        if !s.visible {
-            s.visible = true;
-            s.alpha = 255;
-        }
+        s.visible = true;
+        s.alpha = 255;
         s.dirty = true;
         Ok(())
     }
 
     fn set_cursor_style(&self, style: CursorStyle) -> Result<()> {
         let mut s = lock_state(&self.state)?;
+        if style == CursorStyle::Clicking {
+            s.click_at = Some(Instant::now());
+        }
         if s.cursor_style != style {
             s.cursor_style = style;
+            s.dirty = true;
+        }
+        Ok(())
+    }
+
+    fn clear_highlight(&self) -> Result<()> {
+        let mut s = lock_state(&self.state)?;
+        if s.highlight.take().is_some() {
             s.dirty = true;
         }
         Ok(())
@@ -241,6 +271,18 @@ mod tests {
         state.dirty = false;
         state.advance();
         assert!(!state.dirty, "yakınsadıktan sonra dirty kalmamalı");
+    }
+
+    #[test]
+    fn click_ripple_expires() {
+        let mut state = OverlayState::initial();
+        state.click_at = Some(Instant::now() - Duration::from_millis(RIPPLE_MS as u64 + 5));
+        state.advance();
+        assert!(state.click_at.is_none());
+        state.click_at = Some(Instant::now());
+        state.dirty = false;
+        state.advance();
+        assert!(state.dirty, "dalga sürerken yeniden çizilmeli");
     }
 
     #[test]

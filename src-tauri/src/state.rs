@@ -43,7 +43,9 @@ impl AppState {
 
         // Denetim kaydı ve izin yöneticisi (varsayılan: hepsi kapalı).
         let audit = Arc::new(AuditLog::open(&app_dir)?);
-        let permissions = Arc::new(PermissionManager::new((*audit).clone(), None));
+        // "Hatırla" ile verilen izinler permissions.json'a yazılır ve sonraki
+        // açılışta geri yüklenir (dizin verilmezse hiçbir zaman kalıcı olmazdı).
+        let permissions = Arc::new(PermissionManager::new((*audit).clone(), Some(&app_dir)));
         let budget = Arc::new(Budget::new(Some(&app_dir)));
 
         let guard = Arc::new(agent_core::guard_model::GuardModel::default());
@@ -58,19 +60,23 @@ impl AppState {
             .get("nim_api_key")
             .ok()
             .flatten()
+            .filter(|k| !k.trim().is_empty())
             .or_else(|| std::env::var("NIM_API_KEY").ok())
+            .filter(|k| !k.trim().is_empty() && k.trim() != "nvapi-SIZIN_API_ANAHTARINIZ")
             .unwrap_or_default();
         let mut config = NimConfig::from_env();
-        if !api_key.is_empty() {
-            config.api_key = api_key;
-        }
+        // Örnek (yer tutucu) anahtar asla kullanılmaz.
+        config.api_key = api_key;
+        // Anahtar yoksa da uygulama açılır; ilk istekte anlaşılır hata döner.
         let provider: Arc<dyn Provider> = Arc::new(NimProvider::new(config)?);
 
         // Platform katmanı: yakalama, ayrıştırıcı, overlay, yürütücü.
         let capture = create_capture()?;
         let parser = create_parser()?;
         let overlay = create_overlay()?;
-        let executor = create_executor(Some(Arc::clone(&overlay)));
+        // Sanal imleci çalışma zamanı yönetir (Overlay iznine bağlı); yürütücü
+        // yalnızca gerçek girdiyi enjekte eder.
+        let executor = create_executor(None);
 
         let (event_tx, event_rx) = mpsc::unbounded_channel::<AgentEvent>();
 
@@ -88,6 +94,12 @@ impl AppState {
             events: event_tx.clone(),
         };
         let runtime = Arc::new(AgentRuntime::new(deps));
+
+        // Global kill switch: Ctrl+Alt+Shift+K (uygulama odakta olmasa da).
+        let hotkey_runtime = Arc::clone(&runtime);
+        agent_windows::spawn_kill_hotkey(Arc::new(move || {
+            hotkey_runtime.trigger_kill("hotkey");
+        }));
 
         Ok((
             AppState {

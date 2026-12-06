@@ -1,4 +1,4 @@
-<# 
+﻿<# 
 T_Agent Launcher - TÜBİTAK Bilgisayar Kullanıcısı Ajanı
 Bu script uygulamayı doğru ortam değişkenleriyle başlatır.
 #>
@@ -35,7 +35,7 @@ if (-not (Test-Path $exePath)) {
 }
 
 if (-not (Test-Path $exePath)) {
-    Write-Host "❌ Uygulama bulunamadı! Önce 'cargo build --release --workspace' çalıştırın." -ForegroundColor Red
+    Write-Host "❌ Uygulama bulunamadı! Önce 'cd frontend; npm ci; npm run build; cd ..; cargo build --release' çalıştırın." -ForegroundColor Red
     Read-Host "Çıkmak için Enter'a basın..."
     exit 1
 }

@@ -3,6 +3,31 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.2.0] — 2026-12 — Çalışan ajan döngüsü, yapay zekâ imleci, sade arayüz
+
+### Değişenler
+- Ajan döngüsü: tek seferlik plan yerine her turda ekran görüntüsü + öğe listesi modele gider, model sıradaki 1-3 eylemi seçer, ekran yeniden gözlemlenir (en fazla 30 tur)
+- Ekran görüntüsü artık görsel dil modeline gerçekten gönderiliyor (önceden yalnızca öğe listesi gidiyordu); koordinatlar görüntü ↔ ekran arasında ölçekleniyor, `element_id` verilirse öğenin gerçek merkezi kullanılıyor
+- Yapay zekâ imleci: mavi ok, eylem etiketi, tıklama dalgası, ekran kenarı çerçevesi; ekran görüntülerine girmez (`WDA_EXCLUDEFROMCAPTURE`)
+- Arayüz baştan sadeleştirildi (tek görev kutusu, adım akışı, ayarlar paneli); logo ve vurgular mavi
+- Model ayarları: Nemotron 3.5 Super VL için temperature 0.6 / top_p 0.95, isteğe bağlı düşünme modu
+
+### Düzeltilenler
+- Arayüz hiçbir ajan olayını işlemiyordu (olay JSON dizgesi olarak gönderiliyordu)
+- Onay/izin kararları arka uca ulaşmıyordu (`request_id` → `requestId`)
+- Durum, risk ve adım adları Rust'taki snake_case ile eşleşmiyordu
+- `planner.rs`, `main.rs`, `App.tsx` içindeki bozuk Türkçe karakterler (modele bozuk sistem istemi gidiyordu)
+- API anahtarı yokken uygulama açılışta çöküyordu; kaydedilen anahtar yeniden başlatmadan kullanılmıyordu
+- "Hatırla" ile verilen izinler diske yazılmıyordu
+- SSE akışında paket sınırına düşen Türkçe karakterler bozuluyordu
+- Unicode yazımda tuş bırakma olayı gönderilmiyordu; hata/kill anında Ctrl/Alt/fare düğmesi takılı kalabiliyordu
+- Kaydırma yönü ters, DXGI ekran sabitken her seferinde 450 ms bekleyip GDI'ye düşüyordu
+- Ekran izni hiç istenmiyordu (ajan ekranı görmeden çalışıyordu); koordinatla tıklamalarda risk denetimi yapılmıyordu
+- UIA ağacı ajanın kendi penceresini de gönderiyordu; artık ön plandaki pencere önce geziliyor
+- Global `Ctrl+Alt+Shift+K` kısayolu README'de vardı ama uygulanmamıştı
+- CI: Tauri kabuğu Linux'ta GTK olmadan derlenemiyordu; Windows işi eklendi, `npm ci` için kilit dosyası eklendi
+- Repoya girmiş derleme çıktıları (.exe, günlükler) kaldırıldı
+
 ## [0.1.0] — 2026-12 — İlk MVP
 
 ### Eklenenler

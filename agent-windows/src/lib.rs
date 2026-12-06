@@ -5,8 +5,9 @@
 //! | capture | DXGI Desktop Duplication (birincil) + GDI BitBlt (yedek) |
 //! | uia     | UI Automation eleman ağacı → `ScreenParser` |
 //! | input   | UWP `InputInjector` + `SendInput` yedeği → `ActionExecutor` |
-//! | overlay | `WS_EX_LAYERED` pencere + tiny-skia 125 Hz render → `OverlayRenderer` |
+//! | overlay | Yapay zekâ imleci: `WS_EX_LAYERED` pencere + tiny-skia 125 Hz render → `OverlayRenderer` |
 //! | secrets | `keyring` → Windows Credential Manager (DPAPI) |
+//! | hotkey  | Global kill switch kısayolu (`Ctrl+Alt+Shift+K`) |
 //!
 //! Windows dışı derlemelerde mock uygulamalar döner (geliştirme/test için);
 //! üretim hedefi Windows'tur.
@@ -19,6 +20,7 @@ use agent_core::secrets::SecureStore;
 use std::sync::Arc;
 
 pub mod capture;
+pub mod hotkey;
 pub mod input;
 pub mod overlay;
 pub mod secrets;
@@ -103,3 +105,5 @@ pub fn platform_name() -> &'static str {
 pub fn unsupported(what: &str) -> AgentError {
     AgentError::UnsupportedPlatform(format!("{what} yalnızca Windows'ta kullanılabilir"))
 }
+
+pub use hotkey::{spawn_kill_hotkey, KillCallback};

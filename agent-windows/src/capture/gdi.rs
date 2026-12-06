@@ -45,9 +45,8 @@ impl ScreenCapture for GdiCapture {
         capture_now(self.crop.as_ref())
     }
 
-    fn capture_png_preview(&mut self, max_width: u32) -> Result<Vec<u8>> {
-        let frame = self.capture()?;
-        preview_png(&frame, max_width)
+    fn encode_png(&self, frame: &CapturedFrame, max_width: u32) -> Result<Vec<u8>> {
+        preview_png(frame, max_width)
     }
 
     fn backend_name(&self) -> &str {

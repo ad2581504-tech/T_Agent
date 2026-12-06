@@ -77,9 +77,8 @@ impl ScreenCapture for MockCapture {
         Ok(frame)
     }
 
-    fn capture_png_preview(&mut self, max_width: u32) -> Result<Vec<u8>> {
-        let frame = self.capture()?;
-        preview_png(&frame, max_width)
+    fn encode_png(&self, frame: &CapturedFrame, max_width: u32) -> Result<Vec<u8>> {
+        preview_png(frame, max_width)
     }
 
     fn backend_name(&self) -> &str {
@@ -340,7 +339,8 @@ mod tests {
         let frame = cap.capture().expect("kare");
         assert_eq!((frame.width, frame.height), (1280, 720));
         assert_eq!(frame.rgba.len(), 1280 * 720 * 4);
-        let png = cap.capture_png_preview(480).expect("png");
+        let frame = cap.capture().expect("kare");
+        let png = cap.encode_png(&frame, 480).expect("png");
         assert_eq!(&png[..8], &[137, 80, 78, 71, 13, 10, 26, 10]);
         assert_eq!(cap.backend_name(), "mock");
     }

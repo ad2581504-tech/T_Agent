@@ -18,34 +18,36 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
-      - run: cargo fmt --check
+      - run: cargo fmt --all --check
 
-  clippy-linux:
+  # Platformdan bağımsız crate'ler (Linux'ta mock platform katmanıyla).
+  linux:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+      - run: cargo clippy --workspace --exclude tubitak-bilgisayar-kullanicisi --all-targets -- -D warnings
+      - run: cargo test --workspace --exclude tubitak-bilgisayar-kullanicisi
+
+  # Asıl hedef: Windows. Tauri kabuğu dahil tüm çalışma alanı derlenir ve test edilir.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - working-directory: ./frontend
+        run: npm ci
+      - working-directory: ./frontend
+        run: npm run build
       - run: cargo clippy --workspace --all-targets -- -D warnings
-
-  test-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --workspace
-
-  check-windows:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          target: x86_64-pc-windows-msvc
-          components: clippy
-      - run: cargo check -p agent-windows --target x86_64-pc-windows-msvc
-      - run: cargo clippy -p agent-windows --target x86_64-pc-windows-msvc --all-targets -- -D warnings
 
   frontend:
     runs-on: ubuntu-latest
@@ -53,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: "26"
+          node-version: "22"
       - working-directory: ./frontend
         run: npm ci
       - working-directory: ./frontend

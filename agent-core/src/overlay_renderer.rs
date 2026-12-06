@@ -18,6 +18,8 @@ pub enum CursorStyle {
     Clicking,
     /// Bilgi/uyarı.
     Alert,
+    /// Klavye ile yazıyor.
+    Typing,
 }
 
 /// Vurgu stili.
@@ -40,6 +42,11 @@ pub trait OverlayRenderer: Send + Sync {
 
     /// Hedef kutusunu vurgula.
     fn highlight(&self, bbox: BBox, style: HighlightStyle) -> Result<()>;
+
+    /// Hedef vurgusunu kaldır.
+    fn clear_highlight(&self) -> Result<()> {
+        Ok(())
+    }
 
     /// İpucu balonu göster.
     fn tooltip(&self, text: &str, x: f64, y: f64) -> Result<()>;
