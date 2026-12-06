@@ -54,22 +54,17 @@ impl Default for UiAParser {
 
 /// Karakterleri temizle: kontrol karakterleri boşlukla değiştirilir.
 fn sanitize(input: &str) -> String {
+    // Kontrol karakterlerini boşluğa çevir, ardışık boşlukları tek boşluğa indir.
     let cleaned: String = input
         .chars()
-        .map(|c| {
-            if c.is_control() && c != '\n' && c != '\t' {
-                ' '
-            } else {
-                c
-            }
-        })
+        .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
-    let trimmed = cleaned.trim();
-    if trimmed.chars().count() > MAX_CAPTION {
-        let head: String = trimmed.chars().take(MAX_CAPTION).collect();
+    let collapsed = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    if collapsed.chars().count() > MAX_CAPTION {
+        let head: String = collapsed.chars().take(MAX_CAPTION).collect();
         format!("{head}…")
     } else {
-        trimmed.to_string()
+        collapsed
     }
 }
 
