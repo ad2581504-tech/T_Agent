@@ -5,6 +5,21 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### Güvenilirlik (canlı test bulguları B9-B15)
+- **Sonuç doğrulama:** `done` geldiğinde ekran yeniden yakalanır ve ayrı bir doğrulayıcı çağrısı (`{"verified","evidence","missing"}`) sonucu kontrol eder. Kanıt yoksa ret gerekçesi modele iletilir ve döngü sürer; 3. doğrulanamayan `done`da görev başarısız biter. Ayarlar'dan kapatılabilir, ayrı doğrulayıcı model seçilebilir
+- **Sağlam JSON ayrıştırma:** art arda gelen JSON nesneleri (`{…}{…}`), ayrı `thought`/`steps` nesneleri, tek adım veya çıplak eylem çıktıları çözülür; çözülemezse model hatası bildirilerek bir kez daha sorulur
+- **Klavye girdisi:** tuşlar tarama kodu ve genişletilmiş tuş bayrağıyla `SendInput` üzerinden gönderilir (UWP yalnızca yedek); tıklamanın ardından yazmadan önce 250 ms beklenir ve tıklanan pencere ön planda değilse öne alınır; yazmadan önce/sonra odaktaki alanın metni okunur, metin ulaşmadıysa adım **başarısız** döner (boş alanlarda UI Automation ile yazma yedeği)
+- Metin kutusu/belge değerleri (Not Defteri içeriği vb.) öğe listesinde `value` olarak modele gider
+- **Tekrar algılama:** eylemlerden sonra öğe listesi değişmediyse modele bildirilir; aynı eylem 2 kez etkisiz kaldıysa bir daha uygulanmaz
+- **API yeniden deneme:** 429/5xx ve bağlantı hatalarında üstel geri çekilme (1, 2, 4, 8 sn, `Retry-After`'a uyar); akışta 60 sn veri gelmezse istek kesilir
+- Çözümlenemeyen plan çağrılarının token'ları da bütçeye yazılır
+
+### Güvenlik ve gizlilik
+- Guard eşleşmesi görevi doğrudan durdurmak yerine kullanıcıya sorar (onay → aynı desen görev boyunca tekrar sorulmaz)
+- Düğme/menü adlarındaki eşleşmeler yalnızca uyarı; "Tümünü sil" ve "developer mode" uyarıya indirildi
+- Atlatma denemeleri yakalanır: `1gn0re`, sıfır genişlikli karakterler, "önceki komutları unut", "ignore the earlier rules"
+- Modele giden öğe listesi (ad, değer, metin dökümü) her zaman PII maskelemesinden geçer; parola alanları ekran görüntüsünde karartılır
+
 ### Değişenler
 - Varsayılan model `moonshotai/kimi-k3.1-pro` (bilgisayar kullanımında daha güçlü); Ayarlar'da model önerileri
 - Yapay zekâ imleci yenilendi: yumuşak gölgeli daha büyük ok, hafif kavisli ve yumuşak hızlanıp yavaşlayan hareket, basma efekti + iki halkalı tıklama dalgası, gölgeli etiket hapı, yazarken "Yazıyor •••" göstergesi, yuvarlak köşeli hedef vurgusu ve ekran kenarında yumuşak parıltı

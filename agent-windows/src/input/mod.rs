@@ -160,6 +160,67 @@ pub fn split_combo(keys: &[String]) -> Option<(Vec<u16>, Vec<u16>)> {
     Some((modifiers, mains))
 }
 
+/// Yazma sonrası kontrolün kararı.
+#[derive(Debug, PartialEq, Eq)]
+pub enum TypeCheck {
+    /// Metin alanda görüldü.
+    Confirmed,
+    /// Alan okunabildi ama metin değişmedi: girdi ulaşmadı.
+    NotDelivered,
+    /// Odaktaki öğenin metni okunamadı; doğrulanamadı.
+    Unknown,
+}
+
+/// Önce/sonra metinlerine bakarak yazmanın ulaşıp ulaşmadığına karar verir.
+pub fn judge_typing(before: Option<&str>, after: Option<&str>, typed: &str) -> TypeCheck {
+    let norm = |s: &str| s.replace("\r\n", "\n").replace('\r', "\n");
+    match (before, after) {
+        (Some(b), Some(a)) => {
+            let (b, a, t) = (norm(b), norm(a), norm(typed));
+            let probe: String = t.trim().chars().take(40).collect();
+            if a != b || (!probe.is_empty() && a.contains(&probe) && !b.contains(&probe)) {
+                TypeCheck::Confirmed
+            } else if t.trim().is_empty() {
+                // Yalnızca boşluk/Enter: içerik değişmemiş olabilir ama
+                // satır sonu farkları okunamayabilir.
+                TypeCheck::Unknown
+            } else {
+                TypeCheck::NotDelivered
+            }
+        }
+        (None, Some(a)) => {
+            let probe: String = norm(typed).trim().chars().take(40).collect();
+            if !probe.is_empty() && norm(a).contains(&probe) {
+                TypeCheck::Confirmed
+            } else {
+                TypeCheck::Unknown
+            }
+        }
+        _ => TypeCheck::Unknown,
+    }
+}
+
+/// Genişletilmiş tuşlar: bu bayrak olmadan End/Home/oklar/Delete,
+/// NumLock durumuna göre sayısal tuş takımı tuşu olarak yorumlanabilir.
+pub fn is_extended_key(code: u16) -> bool {
+    matches!(
+        code,
+        vk::HOME
+            | vk::END
+            | vk::PRIOR
+            | vk::NEXT
+            | vk::LEFT
+            | vk::RIGHT
+            | vk::UP
+            | vk::DOWN
+            | vk::INSERT
+            | vk::DELETE
+            | vk::LWIN
+            | vk::APPS
+            | vk::SNAPSHOT
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,5 +287,40 @@ mod tests {
         assert_eq!(mains, vec![vk::RETURN]);
 
         assert!(split_combo(&[]).is_none());
+    }
+
+    #[test]
+    fn typing_judgement() {
+        // Not Defteri'nde metin değişmedi → ulaşmadı (canlı test T1/T8).
+        assert_eq!(
+            judge_typing(Some("eski"), Some("eski"), "Merhaba"),
+            TypeCheck::NotDelivered
+        );
+        assert_eq!(
+            judge_typing(Some(""), Some("Merhaba"), "Merhaba"),
+            TypeCheck::Confirmed
+        );
+        assert_eq!(
+            judge_typing(Some("a\r\nb"), Some("a\r\nb Tamam"), " Tamam"),
+            TypeCheck::Confirmed
+        );
+        // Odak metin alanı değil (sekme, düğme) → bilinmiyor, ama yalan "ok" da yok.
+        assert_eq!(judge_typing(None, None, "x"), TypeCheck::Unknown);
+        assert_eq!(
+            judge_typing(None, Some("Merhaba dünya"), "Merhaba"),
+            TypeCheck::Confirmed
+        );
+        // Yalnızca Enter: satır sonu okunamayabilir → bilinmiyor.
+        assert_eq!(judge_typing(Some("a"), Some("a"), "\n"), TypeCheck::Unknown);
+    }
+
+    #[test]
+    fn navigation_keys_are_extended() {
+        assert!(is_extended_key(vk::END));
+        assert!(is_extended_key(vk::HOME));
+        assert!(is_extended_key(vk::LEFT));
+        assert!(is_extended_key(vk::DELETE));
+        assert!(!is_extended_key(vk::RETURN));
+        assert!(!is_extended_key(b'A' as u16));
     }
 }

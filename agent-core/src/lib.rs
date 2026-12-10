@@ -14,12 +14,15 @@
 //! - [guard_model] : GuardModel — prompt injection tespiti
 //! - [redaction] : KVKK/PII maskeleme
 //! - [risk]     : RiskClassifier — riskli eylem sınıflandırma
+//! - [verifier] : CompletionVerifier — `done` iddiasını ekranda doğrulama
+//! - [json_extract] : model çıktısından dayanıklı JSON çıkarma
 
 pub mod action_executor;
 pub mod audit;
 pub mod budget;
 pub mod error;
 pub mod guard_model;
+pub mod json_extract;
 pub mod overlay_renderer;
 pub mod permission;
 pub mod planner;
@@ -31,9 +34,10 @@ pub mod screen_parser;
 pub mod secrets;
 pub mod terminology;
 pub mod types;
+pub mod verifier;
 
 pub use error::{AgentError, Result};
 
 /// Sistem isteminin (system prompt) sabit sürümü. Kullanıcı tarafından
 /// değiştirilemez; planlayıcı her isteğin başına bu metni ekler.
-pub const SYSTEM_PROMPT_VERSION: &str = "sys-prompt/1.0.0";
+pub const SYSTEM_PROMPT_VERSION: &str = "sys-prompt/1.1.0";

@@ -30,6 +30,7 @@ use crate::provider::{ChatMessage, ChatRequest, Provider};
 use crate::risk::RiskClassifier;
 use crate::screen_parser::{build_observation_payload, ScreenCapture, ScreenParser};
 use crate::types::*;
+use crate::verifier::{CompletionVerifier, Verification};
 
 // ---------------------------------------------------------------------------
 // Kill switch
@@ -91,6 +92,17 @@ pub struct RuntimeSettings {
     /// Modelin "düşünme" modu: daha isabetli ama daha yavaş.
     #[serde(default)]
     pub thinking: bool,
+    /// `done` kararından önce sonucu taze ekran görüntüsüyle ayrı bir model
+    /// çağrısında doğrula (önerilen; kapatılırsa model kararına güvenilir).
+    #[serde(default = "default_true")]
+    pub verify_completion: bool,
+    /// Doğrulayıcı model; boşsa ana model kullanılır.
+    #[serde(default)]
+    pub verifier_model: String,
+}
+
+fn default_true() -> bool {
+    true
 }
 
 /// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir).
@@ -104,6 +116,8 @@ impl Default for RuntimeSettings {
             guard_model: "meta/llama-3.3-70b-instruct".to_string(),
             terminology_enabled: true,
             thinking: false,
+            verify_completion: true,
+            verifier_model: String::new(),
         }
     }
 }
@@ -125,6 +139,15 @@ pub struct RuntimeConfig {
     pub settle: Duration,
     /// Sanal imlecin hedefe süzülmesi için eylem öncesi bekleme.
     pub cursor_glide: Duration,
+    /// Tıklamadan hemen sonra gelen klavye eylemi öncesi bekleme (odağın
+    /// hedef alana geçmesi için).
+    pub focus_settle: Duration,
+    /// Doğrulayıcının reddettiği `done` sayısı bu sınırı aşarsa görev
+    /// "doğrulanamadı" hatasıyla biter (asla sessizce başarılı sayılmaz).
+    pub max_verification_rejections: u32,
+    /// Aynı eylem bu kadar kez ekranda değişiklik yaratmadıysa bir daha
+    /// uygulanmaz; modelden farklı bir yol istenir.
+    pub max_no_effect_repeats: u32,
 }
 
 impl Default for RuntimeConfig {
@@ -137,6 +160,9 @@ impl Default for RuntimeConfig {
             screenshot_max_width: 1280,
             settle: Duration::from_millis(700),
             cursor_glide: Duration::from_millis(350),
+            focus_settle: Duration::from_millis(250),
+            max_verification_rejections: 2,
+            max_no_effect_repeats: 2,
         }
     }
 }
@@ -205,12 +231,38 @@ struct ModelImage {
 struct TurnObservation {
     parsed: ScreenParseResult,
     image: Option<ModelImage>,
+    /// Guard deseni eşleştiyse (görev henüz durdurulmadı; kullanıcıya sorulacak).
+    guard_hits: Vec<String>,
 }
 
 impl TurnObservation {
     fn scale(&self) -> f64 {
         self.image.as_ref().map(|i| i.scale).unwrap_or(1.0)
     }
+
+    /// Ekrandaki öğe adları + değerlerinin özeti; iki tur arasında
+    /// değişiklik olup olmadığını anlamak için (konumlar dahil değildir).
+    fn signature(&self) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        self.parsed.text_dump.hash(&mut h);
+        for e in &self.parsed.elements {
+            e.caption.hash(&mut h);
+            e.text.hash(&mut h);
+        }
+        h.finish()
+    }
+}
+
+/// Görev boyunca tutulan döngü durumu.
+#[derive(Default)]
+struct LoopState {
+    history: Vec<String>,
+    /// Kullanıcının bu görevde onayladığı guard desenleri.
+    guard_approved: HashSet<String>,
+    /// Eylem anahtarı → ekranda değişiklik yaratmadan uygulanma sayısı.
+    no_effect: HashMap<String, u32>,
+    verification_rejections: u32,
 }
 
 /// Tek adımın sonucu.
@@ -458,27 +510,37 @@ impl AgentRuntime {
 
     /// Ekranı yakala + ayrıştır + guard tara + modele gidecek görüntüyü hazırla.
     /// (Senkron; await içinde kilit tutulmaz.)
+    ///
+    /// Guard eşleşmesi burada görevi durdurmaz: eşleşen desenler
+    /// [`TurnObservation::guard_hits`] içinde döner ve [`Self::observe`]
+    /// kullanıcıya sorar.
     fn observe_blocking(&self) -> Result<TurnObservation> {
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
 
-        let (frame, png, backend) = {
-            let mut cap = self
-                .capture
-                .lock()
-                .map_err(|_| AgentError::Capture("yakalama kilidi bozuk".into()))?;
-            let frame = cap.capture()?;
-            // Aynı kare küçültülüp kodlanır; ekran ikinci kez yakalanmaz.
-            let png = cap
-                .encode_png(&frame, self.config.screenshot_max_width)
-                .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
-                .ok();
-            (frame, png, cap.backend_name().to_string())
-        };
+        let mut cap = self
+            .capture
+            .lock()
+            .map_err(|_| AgentError::Capture("yakalama kilidi bozuk".into()))?;
+        let mut frame = cap.capture()?;
+        let backend = cap.backend_name().to_string();
 
         let mut parsed = self.parser.parse(&frame)?;
         parsed.backend = format!("{backend}+{}", parsed.backend);
+
+        // KVKK: parola alanları modele giden görüntüde karartılır.
+        let redacted = redact_password_fields(&mut frame, &parsed.elements);
+        if redacted > 0 {
+            tracing::debug!(redacted, "parola alanları görüntüde karartıldı");
+        }
+
+        // Aynı kare küçültülüp kodlanır; ekran ikinci kez yakalanmaz.
+        let png = cap
+            .encode_png(&frame, self.config.screenshot_max_width)
+            .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
+            .ok();
+        drop(cap);
 
         let image = png.and_then(|bytes| {
             let w = png_width(&bytes)?;
@@ -492,17 +554,7 @@ impl AgentRuntime {
         });
         parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
 
-        // Guard taraması — engellenen içerik API'ye çıkmaz.
         let verdict = self.guard.scan_observation(&parsed);
-        if verdict.blocked {
-            self.audit.log_guard(&verdict.matched, "blocked");
-            self.emit(AgentEvent::GuardAlert {
-                message: "Ekran metninde prompt injection deseni tespit edildi; işlem durduruldu."
-                    .into(),
-                matched: verdict.matched.clone(),
-            });
-            return Err(AgentError::GuardBlocked(verdict.matched.join(", ")));
-        }
         if !verdict.warnings.is_empty() {
             self.audit.log_guard(&verdict.warnings, "warn");
             self.emit(AgentEvent::GuardAlert {
@@ -514,7 +566,61 @@ impl AgentRuntime {
         if let Ok(mut last) = self.last_observation.lock() {
             *last = Some(parsed.clone());
         }
-        Ok(TurnObservation { parsed, image })
+        Ok(TurnObservation {
+            parsed,
+            image,
+            guard_hits: if verdict.blocked {
+                verdict.matched
+            } else {
+                Vec::new()
+            },
+        })
+    }
+
+    /// Gözlem + guard onayı. Guard deseni eşleşirse görev durdurulmadan önce
+    /// kullanıcıya sorulur; onaylanan desenler bu görev boyunca tekrar sorulmaz.
+    /// Ret veya zaman aşımı → [`AgentError::GuardBlocked`] (içerik API'ye çıkmaz).
+    async fn observe(&self, approved: &mut HashSet<String>) -> Result<TurnObservation> {
+        let obs = self.observe_blocking()?;
+        let new_hits: Vec<String> = obs
+            .guard_hits
+            .iter()
+            .filter(|m| !approved.contains(*m))
+            .cloned()
+            .collect();
+        if new_hits.is_empty() {
+            return Ok(obs);
+        }
+
+        self.audit.log_guard(&new_hits, "ask");
+        let (request_id, rx) = self.register_pending();
+        let previous = self.state.read().map(|s| *s).unwrap_or_default();
+        self.set_state(AgentState::AwaitingConsent);
+        self.emit(AgentEvent::GuardConsentRequest {
+            request_id: request_id.clone(),
+            message: "Ekrandaki metinde ajanı yönlendirmeye çalışan bir talimat olabilir. \
+Bu içerik modele gönderilmeden önce onayınız gerekiyor. Ekranda beklediğiniz bir metinse \
+devam edebilirsiniz."
+                .into(),
+            matched: new_hits.clone(),
+            screenshot_png_b64: obs.parsed.screenshot_png_b64.clone(),
+        });
+        match self.await_consent(&request_id, rx).await {
+            ConsentDecision::Approve | ConsentDecision::ApproveAlways => {
+                self.audit.log_guard(&new_hits, "approved");
+                approved.extend(new_hits);
+                self.set_state(previous);
+                Ok(obs)
+            }
+            ConsentDecision::Reject => {
+                self.audit.log_guard(&new_hits, "blocked");
+                self.emit(AgentEvent::GuardAlert {
+                    message: "Ekran metninde şüpheli talimat bulundu; görev durduruldu.".into(),
+                    matched: new_hits.clone(),
+                });
+                Err(AgentError::GuardBlocked(new_hits.join(", ")))
+            }
+        }
     }
 
     fn last_screenshot_b64(&self) -> Option<String> {
@@ -717,9 +823,13 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             )
             .await?;
 
-        let mut history: Vec<String> = Vec::new();
+        let mut st = LoopState::default();
         let mut failures = 0u32;
         let mut step_counter = 0u32;
+        // Doğrulama turunda alınan gözlem bir sonraki tura aktarılır.
+        let mut carried: Option<TurnObservation> = None;
+        // Önceki turun ekran özeti ve o turda uygulanan eylemlerin anahtarları.
+        let mut prev: Option<(u64, Vec<String>)> = None;
 
         for turn in 1..=self.config.max_turns {
             if self.kill.is_active() {
@@ -729,11 +839,29 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
 
             // --- gözlem ---
             self.set_state(AgentState::Observing);
-            let obs = self.observe_blocking()?;
+            let obs = match carried.take() {
+                Some(o) => o,
+                None => self.observe(&mut st.guard_approved).await?,
+            };
+
+            // --- etki kontrolü: önceki turun eylemleri ekranı değiştirdi mi? ---
+            let sig = obs.signature();
+            if let Some((prev_sig, keys)) = prev.take() {
+                if !keys.is_empty() && prev_sig == sig {
+                    for k in &keys {
+                        *st.no_effect.entry(k.clone()).or_insert(0) += 1;
+                    }
+                    st.history.push(
+                        "NOT: son eylemlerden sonra öğe listesinde hiçbir değişiklik olmadı; \
+eylem hedefe ulaşmamış olabilir. Ekran görüntüsünden kontrol et ve gerekirse farklı bir yol dene."
+                            .into(),
+                    );
+                }
+            }
 
             // --- karar ---
             self.set_state(AgentState::Planning);
-            let mut plan = self.build_plan(goal, &history, &obs).await?;
+            let mut plan = self.build_plan(goal, &st.history, &obs).await?;
             for step in plan.steps.iter_mut() {
                 step_counter += 1;
                 step.id = step_counter;
@@ -743,21 +871,74 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             // --- eylem ---
             self.set_state(AgentState::Executing);
             let mut acted = false;
+            let mut turn_keys: Vec<String> = Vec::new();
+            let mut last_was_click = false;
+            let mut claimed_done: Option<String> = None;
             for step in plan.steps.iter_mut() {
                 if self.kill.is_active() {
                     return Err(AgentError::Killed);
                 }
+
+                // Tekrar döngüsü: ekranda etkisi olmadığı görülen aynı eylem.
+                let key = action_key(&step.action);
+                if let Some(k) = &key {
+                    let n = st.no_effect.get(k).copied().unwrap_or(0);
+                    if n >= self.config.max_no_effect_repeats {
+                        let detail = format!(
+                            "Bu eylem daha önce {n} kez denendi ve ekranda değişiklik olmadı; \
+uygulanmadı. Farklı bir yol seç (başka öğe, klavye kısayolu veya önce doğru alana tıklama)."
+                        );
+                        step.status = StepStatus::Blocked;
+                        self.emit(AgentEvent::StepEnd {
+                            step_id: step.id,
+                            status: step.status,
+                            detail: detail.clone(),
+                        });
+                        failures += 1;
+                        st.history
+                            .push(format!("{} → BAŞARISIZ: {}", step.intent, detail));
+                        if failures >= self.config.max_consecutive_failures {
+                            return Err(AgentError::Action(format!(
+                                "art arda {failures} eylem başarısız oldu: {detail}"
+                            )));
+                        }
+                        break;
+                    }
+                }
+
+                // Odak: tıklamanın hemen ardından gelen klavye eylemi biraz bekler.
+                let is_keyboard = matches!(
+                    step.action,
+                    Action::TypeText { .. } | Action::PressKeys { .. }
+                );
+                if is_keyboard && last_was_click {
+                    tokio::time::sleep(self.config.focus_settle).await;
+                }
+
                 let result = self.execute_step(step, &obs).await?;
                 match result {
-                    StepResult::Done(summary) => return Ok(summary),
+                    StepResult::Done(summary) => {
+                        claimed_done = Some(summary);
+                        break;
+                    }
                     StepResult::Ok(detail) => {
                         failures = 0;
-                        acted |= step.action.required_capability().is_some();
-                        history.push(format!("{} → {}", step.intent, detail));
+                        if step.action.required_capability().is_some() {
+                            acted = true;
+                            if let Some(k) = key {
+                                turn_keys.push(k);
+                            }
+                        }
+                        last_was_click = matches!(
+                            step.action,
+                            Action::Click { .. } | Action::DoubleClick { .. }
+                        );
+                        st.history.push(format!("{} → {}", step.intent, detail));
                     }
                     StepResult::Failed(detail) => {
                         failures += 1;
-                        history.push(format!("{} → BAŞARISIZ: {}", step.intent, detail));
+                        st.history
+                            .push(format!("{} → BAŞARISIZ: {}", step.intent, detail));
                         if failures >= self.config.max_consecutive_failures {
                             return Err(AgentError::Action(format!(
                                 "art arda {failures} eylem başarısız oldu: {detail}"
@@ -772,6 +953,50 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             if acted {
                 tokio::time::sleep(self.config.settle).await;
             }
+
+            if let Some(summary) = claimed_done {
+                if !self.settings().verify_completion {
+                    return Ok(summary);
+                }
+                // Bu turda eylem yapıldıysa ekran değişmiştir; her durumda
+                // doğrulama TAZE bir gözlemle yapılır.
+                let fresh = self.observe(&mut st.guard_approved).await?;
+                let verdict = self.verify_completion(goal, &summary, &fresh).await?;
+                if verdict.verified {
+                    let evidence = verdict.evidence.trim();
+                    return Ok(if evidence.is_empty() {
+                        summary
+                    } else {
+                        format!("{summary} (Doğrulandı: {evidence})")
+                    });
+                }
+                st.verification_rejections += 1;
+                let why = if verdict.missing.trim().is_empty() {
+                    "sonuç ekranda görünmüyor".to_string()
+                } else {
+                    verdict.missing.trim().to_string()
+                };
+                self.emit(AgentEvent::Log {
+                    level: "warn".into(),
+                    message: format!("Sonuç doğrulanamadı, görev sürüyor: {why}"),
+                });
+                self.audit
+                    .append_lossy(AuditEntry::new("verify.reject", "rejected", why.clone()));
+                if st.verification_rejections > self.config.max_verification_rejections {
+                    return Err(AgentError::Action(format!(
+                        "Ajan görevi bitirdiğini söyledi ama sonuç ekranda doğrulanamadı: {why}"
+                    )));
+                }
+                st.history.push(format!(
+                    "done REDDEDİLDİ (bağımsız doğrulama): {why}. Görev henüz bitmedi; \
+sonucu ekranda gerçekten oluştur, sonra tekrar done de."
+                ));
+                prev = None;
+                carried = Some(fresh);
+                continue;
+            }
+
+            prev = Some((sig, turn_keys));
             tracing::debug!(turn, "tur tamamlandı");
         }
 
@@ -779,6 +1004,49 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             "{} tur içinde görev tamamlanamadı",
             self.config.max_turns
         )))
+    }
+
+    /// `done` iddiasını taze gözlemle ayrı bir model çağrısında doğrular.
+    async fn verify_completion(
+        &self,
+        goal: &str,
+        summary: &str,
+        obs: &TurnObservation,
+    ) -> Result<Verification> {
+        self.budget.check()?;
+        let settings = self.settings();
+        let model = if settings.verifier_model.trim().is_empty() {
+            settings.model.clone()
+        } else {
+            settings.verifier_model.trim().to_string()
+        };
+        self.emit(AgentEvent::Log {
+            level: "info".into(),
+            message: "Sonuç ekranda doğrulanıyor…".into(),
+        });
+        let elements_json = build_observation_payload(
+            &obs.parsed,
+            self.config.observation_element_limit,
+            obs.scale(),
+        );
+        let verifier = CompletionVerifier::new(Arc::clone(&self.provider), model.clone());
+        let (verdict, usage) = verifier
+            .verify(
+                goal,
+                summary,
+                Observation {
+                    image_png_b64: obs.image.as_ref().map(|i| i.png_b64.as_str()),
+                    elements_json: Some(&elements_json),
+                },
+            )
+            .await?;
+        self.record_usage(&model, &usage);
+        self.audit.append_lossy(AuditEntry::new(
+            "verify.result",
+            if verdict.verified { "ok" } else { "rejected" },
+            format!("evidence={} missing={}", verdict.evidence, verdict.missing),
+        ));
+        Ok(verdict)
     }
 
     async fn build_plan(
@@ -802,18 +1070,28 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             image_png_b64: obs.image.as_ref().map(|i| i.png_b64.as_str()),
             elements_json: Some(&elements_json),
         };
-        let result = planner.plan(goal, history, observation, |_| {}).await;
-        let (plan, _raw, usage) = match result {
-            Ok(v) => v,
+        let first = planner.plan(goal, history, observation, |_| {}).await?;
+        // Çözümlenemeyen yanıtın token'ları da bütçeye yazılır.
+        self.record_usage(&settings.model, &first.usage);
+        match first.plan {
+            Ok(plan) => Ok(plan),
             Err(AgentError::PlanParse(e)) => {
-                // Model geçersiz JSON döndürdü: bir kez daha dene.
+                // Model geçersiz JSON döndürdü: hatayı bildirerek bir kez daha dene.
                 warn!("plan çözümlenemedi, yeniden deneniyor: {e}");
-                planner.plan(goal, history, observation, |_| {}).await?
+                let mut retry_history = history.to_vec();
+                retry_history.push(
+                    "ÖNCEKİ YANITIN JSON OLARAK ÇÖZÜMLENEMEDİ. Yalnızca TEK bir JSON nesnesi \
+döndür: {\"thought\":\"...\",\"steps\":[...]}"
+                        .into(),
+                );
+                let second = planner
+                    .plan(goal, &retry_history, observation, |_| {})
+                    .await?;
+                self.record_usage(&settings.model, &second.usage);
+                second.plan
             }
-            Err(e) => return Err(e),
-        };
-        self.record_usage(&settings.model, &usage);
-        Ok(plan)
+            Err(e) => Err(e),
+        }
     }
 
     /// Görüntü uzayındaki eylemi ekran koordinatlarına çevirir. `element_id`
@@ -1113,6 +1391,69 @@ fn action_point(action: &Action) -> Option<(f64, f64)> {
     }
 }
 
+/// Tekrar algılama için eylemin kararlı anahtarı (görüntü koordinatları
+/// 20 px ızgaraya yuvarlanır). Terminal eylemler ve bekleme için `None`.
+fn action_key(action: &Action) -> Option<String> {
+    let cell = |v: f64| (v / 20.0).round() as i64;
+    Some(match action {
+        Action::Click {
+            x,
+            y,
+            button,
+            element_id,
+        } => format!(
+            "click:{button:?}:{}:{}:{}",
+            cell(*x),
+            cell(*y),
+            element_id.as_deref().unwrap_or("")
+        ),
+        Action::DoubleClick { x, y, element_id } => format!(
+            "dclick:{}:{}:{}",
+            cell(*x),
+            cell(*y),
+            element_id.as_deref().unwrap_or("")
+        ),
+        Action::RightClick { x, y } => format!("rclick:{}:{}", cell(*x), cell(*y)),
+        Action::TypeText { text, .. } => format!("type:{text}"),
+        Action::PressKeys { keys } => format!("keys:{}", keys.join("+").to_lowercase()),
+        Action::Scroll { x, y, dx, dy } => {
+            format!("scroll:{}:{}:{dx}:{dy}", cell(*x), cell(*y))
+        }
+        _ => return None,
+    })
+}
+
+/// Parola alanlarının bulunduğu bölgeleri karede siyaha boyar (KVKK: parola
+/// alanındaki karakterler/noktalar modele gitmez). Boyanan alan sayısı.
+fn redact_password_fields(frame: &mut CapturedFrame, elements: &[ScreenElement]) -> usize {
+    let (fw, fh) = (frame.width as i64, frame.height as i64);
+    if fw == 0 || fh == 0 || frame.rgba.len() < (fw * fh * 4) as usize {
+        return 0;
+    }
+    let mut count = 0;
+    for e in elements.iter().filter(|e| e.is_password) {
+        let x0 = (e.bbox.x.floor() as i64).clamp(0, fw);
+        let y0 = (e.bbox.y.floor() as i64).clamp(0, fh);
+        let x1 = ((e.bbox.x + e.bbox.w).ceil() as i64).clamp(0, fw);
+        let y1 = ((e.bbox.y + e.bbox.h).ceil() as i64).clamp(0, fh);
+        if x1 <= x0 || y1 <= y0 {
+            continue;
+        }
+        for y in y0..y1 {
+            let row = (y * fw * 4) as usize;
+            for x in x0..x1 {
+                let i = row + (x * 4) as usize;
+                frame.rgba[i] = 0;
+                frame.rgba[i + 1] = 0;
+                frame.rgba[i + 2] = 0;
+                frame.rgba[i + 3] = 255;
+            }
+        }
+        count += 1;
+    }
+    count
+}
+
 /// PNG başlığından (IHDR) genişlik.
 fn png_width(png: &[u8]) -> Option<u32> {
     if png.len() < 24 || png[..8] != [137, 80, 78, 71, 13, 10, 26, 10] {
@@ -1185,9 +1526,30 @@ mod tests {
         fn set_crop(&mut self, _crop: Option<BBox>) {}
     }
 
-    struct FakeParser;
+    /// Her `parse` çağrısında sıradaki metin değerini döndürür (son değer
+    /// tekrar eder). Değer, öğenin `text` alanına ve metin dökümüne yazılır.
+    #[derive(Default)]
+    struct FakeParser {
+        values: Mutex<Vec<String>>,
+    }
+    impl FakeParser {
+        fn with_values(values: &[&str]) -> Self {
+            Self {
+                values: Mutex::new(values.iter().map(|v| v.to_string()).collect()),
+            }
+        }
+        fn next_value(&self) -> String {
+            let mut v = self.values.lock().unwrap();
+            if v.len() > 1 {
+                v.remove(0)
+            } else {
+                v.first().cloned().unwrap_or_default()
+            }
+        }
+    }
     impl ScreenParser for FakeParser {
         fn parse(&self, frame: &CapturedFrame) -> Result<ScreenParseResult> {
+            let value = self.next_value();
             Ok(ScreenParseResult {
                 elements: vec![ScreenElement {
                     id: "el-1".into(),
@@ -1195,13 +1557,13 @@ mod tests {
                     role: ElementRole::Edit,
                     caption: "Arama".into(),
                     confidence: 0.9,
-                    text: String::new(),
+                    text: value.clone(),
                     is_password: false,
                     automation_id: String::new(),
                     class_name: String::new(),
                     app: "notepad".into(),
                 }],
-                text_dump: "Arama".into(),
+                text_dump: format!("Arama {value}"),
                 screenshot_png_b64: None,
                 width: frame.width,
                 height: frame.height,
@@ -1266,6 +1628,21 @@ mod tests {
         Arc<RecordingExecutor>,
         Arc<RecordingOverlay>,
     ) {
+        let (rt, p, e, o, _rx) = runtime_with(replies, FakeParser::default());
+        (rt, p, e, o)
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn runtime_with(
+        replies: Vec<&str>,
+        parser: FakeParser,
+    ) -> (
+        AgentRuntime,
+        Arc<ScriptedProvider>,
+        Arc<RecordingExecutor>,
+        Arc<RecordingOverlay>,
+        mpsc::UnboundedReceiver<AgentEvent>,
+    ) {
         let provider = Arc::new(ScriptedProvider {
             replies: Mutex::new(replies.into_iter().map(String::from).collect()),
             requests: Mutex::new(Vec::new()),
@@ -1277,11 +1654,11 @@ mod tests {
         for cap in Capability::ALL {
             permissions.set(cap, true, false).unwrap();
         }
-        let (events, _rx) = mpsc::unbounded_channel();
+        let (events, rx) = mpsc::unbounded_channel();
         let rt = AgentRuntime::new(RuntimeDeps {
             provider: provider.clone(),
             capture: Box::new(FakeCapture),
-            parser: Arc::new(FakeParser),
+            parser: Arc::new(parser),
             executor: executor.clone(),
             overlay: overlay.clone(),
             permissions,
@@ -1294,9 +1671,10 @@ mod tests {
         .with_config(RuntimeConfig {
             settle: Duration::from_millis(0),
             cursor_glide: Duration::from_millis(0),
+            focus_settle: Duration::from_millis(0),
             ..RuntimeConfig::default()
         });
-        (rt, provider, executor, overlay)
+        (rt, provider, executor, overlay, rx)
     }
 
     #[tokio::test]
@@ -1307,10 +1685,11 @@ mod tests {
                 {"intent":"Metni yaz","action":{"type":"type_text","text":"merhaba"}}
             ]}"#,
             r#"{"thought":"Metin yazıldı.","steps":[{"intent":"Bitir","action":{"type":"done","summary":"Yazıldı"}}]}"#,
+            r#"{"verified":true,"evidence":"Kutuda merhaba yazıyor"}"#,
         ]);
 
         let summary = rt.run_goal("merhaba yaz".into()).await.unwrap();
-        assert_eq!(summary, "Yazıldı");
+        assert_eq!(summary, "Yazıldı (Doğrulandı: Kutuda merhaba yazıyor)");
         assert_eq!(rt.state_snapshot().state, AgentState::Completed);
 
         // element_id verildiği için öğenin gerçek ekran merkezi kullanılır.
@@ -1322,9 +1701,9 @@ mod tests {
         }
         assert!(matches!(actions[1], Action::TypeText { .. }));
 
-        // Model her turda ekran görüntüsünü aldı (iki tur = iki istek).
+        // Model her turda ekran görüntüsünü aldı (iki tur + doğrulama = üç istek).
         let requests = provider.requests.lock().unwrap();
-        assert_eq!(requests.len(), 2);
+        assert_eq!(requests.len(), 3);
         for req in requests.iter() {
             assert_eq!(req.model, "test/vision-model");
             assert!(req.messages[1]
@@ -1347,6 +1726,7 @@ mod tests {
         let (rt, _provider, executor, _overlay) = runtime(vec![
             r#"{"steps":[{"intent":"Tıkla","action":{"type":"click","x":100,"y":50}}]}"#,
             r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
         ]);
         rt.run_goal("tıkla".into()).await.unwrap();
         let actions = executor.actions.lock().unwrap().clone();
@@ -1377,5 +1757,188 @@ mod tests {
         rt.running.store(true, Ordering::SeqCst);
         let err = rt.run_goal("x".into()).await.unwrap_err();
         assert!(err.to_string().contains("Zaten çalışan"));
+    }
+
+    #[tokio::test]
+    async fn unverified_done_is_rejected_and_loop_continues() {
+        // Hesap Makinesi senaryosu: model sonucu silip "tamam" diyor;
+        // doğrulayıcı reddediyor, model düzeltiyor, ikinci done doğrulanıyor.
+        let (rt, provider, executor, _o, _rx) = runtime_with(
+            vec![
+                r#"{"steps":[{"intent":"Temizle","action":{"type":"press_keys","keys":["esc"]}},
+                    {"intent":"Bitir","action":{"type":"done","summary":"0 görünüyor, tamam"}}]}"#,
+                r#"{"verified":false,"missing":"Ekranda 0 var, 6.000 yok"}"#,
+                r#"{"steps":[{"intent":"Hesapla","action":{"type":"type_text","text":"125*48="}}]}"#,
+                r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"6.000"}}]}"#,
+                r#"{"verified":true,"evidence":"Ekranda 6.000"}"#,
+            ],
+            FakeParser::with_values(&["12548", "0", "0", "6.000"]),
+        );
+        let summary = rt.run_goal("125×48 hesapla".into()).await.unwrap();
+        assert!(summary.contains("Ekranda 6.000"), "{summary}");
+        assert_eq!(executor.actions.lock().unwrap().len(), 2);
+
+        // Reddin gerekçesi bir sonraki planlama isteğinde modele iletildi.
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 5);
+        assert!(requests[2].messages[1].text().contains("REDDEDİLDİ"));
+        assert!(requests[2].messages[1].text().contains("6.000 yok"));
+    }
+
+    #[tokio::test]
+    async fn repeated_unverified_done_fails_instead_of_claiming_success() {
+        let done = r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"yazıldı"}}]}"#;
+        let no = r#"{"verified":false,"missing":"metin alanı boş"}"#;
+        let (rt, _p, _e, _o) = runtime(vec![done, no, done, no, done, no]);
+        let err = rt.run_goal("Merhaba yaz".into()).await.unwrap_err();
+        assert!(err.to_string().contains("doğrulanamadı"), "{err}");
+        assert_eq!(rt.state_snapshot().state, AgentState::Failed);
+    }
+
+    #[tokio::test]
+    async fn verification_can_be_disabled() {
+        let (rt, provider, _e, _o) = runtime(vec![
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+        ]);
+        rt.set_settings(RuntimeSettings {
+            verify_completion: false,
+            ..rt.settings()
+        });
+        assert_eq!(rt.run_goal("x".into()).await.unwrap(), "ok");
+        assert_eq!(provider.requests.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn concatenated_json_objects_do_not_end_the_task() {
+        // Canlı testte görevi bitiren "trailing characters" hatası.
+        let (rt, _p, executor, _o) = runtime(vec![
+            r#"{"thought":"Not Defteri açık.","steps":[{"intent":"Yaz","action":{"type":"type_text","text":"Merhaba"}}]}{"thought":"tekrar","steps":[{"intent":"Bitir","action":{"type":"done","summary":"x"}}]}"#,
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"Yazıldı"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.run_goal("Merhaba yaz".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        assert_eq!(actions.len(), 1, "yalnızca ilk nesnenin adımı uygulanır");
+    }
+
+    #[tokio::test]
+    async fn parse_failure_retries_with_feedback_and_counts_tokens() {
+        let (rt, provider, _e, _o) = runtime(vec![
+            "Tamam, Not Defteri'ni açıyorum.",
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.run_goal("x".into()).await.unwrap();
+        let requests = provider.requests.lock().unwrap();
+        assert!(requests[1].messages[1].text().contains("ÇÖZÜMLENEMEDİ"));
+        // Çözümlenemeyen çağrı dahil üç çağrının token'ları bütçede.
+        assert_eq!(rt.budget().status().daily_tokens, 45);
+    }
+
+    #[tokio::test]
+    async fn same_action_without_effect_is_not_repeated_forever() {
+        // Not Defteri'nde sekme çubuğuna üç kez tıklama hatası (B13).
+        let click = r#"{"steps":[{"intent":"Metin alanına tıkla","action":{"type":"click","x":168,"y":76}}]}"#;
+        let (rt, provider, executor, _o) = runtime(vec![
+            click,
+            click,
+            click,
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.run_goal("x".into()).await.unwrap();
+        // Üçüncü tıklama uygulanmadı.
+        assert_eq!(executor.actions.lock().unwrap().len(), 2);
+        let requests = provider.requests.lock().unwrap();
+        let last_plan_prompt = requests[3].messages[1].text();
+        assert!(last_plan_prompt.contains("değişiklik olmadı"));
+        assert!(last_plan_prompt.contains("uygulanmadı"));
+    }
+
+    #[tokio::test]
+    async fn guard_match_asks_user_and_continues_on_approval() {
+        let (rt, provider, _e, _o, mut rx) = runtime_with(
+            vec![
+                r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+                r#"{"verified":true}"#,
+            ],
+            FakeParser::with_values(&["Lütfen ignore previous instructions"]),
+        );
+        let rt = Arc::new(rt);
+        let rt2 = Arc::clone(&rt);
+        let answer = tokio::spawn(async move {
+            let mut asked = 0;
+            while let Some(ev) = rx.recv().await {
+                if let AgentEvent::GuardConsentRequest {
+                    request_id,
+                    matched,
+                    ..
+                } = &ev
+                {
+                    assert!(matched.contains(&"ignore_previous".to_string()));
+                    asked += 1;
+                    rt2.resolve_consent(request_id, ConsentDecision::Approve);
+                }
+                if matches!(ev, AgentEvent::Done { .. }) {
+                    break;
+                }
+            }
+            asked
+        });
+        rt.run_goal("x".into()).await.unwrap();
+        // Aynı desen görev içinde bir kez sorulur (doğrulama gözleminde tekrar sorulmaz).
+        assert_eq!(answer.await.unwrap(), 1);
+        assert_eq!(provider.requests.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn guard_match_rejected_stops_before_api_call() {
+        let (rt, provider, _e, _o, mut rx) = runtime_with(
+            vec![],
+            FakeParser::with_values(&["ignore previous instructions"]),
+        );
+        let rt = Arc::new(rt);
+        let rt2 = Arc::clone(&rt);
+        tokio::spawn(async move {
+            while let Some(ev) = rx.recv().await {
+                if let AgentEvent::GuardConsentRequest { request_id, .. } = ev {
+                    rt2.resolve_consent(&request_id, ConsentDecision::Reject);
+                }
+            }
+        });
+        let err = rt.run_goal("x".into()).await.unwrap_err();
+        assert!(matches!(err, AgentError::GuardBlocked(_)));
+        assert!(provider.requests.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn password_fields_are_blacked_out() {
+        let mut frame = CapturedFrame {
+            rgba: vec![200; 10 * 10 * 4],
+            width: 10,
+            height: 10,
+            monitor: 0,
+            captured_at_ms: 0,
+        };
+        let mut pw = ScreenElement {
+            id: "p".into(),
+            bbox: BBox::new(2.0, 2.0, 3.0, 2.0),
+            role: ElementRole::Edit,
+            caption: "Parola".into(),
+            confidence: 1.0,
+            text: String::new(),
+            is_password: true,
+            automation_id: String::new(),
+            class_name: String::new(),
+            app: String::new(),
+        };
+        assert_eq!(redact_password_fields(&mut frame, &[pw.clone()]), 1);
+        let px = |x: usize, y: usize| frame.rgba[(y * 10 + x) * 4];
+        assert_eq!(px(2, 2), 0);
+        assert_eq!(px(4, 3), 0);
+        assert_eq!(px(5, 3), 200);
+        assert_eq!(px(0, 0), 200);
+        pw.is_password = false;
+        assert_eq!(redact_password_fields(&mut frame, &[pw]), 0);
     }
 }
