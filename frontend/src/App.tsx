@@ -51,6 +51,8 @@ interface RuntimeSettings {
   thinking: boolean;
   verify_completion: boolean;
   verifier_model: string;
+  grounding_enabled: boolean;
+  grounder_model: string;
 }
 
 interface BudgetStatus {
@@ -542,6 +544,9 @@ export default function App() {
                   <option value="moonshotai/kimi-k3">Kimi K3</option>
                   <option value="qwen/qwen3.5-397b-a17b">Qwen3.5 397B</option>
                   <option value="nvidia/nemotron-3.5-super-vl-120b-a12b">Nemotron 3.5 Super VL (hızlı)</option>
+                  <option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning">
+                    Nemotron 3 Nano Omni (küçük, doğrulayıcı/konumlandırıcı)
+                  </option>
                 </datalist>
                 <p className="muted small">Ekran görüntüsü okuyabilen (görsel) bir model olmalıdır.</p>
                 <label className="check">
@@ -574,6 +579,32 @@ export default function App() {
                     />
                     <p className="muted small">
                       Boş bırakılırsa doğrulama ana modelle yapılır.
+                    </p>
+                  </>
+                )}
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={settings.grounding_enabled}
+                    onChange={(e) =>
+                      void saveSettings({ ...settings, grounding_enabled: e.target.checked })
+                    }
+                  />
+                  Tıklama noktasını küçük bir modelle ince ayarla (deneysel)
+                </label>
+                {settings.grounding_enabled && (
+                  <>
+                    <input
+                      className="input mono"
+                      list="model-options"
+                      placeholder="Konumlandırıcı model"
+                      value={settings.grounder_model}
+                      onChange={(e) => setSettings({ ...settings, grounder_model: e.target.value })}
+                      onBlur={() => void saveSettings(settings)}
+                    />
+                    <p className="muted small">
+                      Yalnızca öğe kimliği olmayan tıklamalarda kullanılır; model bulamazsa planlayıcının
+                      noktası kullanılır.
                     </p>
                   </>
                 )}

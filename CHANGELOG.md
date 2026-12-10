@@ -5,6 +5,11 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### Konumlandırma (yol haritası O2/O5, deneysel)
+- **Tıklama ince ayarı:** Ayarlar'dan açılırsa, öğe kimliği verilmemiş tıklamalarda (`click`, `double_click`, `right_click`) adımın amacı ve ekran görüntüsü küçük bir görsel modele (varsayılan `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`) gönderilir ve dönen nokta planlayıcının tahmini yerine kullanılır. Model hedefi bulamazsa, ekran dışı bir nokta verirse veya servis hata dönerse planlayıcının noktası korunur; her sonuç denetim kaydına `ground.result` olarak yazılır
+- Konumlandırıcı çıktısı esnek ayrıştırılır: `{x,y}`, `point`, `coordinate`, `bbox`/`box`, 0–1 normalize koordinatlar
+- Nano Omni, doğrulayıcı model önerileri arasına eklendi; varsayılan olarak kapalı
+
 ### Güvenilirlik (canlı test bulguları B9-B15)
 - **Sonuç doğrulama:** `done` geldiğinde ekran yeniden yakalanır ve ayrı bir doğrulayıcı çağrısı (`{"verified","evidence","missing"}`) sonucu kontrol eder. Kanıt yoksa ret gerekçesi modele iletilir ve döngü sürer; 3. doğrulanamayan `done`da görev başarısız biter. Ayarlar'dan kapatılabilir, ayrı doğrulayıcı model seçilebilir
 - **Sağlam JSON ayrıştırma:** art arda gelen JSON nesneleri (`{…}{…}`), ayrı `thought`/`steps` nesneleri, tek adım veya çıplak eylem çıktıları çözülür; çözülemezse model hatası bildirilerek bir kez daha sorulur

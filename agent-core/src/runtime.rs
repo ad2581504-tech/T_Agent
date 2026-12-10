@@ -22,6 +22,7 @@ use crate::action_executor::ActionExecutor;
 use crate::audit::{AuditEntry, AuditLog};
 use crate::budget::Budget;
 use crate::error::{AgentError, Result};
+use crate::grounder::Grounder;
 use crate::guard_model::GuardModel;
 use crate::overlay_renderer::{CursorStyle, HighlightStyle, OverlayRenderer};
 use crate::permission::PermissionManager;
@@ -99,6 +100,17 @@ pub struct RuntimeSettings {
     /// Doğrulayıcı model; boşsa ana model kullanılır.
     #[serde(default)]
     pub verifier_model: String,
+    /// Öğe kimliği olmayan tıklamalarda hedef noktayı ayrı bir görsel
+    /// konumlandırıcı modele sor (planlayıcı "ne", konumlandırıcı "nerede").
+    #[serde(default)]
+    pub grounding_enabled: bool,
+    /// Konumlandırıcı model (varsayılan Nemotron 3 Nano Omni).
+    #[serde(default = "default_grounder_model")]
+    pub grounder_model: String,
+}
+
+fn default_grounder_model() -> String {
+    crate::grounder::DEFAULT_GROUNDER_MODEL.to_string()
 }
 
 fn default_true() -> bool {
@@ -118,6 +130,8 @@ impl Default for RuntimeSettings {
             thinking: false,
             verify_completion: true,
             verifier_model: String::new(),
+            grounding_enabled: false,
+            grounder_model: default_grounder_model(),
         }
     }
 }
@@ -1118,6 +1132,76 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         }
     }
 
+    /// Öğe kimliği olmayan fare tıklamasında hedefi konumlandırıcı modele
+    /// sorar; geçerli nokta dönerse planlayıcının koordinatı yerine onu koyar.
+    /// Konumlandırıcı hatası adımı bozmaz (planlayıcının koordinatı kalır).
+    async fn ground_action(&self, step: &PlanStep, obs: &TurnObservation) -> Action {
+        let settings = self.settings();
+        let action = step.action.clone();
+        if !settings.grounding_enabled || settings.grounder_model.trim().is_empty() {
+            return action;
+        }
+        let (x, y, element_id) = match &action {
+            Action::Click {
+                x, y, element_id, ..
+            }
+            | Action::DoubleClick { x, y, element_id } => (*x, *y, element_id.clone()),
+            Action::RightClick { x, y } => (*x, *y, None),
+            _ => return action,
+        };
+        if element_id
+            .as_deref()
+            .is_some_and(|id| self.find_element(id).is_some())
+        {
+            return action;
+        }
+        let Some(image) = obs.image.as_ref() else {
+            return action;
+        };
+        let w = (obs.parsed.width as f64 * image.scale).round() as u32;
+        let h = (obs.parsed.height as f64 * image.scale).round() as u32;
+        if w == 0 || h == 0 || self.budget.check().is_err() {
+            return action;
+        }
+        let model = settings.grounder_model.trim().to_string();
+        let grounder = Grounder::new(Arc::clone(&self.provider), model.clone());
+        match grounder.locate(&step.intent, &image.png_b64, w, h).await {
+            Ok((point, usage)) => {
+                self.record_usage(&model, &usage);
+                let Some((gx, gy)) = point else {
+                    return action;
+                };
+                tracing::debug!(from = ?(x, y), to = ?(gx, gy), "konumlandırıcı noktası");
+                self.audit.append_lossy(AuditEntry::new(
+                    "ground.result",
+                    "ok",
+                    format!("planner=({x:.0},{y:.0}) grounder=({gx:.0},{gy:.0})"),
+                ));
+                match action {
+                    Action::Click {
+                        button, element_id, ..
+                    } => Action::Click {
+                        x: gx,
+                        y: gy,
+                        button,
+                        element_id,
+                    },
+                    Action::DoubleClick { element_id, .. } => Action::DoubleClick {
+                        x: gx,
+                        y: gy,
+                        element_id,
+                    },
+                    Action::RightClick { .. } => Action::RightClick { x: gx, y: gy },
+                    other => other,
+                }
+            }
+            Err(e) => {
+                warn!("konumlandırıcı başarısız, planlayıcının koordinatı kullanılıyor: {e}");
+                action
+            }
+        }
+    }
+
     /// Görüntü uzayındaki eylemi ekran koordinatlarına çevirir. `element_id`
     /// verilmiş ve bulunmuşsa öğenin gerçek merkezi kullanılır (daha isabetli).
     fn to_screen_action(&self, action: &Action, scale: f64) -> (Action, Option<ScreenElement>) {
@@ -1227,8 +1311,9 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
             _ => {}
         }
 
-        // --- koordinat dönüşümü + hedef öğe + risk ---
-        let (action, target) = self.to_screen_action(&step.action, obs.scale());
+        // --- konumlandırma (isteğe bağlı) + koordinat dönüşümü + hedef öğe + risk ---
+        let model_action = self.ground_action(step, obs).await;
+        let (action, target) = self.to_screen_action(&model_action, obs.scale());
         let classification = self.risk.classify(&action, target.as_ref());
         step.risk = classification.level;
 
@@ -1978,5 +2063,60 @@ mod tests {
         let summary = rt.run_goal("x".into()).await.unwrap();
         assert!(summary.starts_with("Tamam eklendi"));
         assert!(summary.contains("doğrulanamadı"), "{summary}");
+    }
+
+    #[tokio::test]
+    async fn grounder_point_replaces_planner_coordinates() {
+        let (rt, provider, executor, _o) = runtime(vec![
+            // Planlayıcı: öğe kimliği yok, kaba koordinat.
+            r#"{"steps":[{"intent":"Metin alanının içine tıkla","action":{"type":"click","x":168,"y":76}}]}"#,
+            // Konumlandırıcı: görüntüde (300, 250).
+            r#"{"found":true,"x":300,"y":250}"#,
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.set_settings(RuntimeSettings {
+            grounding_enabled: true,
+            ..rt.settings()
+        });
+        rt.run_goal("x".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        // Görüntü ölçeği 0.5 → ekran (600, 500).
+        match &actions[0] {
+            Action::Click { x, y, .. } => assert_eq!((*x, *y), (600.0, 500.0)),
+            other => panic!("beklenmeyen eylem: {other:?}"),
+        }
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests[1].model, crate::grounder::DEFAULT_GROUNDER_MODEL);
+        assert!(requests[1].messages[1]
+            .text()
+            .contains("Metin alanının içine tıkla"));
+    }
+
+    #[tokio::test]
+    async fn grounder_not_found_keeps_planner_point_and_element_ids_skip_it() {
+        let (rt, provider, executor, _o) = runtime(vec![
+            r#"{"steps":[{"intent":"Tıkla","action":{"type":"click","x":100,"y":50}},
+                {"intent":"Kutuya tıkla","action":{"type":"click","x":1,"y":1,"element_id":"el-1"}}]}"#,
+            r#"{"found":false}"#,
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.set_settings(RuntimeSettings {
+            grounding_enabled: true,
+            ..rt.settings()
+        });
+        rt.run_goal("x".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        match &actions[0] {
+            Action::Click { x, y, .. } => assert_eq!((*x, *y), (200.0, 100.0)),
+            other => panic!("beklenmeyen eylem: {other:?}"),
+        }
+        // element_id bulunan tıklama konumlandırıcıya sorulmadı: toplam 4 istek.
+        assert_eq!(provider.requests.lock().unwrap().len(), 4);
+        match &actions[1] {
+            Action::Click { x, y, .. } => assert_eq!((*x, *y), (1100.0, 430.0)),
+            other => panic!("beklenmeyen eylem: {other:?}"),
+        }
     }
 }
