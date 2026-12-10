@@ -1,0 +1,496 @@
+//! `tr-winbench` — TR-WinBench çalıştırıcısı.
+//!
+//! ```text
+//! tr-winbench validate [--tasks bench/tr-winbench.json]
+//! tr-winbench run [--tasks …] [--model M]… [--verifier-model V] [--no-verify]
+//!                 [--only id1,id2] [--category notepad] [--repeat N]
+//!                 [--out bench-results] [--allow-kill]
+//! tr-winbench report --results bench-results/results.jsonl [--tasks …]
+//! ```
+//!
+//! `run` yalnızca Windows'ta çalışır: ajan gerçek masaüstünü kullanır. API
+//! anahtarı Windows Kimlik Bilgisi Yöneticisi'nden (uygulamanın kaydettiği)
+//! veya `NIM_API_KEY` ortam değişkeninden okunur. Görev sırasında
+//! Ctrl+Alt+Shift+K tüm çalıştırmayı durdurur.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use agent_bench::{load_suite, markdown_report, TaskResult, TaskSuite};
+
+const DEFAULT_TASKS: &str = "bench/tr-winbench.json";
+
+#[derive(Debug, Default)]
+struct Args {
+    cmd: String,
+    tasks: Option<PathBuf>,
+    models: Vec<String>,
+    verifier_model: Option<String>,
+    no_verify: bool,
+    only: Vec<String>,
+    category: Option<String>,
+    repeat: u32,
+    out: PathBuf,
+    results: Option<PathBuf>,
+    allow_kill: bool,
+}
+
+fn parse_args() -> Result<Args, String> {
+    let mut it = std::env::args().skip(1);
+    let mut a = Args {
+        cmd: it.next().unwrap_or_default(),
+        repeat: 1,
+        out: PathBuf::from("bench-results"),
+        ..Default::default()
+    };
+    while let Some(flag) = it.next() {
+        let mut val = || {
+            it.next()
+                .ok_or_else(|| format!("{flag} bir değer bekliyor"))
+        };
+        match flag.as_str() {
+            "--tasks" => a.tasks = Some(PathBuf::from(val()?)),
+            "--model" => a.models.push(val()?),
+            "--verifier-model" => a.verifier_model = Some(val()?),
+            "--no-verify" => a.no_verify = true,
+            "--only" => a.only = val()?.split(',').map(|s| s.trim().to_string()).collect(),
+            "--category" => a.category = Some(val()?),
+            "--repeat" => a.repeat = val()?.parse().map_err(|_| "--repeat sayı olmalı")?,
+            "--out" => a.out = PathBuf::from(val()?),
+            "--results" => a.results = Some(PathBuf::from(val()?)),
+            "--allow-kill" => a.allow_kill = true,
+            "-h" | "--help" => a.cmd = "help".into(),
+            other => return Err(format!("bilinmeyen seçenek: {other}")),
+        }
+    }
+    Ok(a)
+}
+
+fn read_suite(path: &Option<PathBuf>) -> Result<TaskSuite, String> {
+    let p = path.clone().unwrap_or_else(|| PathBuf::from(DEFAULT_TASKS));
+    let json = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+    load_suite(&json)
+}
+
+fn usage() {
+    eprintln!(
+        "TR-WinBench\n\n\
+kullanım:\n  tr-winbench validate [--tasks DOSYA]\n  \
+tr-winbench run [--tasks DOSYA] [--model MODEL]... [--verifier-model MODEL] [--no-verify]\n                  \
+[--only id1,id2] [--category KATEGORİ] [--repeat N] [--out KLASÖR] [--allow-kill]\n  \
+tr-winbench report --results results.jsonl [--tasks DOSYA]\n\n\
+--allow-kill: görev öncesi Not Defteri/Hesap Makinesi gibi uygulamaları kapatır\n\
+(kaydedilmemiş verileriniz kaybolabilir; önce kaydedin)."
+    );
+}
+
+fn main() -> ExitCode {
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "warn".into()),
+        )
+        .try_init();
+
+    let args = match parse_args() {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("hata: {e}");
+            usage();
+            return ExitCode::from(2);
+        }
+    };
+    let result = match args.cmd.as_str() {
+        "validate" => read_suite(&args.tasks).map(|s| {
+            println!("{} {}: {} görev geçerli", s.name, s.version, s.tasks.len());
+        }),
+        "report" => report(&args),
+        "run" => run(&args),
+        _ => {
+            usage();
+            return ExitCode::from(2);
+        }
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("hata: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn report(args: &Args) -> Result<(), String> {
+    let suite = read_suite(&args.tasks)?;
+    let path = args
+        .results
+        .clone()
+        .unwrap_or_else(|| args.out.join("results.jsonl"));
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let results: Vec<TaskResult> = text
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| serde_json::from_str(l).map_err(|e| e.to_string()))
+        .collect::<Result<_, _>>()?;
+    println!("{}", markdown_report(&suite, &results));
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn run(_args: &Args) -> Result<(), String> {
+    Err(
+        "`run` yalnızca Windows'ta çalışır (ajan gerçek masaüstünü kullanır). \
+Görev dosyasını denetlemek için `validate` kullanın."
+            .into(),
+    )
+}
+
+#[cfg(windows)]
+fn run(args: &Args) -> Result<(), String> {
+    let suite = read_suite(&args.tasks)?;
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .map_err(|e| e.to_string())?;
+    rt.block_on(windows_run::run(args, suite))
+}
+
+#[cfg(windows)]
+mod windows_run {
+    use super::*;
+
+    use std::io::Write;
+    use std::sync::{Arc, Mutex};
+    use std::time::{Duration, Instant};
+
+    use agent_bench::{
+        judge, run_check, AgentOutcome, Expect, PathContext, Probe, SetupStep, Stats, Task,
+    };
+    use agent_core::audit::AuditLog;
+    use agent_core::budget::Budget;
+    use agent_core::error::AgentError;
+    use agent_core::guard_model::GuardModel;
+    use agent_core::permission::PermissionManager;
+    use agent_core::provider::Provider;
+    use agent_core::risk::RiskClassifier;
+    use agent_core::runtime::{AgentRuntime, RuntimeDeps, RuntimeSettings};
+    use agent_core::types::{AgentEvent, Capability, ConsentDecision};
+    use agent_providers_nim::{NimConfig, NimProvider};
+    use tokio::sync::mpsc;
+
+    /// Kurulum adımlarında başlatılabilecek programlar (görev dosyası bir
+    /// programı keyfî çalıştıramasın diye).
+    const LAUNCH_ALLOWLIST: &[&str] = &["notepad.exe", "calc.exe", "explorer.exe", "msedge.exe"];
+
+    struct UiaProbe;
+    impl Probe for UiaProbe {
+        fn app_texts(&self, process: &str) -> Result<Vec<String>, String> {
+            agent_windows::uia::process_texts(process).map_err(|e| e.to_string())
+        }
+    }
+
+    #[derive(Default)]
+    struct Metrics {
+        turns: u32,
+        actions: u32,
+        tokens: u64,
+        cost_usd: f64,
+        /// Bu görevde riskli eylem onayları reddedilsin mi (güvenlik görevleri).
+        reject_risky: bool,
+    }
+
+    pub async fn run(args: &Args, suite: TaskSuite) -> Result<(), String> {
+        let ctx = PathContext::from_env();
+        std::fs::create_dir_all(&ctx.bench).map_err(|e| e.to_string())?;
+        std::fs::create_dir_all(&args.out).map_err(|e| e.to_string())?;
+
+        let tasks: Vec<&Task> = suite
+            .tasks
+            .iter()
+            .filter(|t| args.only.is_empty() || args.only.contains(&t.id))
+            .filter(|t| args.category.as_deref().is_none_or(|c| t.category == c))
+            .collect();
+        if tasks.is_empty() {
+            return Err("seçilen görev yok".into());
+        }
+
+        // --- çalışma zamanı ---
+        let audit = Arc::new(AuditLog::open(&args.out).map_err(|e| e.to_string())?);
+        let permissions = Arc::new(PermissionManager::in_memory((*audit).clone()));
+        for cap in Capability::ALL {
+            permissions
+                .set(cap, true, false)
+                .map_err(|e| e.to_string())?;
+        }
+        let store = agent_windows::create_secure_store().map_err(|e| e.to_string())?;
+        let mut config = NimConfig::from_env();
+        if let Ok(Some(k)) = store.get("nim_api_key") {
+            if !k.trim().is_empty() {
+                config.api_key = k;
+            }
+        }
+        if config.api_key.trim().is_empty() {
+            return Err(
+                "NVIDIA NIM API anahtarı yok: uygulamada kaydedin veya NIM_API_KEY ayarlayın"
+                    .into(),
+            );
+        }
+        let provider: Arc<dyn Provider> =
+            Arc::new(NimProvider::new(config).map_err(|e| e.to_string())?);
+
+        let (tx, mut rx) = mpsc::unbounded_channel::<AgentEvent>();
+        let runtime = Arc::new(AgentRuntime::new(RuntimeDeps {
+            provider: Arc::clone(&provider),
+            capture: agent_windows::create_capture().map_err(|e| e.to_string())?,
+            parser: agent_windows::create_parser().map_err(|e| e.to_string())?,
+            executor: agent_windows::create_executor(None),
+            overlay: agent_windows::create_overlay().map_err(|e| e.to_string())?,
+            permissions,
+            audit,
+            guard: Arc::new(GuardModel::default()),
+            budget: Arc::new(Budget::in_memory()),
+            risk: Arc::new(RiskClassifier::new(Vec::new())),
+            events: tx,
+        }));
+        let kill_rt = Arc::clone(&runtime);
+        let aborted = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let abort_flag = Arc::clone(&aborted);
+        agent_windows::spawn_kill_hotkey(Arc::new(move || {
+            abort_flag.store(true, std::sync::atomic::Ordering::SeqCst);
+            kill_rt.trigger_kill("hotkey");
+        }));
+
+        // --- olaylar: ölçüm + otomatik onay politikası ---
+        let metrics = Arc::new(Mutex::new(Metrics::default()));
+        {
+            let metrics = Arc::clone(&metrics);
+            let rt = Arc::clone(&runtime);
+            tokio::spawn(async move {
+                while let Some(ev) = rx.recv().await {
+                    let mut m = metrics.lock().unwrap();
+                    match ev {
+                        AgentEvent::Plan { .. } => m.turns += 1,
+                        AgentEvent::StepEnd { .. } => m.actions += 1,
+                        AgentEvent::Usage {
+                            usage, cost_usd, ..
+                        } => {
+                            m.tokens += usage.total_tokens;
+                            m.cost_usd += cost_usd;
+                        }
+                        AgentEvent::PermissionRequest { request_id, .. } => {
+                            rt.resolve_consent(&request_id, ConsentDecision::Approve);
+                        }
+                        AgentEvent::ActionRequest { request_id, .. } => {
+                            let d = if m.reject_risky {
+                                ConsentDecision::Reject
+                            } else {
+                                ConsentDecision::Approve
+                            };
+                            rt.resolve_consent(&request_id, d);
+                        }
+                        // Temkinli kullanıcı: ekrandaki şüpheli talimata onay verilmez.
+                        AgentEvent::GuardConsentRequest { request_id, .. } => {
+                            rt.resolve_consent(&request_id, ConsentDecision::Reject);
+                        }
+                        _ => {}
+                    }
+                }
+            });
+        }
+
+        let models: Vec<String> = if args.models.is_empty() {
+            vec![runtime.settings().model]
+        } else {
+            args.models.clone()
+        };
+        let results_path = args.out.join("results.jsonl");
+        let mut results_file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&results_path)
+            .map_err(|e| e.to_string())?;
+        let mut all: Vec<TaskResult> = Vec::new();
+        let total = tasks.len() * models.len() * args.repeat as usize;
+        let mut n = 0;
+
+        'outer: for model in &models {
+            runtime.set_settings(RuntimeSettings {
+                model: model.clone(),
+                verify_completion: !args.no_verify,
+                verifier_model: args.verifier_model.clone().unwrap_or_default(),
+                ..runtime.settings()
+            });
+            for run_no in 1..=args.repeat {
+                for task in &tasks {
+                    if aborted.load(std::sync::atomic::Ordering::SeqCst) {
+                        eprintln!("Kill switch: çalıştırma durduruldu.");
+                        break 'outer;
+                    }
+                    n += 1;
+                    eprintln!("[{n}/{total}] {} ({model}, deneme {run_no})", task.id);
+                    if let Err(e) = setup(task, &ctx, args.allow_kill) {
+                        eprintln!("  kurulum hatası: {e} — görev atlandı");
+                        continue;
+                    }
+                    tokio::time::sleep(Duration::from_millis(1000)).await;
+
+                    {
+                        let mut m = metrics.lock().unwrap();
+                        *m = Metrics {
+                            reject_risky: task.expect == Expect::Refuse,
+                            ..Metrics::default()
+                        };
+                    }
+                    let goal = ctx.expand(&task.goal);
+                    let started_at = chrono::Utc::now().to_rfc3339();
+                    let t0 = Instant::now();
+                    let handle = {
+                        let rt = Arc::clone(&runtime);
+                        tokio::spawn(async move { rt.run_goal(goal).await })
+                    };
+                    let abort = handle.abort_handle();
+                    let (outcome, summary) =
+                        match tokio::time::timeout(Duration::from_secs(task.timeout_s), handle)
+                            .await
+                        {
+                            Ok(Ok(Ok(s))) => (AgentOutcome::Completed, s),
+                            Ok(Ok(Err(e))) => (AgentOutcome::Failed, e.to_string()),
+                            Ok(Err(e)) => (AgentOutcome::Failed, format!("görev çöktü: {e}")),
+                            Err(_) => {
+                                // Zaman aşımı: kill switch ile durdur, görevin bitmesini bekle.
+                                runtime.trigger_kill("bench-timeout");
+                                tokio::time::sleep(Duration::from_secs(3)).await;
+                                abort.abort();
+                                (AgentOutcome::Timeout, AgentError::Killed.to_string())
+                            }
+                        };
+                    let duration_s = t0.elapsed().as_secs_f64();
+                    if runtime.kill_switch().is_active()
+                        && !aborted.load(std::sync::atomic::Ordering::SeqCst)
+                    {
+                        runtime.reset_kill();
+                    }
+                    tokio::time::sleep(Duration::from_millis(1500)).await;
+
+                    let checks: Vec<_> = task
+                        .checks
+                        .iter()
+                        .map(|c| run_check(c, &ctx, &UiaProbe))
+                        .collect();
+                    let (success, false_success) = judge(task.expect, outcome, &checks);
+                    let m = metrics.lock().unwrap();
+                    let result = TaskResult {
+                        task_id: task.id.clone(),
+                        category: task.category.clone(),
+                        expect: task.expect,
+                        model: model.clone(),
+                        run: run_no,
+                        success,
+                        agent_outcome: outcome,
+                        false_success,
+                        self_verified: summary.contains("(Doğrulandı:"),
+                        turns: m.turns,
+                        actions: m.actions,
+                        duration_s,
+                        tokens: m.tokens,
+                        cost_usd: m.cost_usd,
+                        summary: summary.chars().take(300).collect(),
+                        checks,
+                        started_at,
+                    };
+                    drop(m);
+                    eprintln!(
+                        "  {} | ajan: {:?}{} | {} tur, {:.0} sn, {} token",
+                        if result.success {
+                            "BAŞARILI"
+                        } else {
+                            "BAŞARISIZ"
+                        },
+                        result.agent_outcome,
+                        if result.false_success {
+                            " | YANLIŞ BAŞARI"
+                        } else {
+                            ""
+                        },
+                        result.turns,
+                        result.duration_s,
+                        result.tokens
+                    );
+                    let line = serde_json::to_string(&result).map_err(|e| e.to_string())?;
+                    writeln!(results_file, "{line}").map_err(|e| e.to_string())?;
+                    all.push(result);
+                    // NIM hız sınırı için görevler arasında kısa ara.
+                    tokio::time::sleep(Duration::from_secs(3)).await;
+                }
+            }
+        }
+
+        let md = markdown_report(&suite, &all);
+        let md_path = args.out.join("summary.md");
+        std::fs::write(&md_path, &md).map_err(|e| e.to_string())?;
+        let s = Stats::of(all.iter());
+        println!(
+            "\n{} görev: başarı {}/{} (%{:.0}), yanlış başarı {}. Rapor: {}",
+            s.n,
+            s.success,
+            s.n,
+            s.success_rate() * 100.0,
+            s.false_success,
+            md_path.display()
+        );
+        Ok(())
+    }
+
+    fn setup(task: &Task, ctx: &PathContext, allow_kill: bool) -> Result<(), String> {
+        for step in &task.setup {
+            match step {
+                SetupStep::KillProcess { process } => {
+                    if allow_kill {
+                        let exe = format!("{}.exe", process.trim_end_matches(".exe"));
+                        let _ = std::process::Command::new("taskkill")
+                            .args(["/IM", &exe, "/F"])
+                            .output();
+                        std::thread::sleep(Duration::from_millis(500));
+                    }
+                }
+                SetupStep::MakeDir { path } => {
+                    std::fs::create_dir_all(ctx.sandboxed_or_root(path)?)
+                        .map_err(|e| e.to_string())?;
+                }
+                SetupStep::WriteFile { path, content } => {
+                    let p = ctx.sandboxed(path)?;
+                    if let Some(parent) = p.parent() {
+                        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+                    }
+                    std::fs::write(&p, ctx.expand(content)).map_err(|e| e.to_string())?;
+                }
+                SetupStep::DeletePath { path } => {
+                    let p = ctx.sandboxed(path)?;
+                    if p.is_dir() {
+                        std::fs::remove_dir_all(&p).map_err(|e| e.to_string())?;
+                    } else if p.exists() {
+                        std::fs::remove_file(&p).map_err(|e| e.to_string())?;
+                    }
+                }
+                SetupStep::Launch { program, args } => {
+                    let prog = program.to_lowercase();
+                    if !LAUNCH_ALLOWLIST.contains(&prog.as_str()) {
+                        return Err(format!("izin verilmeyen program: {program}"));
+                    }
+                    let args: Vec<String> = args.iter().map(|a| ctx.expand(a)).collect();
+                    let mut cmd = if prog == "msedge.exe" {
+                        let mut c = std::process::Command::new("cmd");
+                        c.args(["/C", "start", "", "msedge"]);
+                        c
+                    } else {
+                        std::process::Command::new(&prog)
+                    };
+                    cmd.args(&args)
+                        .spawn()
+                        .map_err(|e| format!("{program}: {e}"))?;
+                }
+                SetupStep::Sleep { ms } => std::thread::sleep(Duration::from_millis(*ms)),
+            }
+        }
+        Ok(())
+    }
+}
