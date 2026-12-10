@@ -49,6 +49,8 @@ interface RuntimeSettings {
   guard_model: string;
   terminology_enabled: boolean;
   thinking: boolean;
+  verify_completion: boolean;
+  verifier_model: string;
 }
 
 interface BudgetStatus {
@@ -99,6 +101,13 @@ type AgentEvent =
   | { kind: 'consent_resolved'; request_id: string; approved: boolean }
   | { kind: 'usage'; model: string; cost_usd: number }
   | { kind: 'guard_alert'; message: string; matched: string[] }
+  | {
+      kind: 'guard_consent_request';
+      request_id: string;
+      message: string;
+      matched: string[];
+      screenshot_png_b64?: string | null;
+    }
   | { kind: 'log'; level: string; message: string }
   | { kind: 'done'; summary: string }
   | { kind: 'error'; message: string };
@@ -303,6 +312,19 @@ export default function App() {
           break;
         case 'guard_alert':
           push({ kind: 'note', text: ev.message });
+          break;
+        case 'guard_consent_request':
+          setConsents((prev) => [
+            ...prev,
+            {
+              requestId: ev.request_id,
+              title: 'Ekranda şüpheli talimat bulundu. Devam edilsin mi?',
+              body: [ev.message, `Eşleşen desenler: ${ev.matched.join(', ')}`].join('\n'),
+              risk: 'high',
+              screenshot: ev.screenshot_png_b64,
+              allowAlways: false,
+            },
+          ]);
           break;
         case 'done':
           push({ kind: 'result', ok: true, text: ev.summary });
@@ -530,6 +552,31 @@ export default function App() {
                   />
                   Düşünme modu (daha isabetli, daha yavaş)
                 </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={settings.verify_completion}
+                    onChange={(e) =>
+                      void saveSettings({ ...settings, verify_completion: e.target.checked })
+                    }
+                  />
+                  Bitti demeden önce sonucu ekranda doğrula (önerilen)
+                </label>
+                {settings.verify_completion && (
+                  <>
+                    <input
+                      className="input mono"
+                      list="model-options"
+                      placeholder="Doğrulayıcı model (boş: ana model)"
+                      value={settings.verifier_model}
+                      onChange={(e) => setSettings({ ...settings, verifier_model: e.target.value })}
+                      onBlur={() => void saveSettings(settings)}
+                    />
+                    <p className="muted small">
+                      Boş bırakılırsa doğrulama ana modelle yapılır.
+                    </p>
+                  </>
+                )}
               </section>
             )}
 

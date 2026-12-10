@@ -6,12 +6,17 @@
 //! 2. **Parola alanı ikinci kontrolü**: yazmadan hemen önce odaklanan UIA
 //!    elemanı `is_password` ise yazma engellenir (runtime'daki risk katmanına
 //!    ek bir savunma hattı).
-//! 3. Enjeksiyon: feature `uwp-injector` açıksa UWP `InputInjector` denenir;
-//!    kullanılamazsa `SendInput`'a düşülür. Metin yazma (Unicode) ve tekerlek
-//!    her zaman `SendInput` ile yapılır (UWP bu yolları kapsamaz).
+//! 3. Enjeksiyon: fare düğmelerinde feature `uwp-injector` açıksa UWP
+//!    `InputInjector` denenir; kullanılamazsa `SendInput`'a düşülür. Klavye
+//!    olayları **önce `SendInput`** ile (tarama kodu + genişletilmiş tuş
+//!    bayrağıyla) gönderilir; UWP yalnızca yedektir. Metin yazma (Unicode) ve
+//!    tekerlek her zaman `SendInput` ile yapılır.
+//! 4. Yazma güvenilirliği: tıklamadan sonra gelen yazmada hedef pencere ön
+//!    plana alınır; yazmadan önce ve sonra odaktaki öğenin metni okunur.
+//!    Metin alana ulaşmadıysa eylem **başarısız** döner (sessiz "ok" yok).
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use agent_core::action_executor::ActionExecutor;
@@ -19,16 +24,21 @@ use agent_core::error::{AgentError, Result};
 use agent_core::overlay_renderer::{CursorStyle, OverlayRenderer};
 use agent_core::types::{Action, ActionOutcome, MouseButton};
 
-use super::{split_combo, vk};
+use super::{is_extended_key, judge_typing, split_combo, vk, TypeCheck};
+use crate::uia;
 
 use windows::Win32::Foundation::POINT;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
-    SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT, KEYEVENTF_KEYUP,
-    KEYEVENTF_UNICODE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
-    MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP,
-    MOUSEEVENTF_WHEEL, MOUSEINPUT, MOUSE_EVENT_FLAGS, VIRTUAL_KEY,
+    MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT,
+    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSEEVENTF_HWHEEL,
+    MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP,
+    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_WHEEL, MOUSEINPUT, MOUSE_EVENT_FLAGS,
+    VIRTUAL_KEY,
 };
-use windows::Win32::UI::WindowsAndMessaging::{GetCursorPos, SetCursorPos};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetAncestor, GetCursorPos, GetForegroundWindow, SetCursorPos, SetForegroundWindow,
+    WindowFromPoint, GA_ROOT,
+};
 
 #[cfg(feature = "uwp-injector")]
 use windows::UI::Input::Preview::Injection::{
@@ -48,6 +58,8 @@ const CLICK_HOLD_MS: u64 = 30;
 const DOUBLE_GAP_MS: u64 = 60;
 /// Tekerlek birimi (WHEEL_DELTA).
 const WHEEL_DELTA: i32 = 120;
+/// Yazma bittikten sonra hedef uygulamanın metni işlemesi için bekleme (ms).
+const TYPE_SETTLE_MS: u64 = 150;
 
 /// Fabrika.
 pub fn create(overlay: Option<Arc<dyn OverlayRenderer>>) -> Arc<dyn ActionExecutor> {
@@ -58,6 +70,9 @@ pub fn create(overlay: Option<Arc<dyn OverlayRenderer>>) -> Arc<dyn ActionExecut
 pub struct WindowsExecutor {
     kill: AtomicBool,
     overlay: Option<Arc<dyn OverlayRenderer>>,
+    /// Son sol tıklamanın ekran noktası; ardından gelen yazma bu noktadaki
+    /// pencereye gitmelidir. Klavye eylemi gelince tüketilir.
+    last_click: Mutex<Option<(i32, i32)>>,
 }
 
 impl WindowsExecutor {
@@ -65,6 +80,17 @@ impl WindowsExecutor {
         Self {
             kill: AtomicBool::new(false),
             overlay,
+            last_click: Mutex::new(None),
+        }
+    }
+
+    fn take_last_click(&self) -> Option<(i32, i32)> {
+        self.last_click.lock().ok().and_then(|mut c| c.take())
+    }
+
+    fn set_last_click(&self, at: Option<(f64, f64)>) {
+        if let Ok(mut c) = self.last_click.lock() {
+            *c = at.map(|(x, y)| (x.round() as i32, y.round() as i32));
         }
     }
 
@@ -119,15 +145,21 @@ impl WindowsExecutor {
         send_mouse(flags, 0)
     }
 
-    /// Bir tuş olayı (bas/ bırak): UWP yolu varsa o, yoksa SendInput.
+    /// Bir tuş olayı (bas/ bırak): önce SendInput (tarama kodlu), başarısız
+    /// olursa UWP yolu.
     fn key_event(&self, code: u16, up: bool) -> Result<()> {
-        #[cfg(feature = "uwp-injector")]
-        {
-            if let Some(res) = uwp::attempt_key(code, up) {
-                return res;
+        match send_key(code, up) {
+            Ok(()) => Ok(()),
+            Err(e) => {
+                #[cfg(feature = "uwp-injector")]
+                {
+                    if let Some(res) = uwp::attempt_key(code, up) {
+                        return res;
+                    }
+                }
+                Err(e)
             }
         }
-        send_key(code, up)
     }
 
     /// Sol tık (geri bildirim overlay'e iletilir).
@@ -175,6 +207,29 @@ impl WindowsExecutor {
                 password
             }
             Err(_) => false,
+        }
+    }
+}
+
+/// Tıklanan noktadaki üst düzey pencere ön planda değilse ön plana alır.
+/// Döndürdüğü metin geçmişe yazılır (boşsa sorun yok).
+fn ensure_foreground_at(x: i32, y: i32) -> Option<String> {
+    unsafe {
+        let target = WindowFromPoint(POINT { x, y });
+        if target.is_invalid() {
+            return None;
+        }
+        let root = GetAncestor(target, GA_ROOT);
+        let fg = GetForegroundWindow();
+        if root.is_invalid() || root == fg {
+            return None;
+        }
+        if SetForegroundWindow(root).as_bool() {
+            tracing::debug!("yazma öncesi tıklanan pencere ön plana alındı");
+            Some("tıklanan pencere ön planda değildi, ön plana alındı".into())
+        } else {
+            tracing::warn!("tıklanan pencere ön plana alınamadı");
+            Some("UYARI: tıklanan pencere ön planda değil ve ön plana alınamadı".into())
         }
     }
 }
@@ -232,17 +287,22 @@ fn send_mouse(flags: MOUSE_EVENT_FLAGS, data: u32) -> Result<()> {
 }
 
 fn send_key(code: u16, up: bool) -> Result<()> {
-    let flags = if up {
+    let mut flags = if up {
         KEYEVENTF_KEYUP
     } else {
         Default::default()
     };
+    if is_extended_key(code) {
+        flags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    // Tarama kodu: bazı uygulamalar (WinUI, oyun motorları) yalnızca buna bakar.
+    let scan = unsafe { MapVirtualKeyW(code as u32, MAPVK_VK_TO_VSC) } as u16;
     let input = INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
             ki: KEYBDINPUT {
                 wVk: VIRTUAL_KEY(code),
-                wScan: 0,
+                wScan: scan,
                 dwFlags: flags,
                 time: 0,
                 dwExtraInfo: 0,
@@ -407,6 +467,7 @@ impl ActionExecutor for WindowsExecutor {
             Action::Click { x, y, button, .. } => {
                 self.animate_to(*x, *y).await?;
                 self.click(*button).await?;
+                self.set_last_click(matches!(button, MouseButton::Left).then_some((*x, *y)));
                 let label = match button {
                     MouseButton::Left => "sol",
                     MouseButton::Right => "sağ",
@@ -419,19 +480,36 @@ impl ActionExecutor for WindowsExecutor {
                 self.click(MouseButton::Left).await?;
                 tokio::time::sleep(Duration::from_millis(DOUBLE_GAP_MS)).await;
                 self.click(MouseButton::Left).await?;
+                self.set_last_click(Some((*x, *y)));
                 Ok(done(format!("({x:.0}, {y:.0}) konumuna çift tıklandı")))
             }
             Action::RightClick { x, y } => {
                 self.animate_to(*x, *y).await?;
                 self.click(MouseButton::Right).await?;
+                self.set_last_click(None);
                 Ok(done(format!("({x:.0}, {y:.0}) konumuna sağ tıklandı")))
             }
             Action::TypeText { text, .. } => {
-                if Self::typing_blocked_by_password() {
+                let mut notes: Vec<String> = Vec::new();
+                // Tıklamanın hemen ardından yazılıyorsa, tıklanan pencere ön
+                // planda olmalı (aksi halde tuşlar başka pencereye gider).
+                if let Some((cx, cy)) = self.take_last_click() {
+                    if let Some(n) = ensure_foreground_at(cx, cy) {
+                        notes.push(n);
+                        tokio::time::sleep(Duration::from_millis(120)).await;
+                    }
+                }
+
+                let focus_before = uia::focused_info();
+                if focus_before.as_ref().is_some_and(|f| f.is_password) {
+                    tracing::warn!(
+                        "parola alanına yazma denemesi ikinci savunma tarafından engellendi"
+                    );
                     return Err(AgentError::Action(
                         "odak parola alanında; yazma ikinci savunma tarafından engellendi".into(),
                     ));
                 }
+
                 let mut count = 0usize;
                 for c in text.chars() {
                     self.check_kill()?;
@@ -445,9 +523,65 @@ impl ActionExecutor for WindowsExecutor {
                         tokio::time::sleep(Duration::from_millis(5)).await;
                     }
                 }
-                Ok(done(format!("{count} karakter yazıldı")))
+
+                // --- yazma doğrulaması ---
+                tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
+                let focus_after = uia::focused_info();
+                let label = focus_after
+                    .as_ref()
+                    .or(focus_before.as_ref())
+                    .map(|f| f.label.clone())
+                    .unwrap_or_else(|| "bilinmeyen öğe".into());
+                let before_text = focus_before.as_ref().and_then(|f| f.text.as_deref());
+                let after_text = focus_after.as_ref().and_then(|f| f.text.as_deref());
+                let mut check = judge_typing(before_text, after_text, text);
+
+                // Yedek yol: alan boştu ve SendInput metni ulaştıramadıysa
+                // ValuePattern ile değer atanır (yalnızca boş alanda; içerik ezilmez).
+                if check == TypeCheck::NotDelivered && before_text.is_some_and(|b| b.is_empty()) {
+                    let now = uia::set_focused_value(text);
+                    if judge_typing(Some(""), now.as_deref(), text) == TypeCheck::Confirmed {
+                        notes.push(
+                            "tuş vuruşları ulaşmadı; metin UI Automation ile alana yazıldı".into(),
+                        );
+                        check = TypeCheck::Confirmed;
+                    }
+                }
+
+                let extra = if notes.is_empty() {
+                    String::new()
+                } else {
+                    format!(" ({})", notes.join("; "))
+                };
+                match check {
+                    TypeCheck::Confirmed => Ok(done(format!(
+                        "{count} karakter yazıldı ve {label} içinde görüldü{extra}"
+                    ))),
+                    TypeCheck::NotDelivered => Ok(ActionOutcome {
+                        success: false,
+                        detail: format!(
+                            "{count} karakter gönderildi ama odaktaki {label} metni DEĞİŞMEDİ; \
+metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan \
+uygulamalara da yazılamaz){extra}"
+                        ),
+                    }),
+                    TypeCheck::Unknown => Ok(done(format!(
+                        "{count} karakter gönderildi; UYARI: odaktaki öğe ({label}) metin \
+içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et{extra}"
+                    ))),
+                }
             }
             Action::PressKeys { keys } => {
+                if let Some((cx, cy)) = self.take_last_click() {
+                    // "win" gibi kısayollar pencere değiştirir; yalnızca ana
+                    // tuş içeren basımlarda tıklanan pencereye odaklan.
+                    let only_win = keys
+                        .iter()
+                        .all(|k| matches!(super::key_to_vk(k), Some(vk::LWIN)));
+                    if !only_win {
+                        let _ = ensure_foreground_at(cx, cy);
+                    }
+                }
                 if Self::typing_blocked_by_password() {
                     return Err(AgentError::Action(
                         "odak parola alanında; tuş basımı ikinci savunma tarafından engellendi"

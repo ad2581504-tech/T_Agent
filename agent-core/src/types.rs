@@ -532,6 +532,14 @@ pub enum AgentEvent {
         message: String,
         matched: Vec<String>,
     },
+    /// Guard deseni eşleşti: görev durdurulmadan önce kullanıcıya sorulur.
+    /// Yanıt `resolve_consent` ile gelir (onay → devam, ret → görev durur).
+    GuardConsentRequest {
+        request_id: String,
+        message: String,
+        matched: Vec<String>,
+        screenshot_png_b64: Option<String>,
+    },
     Log {
         level: String,
         message: String,

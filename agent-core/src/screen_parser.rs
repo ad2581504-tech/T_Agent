@@ -50,6 +50,24 @@ pub struct CompactElement {
     pub h: i64,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub app: String,
+    /// Öğenin güncel değeri (metin kutusu içeriği, hesap makinesi ekranı…);
+    /// sonucu doğrulamak için. PII maskelenmiş ve kısaltılmıştır.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub value: String,
+}
+
+/// Öğe değeri için üst sınır (karakter); uzun belgelerin sonu korunur
+/// (yazılan metin genellikle sondadır).
+const MAX_VALUE_CHARS: usize = 300;
+
+fn clip_value(v: &str) -> String {
+    let n = v.chars().count();
+    if n <= MAX_VALUE_CHARS {
+        v.to_string()
+    } else {
+        let tail: String = v.chars().skip(n - MAX_VALUE_CHARS).collect();
+        format!("…{tail}")
+    }
 }
 
 /// Modelin tıklayabileceği öğeler önce gelir; adsız kaplar en sona kalır.
@@ -79,7 +97,13 @@ fn element_priority(e: &crate::types::ScreenElement) -> u8 {
     }
 }
 
-/// Planlayıcıya giden güvenli yük: öğeler **JSON** olarak gider (serbest metin
+/// Planlayıcıya giden güvenli yük: öğeler **JSON** olarak gider. Tüm metin
+/// alanları (ad, değer, metin dökümü) burada bir kez daha
+/// [`mask_text`](crate::redaction::mask_text) ile maskelenir: ayrıştırıcı
+/// maskelemeyi unutsa bile PII API'ye çıkmaz (KVKK, derinlemesine savunma).
+/// Parola alanlarının değeri hiç gönderilmez.
+///
+/// Öğeler (serbest metin
 /// prompt'a yığılmaz — prompt injection savunmasının yapılandırılmış veri
 /// şartı). Koordinatlar `scale` ile görüntü uzayına çevrilir
 /// (`görüntü_px = ekran_px * scale`), böylece model ekran görüntüsünde
@@ -90,12 +114,13 @@ pub fn build_observation_payload(
     scale: f64,
 ) -> String {
     #[derive(serde::Serialize)]
-    struct Payload<'a> {
+    struct Payload {
         image_width: u32,
         image_height: u32,
         elements: Vec<CompactElement>,
-        text: &'a str,
+        text: String,
     }
+    use crate::redaction::mask_text;
     let scale = if scale.is_finite() && scale > 0.0 {
         scale
     } else {
@@ -116,12 +141,17 @@ pub fn build_observation_payload(
             CompactElement {
                 id: e.id.clone(),
                 role: e.role,
-                name: e.caption.clone(),
+                name: mask_text(&e.caption),
                 x: (cx * scale).round() as i64,
                 y: (cy * scale).round() as i64,
                 w: (e.bbox.w * scale).round() as i64,
                 h: (e.bbox.h * scale).round() as i64,
                 app: e.app.clone(),
+                value: if e.is_password || e.text.trim().is_empty() {
+                    String::new()
+                } else {
+                    clip_value(&mask_text(e.text.trim()))
+                },
             }
         })
         .collect();
@@ -129,7 +159,7 @@ pub fn build_observation_payload(
         image_width: (result.width as f64 * scale).round() as u32,
         image_height: (result.height as f64 * scale).round() as u32,
         elements,
-        text: &result.text_dump,
+        text: mask_text(&result.text_dump),
     };
     serde_json::to_string(&payload).unwrap_or_else(|_| "{\"elements\":[],\"text\":\"\"}".into())
 }
@@ -185,5 +215,43 @@ mod tests {
         assert_eq!(v["elements"][0]["x"], 70); // (100 + 40) * 0.5
         assert_eq!(v["elements"][0]["y"], 110); // (200 + 20) * 0.5
         assert_eq!(v["elements"][1]["id"], "el-0");
+    }
+
+    #[test]
+    fn payload_masks_pii_and_includes_values() {
+        let mut edit = el(
+            "el-1",
+            ElementRole::Edit,
+            "E-posta: ali@example.com",
+            BBox::new(0.0, 0.0, 100.0, 20.0),
+        );
+        edit.text = "IBAN TR330006100519786457841326 ödendi".into();
+        let mut pw = el(
+            "el-2",
+            ElementRole::Edit,
+            "Parola",
+            BBox::new(0.0, 30.0, 100.0, 20.0),
+        );
+        pw.is_password = true;
+        pw.text = "gizli123".into();
+        let result = ScreenParseResult {
+            elements: vec![edit, pw],
+            text_dump: "ali@example.com".into(),
+            screenshot_png_b64: None,
+            width: 200,
+            height: 100,
+            backend: "test".into(),
+            captured_at_ms: 0,
+        };
+        let json = build_observation_payload(&result, 10, 1.0);
+        assert!(!json.contains("ali@example.com"), "{json}");
+        assert!(!json.contains("TR330006100519786457841326"), "{json}");
+        assert!(!json.contains("gizli123"), "{json}");
+        let v: serde_json::Value = serde_json::from_str(&json).unwrap();
+        assert!(v["elements"][0]["value"]
+            .as_str()
+            .unwrap()
+            .contains("ödendi"));
+        assert!(v["elements"][1].get("value").is_none());
     }
 }
