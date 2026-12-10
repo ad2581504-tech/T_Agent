@@ -632,7 +632,11 @@ mod tests {
             c.expand("%BENCH%/notlar.txt"),
             "/home/u/Documents/TR-WinBench/notlar.txt"
         );
-        assert_eq!(c.expand("%DESKTOP%"), "/home/u/Desktop");
+        // Windows'ta ayraç `\\` olur; yol olarak karşılaştır.
+        assert_eq!(
+            std::path::Path::new(&c.expand("%DESKTOP%")),
+            std::path::Path::new("/home/u/Desktop")
+        );
         assert_eq!(c.expand("%BILINMEYEN% 50%"), "%BILINMEYEN% 50%");
     }
 
