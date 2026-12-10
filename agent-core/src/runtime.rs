@@ -961,7 +961,31 @@ uygulanmadı. Farklı bir yol seç (başka öğe, klavye kısayolu veya önce do
                 // Bu turda eylem yapıldıysa ekran değişmiştir; her durumda
                 // doğrulama TAZE bir gözlemle yapılır.
                 let fresh = self.observe(&mut st.guard_approved).await?;
-                let verdict = self.verify_completion(goal, &summary, &fresh).await?;
+                let verdict = match self.verify_completion(goal, &summary, &fresh).await {
+                    Ok(v) => v,
+                    // Doğrulama servisine ulaşılamadı (ör. NIM 503 "Overloaded"):
+                    // yapılmış iş çöpe atılmaz, ama sonuç "doğrulandı" diye de
+                    // sunulmaz; kullanıcı açıkça uyarılır.
+                    Err(e @ AgentError::Provider { .. }) => {
+                        warn!("doğrulama çağrısı başarısız: {e}");
+                        self.emit(AgentEvent::Log {
+                            level: "warn".into(),
+                            message: format!(
+                                "Sonuç doğrulanamadı (doğrulama servisine ulaşılamadı): {e}"
+                            ),
+                        });
+                        self.audit.append_lossy(AuditEntry::new(
+                            "verify.result",
+                            "unavailable",
+                            e.to_string(),
+                        ));
+                        return Ok(format!(
+                            "{summary} (UYARI: sonuç doğrulanamadı; doğrulama servisine \
+ulaşılamadı, lütfen ekrandan kontrol edin)"
+                        ));
+                    }
+                    Err(e) => return Err(e),
+                };
                 if verdict.verified {
                     let evidence = verdict.evidence.trim();
                     return Ok(if evidence.is_empty() {
@@ -1485,6 +1509,9 @@ mod tests {
         async fn chat_stream(&self, request: ChatRequest) -> Result<ProviderStream> {
             self.requests.lock().unwrap().push(request);
             let text = self.replies.lock().unwrap().remove(0);
+            if text == "!503" {
+                return Err(AgentError::provider("scripted", "HTTP 503 Overloaded"));
+            }
             let chunks: Vec<Result<ProviderChunk>> = vec![
                 Ok(ProviderChunk::Delta { text }),
                 Ok(ProviderChunk::Usage {
@@ -1940,5 +1967,16 @@ mod tests {
         assert_eq!(px(0, 0), 200);
         pw.is_password = false;
         assert_eq!(redact_password_fields(&mut frame, &[pw]), 0);
+    }
+
+    #[tokio::test]
+    async fn verifier_outage_keeps_work_but_warns() {
+        let (rt, _p, _e, _o) = runtime(vec![
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"Tamam eklendi"}}]}"#,
+            "!503",
+        ]);
+        let summary = rt.run_goal("x".into()).await.unwrap();
+        assert!(summary.starts_with("Tamam eklendi"));
+        assert!(summary.contains("doğrulanamadı"), "{summary}");
     }
 }
