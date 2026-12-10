@@ -46,7 +46,9 @@ impl Default for NimConfig {
             // Görsel + düşünme modunda yanıtlar uzun sürebilir.
             timeout: Duration::from_secs(300),
             read_timeout: Duration::from_secs(60),
-            max_retries: 4,
+            // 1+2+4+8+16+30 sn: NIM "Overloaded" (503) kuyruğu genellikle
+            // bir dakika içinde boşalır.
+            max_retries: 6,
             data_retention: false,
             no_training: true,
         }
