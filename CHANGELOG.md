@@ -5,6 +5,10 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### Doğrudan API kısayolu (yol haritası O4)
+- Yeni `open_app` eylemi: Not Defteri, Hesap Makinesi, Dosya Gezgini, Edge, Paint, Ayarlar, Word ve Excel, Başlat menüsü taklidi yerine `ShellExecuteW` ile doğrudan açılır; Ayarlar sayfaları `settings:<sayfa>` ile (ör. `settings:nightlight`). Model yalnızca bir anahtar verir, çalıştırılan hedef her zaman sabit izin listesinden gelir (rastgele yol, komut satırı veya URL çalıştırılamaz). Klavye izni kapsamındadır
+- Sistem istemi `sys-prompt/1.2.0`
+
 ### Set-of-Marks (yol haritası O3, deneysel)
 - Ayarlar'dan açılırsa, modele giden ekran görüntüsünde öğe listesindeki etkileşimli öğeler renkli çerçeve ve numarayla işaretlenir (`12` → `el-12`). Planlayıcıya numarayla öğe seçmesi söylenir; böylece koordinat tahmini yerine öğe kimliği kullanılır. Etiketler tam çözünürlükte çizilir ve küçültme oranına göre büyütülür; varsayılan olarak kapalı
 

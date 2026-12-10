@@ -456,6 +456,24 @@ impl ActionExecutor for WindowsExecutor {
                 Ok(done(format!("{capped} ms bekledi")))
             }
             Action::Done { summary } => Ok(done(summary.clone())),
+            Action::OpenApp { app } => {
+                // Hedef her zaman izin listesinden gelir; model yol/komut veremez.
+                let Some(target) = agent_core::apps::resolve(app) else {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail: format!(
+                            "'{app}' izin listesinde yok; bilinen anahtarlar: {}. \
+                             Başlat menüsünden açmayı deneyin.",
+                            agent_core::apps::known_keys()
+                        ),
+                    });
+                };
+                shell_open(&target.target)?;
+                // Pencerenin açılıp öne gelmesi için kısa bekleme.
+                tokio::time::sleep(Duration::from_millis(1200)).await;
+                self.set_last_click(None);
+                Ok(done(format!("{} açıldı", target.label)))
+            }
             Action::Fail { reason } => Ok(ActionOutcome {
                 success: false,
                 detail: reason.clone(),
@@ -647,5 +665,25 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
         if let Some(overlay) = &self.overlay {
             let _ = overlay.move_cursor(x, y);
         }
+    }
+}
+
+/// İzin listesindeki hedefi `ShellExecuteW` ile açar.
+fn shell_open(target: &str) -> Result<()> {
+    use windows::core::{w, HSTRING};
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let file = HSTRING::from(target);
+    // SAFETY: tüm dize işaretçileri çağrı boyunca geçerli; pencere tutamacı yok.
+    let rc = unsafe { ShellExecuteW(None, w!("open"), &file, None, None, SW_SHOWNORMAL) };
+    // Belgelere göre 32'den büyük değer başarıdır.
+    let code = rc.0 as isize;
+    if code > 32 {
+        Ok(())
+    } else {
+        Err(AgentError::Action(format!(
+            "{target} açılamadı (ShellExecute kodu {code})"
+        )))
     }
 }

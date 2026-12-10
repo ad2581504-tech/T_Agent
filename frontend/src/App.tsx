@@ -70,6 +70,7 @@ type Action =
   | { type: 'press_keys'; keys: string[] }
   | { type: 'scroll'; x: number; y: number; dx: number; dy: number }
   | { type: 'wait'; ms: number }
+  | { type: 'open_app'; app: string }
   | { type: 'done'; summary: string }
   | { type: 'fail'; reason: string };
 
@@ -790,6 +791,8 @@ function describeAction(action: Action): string {
       return `Kaydır (${action.dy > 0 ? 'aşağı' : 'yukarı'})`;
     case 'wait':
       return `${action.ms} ms bekle`;
+    case 'open_app':
+      return `Uygulamayı aç: ${action.app}`;
     case 'done':
       return `Bitti: ${action.summary}`;
     case 'fail':
