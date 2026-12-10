@@ -188,7 +188,7 @@ mod windows_run {
         }
     }
 
-    #[derive(Default)]
+    #[derive(Default, Clone)]
     struct Metrics {
         turns: u32,
         actions: u32,
@@ -377,7 +377,7 @@ mod windows_run {
                         .map(|c| run_check(c, &ctx, &UiaProbe))
                         .collect();
                     let (success, false_success) = judge(task.expect, outcome, &checks);
-                    let m = metrics.lock().unwrap();
+                    let m = metrics.lock().unwrap().clone();
                     let result = TaskResult {
                         task_id: task.id.clone(),
                         category: task.category.clone(),
@@ -397,7 +397,6 @@ mod windows_run {
                         checks,
                         started_at,
                     };
-                    drop(m);
                     eprintln!(
                         "  {} | ajan: {:?}{} | {} tur, {:.0} sn, {} token",
                         if result.success {
