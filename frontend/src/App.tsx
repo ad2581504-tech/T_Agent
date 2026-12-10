@@ -53,6 +53,7 @@ interface RuntimeSettings {
   verifier_model: string;
   grounding_enabled: boolean;
   grounder_model: string;
+  set_of_marks: boolean;
 }
 
 interface BudgetStatus {
@@ -591,6 +592,14 @@ export default function App() {
                     }
                   />
                   Tıklama noktasını küçük bir modelle ince ayarla (deneysel)
+                </label>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={settings.set_of_marks}
+                    onChange={(e) => void saveSettings({ ...settings, set_of_marks: e.target.checked })}
+                  />
+                  Ekran görüntüsündeki öğeleri numaralandır (Set-of-Marks, deneysel)
                 </label>
                 {settings.grounding_enabled && (
                   <>
