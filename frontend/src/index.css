@@ -790,3 +790,40 @@ kbd {
   overflow-wrap: anywhere;
   color: var(--colorNeutralForeground3);
 }
+
+/* Hızlı komutlar: modele sorulmadan yapılan işler, küçük yuvarlak düğmeler. */
+.quick {
+  margin-top: 22px;
+}
+.quick-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--colorNeutralForeground2);
+}
+.quick-title svg {
+  color: var(--colorPaletteMarigoldForeground1);
+}
+.quick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.quick-chip {
+  padding: 6px 12px;
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--colorNeutralForeground1);
+  font: inherit;
+  cursor: pointer;
+}
+.quick-chip:hover {
+  border-color: var(--colorBrandStroke1);
+  background: var(--colorBrandBackground2);
+}
+.quick-chip:focus-visible {
+  outline: 2px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}

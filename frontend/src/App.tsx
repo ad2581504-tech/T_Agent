@@ -41,6 +41,7 @@ import {
   Dismiss24Regular,
   DismissCircle20Filled,
   Eye20Regular,
+  Flash16Regular,
   Keyboard20Regular,
   ArrowUp24Filled,
   Compose20Regular,
@@ -518,6 +519,16 @@ const EXAMPLES = [
   'Not Defteri\'ni aç ve "Merhaba" yaz',
   "Hesap Makinesi'nde 128 * 46 hesapla",
   "Chrome'u aç ve yarının hava durumuna bak",
+];
+
+// Modele sorulmadan, anında yapılan komutlardan örnekler (agent-core/src/fastpath.rs).
+const QUICK_EXAMPLES = [
+  'Sesi biraz kıs',
+  'Ekran görüntüsü al',
+  "WhatsApp'ı aç",
+  'İndirilenler klasörünü aç',
+  'Parlaklık ayarlarını aç',
+  'Masaüstünü göster',
 ];
 
 // ---------------------------------------------------------------------------
@@ -1121,8 +1132,9 @@ export default function App() {
                 <MessageBar intent="warning" className="banner">
                   <MessageBarBody>
                     <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
-                    Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin.{' '}
-                    <Link onClick={() => setShowSettings(true)}>Anahtar ekle</Link>
+                    Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin (ya da Ayarlar'dan Google
+                    Gemini gibi bir yedek servisi ana servis yapın). Hızlı komutlar anahtarsız da
+                    çalışır. <Link onClick={() => setShowSettings(true)}>Anahtar ekle</Link>
                   </MessageBarBody>
                 </MessageBar>
               )}
@@ -1148,6 +1160,26 @@ export default function App() {
                         {ex}
                       </button>
                     ))}
+                  </div>
+                  <div className="quick">
+                    <p className="quick-title">
+                      <Flash16Regular aria-hidden /> Bunlar internet beklemeden hemen yapılır:
+                    </p>
+                    <div className="quick-list" role="list" aria-label="Hızlı komutlar">
+                      {QUICK_EXAMPLES.map((ex) => (
+                        <button
+                          key={ex}
+                          role="listitem"
+                          className="quick-chip"
+                          onClick={() => {
+                            setGoal(ex);
+                            goalInput.current?.focus();
+                          }}
+                        >
+                          {ex}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
               ) : (
