@@ -61,6 +61,32 @@ fun Context.openAutostartSettings() {
     openAppInfo()
 }
 
+/** Xiaomi/Redmi/POCO telefon mu (HyperOS/MIUI'ye özel ayar adımları için). */
+val isXiaomiFamily: Boolean
+    get() = android.os.Build.MANUFACTURER.lowercase().let { it == "xiaomi" || it == "redmi" || it == "poco" }
+
+/**
+ * Xiaomi "Diğer izinler" ekranı: "Arka planda çalışırken açılır pencereleri göster" buradadır.
+ * Kapalıysa ajan görev sırasında başka bir uygulamayı açamaz (HyperOS sessizce engeller).
+ */
+fun Context.openMiuiOtherPermissions() {
+    val candidates = listOf(
+        Intent("miui.intent.action.APP_PERM_EDITOR")
+            .setClassName("com.miui.securitycenter", "com.miui.permcenter.permissions.PermissionsEditorActivity")
+            .putExtra("extra_pkgname", packageName),
+        Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", packageName),
+    )
+    for (intent in candidates) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: Exception) {
+            // Bu telefonda yok; sıradakini dene.
+        }
+    }
+    openAppInfo()
+}
+
 /** Pil kısıtlaması: uygulama bilgileri ekranı (Pil tasarrufu > Kısıtlama yok buradadır). */
 fun Context.openBatterySettings() = openAppInfo()
 

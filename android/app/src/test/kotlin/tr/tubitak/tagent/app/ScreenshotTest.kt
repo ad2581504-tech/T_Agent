@@ -52,7 +52,7 @@ class ScreenshotTest {
     }
 
     /** Gerçek telefondaki gibi: sesle söyleme ve sesli okuma düğmeleri görünür. */
-    private val phoneActions = HomeActions(onVoice = {}, onSpeak = {})
+    private val phoneActions = HomeActions(onVoice = {}, onSpeak = {}, onOpenMiuiPermissions = {})
 
     private fun home(state: AgentUiState, a11y: Boolean = true, key: Boolean = true, broken: Boolean = false) = @Composable {
         HomeScreen(state = state, accessibilityEnabled = a11y, actions = phoneActions, apiKeySet = key, serviceBroken = broken)

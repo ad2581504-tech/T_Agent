@@ -118,7 +118,7 @@ fun TAgentNavHost(container: AppContainer) {
             // Sonuç gelince (ayar açıksa) sesli oku.
             val result = state.result
             LaunchedEffect(result) {
-                if (result != null && loaded.speakResults) container.speaker.speak(result.summaryTr)
+                if (result != null && loaded.speakResults) container.speaker.speak(speakable(result.summaryTr))
             }
             // Uygulama yeni açıldığında hizmetin bağlanması bir-iki saniye sürebilir: kartı hemen gösterme.
             var broken by remember { mutableStateOf(false) }
@@ -151,7 +151,12 @@ fun TAgentNavHost(container: AppContainer) {
                     } else {
                         null
                     },
-                    onSpeak = { state.result?.let { container.speaker.speak(it.summaryTr) } },
+                    onSpeak = { state.result?.let { container.speaker.speak(speakable(it.summaryTr)) } },
+                    onOpenMiuiPermissions = if (isXiaomiFamily) {
+                        { context.openMiuiOtherPermissions() }
+                    } else {
+                        null
+                    },
                     onCopyDiagnostics = {
                         buildDiagnostics(context, a11yEnabled, connected, force = true)?.let { context.copyToClipboard(it) }
                     },
@@ -207,6 +212,9 @@ fun TAgentNavHost(container: AppContainer) {
         }
     }
 }
+
+/** Sesli okumada parantez içi teknik notlar ("(Hazır komut; modele sorulmadı.)") okunmaz. */
+internal fun speakable(text: String): String = text.replace(Regex("\\s*\\([^)]*\\)"), "").trim()
 
 /** Hizmet durumu, hizmet günlüğü, son kapanma nedenleri ve son çökme kaydı; sorun yoksa `null` (bölüm gizlenir). */
 internal fun buildDiagnostics(context: android.content.Context, enabled: Boolean, connected: Boolean, force: Boolean = false): String? {

@@ -62,6 +62,8 @@ data class HomeActions(
     val onOpenBattery: () -> Unit = {},
     val onOpenAccessibilitySettings: () -> Unit = {},
     val onCopyDiagnostics: () -> Unit = {},
+    /** Xiaomi "Diğer izinler" (arka planda açılır pencere); `null` ise Xiaomi değil, gösterilmez. */
+    val onOpenMiuiPermissions: (() -> Unit)? = null,
     /** Sesle görev söyleme; `null` ise telefonda konuşma tanıma yok, düğme gösterilmez. */
     val onVoice: (() -> Unit)? = null,
     /** Sonucu sesli okuma; `null` ise düğme gösterilmez. */
@@ -220,6 +222,12 @@ private fun ServiceBrokenCard(actions: HomeActions) {
             }
             FilledTonalButton(onClick = actions.onOpenAccessibilitySettings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.broken_accessibility), style = MaterialTheme.typography.labelLarge)
+            }
+            actions.onOpenMiuiPermissions?.let { open ->
+                Text(stringResource(R.string.broken_popups_hint), style = MaterialTheme.typography.bodyMedium)
+                FilledTonalButton(onClick = open, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text(stringResource(R.string.broken_popups), style = MaterialTheme.typography.labelLarge)
+                }
             }
             Text(stringResource(R.string.broken_diag_hint), style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = actions.onCopyDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
