@@ -17,6 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import tr.tubitak.tagent.app.ui.home.HomeActions
 import tr.tubitak.tagent.app.ui.home.HomeScreen
 import tr.tubitak.tagent.app.ui.onboarding.OnboardingActions
@@ -30,6 +31,7 @@ import tr.tubitak.tagent.app.ui.theme.TAgentTheme
 
 /** Ekran davranışı + Compose erişilebilirlik kontrolleri (dokunma hedefi, etiket, kontrast). */
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
 class BehaviorAndAccessibilityTest {
 
