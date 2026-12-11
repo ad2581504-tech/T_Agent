@@ -10,7 +10,7 @@ NVIDIA NIM API (`moonshotai/kimi-k3.1-pro`) üzerinden. TÜBİTAK
 | Crate | Sorumluluk |
 |-------|------------|
 | `agent-core` | Arayüzden bağımsız çalışma zamanı: planlayıcı, izinler, denetim kaydı, guard modeli, risk/bütçe, tipler |
-| `agent-bench` | TR-WinBench: 51 Türkçe Windows görevi, otomatik doğrulayıcılar ve `tr-winbench` çalıştırıcısı (bkz. [bench/README.md](bench/README.md)) |
+| `agent-bench` | TR-WinBench: 58 Türkçe Windows görevi, otomatik doğrulayıcılar ve `tr-winbench` çalıştırıcısı (bkz. [bench/README.md](bench/README.md)) |
 | `agent-providers-nim` | NVIDIA NIM SSE streaming istemcisi |
 | `agent-windows` | DXGI/GDI ekran yakalama, UIA ayrıştırma, girdi enjeksiyonu, overlay, Credential Manager saklayıcı |
 | `src-tauri` | Tauri 2 masaüstü kabuğu, IPC komutları, durum yönetimi |
@@ -25,6 +25,7 @@ NVIDIA NIM API (`moonshotai/kimi-k3.1-pro`) üzerinden. TÜBİTAK
 - **Tıklama ince ayarı (deneysel, varsayılan kapalı):** Öğe kimliği olmayan tıklamalarda hedef, küçük bir görsel modelle (Nemotron 3 Nano Omni) ekran görüntüsü üzerinde yeniden bulunur. Model hedefi bulamazsa planlayıcının noktası kullanılır.
 - **Set-of-Marks (deneysel, varsayılan kapalı):** Ekran görüntüsünde tıklanabilir öğeler numaralı kutularla işaretlenir; model hedefi koordinat tahmin etmek yerine numarasıyla seçer.
 - **Doğrudan uygulama açma:** Sık kullanılan uygulamalar ve Ayarlar sayfaları, Başlat menüsünde arama yerine sabit bir izin listesi üzerinden doğrudan açılır.
+- **Hızlı komutlar:** "Not Defteri'ni aç", "sesi kıs", "ekran görüntüsü al" gibi tek adımlık istekler modele sorulmadan, ekran görüntüsü alınmadan uygulanır (NVIDIA kapalıyken de çalışır). Eylemler yine izin ve risk denetiminden geçer; liste `agent-core/src/fastpath.rs`'tedir.
 - **API anahtarı:** Windows Credential Manager (keyring) ile saklanır; asla repoya commitlenmez (`.env` git'ten hariç tutulur).
 - **Kill switch:** `Ctrl+Alt+Shift+K` (uygulama odakta olmasa da çalışır) veya arayüzdeki "Durdur" düğmesi.
 

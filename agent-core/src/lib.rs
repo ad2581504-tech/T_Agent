@@ -24,6 +24,7 @@ pub mod audit;
 pub mod budget;
 pub mod error;
 pub mod failover;
+pub mod fastpath;
 pub mod grounder;
 pub mod guard_model;
 pub mod json_extract;

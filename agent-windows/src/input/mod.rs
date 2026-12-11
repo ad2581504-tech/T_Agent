@@ -38,6 +38,10 @@ pub mod vk {
     pub const PAUSE: u16 = 0x13;
     pub const NUMLOCK: u16 = 0x90;
     pub const APPS: u16 = 0x5D; // Sağ tık menü tuşu
+    pub const VOLUME_MUTE: u16 = 0xAD;
+    pub const VOLUME_DOWN: u16 = 0xAE;
+    pub const VOLUME_UP: u16 = 0xAF;
+    pub const MEDIA_PLAY_PAUSE: u16 = 0xB3;
     pub const F1: u16 = 0x70;
     pub const OEM_1: u16 = 0xBA; // ;:
     pub const OEM_PLUS: u16 = 0xBB; // =+
@@ -94,6 +98,10 @@ pub fn key_to_vk(key: &str) -> Option<u16> {
         "pause" | "break" | "duraklat" => vk::PAUSE,
         "numlock" => vk::NUMLOCK,
         "menu" | "apps" | "context" | "menü" => vk::APPS,
+        "volumeup" | "volume_up" | "sesartır" | "ses artır" => vk::VOLUME_UP,
+        "volumedown" | "volume_down" | "seskıs" | "ses kıs" => vk::VOLUME_DOWN,
+        "volumemute" | "volume_mute" | "mute" | "sessiz" => vk::VOLUME_MUTE,
+        "playpause" | "play_pause" | "mediaplaypause" | "oynat" => vk::MEDIA_PLAY_PAUSE,
         _ => {
             if let Some(rest) = k.strip_prefix("f") {
                 if let Ok(n) = rest.parse::<u16>() {
@@ -218,12 +226,25 @@ pub fn is_extended_key(code: u16) -> bool {
             | vk::LWIN
             | vk::APPS
             | vk::SNAPSHOT
+            | vk::VOLUME_MUTE
+            | vk::VOLUME_DOWN
+            | vk::VOLUME_UP
+            | vk::MEDIA_PLAY_PAUSE
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn media_keys() {
+        assert_eq!(key_to_vk("volumeup"), Some(vk::VOLUME_UP));
+        assert_eq!(key_to_vk("volumedown"), Some(vk::VOLUME_DOWN));
+        assert_eq!(key_to_vk("volumemute"), Some(vk::VOLUME_MUTE));
+        assert_eq!(key_to_vk("playpause"), Some(vk::MEDIA_PLAY_PAUSE));
+        assert!(is_extended_key(vk::VOLUME_UP));
+    }
 
     #[test]
     fn english_aliases() {

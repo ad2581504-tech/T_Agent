@@ -105,6 +105,7 @@ interface RuntimeSettings {
   grounding_enabled: boolean;
   grounder_model: string;
   set_of_marks: boolean;
+  fast_path: boolean;
   fallback_models: string[];
   backup_enabled: boolean;
   backup_base_url: string;
@@ -1193,6 +1194,12 @@ export default function App() {
                   ))}
                 </Combobox>
               </Field>
+              <Switch
+                className="switch"
+                checked={settings.fast_path}
+                onChange={(_, d) => void saveSettings({ ...settings, fast_path: d.checked })}
+                label="Basit komutları modele sormadan hemen yap (ör. “Not Defteri'ni aç”, “sesi kıs”)"
+              />
               <Switch
                 className="switch"
                 checked={settings.thinking}

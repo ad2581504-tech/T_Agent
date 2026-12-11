@@ -5,6 +5,13 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### Hızlı komutlar
+- "Not Defteri'ni aç", "hesap makinesini açar mısın?", "ekran ayarlarını aç", "sesi kıs", "sessize al", "ekran görüntüsü al", "masaüstünü göster", "görev yöneticisini aç", "müziği duraklat" gibi tek adımlık istekler **modele sorulmadan** hemen uygulanır: NVIDIA yanıt vermese de çalışır, jeton harcamaz, saniyenin altında biter
+- Eşleşme tutucudur: görev metninin tamamı bir komut olmalı; "… aç ve … yaz" gibi birden fazla iş içeren veya ekranı görmeyi gerektiren istekler modele gider. Açılıp kapanabilen özellikler ("gece ışığını aç") ayar sayfasıyla karıştırılmasın diye modele bırakılır
+- Eylemler yine izin, risk ve denetim kaydından geçer; uygulamalar izin listesinden açılır. Komut listesi `agent-core/src/fastpath.rs` içindeki tablolara satır eklenerek genişletilir
+- Ayarlar'dan kapatılabilir; ses ve medya tuşları eklendi
+- TR-WinBench: 7 görevlik `quick` kategorisi ve `--fast-path off` ile açık/kapalı karşılaştırması
+
 ### NVIDIA kesintilerine dayanıklılık
 - **Yedek modellere otomatik geçiş:** seçili model 429 / 5xx / zaman aşımı / bağlantı hatası verirse görev durmaz; Ayarlar → "NVIDIA yanıt vermezse" bölümünde işaretli modellerle (varsayılan Nemotron 3.5 Super VL, Kimi K3.1 Pro, Qwen3.5 397B) sırayla devam edilir ve adım listesine "… ile devam ediliyor" notu düşer. Geçersiz anahtar gibi kalıcı hatalar yedeğe geçirilmez
 - **Yedek servis (isteğe bağlı):** NVIDIA tamamen yanıt vermezse OpenAI uyumlu başka bir servis kullanılabilir: OpenRouter, Groq veya bu bilgisayarda çalışan Ollama / LM Studio (anahtarsız, internetsiz). Anahtar Windows Kimlik Bilgisi Yöneticisi'nde saklanır; NIM'e özgü istek alanları bu servislere gönderilmez

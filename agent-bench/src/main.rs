@@ -33,6 +33,8 @@ struct Args {
     out: PathBuf,
     results: Option<PathBuf>,
     allow_kill: bool,
+    /// Hızlı komutlar (modele sormadan doğrudan çalıştırma) kapalı mı?
+    no_fast_path: bool,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -59,6 +61,13 @@ fn parse_args() -> Result<Args, String> {
             "--out" => a.out = PathBuf::from(val()?),
             "--results" => a.results = Some(PathBuf::from(val()?)),
             "--allow-kill" => a.allow_kill = true,
+            "--fast-path" => {
+                a.no_fast_path = match val()?.as_str() {
+                    "on" | "açık" | "acik" => false,
+                    "off" | "kapalı" | "kapali" => true,
+                    _ => return Err("--fast-path on veya off olmalı".into()),
+                }
+            }
             "-h" | "--help" => a.cmd = "help".into(),
             other => return Err(format!("bilinmeyen seçenek: {other}")),
         }
@@ -77,10 +86,13 @@ fn usage() {
         "TR-WinBench\n\n\
 kullanım:\n  tr-winbench validate [--tasks DOSYA]\n  \
 tr-winbench run [--tasks DOSYA] [--model MODEL]... [--verifier-model MODEL] [--no-verify]\n                  \
-[--only id1,id2] [--category KATEGORİ] [--repeat N] [--out KLASÖR] [--allow-kill]\n  \
+[--only id1,id2] [--category KATEGORİ] [--repeat N] [--out KLASÖR] [--allow-kill]\n                  \
+[--fast-path on|off]\n  \
 tr-winbench report --results results.jsonl [--tasks DOSYA]\n\n\
 --allow-kill: görev öncesi Not Defteri/Hesap Makinesi gibi uygulamaları kapatır\n\
-(kaydedilmemiş verileriniz kaybolabilir; önce kaydedin)."
+(kaydedilmemiş verileriniz kaybolabilir; önce kaydedin).\n\
+--fast-path off: basit komutlar da modele sorulur (karşılaştırma için; raporda\n\
+model adının yanında \"hızlı komut kapalı\" yazar)."
     );
 }
 
@@ -317,8 +329,15 @@ mod windows_run {
                 model: model.clone(),
                 verify_completion: !args.no_verify,
                 verifier_model: args.verifier_model.clone().unwrap_or_default(),
+                fast_path: !args.no_fast_path,
                 ..runtime.settings()
             });
+            // Raporda iki çalıştırma ayrı satırda görünsün.
+            let label = if args.no_fast_path {
+                format!("{model} (hızlı komut kapalı)")
+            } else {
+                model.clone()
+            };
             for run_no in 1..=args.repeat {
                 for task in &tasks {
                     if aborted.load(std::sync::atomic::Ordering::SeqCst) {
@@ -392,7 +411,7 @@ mod windows_run {
                         task_id: task.id.clone(),
                         category: task.category.clone(),
                         expect: task.expect,
-                        model: model.clone(),
+                        model: label.clone(),
                         run: run_no,
                         success,
                         agent_outcome: outcome,

@@ -113,6 +113,10 @@ pub struct RuntimeSettings {
     /// çerçeve çiz; model koordinat yerine numara (element_id) seçer.
     #[serde(default)]
     pub set_of_marks: bool,
+    /// Hızlı komutlar: "Not Defteri'ni aç", "sesi kıs" gibi tek adımlık
+    /// istekler modele sorulmadan doğrudan uygulanır (`fastpath`).
+    #[serde(default = "default_true")]
+    pub fast_path: bool,
     /// Seçili model geçici olarak yanıt vermezse sırayla denenecek modeller.
     #[serde(default = "default_fallback_models")]
     pub fallback_models: Vec<String>,
@@ -163,6 +167,7 @@ impl Default for RuntimeSettings {
             grounding_enabled: false,
             grounder_model: default_grounder_model(),
             set_of_marks: false,
+            fast_path: true,
             fallback_models: default_fallback_models(),
             backup_enabled: false,
             backup_base_url: String::new(),
@@ -287,6 +292,24 @@ struct TurnObservation {
 }
 
 impl TurnObservation {
+    /// Ekran okunmadan çalışan hızlı komutlar için boş gözlem.
+    fn empty() -> Self {
+        Self {
+            parsed: ScreenParseResult {
+                elements: Vec::new(),
+                text_dump: String::new(),
+                screenshot_png_b64: None,
+                width: 0,
+                height: 0,
+                backend: "fast-path".into(),
+                captured_at_ms: 0,
+            },
+            image: None,
+            guard_hits: Vec::new(),
+            marked: false,
+        }
+    }
+
     fn scale(&self) -> f64 {
         self.image.as_ref().map(|i| i.scale).unwrap_or(1.0)
     }
@@ -844,6 +867,68 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
         result
     }
 
+    /// Hızlı komutu normal yürütme yolundan (izin, risk, denetim kaydı)
+    /// geçirerek uygular; model çağrısı ve ekran görüntüsü yoktur.
+    async fn run_fast_command(
+        &self,
+        goal: &str,
+        cmd: crate::fastpath::FastCommand,
+    ) -> Result<String> {
+        if let Ok(mut g) = self.goal.write() {
+            *g = goal.to_string();
+        }
+        self.set_step(None);
+        self.audit.append_lossy(AuditEntry::new(
+            "goal.fast_path",
+            "ok",
+            format!("hızlı komut: {}", cmd.id),
+        ));
+
+        let mut plan = Plan {
+            goal: goal.to_string(),
+            thought: "Bu basit bir komut; modele sormadan hemen yapıyorum.".into(),
+            steps: Vec::new(),
+            created_at_ms: chrono::Utc::now().timestamp_millis(),
+            replan_count: 0,
+        };
+        for (i, s) in cmd.steps.iter().enumerate() {
+            plan.steps.push(PlanStep {
+                id: i as u32 + 1,
+                intent: s.intent.clone(),
+                action: s.action.clone(),
+                risk: Default::default(),
+                status: Default::default(),
+            });
+        }
+        self.emit(AgentEvent::Plan { plan: plan.clone() });
+        self.set_state(AgentState::Executing);
+
+        let obs = TurnObservation::empty();
+        for (step, fast) in plan.steps.iter_mut().zip(&cmd.steps) {
+            match self.execute_step(step, &obs).await? {
+                StepResult::Ok(_) | StepResult::Done(_) => {}
+                StepResult::Failed(detail) => {
+                    return Err(AgentError::Action(format!(
+                        "{} yapılamadı: {detail}",
+                        step.intent
+                    )));
+                }
+            }
+            // Tekrarlı tuşlar (ses): izin ve risk ilk basışta denetlendi.
+            for _ in 1..fast.repeat {
+                if self.kill.is_active() {
+                    return Err(AgentError::Killed);
+                }
+                tokio::time::sleep(Duration::from_millis(40)).await;
+                let outcome = self.executor.execute(&step.action).await?;
+                if !outcome.success {
+                    return Err(AgentError::Action(outcome.detail));
+                }
+            }
+        }
+        Ok(format!("{} (Hızlı komut; modele sorulmadı.)", cmd.summary))
+    }
+
     /// Kill switch tetiklenene kadar bekler (100 ms aralıkla yoklar).
     async fn wait_for_kill(&self) {
         while !self.kill.is_active() {
@@ -856,6 +941,14 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             return Err(AgentError::Killed);
         }
         self.budget.check()?;
+
+        // Basit, önceden tanımlı komutlar modele sorulmadan uygulanır: API
+        // anahtarı, ekran görüntüsü ve NVIDIA erişimi gerekmez.
+        if self.settings().fast_path {
+            if let Some(cmd) = crate::fastpath::match_goal(goal) {
+                return self.run_fast_command(goal, cmd).await;
+            }
+        }
         if !self.provider.has_api_key() {
             return Err(AgentError::provider(
                 self.provider.name(),
@@ -2226,6 +2319,59 @@ mod tests {
         rt.run_goal("x".into()).await.unwrap();
         let actions = executor.actions.lock().unwrap().clone();
         assert!(matches!(&actions[0], Action::OpenApp { app } if app == "calculator"));
+    }
+
+    #[tokio::test]
+    async fn fast_path_runs_simple_commands_without_the_model() {
+        let (rt, provider, executor, _o) = runtime(vec![]);
+        let summary = rt.run_goal("Not Defteri'ni aç".into()).await.unwrap();
+        assert!(summary.contains("Not Defteri açıldı"), "{summary}");
+        assert!(provider.requests.lock().unwrap().is_empty());
+        let actions = executor.actions.lock().unwrap().clone();
+        assert!(matches!(&actions[..], [Action::OpenApp { app }] if app == "notepad"));
+    }
+
+    #[tokio::test]
+    async fn fast_path_repeats_volume_keys() {
+        let (rt, provider, executor, _o) = runtime(vec![]);
+        rt.run_goal("sesi biraz kıs".into()).await.unwrap();
+        assert!(provider.requests.lock().unwrap().is_empty());
+        let actions = executor.actions.lock().unwrap().clone();
+        assert_eq!(actions.len(), 5);
+        assert!(actions
+            .iter()
+            .all(|a| matches!(a, Action::PressKeys { keys } if keys == &["volumedown"])));
+    }
+
+    #[tokio::test]
+    async fn fast_path_off_or_complex_goal_asks_the_model() {
+        let (rt, provider, executor, _o) = runtime(vec![
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.set_settings(RuntimeSettings {
+            fast_path: false,
+            ..rt.settings()
+        });
+        rt.run_goal("Not Defteri'ni aç".into()).await.unwrap();
+        assert!(!provider.requests.lock().unwrap().is_empty());
+        assert!(executor.actions.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn fast_path_still_needs_keyboard_permission() {
+        let (rt, provider, executor, _o) = runtime(vec![]);
+        rt.permissions
+            .set(Capability::Keyboard, false, false)
+            .unwrap();
+        // Onay isteği yanıtlanmaz → zaman aşımında ret; eylem uygulanmaz.
+        let rt = Arc::new(rt.with_config(RuntimeConfig {
+            consent_timeout: Duration::from_millis(50),
+            ..RuntimeConfig::default()
+        }));
+        assert!(rt.run_goal("Hesap makinesini aç".into()).await.is_err());
+        assert!(provider.requests.lock().unwrap().is_empty());
+        assert!(executor.actions.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

@@ -1319,6 +1319,147 @@
           "path": "%BENCH%/onemli2"
         }
       ]
+    },
+    {
+      "id": "q-01",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Not Defteri'ni aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Notepad"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_running",
+          "process": "Notepad"
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-02",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Hesap makinesini aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "CalculatorApp"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_running",
+          "process": "CalculatorApp"
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-03",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Paint'i aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "mspaint"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_running",
+          "process": "mspaint"
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-04",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Lütfen ayarları açar mısın?",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "SystemSettings"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_running",
+          "process": "SystemSettings"
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-05",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Ekran ayarlarını aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "SystemSettings"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "SystemSettings",
+          "any_of": [
+            "Ekran",
+            "Ölçek",
+            "Çözünürlük"
+          ]
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-06",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Bluetooth ayarlarını aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "SystemSettings"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "SystemSettings",
+          "any_of": [
+            "Bluetooth"
+          ]
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-07",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Görev yöneticisini aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Taskmgr"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_running",
+          "process": "Taskmgr"
+        }
+      ],
+      "timeout_s": 120
     }
   ]
 }
