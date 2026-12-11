@@ -33,6 +33,14 @@
     <string name="a11y_off_title">Yardımcı hizmet kapalı</string>
     <string name="a11y_off_body">Gerçek görevler için T-Agent Yardımcı hizmetini açmanız gerekecek.</string>
     <string name="a11y_open_setup">Nasıl açılır?</string>
+    <string name="broken_title">Yardımcı hizmet açık ama çalışmıyor</string>
+    <string name="broken_body">Telefon, T-Agent Yardımcı hizmetini durdurmuş (Ayarlar\'da \"Bu hizmet düzgün çalışmıyor\" yazar). Hazır komutlar yine çalışır. Diğer görevler için:</string>
+    <string name="broken_step1">\"Otomatik başlatma\" ekranında T-Agent\'ı açın (Xiaomi, Redmi, POCO).</string>
+    <string name="broken_step2">\"Pil ayarı\" ekranında Pil tasarrufu\'nu \"Kısıtlama yok\" yapın.</string>
+    <string name="broken_step3">Erişilebilirlik ayarlarında T-Agent Yardımcı\'yı kapatıp yeniden açın.</string>
+    <string name="broken_autostart">Otomatik başlatma</string>
+    <string name="broken_battery">Pil ayarı</string>
+    <string name="broken_accessibility">Erişilebilirlik ayarları</string>
 
     <!-- Canlı adım kartı -->
     <string name="live_now">Şu an</string>
@@ -123,5 +131,7 @@
     <string name="settings_verification_body">Güvenlik için her zaman açık: T-Agent işi ekranda doğrulamadan \"tamamlandı\" demez.</string>
     <string name="settings_budget">Günlük harcama sınırı (USD)</string>
     <string name="settings_rerun_onboarding">Kurulum adımlarını yeniden göster</string>
+    <string name="settings_diagnostics">Tanılama (hata bilgisi)</string>
+    <string name="settings_copy_diagnostics">Hata bilgisini kopyala</string>
     <string name="settings_version">Sürüm %1$s</string>
 </resources>

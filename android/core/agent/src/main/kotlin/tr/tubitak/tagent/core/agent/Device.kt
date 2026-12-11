@@ -40,6 +40,10 @@ interface DeviceController {
     /** Erişilebilirlik hizmeti bağlı mı. */
     val isReady: Boolean
 
+    /** Hazır değilse kullanıcıya gösterilecek neden ve çözüm. */
+    val notReadyReasonTr: String
+        get() = "Bu görev için erişilebilirlik hizmeti gerekli. Ayarlar'dan T-Agent Yardımcı hizmetini açın."
+
     /** Ekranı okur; hizmet yoksa `null`. */
     suspend fun observe(includeScreenshot: Boolean): ScreenObservation?
 

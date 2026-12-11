@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,9 +28,18 @@ class TAgentAccessibilityService : AccessibilityService() {
     val overlay by lazy { AgentOverlay(this) }
 
     override fun onServiceConnected() {
-        super.onServiceConnected()
-        instanceRef = this
-        connectedState.value = true
+        // Bağlanırken hiçbir hata hizmeti düşürmesin: sistem çöken hizmeti "düzgün çalışmıyor"
+        // diye işaretler ve kullanıcı kapatıp açana kadar yeniden bağlamaz.
+        try {
+            super.onServiceConnected()
+            instanceRef = this
+            connectedState.value = true
+            lastErrorRef = null
+            Log.i(TAG, "hizmet bağlandı")
+        } catch (t: Throwable) {
+            lastErrorRef = t.toString()
+            Log.e(TAG, "hizmet bağlanırken hata", t)
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -56,6 +66,11 @@ class TAgentAccessibilityService : AccessibilityService() {
         private val connectedState = MutableStateFlow(false)
 
         @Volatile private var instanceRef: TAgentAccessibilityService? = null
+        @Volatile private var lastErrorRef: String? = null
+        private const val TAG = "TAgent"
+
+        /** Hizmet bağlanırken oluşan son hata (tanılama ekranı için). */
+        val lastError: String? get() = lastErrorRef
 
         /** Bağlı hizmet (yoksa `null`). */
         val instance: TAgentAccessibilityService? get() = instanceRef

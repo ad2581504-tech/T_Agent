@@ -39,3 +39,33 @@ fun Context.clipboardText(): String? {
     val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return null
     return clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
 }
+
+/**
+ * Xiaomi/Redmi/POCO (MIUI, HyperOS) "Otomatik başlatma" ekranı. Kapalıysa telefon, T-Agent'ın
+ * erişilebilirlik hizmetini arka planda başlatmaz ve hizmet "düzgün çalışmıyor" görünür.
+ * Başka marka telefonlarda bu ekran yoksa uygulama bilgileri açılır.
+ */
+fun Context.openAutostartSettings() {
+    val candidates = listOf(
+        Intent().setClassName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+        Intent("miui.intent.action.OP_AUTO_START").addCategory(Intent.CATEGORY_DEFAULT),
+    )
+    for (intent in candidates) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: Exception) {
+            // Bu telefonda yok; sıradakini dene.
+        }
+    }
+    openAppInfo()
+}
+
+/** Pil kısıtlaması: uygulama bilgileri ekranı (Pil tasarrufu > Kısıtlama yok buradadır). */
+fun Context.openBatterySettings() = openAppInfo()
+
+/** Metni panoya kopyalar (tanılama bilgisini göndermek için). */
+fun Context.copyToClipboard(text: String) {
+    val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return
+    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("T-Agent", text))
+}

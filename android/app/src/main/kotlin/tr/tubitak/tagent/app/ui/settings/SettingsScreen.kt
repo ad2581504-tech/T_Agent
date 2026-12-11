@@ -64,11 +64,17 @@ data class SettingsActions(
     val onRerunOnboarding: () -> Unit = {},
     val onOpenKeyWebsite: () -> Unit = {},
     val onPasteKey: () -> Unit = {},
+    val onCopyDiagnostics: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    state: SettingsUiState,
+    actions: SettingsActions,
+    modifier: Modifier = Modifier,
+    diagnostics: String? = null,
+) {
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -149,6 +155,16 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: M
                 modifier = Modifier.fillMaxWidth(),
             )
             BigOutlinedButton(stringResource(R.string.settings_rerun_onboarding), onClick = actions.onRerunOnboarding)
+            if (diagnostics != null) {
+                HorizontalDivider()
+                Section(stringResource(R.string.settings_diagnostics))
+                Text(
+                    diagnostics.take(1_200),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                )
+                BigOutlinedButton(stringResource(R.string.settings_copy_diagnostics), onClick = actions.onCopyDiagnostics)
+            }
             Text(
                 stringResource(R.string.settings_version, state.versionName),
                 style = MaterialTheme.typography.bodySmall,

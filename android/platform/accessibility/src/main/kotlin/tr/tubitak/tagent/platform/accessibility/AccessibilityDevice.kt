@@ -10,7 +10,26 @@ import tr.tubitak.tagent.core.model.Action
 /** Ajan çekirdeğinin [DeviceController] arabirimini erişilebilirlik hizmetine bağlar. */
 object AccessibilityDevice : DeviceController {
 
+    @Volatile private var appContext: android.content.Context? = null
+
+    /** Uygulama açılırken bir kez çağrılır (hizmetin ayarlarda açık olup olmadığını okumak için). */
+    fun init(context: android.content.Context) {
+        appContext = context.applicationContext
+    }
+
     override val isReady: Boolean get() = TAgentAccessibilityService.instance != null
+
+    override val notReadyReasonTr: String
+        get() {
+            val enabled = appContext?.let { TAgentAccessibilityService.isEnabledInSettings(it) } ?: false
+            return if (enabled) {
+                "T-Agent Yardımcı ayarlarda açık görünüyor ama çalışmıyor (telefon hizmeti durdurmuş). " +
+                    "Ana ekrandaki \"Hizmet çalışmıyor\" kartındaki adımları izleyin: otomatik başlatmayı açın, " +
+                    "pil kısıtlamasını kaldırın, sonra hizmeti kapatıp yeniden açın."
+            } else {
+                "Bu görev için erişilebilirlik hizmeti gerekli. Ayarlar'dan T-Agent Yardımcı hizmetini açın."
+            }
+        }
 
     override suspend fun observe(includeScreenshot: Boolean): ScreenObservation? {
         val service = TAgentAccessibilityService.instance ?: return null

@@ -58,6 +58,9 @@ data class HomeActions(
     val onOpenSetup: () -> Unit = {},
     val onQuickCommand: (String) -> Unit = {},
     val onOpenApiKey: () -> Unit = {},
+    val onOpenAutostart: () -> Unit = {},
+    val onOpenBattery: () -> Unit = {},
+    val onOpenAccessibilitySettings: () -> Unit = {},
 )
 
 /**
@@ -72,6 +75,7 @@ fun HomeScreen(
     actions: HomeActions,
     modifier: Modifier = Modifier,
     apiKeySet: Boolean = true,
+    serviceBroken: Boolean = false,
 ) {
     Scaffold(
         modifier = modifier,
@@ -91,7 +95,7 @@ fun HomeScreen(
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        MainPane(state, accessibilityEnabled, apiKeySet, actions)
+                        MainPane(state, accessibilityEnabled, apiKeySet, serviceBroken, actions)
                     }
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         StepHistory(state.steps)
@@ -99,7 +103,7 @@ fun HomeScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    MainPane(state, accessibilityEnabled, apiKeySet, actions)
+                    MainPane(state, accessibilityEnabled, apiKeySet, serviceBroken, actions)
                     if (state.steps.isNotEmpty()) {
                         Spacer(Modifier.height(24.dp))
                         StepHistory(state.steps)
@@ -113,16 +117,17 @@ fun HomeScreen(
 }
 
 @Composable
-private fun MainPane(state: AgentUiState, accessibilityEnabled: Boolean, apiKeySet: Boolean, actions: HomeActions) {
+private fun MainPane(state: AgentUiState, accessibilityEnabled: Boolean, apiKeySet: Boolean, serviceBroken: Boolean, actions: HomeActions) {
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         when {
             state.state.isRunning -> LiveStepCard(state, onStop = actions.onStop)
             state.showResult -> ResultCard(state, onNewTask = actions.onNewTask)
             else -> {
                 Greeting()
+                if (serviceBroken) ServiceBrokenCard(actions)
                 TaskInput(state, actions)
                 QuickCommands(actions.onQuickCommand)
-                if (!accessibilityEnabled) AccessibilityOffCard(actions.onOpenSetup)
+                if (!accessibilityEnabled && !serviceBroken) AccessibilityOffCard(actions.onOpenSetup)
                 if (!apiKeySet) ApiKeyCard(actions.onOpenApiKey)
                 ExampleTasks(actions.onGoalChange)
             }
@@ -173,6 +178,42 @@ private fun QuickCommands(onRun: (String) -> Unit) {
                 ) {
                     Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Hizmet ayarlarda açık ama telefon onu durdurmuş ("Bu hizmet düzgün çalışmıyor"). Xiaomi/Redmi
+ * telefonlarda genellikle otomatik başlatma kapalı veya pil kısıtlaması açık olduğu içindir.
+ */
+@Composable
+private fun ServiceBrokenCard(actions: HomeActions) {
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_warning), contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.broken_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            }
+            Text(stringResource(R.string.broken_body), style = MaterialTheme.typography.bodyMedium)
+            listOf(R.string.broken_step1, R.string.broken_step2, R.string.broken_step3).forEachIndexed { i, res ->
+                Text("${i + 1}. " + stringResource(res), style = MaterialTheme.typography.bodyMedium)
+            }
+            FilledTonalButton(onClick = actions.onOpenAutostart, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.broken_autostart), style = MaterialTheme.typography.labelLarge)
+            }
+            FilledTonalButton(onClick = actions.onOpenBattery, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.broken_battery), style = MaterialTheme.typography.labelLarge)
+            }
+            FilledTonalButton(onClick = actions.onOpenAccessibilitySettings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(stringResource(R.string.broken_accessibility), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

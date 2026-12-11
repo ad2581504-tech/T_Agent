@@ -91,10 +91,21 @@ fun TAgentNavHost(container: AppContainer) {
             val vm: AgentViewModel = viewModel(factory = viewModelFactory { initializer { AgentViewModel(container.agent) } })
             val state by vm.uiState.collectAsStateWithLifecycle()
             val hasKey by container.secrets.hasApiKey.collectAsStateWithLifecycle(initialValue = true)
+            val connected by TAgentAccessibilityService.connected.collectAsStateWithLifecycle()
+            // Uygulama yeni açıldığında hizmetin bağlanması bir-iki saniye sürebilir: kartı hemen gösterme.
+            var broken by remember { mutableStateOf(false) }
+            LaunchedEffect(a11yEnabled, connected) {
+                broken = false
+                if (a11yEnabled && !connected) {
+                    kotlinx.coroutines.delay(3_000)
+                    broken = true
+                }
+            }
             HomeScreen(
                 state = state,
                 accessibilityEnabled = a11yEnabled,
                 apiKeySet = hasKey,
+                serviceBroken = broken,
                 actions = HomeActions(
                     onGoalChange = vm::onGoalChange,
                     onStart = vm::onStart,
@@ -104,6 +115,9 @@ fun TAgentNavHost(container: AppContainer) {
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                     onQuickCommand = vm::onQuickCommand,
                     onOpenApiKey = { nav.navigate(Routes.SETTINGS) },
+                    onOpenAutostart = { context.openAutostartSettings() },
+                    onOpenBattery = { context.openBatterySettings() },
+                    onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
                     onOpenSetup = {
                         nav.navigate(Routes.ONBOARDING) { popUpTo(Routes.HOME) { inclusive = true } }
                     },
@@ -119,8 +133,11 @@ fun TAgentNavHost(container: AppContainer) {
             )
             LaunchedEffect(a11yEnabled) { vm.setAccessibilityEnabled(a11yEnabled) }
             val state by vm.uiState.collectAsStateWithLifecycle()
+            val connectedNow by TAgentAccessibilityService.connected.collectAsStateWithLifecycle()
+            val diagnostics = remember(a11yEnabled, connectedNow) { buildDiagnostics(context, a11yEnabled, connectedNow) }
             SettingsScreen(
                 state = state,
+                diagnostics = diagnostics,
                 actions = SettingsActions(
                     onBack = { nav.popBackStack() },
                     onApiKeyDraft = vm::onApiKeyDraft,
@@ -133,6 +150,7 @@ fun TAgentNavHost(container: AppContainer) {
                     onBudgetDraft = vm::onBudgetDraft,
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
                     onOpenKeyWebsite = { context.openWebPage(NVIDIA_KEY_URL) },
+                    onCopyDiagnostics = { diagnostics?.let { context.copyToClipboard(it) } },
                     onPasteKey = { context.clipboardText()?.let { vm.onApiKeyDraft(it.trim()) } },
                     onRerunOnboarding = {
                         vm.onRerunOnboarding()
@@ -141,5 +159,26 @@ fun TAgentNavHost(container: AppContainer) {
                 ),
             )
         }
+    }
+}
+
+/** Hizmet durumu ve son çökme kaydı; sorun yoksa `null` (bölüm gizlenir). */
+private fun buildDiagnostics(context: android.content.Context, enabled: Boolean, connected: Boolean): String? {
+    val crash = tr.tubitak.tagent.app.CrashLog.read(context)
+    val serviceError = TAgentAccessibilityService.lastError
+    val broken = enabled && !connected
+    if (crash == null && serviceError == null && !broken) return null
+    return buildString {
+        append("Yardımcı hizmet: ").append(
+            when {
+                connected -> "çalışıyor"
+                enabled -> "ayarlarda açık ama bağlı değil"
+                else -> "kapalı"
+            },
+        ).append('\n')
+        append("Telefon: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+            .append(" · Android ").append(android.os.Build.VERSION.RELEASE).append('\n')
+        serviceError?.let { append("Hizmet hatası: ").append(it).append('\n') }
+        crash?.let { append("\nSon çökme:\n").append(it) }
     }
 }

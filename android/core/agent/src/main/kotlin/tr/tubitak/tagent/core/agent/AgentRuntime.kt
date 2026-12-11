@@ -86,7 +86,7 @@ class AgentRuntime(
     /** Döngü; başarıyla biterse sonuç olaylarını kendisi yayar. [steps] atılan adım sayısını tutar. */
     private suspend fun FlowCollector<AgentEvent>.loop(goal: String, started: Long, steps: IntArray) {
         if (!device.isReady) {
-            throw Stop(AgentState.Failed, "Bu görev için erişilebilirlik hizmeti gerekli. Ayarlar'dan T-Agent hizmetini açın.")
+            throw Stop(AgentState.Failed, device.notReadyReasonTr)
         }
         val cfg = config()
         val history = mutableListOf<String>()

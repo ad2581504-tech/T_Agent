@@ -28,6 +28,10 @@ class AppContainer(context: Context) {
     val settings: SettingsRepository = DataStoreSettingsRepository(appContext)
     val secrets: SecretStore = KeystoreSecretStore(appContext)
 
+    init {
+        AccessibilityDevice.init(appContext)
+    }
+
     private val fast = AndroidFastActionExecutor(appContext)
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
