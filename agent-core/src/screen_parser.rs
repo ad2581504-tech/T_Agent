@@ -102,17 +102,6 @@ fn element_priority(e: &crate::types::ScreenElement) -> u8 {
     }
 }
 
-/// Planlayıcıya giden güvenli yük: öğeler **JSON** olarak gider. Tüm metin
-/// alanları (ad, değer, metin dökümü) burada bir kez daha
-/// [`mask_text`](crate::redaction::mask_text) ile maskelenir: ayrıştırıcı
-/// maskelemeyi unutsa bile PII API'ye çıkmaz (KVKK, derinlemesine savunma).
-/// Parola alanlarının değeri hiç gönderilmez.
-///
-/// Öğeler (serbest metin
-/// prompt'a yığılmaz — prompt injection savunmasının yapılandırılmış veri
-/// şartı). Koordinatlar `scale` ile görüntü uzayına çevrilir
-/// (`görüntü_px = ekran_px * scale`), böylece model ekran görüntüsünde
-/// gördüğü konumla aynı sayıları kullanır.
 /// Modele gidecek öğeler, öncelik sırasıyla (öğe listesi ve Set-of-Marks
 /// aynı kümeyi kullanır).
 pub fn observed_elements(
@@ -130,6 +119,17 @@ pub fn observed_elements(
     ranked
 }
 
+/// Planlayıcıya giden güvenli yük: öğeler **JSON** olarak gider. Tüm metin
+/// alanları (ad, değer, metin dökümü) burada bir kez daha
+/// [`mask_text`](crate::redaction::mask_text) ile maskelenir: ayrıştırıcı
+/// maskelemeyi unutsa bile PII API'ye çıkmaz (KVKK, derinlemesine savunma).
+/// Parola alanlarının değeri hiç gönderilmez.
+///
+/// Öğeler (serbest metin
+/// prompt'a yığılmaz — prompt injection savunmasının yapılandırılmış veri
+/// şartı). Koordinatlar `scale` ile görüntü uzayına çevrilir
+/// (`görüntü_px = ekran_px * scale`), böylece model ekran görüntüsünde
+/// gördüğü konumla aynı sayıları kullanır.
 pub fn build_observation_payload(
     result: &ScreenParseResult,
     max_elements: usize,

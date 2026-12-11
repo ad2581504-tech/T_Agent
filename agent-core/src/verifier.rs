@@ -45,6 +45,8 @@ impl Verification {
 pub struct CompletionVerifier {
     provider: Arc<dyn Provider>,
     model: String,
+    /// Ekran görüntüsünde Set-of-Marks numaraları var mı?
+    marked_screenshot: bool,
 }
 
 impl CompletionVerifier {
@@ -52,7 +54,15 @@ impl CompletionVerifier {
         Self {
             provider,
             model: model.into(),
+            marked_screenshot: false,
         }
+    }
+
+    /// Görüntüye Set-of-Marks çerçeve/numaraları çizildiyse doğrulayıcıya
+    /// bunların ekranın parçası olmadığı söylenir.
+    pub fn with_marked_screenshot(mut self, marked: bool) -> Self {
+        self.marked_screenshot = marked;
+        self
     }
 
     pub fn system_prompt() -> &'static str {
@@ -90,6 +100,12 @@ Yalnızca TEK bir JSON nesnesi üret: \
                 user.push('\n');
             }
             None => user.push_str("\nEkran öğe listesi yok.\n"),
+        }
+        if self.marked_screenshot && observation.image_png_b64.is_some() {
+            user.push_str(
+                "\nEkran görüntüsündeki renkli çerçeveler ve içlerindeki numaralar sonradan \
+                 çizilmiş işaretlerdir; ekranın parçası değildir, kanıt olarak kullanma.\n",
+            );
         }
         user.push_str("\nKararını JSON olarak ver.");
 

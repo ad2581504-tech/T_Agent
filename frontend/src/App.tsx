@@ -956,7 +956,12 @@ export default function App() {
                   value={modelLabel(settings.model) ?? settings.model}
                   selectedOptions={[settings.model]}
                   onChange={(e) => setSettings({ ...settings, model: e.target.value })}
-                  onBlur={() => void saveSettings(settings)}
+                  onBlur={(e) => {
+                    // Kutu model kimliğini değil etiketini gösterir; etiket yazıldıysa kimliğe çevir.
+                    const typed = e.target.value;
+                    const model = MODELS.find((m) => m.label === typed)?.value ?? settings.model;
+                    void saveSettings({ ...settings, model });
+                  }}
                   onOptionSelect={(_, d) => {
                     if (d.optionValue) void saveSettings({ ...settings, model: d.optionValue });
                   }}

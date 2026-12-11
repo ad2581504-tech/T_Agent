@@ -204,6 +204,13 @@ impl ActionExecutor for MockExecutor {
                 success: false,
                 detail: reason.clone(),
             }),
+            // Gerçek yürütücü gibi: izin listesinde olmayan uygulama açılmaz.
+            Action::OpenApp { app } if agent_core::apps::resolve(app).is_none() => {
+                Ok(ActionOutcome {
+                    success: false,
+                    detail: format!("'{app}' izin listesinde yok (mock)"),
+                })
+            }
             Action::MoveMouse { x, y } => {
                 if let Some(overlay) = &self.overlay {
                     let _ = overlay.move_cursor(*x, *y);

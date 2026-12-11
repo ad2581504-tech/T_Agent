@@ -1088,7 +1088,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             self.config.observation_element_limit,
             obs.scale(),
         );
-        let verifier = CompletionVerifier::new(Arc::clone(&self.provider), model.clone());
+        let verifier = CompletionVerifier::new(Arc::clone(&self.provider), model.clone())
+            .with_marked_screenshot(obs.marked);
         let (verdict, usage) = verifier
             .verify(
                 goal,

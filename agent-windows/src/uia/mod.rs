@@ -208,7 +208,7 @@ pub fn process_texts(process: &str) -> Result<Vec<String>> {
     let walker = automation
         .create_tree_walker()
         .map_err(|e| AgentError::Parse(format!("ağaç yürücüsü: {e}")))?;
-    let want = process.trim_end_matches(".exe").to_lowercase();
+    let want = process.to_lowercase().trim_end_matches(".exe").to_string();
     let mut names: HashMap<u32, String> = HashMap::new();
     let mut out = Vec::new();
 

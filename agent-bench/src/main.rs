@@ -343,26 +343,36 @@ mod windows_run {
                     let goal = ctx.expand(&task.goal);
                     let started_at = chrono::Utc::now().to_rfc3339();
                     let t0 = Instant::now();
-                    let handle = {
+                    let mut handle = {
                         let rt = Arc::clone(&runtime);
                         tokio::spawn(async move { rt.run_goal(goal).await })
                     };
-                    let abort = handle.abort_handle();
-                    let (outcome, summary) =
-                        match tokio::time::timeout(Duration::from_secs(task.timeout_s), handle)
-                            .await
-                        {
-                            Ok(Ok(Ok(s))) => (AgentOutcome::Completed, s),
-                            Ok(Ok(Err(e))) => (AgentOutcome::Failed, e.to_string()),
-                            Ok(Err(e)) => (AgentOutcome::Failed, format!("görev çöktü: {e}")),
-                            Err(_) => {
-                                // Zaman aşımı: kill switch ile durdur, görevin bitmesini bekle.
-                                runtime.trigger_kill("bench-timeout");
-                                tokio::time::sleep(Duration::from_secs(3)).await;
-                                abort.abort();
-                                (AgentOutcome::Timeout, AgentError::Killed.to_string())
+                    let mut runtime_stuck = false;
+                    let (outcome, summary) = match tokio::time::timeout(
+                        Duration::from_secs(task.timeout_s),
+                        &mut handle,
+                    )
+                    .await
+                    {
+                        Ok(Ok(Ok(s))) => (AgentOutcome::Completed, s),
+                        Ok(Ok(Err(e))) => (AgentOutcome::Failed, e.to_string()),
+                        Ok(Err(e)) => (AgentOutcome::Failed, format!("görev çöktü: {e}")),
+                        Err(_) => {
+                            // Zaman aşımı: kill switch ile durdur ve görevin kendiliğinden
+                            // bitmesini bekle. Görevi iptal etmek (abort) çalışma zamanının
+                            // "çalışıyor" bayrağını açık bırakır ve sonraki tüm görevler
+                            // "zaten çalışan bir görev var" hatasıyla düşer.
+                            runtime.trigger_kill("bench-timeout");
+                            if tokio::time::timeout(Duration::from_secs(60), &mut handle)
+                                .await
+                                .is_err()
+                            {
+                                handle.abort();
+                                runtime_stuck = true;
                             }
-                        };
+                            (AgentOutcome::Timeout, AgentError::Killed.to_string())
+                        }
+                    };
                     let duration_s = t0.elapsed().as_secs_f64();
                     if runtime.kill_switch().is_active()
                         && !aborted.load(std::sync::atomic::Ordering::SeqCst)
@@ -417,6 +427,12 @@ mod windows_run {
                     let line = serde_json::to_string(&result).map_err(|e| e.to_string())?;
                     writeln!(results_file, "{line}").map_err(|e| e.to_string())?;
                     all.push(result);
+                    if runtime_stuck {
+                        eprintln!(
+                            "Görev zaman aşımından sonra durmadı; çalışma zamanı kullanılamaz, çalıştırma durduruldu."
+                        );
+                        break 'outer;
+                    }
                     // NIM hız sınırı için görevler arasında kısa ara.
                     tokio::time::sleep(Duration::from_secs(3)).await;
                 }
