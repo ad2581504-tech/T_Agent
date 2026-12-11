@@ -6,6 +6,7 @@ use agent_core::audit::AuditEntry;
 use agent_core::budget::BudgetStatus;
 use agent_core::error::AgentError;
 use agent_core::permission::Grant;
+use agent_core::provider::Provider;
 use agent_core::runtime::RuntimeSettings;
 use agent_core::types::{AgentStateSnapshot, Capability, ConsentDecision, ModelInfo};
 use serde::Serialize;
