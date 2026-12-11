@@ -3,6 +3,19 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.3.2] - 2026-12-12
+
+### Hızlı yazma ve hesaplama
+- "Not Defteri'ne 'X' yaz": Not Defteri açılır, ön plana geldiği doğrulanmadan yazılmaz (`require_foreground`)
+- "Hesap makinesinde 128 x 46 hesapla": ifade yerelde değerlendirilir, Hesap Makinesi'ne yazılır ve sonuç ekranda okunarak doğrulanır
+- Birden fazla iş içeren istekler modele bırakılır
+
+### Bağlantı testi
+- Ayarlar → "Bağlantıyı test et" (NVIDIA ve yedek servis): DNS, TCP, /models ve kısa sohbet isteği adım adım denenir, kopma noktası Türkçe açıklanır
+
+### Arayüz
+- Boş ekranda hızlı komut örnekleri; anahtar uyarısı Gemini ve anahtarsız hızlı komutları anlatıyor
+
 ## [0.3.1] - 2026-12-11
 
 ### Hızlı komutlar genişletildi
