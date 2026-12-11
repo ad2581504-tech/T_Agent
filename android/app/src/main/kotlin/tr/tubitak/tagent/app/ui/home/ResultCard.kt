@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +34,7 @@ import tr.tubitak.tagent.core.model.AgentState
  * gösterilir ve kanıt yazılır; aksi halde açıkça "doğrulayamadım" denir.
  */
 @Composable
-fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = Modifier) {
+fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = Modifier, onSpeak: (() -> Unit)? = null) {
     val result = state.result ?: return
     val verified = result.verified && state.state == AgentState.Done
     // Hazır komut uygulandı ama sonucu sistem geri okuyamadı (ör. panel açıldı): yeşil "tamamlandı" denmez.
@@ -90,6 +91,16 @@ fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = 
                 stringResource(R.string.result_stats, result.turns, (result.durationMs / 1000).toInt()),
                 style = MaterialTheme.typography.bodySmall,
             )
+            if (onSpeak != null) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onSpeak,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) {
+                    Icon(painterResource(R.drawable.ic_volume), contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.result_speak), style = MaterialTheme.typography.labelLarge)
+                }
+            }
             BigButton(stringResource(R.string.action_new_task), onClick = onNewTask)
         }
     }

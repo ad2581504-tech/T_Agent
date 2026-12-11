@@ -70,6 +70,7 @@ class SettingsViewModel(
     fun onVerifier(v: String) = edit { it.copy(verifierModel = v.trim()) }
     fun onGrounder(v: String) = edit { it.copy(grounderModel = v.trim()) }
     fun onPrivacy(v: Boolean) = edit { it.copy(privacyMode = v) }
+    fun onSpeakResults(v: Boolean) = edit { it.copy(speakResults = v) }
 
     /** Yalnızca geçerli, pozitif bir sayı kaydedilir; yazım sırasında taslak tutulur. */
     fun onBudgetDraft(v: String) {

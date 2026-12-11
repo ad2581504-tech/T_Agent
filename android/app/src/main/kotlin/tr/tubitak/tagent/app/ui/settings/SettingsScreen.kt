@@ -61,6 +61,7 @@ data class SettingsActions(
     val onVerifier: (String) -> Unit = {},
     val onGrounder: (String) -> Unit = {},
     val onPrivacy: (Boolean) -> Unit = {},
+    val onSpeakResults: (Boolean) -> Unit = {},
     val onBudgetDraft: (String) -> Unit = {},
     val onOpenAccessibilitySettings: () -> Unit = {},
     val onRerunOnboarding: () -> Unit = {},
@@ -189,6 +190,12 @@ fun SettingsScreen(
             ModelField(stringResource(R.string.settings_gemini_model), state.settings.geminiModel, actions.onGeminiModel)
             HorizontalDivider()
 
+            SwitchRow(
+                title = stringResource(R.string.settings_speak),
+                body = stringResource(R.string.settings_speak_body),
+                checked = state.settings.speakResults,
+                onChange = actions.onSpeakResults,
+            )
             SwitchRow(
                 title = stringResource(R.string.settings_privacy),
                 body = stringResource(R.string.settings_privacy_body),

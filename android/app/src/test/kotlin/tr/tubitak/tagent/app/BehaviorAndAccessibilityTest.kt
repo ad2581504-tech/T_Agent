@@ -60,6 +60,31 @@ class BehaviorAndAccessibilityTest {
     }
 
     @Test
+    fun micAppearsWhenBoxIsEmptyAndSendWhenTyped() {
+        var spoke = false
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onVoice = { spoke = true })) } }
+        compose.onNodeWithContentDescription("Sesle söyle").performClick()
+        assertThat(spoke).isTrue()
+    }
+
+    @Test
+    fun typedGoalShowsSendInsteadOfMic() {
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.typed, true, HomeActions(onVoice = {})) } }
+        compose.onNodeWithContentDescription("Başlat").assertExists()
+        compose.onNodeWithContentDescription("Sesle söyle").assertDoesNotExist()
+    }
+
+    @Test
+    fun brokenServiceCardCopiesDiagnostics() {
+        var copied = false
+        compose.setContent {
+            TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onCopyDiagnostics = { copied = true }), serviceBroken = true) }
+        }
+        compose.onNodeWithText("Tanılama bilgisini kopyala").performScrollTo().performClick()
+        assertThat(copied).isTrue()
+    }
+
+    @Test
     fun missingApiKeyShowsTheHelpCard() {
         var opened = false
         compose.setContent {

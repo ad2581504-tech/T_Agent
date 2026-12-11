@@ -14,6 +14,8 @@ data class AppSettings(
     val geminiModel: String = DEFAULT_GEMINI,
     /** Ana servis yanıt vermezse (anahtarı varsa) diğerine geç. */
     val useBackup: Boolean = true,
+    /** Görev sonucunu (ör. "Pil yüzde 80") sesli oku. */
+    val speakResults: Boolean = false,
 ) {
     companion object {
         /** Windows testlerinde hızlı ve kararlı çıkan görsel dil modeli. */

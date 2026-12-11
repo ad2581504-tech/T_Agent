@@ -25,6 +25,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val provider = stringPreferencesKey("provider")
         val geminiModel = stringPreferencesKey("gemini_model")
         val useBackup = booleanPreferencesKey("use_backup")
+        val speakResults = booleanPreferencesKey("speak_results")
     }
 
     private fun read(p: androidx.datastore.preferences.core.Preferences): AppSettings {
@@ -40,6 +41,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             provider = p[Keys.provider] ?: d.provider,
             geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
             useBackup = p[Keys.useBackup] ?: d.useBackup,
+            speakResults = p[Keys.speakResults] ?: d.speakResults,
         )
     }
 
@@ -59,6 +61,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             p[Keys.provider] = next.provider
             p[Keys.geminiModel] = next.geminiModel
             p[Keys.useBackup] = next.useBackup
+            p[Keys.speakResults] = next.speakResults
         }
     }
 }

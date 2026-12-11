@@ -31,6 +31,7 @@ class AppContainer(context: Context) {
 
     val settings: SettingsRepository = DataStoreSettingsRepository(appContext)
     val secrets: SecretStore = KeystoreSecretStore(appContext)
+    val speaker = tr.tubitak.tagent.app.speech.Speaker(appContext)
 
     init {
         AccessibilityDevice.init(appContext)

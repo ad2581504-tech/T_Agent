@@ -97,6 +97,28 @@ fun TAgentNavHost(container: AppContainer) {
             val hasGeminiKey by container.secrets.hasGeminiKey.collectAsStateWithLifecycle(initialValue = true)
             val hasKey = hasNvidiaKey || hasGeminiKey
             val connected by TAgentAccessibilityService.connected.collectAsStateWithLifecycle()
+            // Sesle görev: telefonun konuşma tanıma ekranı (mikrofon izni o uygulamada; T-Agent ses kaydetmez).
+            val voiceIntent = remember {
+                android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, context.getString(tr.tubitak.tagent.app.R.string.voice_prompt))
+            }
+            val voiceAvailable = remember { voiceIntent.resolveActivity(context.packageManager) != null }
+            val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+            ) { res ->
+                val spoken = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrEmpty()) {
+                    vm.onGoalChange(spoken)
+                    vm.onStart()
+                }
+            }
+            // Sonuç gelince (ayar açıksa) sesli oku.
+            val result = state.result
+            LaunchedEffect(result) {
+                if (result != null && loaded.speakResults) container.speaker.speak(result.summaryTr)
+            }
             // Uygulama yeni açıldığında hizmetin bağlanması bir-iki saniye sürebilir: kartı hemen gösterme.
             var broken by remember { mutableStateOf(false) }
             LaunchedEffect(a11yEnabled, connected) {
@@ -123,6 +145,12 @@ fun TAgentNavHost(container: AppContainer) {
                     onOpenAutostart = { context.openAutostartSettings() },
                     onOpenBattery = { context.openBatterySettings() },
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
+                    onVoice = if (voiceAvailable) {
+                        { runCatching { voiceLauncher.launch(voiceIntent) } }
+                    } else {
+                        null
+                    },
+                    onSpeak = { state.result?.let { container.speaker.speak(it.summaryTr) } },
                     onCopyDiagnostics = {
                         buildDiagnostics(context, a11yEnabled, connected, force = true)?.let { context.copyToClipboard(it) }
                     },
@@ -155,6 +183,7 @@ fun TAgentNavHost(container: AppContainer) {
                     onVerifier = vm::onVerifier,
                     onGrounder = vm::onGrounder,
                     onPrivacy = vm::onPrivacy,
+                    onSpeakResults = vm::onSpeakResults,
                     onBudgetDraft = vm::onBudgetDraft,
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
                     onOpenKeyWebsite = { context.openWebPage(NVIDIA_KEY_URL) },

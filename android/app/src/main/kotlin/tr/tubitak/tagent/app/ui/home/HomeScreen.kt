@@ -62,6 +62,10 @@ data class HomeActions(
     val onOpenBattery: () -> Unit = {},
     val onOpenAccessibilitySettings: () -> Unit = {},
     val onCopyDiagnostics: () -> Unit = {},
+    /** Sesle görev söyleme; `null` ise telefonda konuşma tanıma yok, düğme gösterilmez. */
+    val onVoice: (() -> Unit)? = null,
+    /** Sonucu sesli okuma; `null` ise düğme gösterilmez. */
+    val onSpeak: (() -> Unit)? = null,
 )
 
 /**
@@ -122,7 +126,7 @@ private fun MainPane(state: AgentUiState, accessibilityEnabled: Boolean, apiKeyS
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         when {
             state.state.isRunning -> LiveStepCard(state, onStop = actions.onStop)
-            state.showResult -> ResultCard(state, onNewTask = actions.onNewTask)
+            state.showResult -> ResultCard(state, onNewTask = actions.onNewTask, onSpeak = actions.onSpeak)
             else -> {
                 Greeting()
                 if (serviceBroken) ServiceBrokenCard(actions)
@@ -164,6 +168,7 @@ private fun QuickCommands(onRun: (String) -> Unit) {
         val commands = listOf(
             R.string.quick_torch, R.string.quick_alarm, R.string.quick_wifi,
             R.string.quick_text, R.string.quick_whatsapp, R.string.quick_volume,
+            R.string.quick_battery, R.string.quick_weather,
         ).map { stringResource(it) }
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -288,12 +293,20 @@ private fun TaskInput(state: AgentUiState, actions: HomeActions) {
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { if (state.canStart) actions.onStart() }),
         trailingIcon = {
-            FilledIconButton(
-                onClick = actions.onStart,
-                enabled = state.canStart,
-                modifier = Modifier.padding(end = 8.dp).size(56.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.action_start))
+            // Kutu boşken mikrofon (sesle söyle), yazı varken gönder düğmesi: tek, büyük, belirgin düğme.
+            val voice = actions.onVoice
+            if (state.goal.isBlank() && voice != null && !state.state.isRunning) {
+                FilledIconButton(onClick = voice, modifier = Modifier.padding(end = 8.dp).size(56.dp)) {
+                    Icon(painterResource(R.drawable.ic_mic), contentDescription = stringResource(R.string.voice_input))
+                }
+            } else {
+                FilledIconButton(
+                    onClick = actions.onStart,
+                    enabled = state.canStart,
+                    modifier = Modifier.padding(end = 8.dp).size(56.dp),
+                ) {
+                    Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.action_start))
+                }
             }
         },
         modifier = Modifier.fillMaxWidth(),
