@@ -1241,6 +1241,33 @@ function LiveCard(props: {
   );
 }
 
+/** Teknik sağlayıcı hatalarını kullanıcının anlayacağı bir cümleye çevirir;
+ *  ham hata metni ayrıntı olarak kalır. */
+function explainError(text: string): { summary: string; detail?: string } {
+  const t = text.toLowerCase();
+  const say = (summary: string) => ({ summary, detail: text });
+  if (t.includes('429') || t.includes('too many requests') || t.includes('istek limiti'))
+    return say(
+      'NVIDIA servisi kısa sürede çok fazla istek aldığı için şu an yanıt vermiyor. Birkaç dakika bekleyip görevi tekrar başlatın.',
+    );
+  if (
+    t.includes('503') ||
+    t.includes('502') ||
+    t.includes('504') ||
+    t.includes('overloaded') ||
+    t.includes('service unavailable') ||
+    t.includes('temporarily unavailable')
+  )
+    return say(
+      'NVIDIA servisi şu an geçici olarak hizmet veremiyor. Bu bilgisayarınızdan kaynaklanmıyor; birkaç dakika sonra tekrar deneyin ya da Ayarlar\'dan başka bir model seçin.',
+    );
+  if (t.includes('401') || t.includes('403') || t.includes('unauthorized') || t.includes('api anahtar'))
+    return say('NVIDIA API anahtarı kabul edilmedi. Ayarlar\'dan anahtarı kontrol edin.');
+  if (t.includes('timed out') || t.includes('timeout') || t.includes('zaman aşımı') || t.includes('bağlan'))
+    return say('NVIDIA servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+  return { summary: text };
+}
+
 /** Sonuç metnindeki doğrulama kanıtını ve uyarıyı ayırır. */
 function splitResult(text: string): { summary: string; evidence?: string; warning?: string } {
   const verified = text.match(/^(.*?)\s*\(Doğrulandı:\s*([\s\S]*)\)\s*$/);
@@ -1296,7 +1323,9 @@ function FeedRow({ item }: { item: FeedItem }) {
       );
     }
     case 'result': {
-      const r = item.ok ? splitResult(item.text) : { summary: item.text };
+      const r: { summary: string; evidence?: string; warning?: string; detail?: string } = item.ok
+        ? splitResult(item.text)
+        : explainError(item.text);
       const intent = !item.ok ? 'error' : r.warning ? 'warning' : 'success';
       const title = !item.ok ? 'Yapamadım' : r.warning ? 'Bitti, ama ekrandan kontrol edin' : 'Bitti';
       return (
@@ -1309,6 +1338,7 @@ function FeedRow({ item }: { item: FeedItem }) {
                 <span className="result-extra">Ekranda doğruladım: {r.evidence}</span>
               )}
               {r.warning && <span className="result-extra">{r.warning}</span>}
+              {r.detail && <span className="result-extra mono">Ayrıntı: {r.detail}</span>}
             </MessageBarBody>
           </MessageBar>
         </li>

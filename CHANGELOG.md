@@ -10,6 +10,7 @@ dokümante edilir.
 - Görev sürerken akışın altında **"şu an" kartı**: o an yapılan adım büyük yazıyla, geçen süre, tamamlanan adım sayısı ve hemen yanında büyük Durdur düğmesi
 - Sonuç kartında özet ile ekrandaki doğrulama kanıtı ayrı satırlarda; doğrulama servisine ulaşılamadıysa sarı "ekrandan kontrol edin" uyarısı
 - Sonuç gelince "doğrulanıyor…" gibi geçici notlar akıştan kalkar; azaltılmış hareket tercihine uyulur
+- NVIDIA servis hataları (429, 502/503/504, yetki, bağlantı) sade Türkçe bir açıklama ve ne yapılacağıyla gösterilir; ham hata metni küçük "Ayrıntı" satırında kalır
 
 ### Doğrudan API kısayolu (yol haritası O4)
 - Yeni `open_app` eylemi: Not Defteri, Hesap Makinesi, Dosya Gezgini, Edge, Paint, Ayarlar, Word ve Excel, Başlat menüsü taklidi yerine `ShellExecuteW` ile doğrudan açılır; Ayarlar sayfaları `settings:<sayfa>` ile (ör. `settings:nightlight`). Model yalnızca bir anahtar verir, çalıştırılan hedef her zaman sabit izin listesinden gelir (rastgele yol, komut satırı veya URL çalıştırılamaz). Klavye izni kapsamındadır
