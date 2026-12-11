@@ -55,6 +55,14 @@ data class OnboardingActions(
     val onOpenAccessibilitySettings: () -> Unit = {},
     val onOpenAppInfo: () -> Unit = {},
     val onFinish: () -> Unit = {},
+    /** Yalnızca Xiaomi/Redmi/POCO'da: HyperOS'un hizmeti durdurmaması için üç ayar. `null` ise gösterilmez. */
+    val xiaomi: XiaomiSetupActions? = null,
+)
+
+data class XiaomiSetupActions(
+    val onAutostart: () -> Unit = {},
+    val onBattery: () -> Unit = {},
+    val onOtherPermissions: () -> Unit = {},
 )
 
 /**
@@ -163,6 +171,8 @@ private fun AccessibilitySetup(state: OnboardingState, actions: OnboardingAction
     BigButton(stringResource(R.string.onb_open_a11y_settings), onClick = actions.onOpenAccessibilitySettings)
     BigOutlinedButton(stringResource(R.string.onb_open_app_info), onClick = actions.onOpenAppInfo)
 
+    actions.xiaomi?.let { XiaomiSetup(it) }
+
     val status = LocalStatusColors.current
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) {}) {
         Icon(
@@ -182,6 +192,34 @@ private fun AccessibilitySetup(state: OnboardingState, actions: OnboardingAction
     } else {
         TextButton(onClick = actions.onFinish, modifier = Modifier.heightIn(min = 48.dp)) {
             Text(stringResource(R.string.onb_skip), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Xiaomi telefonlar hizmeti arka planda durdurabildiği için kurulumda üç ayar baştan yapılır. */
+@Composable
+private fun XiaomiSetup(actions: XiaomiSetupActions) {
+    androidx.compose.material3.Card(
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.padding(20.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(R.string.onb_xiaomi_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.onb_xiaomi_body), style = MaterialTheme.typography.bodyMedium)
+            listOf(
+                R.string.broken_autostart to actions.onAutostart,
+                R.string.broken_battery to actions.onBattery,
+                R.string.broken_popups to actions.onOtherPermissions,
+            ).forEachIndexed { i, (label, onClick) ->
+                androidx.compose.material3.FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    Text("${i + 1}. " + stringResource(label), style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

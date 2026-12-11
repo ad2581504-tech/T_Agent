@@ -90,6 +90,13 @@ class ScreenshotTest {
         OnboardingScreen(OnboardingState(OnboardingPage.Accessibility), OnboardingActions())
     }
 
+    @Test fun onboarding_xiaomi() = shot("19_kurulum_xiaomi_ayarlari") {
+        OnboardingScreen(
+            OnboardingState(OnboardingPage.Accessibility),
+            OnboardingActions(xiaomi = tr.tubitak.tagent.app.ui.onboarding.XiaomiSetupActions()),
+        )
+    }
+
     @Test fun settings() = shot("12_ayarlar") {
         SettingsScreen(SettingsUiState(hasApiKey = true, accessibilityEnabled = true, versionName = "0.1.0-faz1"), SettingsActions())
     }

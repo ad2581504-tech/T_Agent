@@ -87,6 +87,15 @@ fun TAgentNavHost(container: AppContainer) {
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
                     onOpenAppInfo = { context.openAppInfo() },
                     onFinish = { vm.onFinish(goHome) },
+                    xiaomi = if (isXiaomiFamily) {
+                        tr.tubitak.tagent.app.ui.onboarding.XiaomiSetupActions(
+                            onAutostart = { context.openAutostartSettings() },
+                            onBattery = { context.openBatterySettings() },
+                            onOtherPermissions = { context.openMiuiOtherPermissions() },
+                        )
+                    } else {
+                        null
+                    },
                 ),
             )
         }
