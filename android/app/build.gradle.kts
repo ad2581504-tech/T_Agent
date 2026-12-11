@@ -18,7 +18,7 @@ android {
 
     defaultConfig {
         applicationId = "tr.tubitak.tagent"
-        minSdk = 30
+        minSdk = 26
         targetSdk = 36
         versionCode = tagentVersionCode
         versionName = tagentVersionName
@@ -32,6 +32,10 @@ android {
             storePassword = "tagent-prototype"
             keyAlias = "tagent"
             keyPassword = "tagent-prototype"
+            // Tüm imza şemaları: eski ve üreticiye özel kurulum programlarıyla en geniş uyum.
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
