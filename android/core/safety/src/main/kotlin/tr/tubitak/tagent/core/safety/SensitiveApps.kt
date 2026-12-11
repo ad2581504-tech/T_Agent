@@ -1,0 +1,33 @@
+package tr.tubitak.tagent.core.safety
+
+/**
+ * Banka, ödeme ve cüzdan uygulamaları. Bu sürümde ajan bunları yalnızca **açabilir**;
+ * içlerinde dokunma, yazma veya kaydırma yapmaz (para ve kimlik bilgisi riski).
+ *
+ * Tanıma iki yolla yapılır: bilinen paketler listesi ve paket adındaki işaretler
+ * ("bank", "wallet", "pay" gibi bir paket bölümü). Bilinmeyen bir banka uygulaması da
+ * çoğunlukla ikinci yolla yakalanır; yanlışlıkla engellemek, yanlışlıkla izin vermekten iyidir.
+ */
+object SensitiveApps {
+
+    private val KNOWN = setOf(
+        "com.ziraat.ziraatmobil", "com.garanti.cepsubesi", "com.garantibbva.cepsubesi", "com.akbank.android.apps.akbank_direkt",
+        "com.ykb.android", "com.pozitron.iscep", "com.vakifbank.mobile", "com.tmobtech.halkbank", "com.teb",
+        "finansbank.enpara", "com.finansbank.mobile.cepsube", "com.denizbank.mobildeniz", "com.kuveytturk.mobil",
+        "com.ingbanktr.ingmobil", "tr.com.hsbc.hsbcturkey", "com.albarakaturk", "com.magiclick.odeabank",
+        "com.fibabanka.mobile", "com.sekerbank.mobile", "tr.com.turkiyefinans.mobile", "com.vakifkatilim.mobil",
+        "com.ziraatkatilim.mobilenew", "com.mobillium.papara", "com.papara.app", "com.ininal.wallet", "com.tosla.app",
+        "com.google.android.apps.walletnfcrel", "com.paypal.android.p2pmobile", "com.revolut.revolut", "com.wise.android",
+        "com.binance.dev", "tr.gov.turkiye.edevlet.kapisi", "com.btcturk", "com.paribu.app",
+    )
+
+    private val PACKAGE_MARKERS = listOf("bank", "banka", "wallet", "cuzdan", "papara", "crypto", "kripto", "borsa", "edevlet")
+    private val PACKAGE_SEGMENTS = setOf("pay", "payment", "odeme", "finans", "finance", "cepsube", "iscep", "mobilsube")
+
+    fun isSensitive(packageName: String?): Boolean {
+        val pkg = packageName?.lowercase() ?: return false
+        if (pkg in KNOWN) return true
+        val segments = pkg.split('.', '_')
+        return segments.any { seg -> seg in PACKAGE_SEGMENTS || PACKAGE_MARKERS.any { it in seg } }
+    }
+}

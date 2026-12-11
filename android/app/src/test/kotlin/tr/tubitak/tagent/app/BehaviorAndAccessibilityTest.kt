@@ -40,15 +40,33 @@ class BehaviorAndAccessibilityTest {
     @Test
     fun startButtonIsDisabledUntilAGoalIsTyped() {
         compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions()) } }
-        compose.onNodeWithText("Başlat").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Başlat").assertIsNotEnabled()
     }
 
     @Test
     fun exampleChipFillsTheGoal() {
         var goal = ""
         compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onGoalChange = { goal = it })) } }
-        compose.onNodeWithText("Wi-Fi'yi aç").performScrollTo().performClick()
-        assertThat(goal).isEqualTo("Wi-Fi'yi aç")
+        compose.onNodeWithText("Ayarlardan ekran parlaklığını artır").performScrollTo().performClick()
+        assertThat(goal).isEqualTo("Ayarlardan ekran parlaklığını artır")
+    }
+
+    @Test
+    fun quickCommandRunsImmediately() {
+        var command = ""
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onQuickCommand = { command = it })) } }
+        compose.onNodeWithText("Feneri aç").performScrollTo().performClick()
+        assertThat(command).isEqualTo("Feneri aç")
+    }
+
+    @Test
+    fun missingApiKeyShowsTheHelpCard() {
+        var opened = false
+        compose.setContent {
+            TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onOpenApiKey = { opened = true }), apiKeySet = false) }
+        }
+        compose.onNodeWithText("Anahtar nasıl alınır?").performScrollTo().performClick()
+        assertThat(opened).isTrue()
     }
 
     @Test

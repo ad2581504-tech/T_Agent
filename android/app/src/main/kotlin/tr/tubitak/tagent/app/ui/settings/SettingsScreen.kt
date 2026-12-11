@@ -62,6 +62,8 @@ data class SettingsActions(
     val onBudgetDraft: (String) -> Unit = {},
     val onOpenAccessibilitySettings: () -> Unit = {},
     val onRerunOnboarding: () -> Unit = {},
+    val onOpenKeyWebsite: () -> Unit = {},
+    val onPasteKey: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,6 +101,7 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: M
                 stringResource(if (state.hasApiKey) R.string.settings_api_key_saved else R.string.settings_api_key_missing),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            if (!state.hasApiKey) ApiKeyHelp(actions)
             OutlinedTextField(
                 value = state.apiKeyDraft,
                 onValueChange = actions.onApiKeyDraft,
@@ -120,7 +123,6 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: M
             Section(stringResource(R.string.settings_models))
             ModelField(stringResource(R.string.settings_planner), state.settings.plannerModel, actions.onPlanner)
             ModelField(stringResource(R.string.settings_verifier), state.settings.verifierModel, actions.onVerifier)
-            ModelField(stringResource(R.string.settings_grounder), state.settings.grounderModel, actions.onGrounder)
             HorizontalDivider()
 
             SwitchRow(
@@ -152,6 +154,27 @@ fun SettingsScreen(state: SettingsUiState, actions: SettingsActions, modifier: M
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Anahtarın nasıl alınacağını adım adım anlatır; siteyi ve panodan yapıştırmayı tek dokunuşa indirir. */
+@Composable
+private fun ApiKeyHelp(actions: SettingsActions) {
+    androidx.compose.material3.Card(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.key_help_title), style = MaterialTheme.typography.titleMedium)
+            listOf(R.string.key_help_1, R.string.key_help_2, R.string.key_help_3, R.string.key_help_4).forEachIndexed { i, res ->
+                Text("${i + 1}. " + stringResource(res), style = MaterialTheme.typography.bodyMedium)
+            }
+            BigButton(stringResource(R.string.key_help_open_site), onClick = actions.onOpenKeyWebsite)
+            BigOutlinedButton(stringResource(R.string.key_help_paste), onClick = actions.onPasteKey)
         }
     }
 }

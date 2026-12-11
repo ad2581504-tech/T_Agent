@@ -15,6 +15,8 @@ dependencies {
     api(project(":core:model"))
     api(project(":core:safety"))
     api(libs.kotlinx.coroutines.core)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)

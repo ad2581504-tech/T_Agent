@@ -18,7 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,10 +42,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import tr.tubitak.tagent.app.R
-import tr.tubitak.tagent.app.ui.components.BigButton
 
 /** Görev ekranının kullanıcı eylemleri (UDF: olaylar yukarı). */
 data class HomeActions(
@@ -52,6 +56,8 @@ data class HomeActions(
     val onNewTask: () -> Unit = {},
     val onOpenSettings: () -> Unit = {},
     val onOpenSetup: () -> Unit = {},
+    val onQuickCommand: (String) -> Unit = {},
+    val onOpenApiKey: () -> Unit = {},
 )
 
 /**
@@ -65,6 +71,7 @@ fun HomeScreen(
     accessibilityEnabled: Boolean,
     actions: HomeActions,
     modifier: Modifier = Modifier,
+    apiKeySet: Boolean = true,
 ) {
     Scaffold(
         modifier = modifier,
@@ -84,7 +91,7 @@ fun HomeScreen(
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        MainPane(state, accessibilityEnabled, actions)
+                        MainPane(state, accessibilityEnabled, apiKeySet, actions)
                     }
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         StepHistory(state.steps)
@@ -92,7 +99,7 @@ fun HomeScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    MainPane(state, accessibilityEnabled, actions)
+                    MainPane(state, accessibilityEnabled, apiKeySet, actions)
                     if (state.steps.isNotEmpty()) {
                         Spacer(Modifier.height(24.dp))
                         StepHistory(state.steps)
@@ -106,32 +113,91 @@ fun HomeScreen(
 }
 
 @Composable
-private fun MainPane(state: AgentUiState, accessibilityEnabled: Boolean, actions: HomeActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        DemoBanner()
+private fun MainPane(state: AgentUiState, accessibilityEnabled: Boolean, apiKeySet: Boolean, actions: HomeActions) {
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         when {
             state.state.isRunning -> LiveStepCard(state, onStop = actions.onStop)
             state.showResult -> ResultCard(state, onNewTask = actions.onNewTask)
             else -> {
-                if (!accessibilityEnabled) AccessibilityOffCard(actions.onOpenSetup)
+                Greeting()
                 TaskInput(state, actions)
+                QuickCommands(actions.onQuickCommand)
+                if (!accessibilityEnabled) AccessibilityOffCard(actions.onOpenSetup)
+                if (!apiKeySet) ApiKeyCard(actions.onOpenApiKey)
+                ExampleTasks(actions.onGoalChange)
             }
         }
     }
 }
 
+/** Gemini tarzı karşılama: büyük, sade başlık. */
 @Composable
-private fun DemoBanner() {
+private fun Greeting() {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
+        Text(
+            stringResource(R.string.home_greeting),
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.task_title), style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+/** Tek dokunuşla çalışan hazır komutlar (modele sorulmaz, internetsiz). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun QuickCommands(onRun: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.quick_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        }
+        Text(stringResource(R.string.quick_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val commands = listOf(
+            R.string.quick_torch, R.string.quick_alarm, R.string.quick_wifi,
+            R.string.quick_text, R.string.quick_whatsapp, R.string.quick_volume,
+        ).map { stringResource(it) }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            maxItemsInEachRow = 2,
+        ) {
+            commands.forEach { text ->
+                FilledTonalButton(
+                    onClick = { onRun(text) },
+                    shape = RoundedCornerShape(20.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                ) {
+                    Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                }
+            }
+        }
+    }
+}
+
+/** Yapay zekâ anahtarı yoksa: hazır komutlar çalışır, diğer görevler için anahtar gerekir. */
+@Composable
+private fun ApiKeyCard(onOpenApiKey: () -> Unit) {
     Card(
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         ),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(painterResource(R.drawable.ic_info), contentDescription = null)
-            Spacer(Modifier.width(12.dp))
-            Text(stringResource(R.string.demo_banner), style = MaterialTheme.typography.bodyMedium)
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_key), contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.key_card_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            }
+            Text(stringResource(R.string.key_card_body), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = onOpenApiKey, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.key_card_action), style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }
@@ -163,36 +229,47 @@ private fun AccessibilityOffCard(onOpenSetup: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Gemini tarzı yuvarlak görev kutusu; sağdaki düğmeyle başlatılır. */
 @Composable
 private fun TaskInput(state: AgentUiState, actions: HomeActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(
-            stringResource(R.string.task_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
-        OutlinedTextField(
-            value = state.goal,
-            onValueChange = actions.onGoalChange,
-            label = { Text(stringResource(R.string.task_hint)) },
-            textStyle = MaterialTheme.typography.bodyLarge,
-            minLines = 2,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { if (state.canStart) actions.onStart() }),
-            modifier = Modifier.fillMaxWidth(),
-        )
+    OutlinedTextField(
+        value = state.goal,
+        onValueChange = actions.onGoalChange,
+        placeholder = { Text(stringResource(R.string.task_hint), style = MaterialTheme.typography.bodyLarge) },
+        textStyle = MaterialTheme.typography.bodyLarge,
+        minLines = 2,
+        shape = RoundedCornerShape(28.dp),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Go),
+        keyboardActions = KeyboardActions(onGo = { if (state.canStart) actions.onStart() }),
+        trailingIcon = {
+            FilledIconButton(
+                onClick = actions.onStart,
+                enabled = state.canStart,
+                modifier = Modifier.padding(end = 8.dp).size(56.dp),
+            ) {
+                Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.action_start))
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+/** Yapay zekâ ile yapılan örnek görevler: dokununca kutuya yazılır. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ExampleTasks(onPick: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.task_examples), style = MaterialTheme.typography.titleMedium)
         val examples = listOf(R.string.example_wifi, R.string.example_alarm, R.string.example_message).map { stringResource(it) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             examples.forEach { text ->
                 SuggestionChip(
-                    onClick = { actions.onGoalChange(text) },
-                    label = { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp)) },
+                    onClick = { onPick(text) },
+                    shape = RoundedCornerShape(16.dp),
+                    label = { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 10.dp)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }
         }
-        BigButton(stringResource(R.string.action_start), onClick = actions.onStart, enabled = state.canStart)
     }
 }

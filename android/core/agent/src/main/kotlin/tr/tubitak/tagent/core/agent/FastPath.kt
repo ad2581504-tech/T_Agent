@@ -1,0 +1,290 @@
+package tr.tubitak.tagent.core.agent
+
+import tr.tubitak.tagent.core.safety.AppAllowlist
+import java.util.Locale
+
+/**
+ * Hazır komutlar: "feneri aç", "saat 7'ye alarm kur", "WhatsApp'ı aç" gibi tek
+ * adımlık istekler modele sorulmadan, Android'in kendi Intent ve API'leriyle
+ * doğrudan uygulanır. İnternet ve API anahtarı gerekmez, saniyenin altında biter.
+ *
+ * Windows sürümündeki `agent-core/src/fastpath.rs` ile aynı tasarım: eşleşme
+ * bilerek tutucudur, görev metninin **tamamı** bir komuta karşılık gelmelidir.
+ * "WhatsApp'ı aç ve Ahmet'e yaz" gibi birden fazla iş içeren ya da ekranı
+ * görmeyi gerektiren her istek modele gider.
+ *
+ * # Yeni komut eklemek
+ * - Uygulama veya ayar sayfası: [AppAllowlist.apps] listesine bir satır.
+ * - Açma/kapama türü komut: [SIMPLE_COMMANDS] tablosuna bir satır
+ *   (nesne adları, fiiller, eylem, niyet, özet).
+ * - Sayı içeren komut (saat, süre, numara): bu dosyada küçük bir ayrıştırıcı.
+ */
+object FastPath {
+
+    /** Hazır komutun uygulayacağı tek işlem. Platformdan bağımsızdır; Android karşılığı uygulamadadır. */
+    sealed interface FastAction {
+        /** İzin listesindeki bir uygulamayı veya ayar sayfasını aç. */
+        data class OpenApp(val key: String) : FastAction
+
+        /**
+         * Telefonda kurulu bir uygulamayı adıyla aç ("Instagram'ı aç", "watsapı aç").
+         * [names] ek atılmış aday adlardır; uygulayıcı kurulu uygulamalar arasında bulanık arar.
+         */
+        data class OpenInstalledApp(val names: List<String>) : FastAction
+        data class Torch(val on: Boolean) : FastAction
+        data class Volume(val change: VolumeChange) : FastAction
+
+        /** Wi-Fi'yi aç/kapat: Android 10+ uygulamaların Wi-Fi'yi değiştirmesine izin vermez; hızlı panel açılır. */
+        data class Wifi(val on: Boolean) : FastAction
+        data class SetAlarm(val hour: Int, val minute: Int) : FastAction
+        data class SetTimer(val seconds: Int) : FastAction
+
+        /** Numarayı tuşla; aramayı kullanıcı yeşil düğmeyle kendisi başlatır. */
+        data class Dial(val number: String) : FastAction
+
+        /** Yazı boyutu ayarını aç (sistem ayarını uygulamalar doğrudan değiştiremez). */
+        data object TextSize : FastAction
+
+        /** Fotoğraf çekmek için kamerayı aç. */
+        data object Camera : FastAction
+    }
+
+    enum class VolumeChange { Up, Down, Mute }
+
+    /** Eşleşen hazır komut. */
+    data class FastCommand(
+        /** Kararlı kimlik (denetim kaydı ve değerlendirme için), ör. `open:whatsapp`. */
+        val id: String,
+        val action: FastAction,
+        /** Adım listesinde gösterilen kısa Türkçe niyet. */
+        val intentTr: String,
+        /** Başarıda gösterilecek özet. */
+        val summaryTr: String,
+    )
+
+    private class SimpleCommand(
+        val id: String,
+        val objects: List<String>,
+        val verbs: List<String>,
+        val action: FastAction,
+        val intentTr: String,
+        val summaryTr: String,
+    )
+
+    /** "Aç" fiilinin kabul edilen biçimleri. */
+    private val OPEN_VERBS = listOf("aç", "açın", "açınız", "açar", "açabilir", "açsana", "açıver", "başlat", "çalıştır", "ac", "göster")
+    private val ON_VERBS = listOf("aç", "açın", "açar", "açabilir", "açsana", "yak", "yakar", "yakabilir", "ac")
+    private val OFF_VERBS = listOf("kapat", "kapatın", "kapatır", "kapatabilir", "kapatsana", "söndür", "söndürür")
+    private val SET_VERBS = listOf("kur", "kurun", "kurar", "kurabilir", "ayarla", "ayarlar", "ayarlayabilir", "koy", "koyar", "başlat")
+    private val CALL_VERBS = listOf("ara", "arar", "arayabilir", "arasana", "çevir", "tuşla")
+
+    private val TORCH = listOf("fener", "el feneri", "flaş", "flash")
+    private val WIFI = listOf("wi-fi", "wifi", "kablosuz", "kablosuz ağ")
+
+    private val SIMPLE_COMMANDS: List<SimpleCommand> = listOf(
+        SimpleCommand("torch:on", TORCH, ON_VERBS, FastAction.Torch(true), "Feneri aç", "Fener açıldı."),
+        SimpleCommand("torch:off", TORCH, OFF_VERBS, FastAction.Torch(false), "Feneri kapat", "Fener kapatıldı."),
+        SimpleCommand(
+            "volume:up", listOf("ses", "sesi biraz"),
+            listOf("aç", "açar", "açabilir", "artır", "arttır", "artırır", "yükselt", "yükseltir"),
+            FastAction.Volume(VolumeChange.Up), "Sesi artır", "Ses yükseltildi.",
+        ),
+        SimpleCommand(
+            "volume:down", listOf("ses", "sesi biraz"),
+            listOf("kıs", "kısar", "kısabilir", "azalt", "azaltır", "düşür"),
+            FastAction.Volume(VolumeChange.Down), "Sesi azalt", "Ses kısıldı.",
+        ),
+        SimpleCommand(
+            "volume:mute", listOf("ses", "sessize"),
+            listOf("kapat", "kapatır", "kapatabilir", "sustur", "al"),
+            FastAction.Volume(VolumeChange.Mute), "Sesi kapat / aç", "Ses kapatıldı (tekrar söylerseniz açılır).",
+        ),
+        SimpleCommand("wifi:on", WIFI, ON_VERBS, FastAction.Wifi(true), "Wi-Fi'yi aç", "Wi-Fi paneli açıldı."),
+        SimpleCommand("wifi:off", WIFI, OFF_VERBS, FastAction.Wifi(false), "Wi-Fi'yi kapat", "Wi-Fi paneli açıldı."),
+        SimpleCommand(
+            "text:size", listOf("yazı", "yazılar", "yazı boyutu", "yazı tipi", "yazı tipi boyutu", "harf", "harfler", "yazı büyüklüğü"),
+            listOf("büyüt", "büyült", "büyütür", "büyütebilir", "artır", "arttır", "küçült", "değiştir", "ayarla"),
+            FastAction.TextSize, "Yazı boyutu ayarını aç", "Yazı boyutu ayarı açıldı.",
+        ),
+        SimpleCommand(
+            "camera:photo", listOf("fotoğraf", "resim", "selfie", "özçekim"),
+            listOf("çek", "çeker", "çekebilir", "çeksene"),
+            FastAction.Camera, "Kamerayı aç", "Kamera açıldı.",
+        ),
+    )
+
+    /** Anlama katkısı olmayan nezaket/dolgu sözcükleri. */
+    private val FILLER = setOf(
+        "lütfen", "lutfen", "hemen", "şimdi", "simdi", "bana", "benim", "için", "rica", "ederim", "bi", "bir", "şu", "şunu",
+    )
+
+    /** Soru ekleri ("açar mısın"). */
+    private val QUESTION = setOf("mısın", "misin", "musun", "müsün", "mısınız", "misiniz", "musunuz", "müsünüz", "mi", "mı")
+
+    /** Belirtme, yönelme ve çoğul ekleri ("whatsapp'ı", "feneri", "yazıları", "galeriyi"). */
+    private val SUFFIXES = listOf(
+        "", "ı", "i", "u", "ü", "yı", "yi", "yu", "yü", "nı", "ni", "nu", "nü", "a", "e", "ya", "ye",
+        "ları", "leri", "lar", "ler", "ğı", "ği", "ğu", "ğü",
+    )
+
+    private val FOLDED_SUFFIXES = SUFFIXES.map { it.replace('ı', 'i') }.toSet()
+
+    private val TURKISH: Locale = Locale.forLanguageTag("tr-TR")
+
+    /** Türkçe küçük harfe çevirir (I → ı, İ → i), noktalama ve fazla boşluğu atar; "7.30" → "7:30". */
+    fun normalize(text: String): String {
+        val lowered = text
+            .replace('’', '\'').replace('`', '\'').replace('´', '\'')
+            .lowercase(TURKISH)
+            .replace("̇", "")
+            .replace(Regex("(\\d)[.:](\\d)"), "$1:$2")
+        val kept = lowered.map { c -> if (c.isLetterOrDigit() || c == '\'' || c == '-' || c == ':' || c == '+') c else ' ' }
+        return String(kept.toCharArray()).trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
+    /** Görev bir hazır komutsa onu döndürür; değilse `null` (görev modele gider). */
+    fun match(goal: String): FastCommand? {
+        // Uzun metinler, birden fazla cümle veya virgüllü istekler hiçbir zaman hazır komut değildir.
+        if (goal.length > 60 || '\n' in goal || ',' in goal) return null
+        // Paket adı, adres veya Intent ("com.x aç", "intent://…") hiçbir zaman hazır komut değildir.
+        if (RAW_TARGET.containsMatchIn(goal)) return null
+        val words = normalize(goal).split(' ').filter { it.isNotEmpty() && it !in FILLER }.toMutableList()
+        while (words.isNotEmpty() && words.last() in QUESTION) words.removeAt(words.lastIndex)
+        if (words.size < 2 || "ve" in words || "sonra" in words && "öğleden" !in words) return null
+        val verb = words.last()
+        val objectWords = words.dropLast(1)
+        if (objectWords.size > 6) return null
+        val obj = objectWords.joinToString(" ")
+
+        SIMPLE_COMMANDS.firstOrNull { cmd -> verb in cmd.verbs && cmd.objects.any { objectIs(obj, it) } }?.let {
+            return FastCommand(it.id, it.action, it.intentTr, it.summaryTr)
+        }
+        if (verb in SET_VERBS) {
+            parseAlarm(objectWords)?.let { return it }
+            parseTimer(objectWords)?.let { return it }
+        }
+        if (verb in CALL_VERBS) parseDial(objectWords)?.let { return it }
+        if (verb in OPEN_VERBS) return resolveOpen(obj)
+        return null
+    }
+
+    /** Nesne, verilen ada (ek almış veya eksiz) eşit mi? */
+    private fun objectIs(obj: String, name: String): Boolean {
+        // "WI-FI" Türkçe küçültülünce "wı-fı" olur; ı/i farkı nesne adında önemsizdir.
+        val o = obj.replace('ı', 'i')
+        val n = name.replace('ı', 'i')
+        if (!o.startsWith(n)) return false
+        val rest = o.removePrefix(n).removePrefix("'")
+        return rest in FOLDED_SUFFIXES
+    }
+
+    private fun stripSuffix(obj: String): List<String> {
+        if ('\'' in obj) {
+            val base = obj.substringBefore('\'')
+            return if (obj.substringAfter('\'') in SUFFIXES) listOf(base) else emptyList()
+        }
+        return SUFFIXES.filter { it.isNotEmpty() && obj.endsWith(it) }.map { obj.removeSuffix(it) } + obj
+    }
+
+    /**
+     * "WhatsApp'ı aç", "ekran ayarlarını aç". Ayar sayfaları yalnızca "… ayarları"
+     * biçiminde eşleşir: "bluetooth'u aç" özelliği açmak isteyebilir, sayfa açmak
+     * bunu yapmaz; o yüzden modele gider (Windows'taki kuralla aynı).
+     */
+    private fun resolveOpen(obj: String): FastCommand? {
+        if (':' in obj || '.' in obj || '/' in obj) return null
+        val candidates = stripSuffix(obj)
+        val known = candidates.firstNotNullOfOrNull { AppAllowlist.resolve(it) }
+        if (known != null) {
+            if (known.isSettingsPage && candidates.none { it.endsWith("ayarları") && AppAllowlist.resolve(it) == known }) return null
+            return FastCommand("open:${known.key}", FastAction.OpenApp(known.key), "${known.labelTr} uygulamasını aç", "${known.labelTr} açıldı.")
+        }
+        // Listede olmayan ad: telefonda kurulu uygulamalar arasında aranır. Özellik adları
+        // ("konumu aç", "uçak modunu aç") uygulama değildir; modele gider.
+        val words = obj.split(' ')
+        if (words.size > 3 || words.any { w -> w.any(Char::isDigit) }) return null
+        if (candidates.any { c -> FEATURES.any { f -> c == f || c.startsWith("$f ") || c.endsWith(" $f") } }) return null
+        val label = candidates.first().replaceFirstChar { it.titlecase(TURKISH) }
+        return FastCommand("open:installed", FastAction.OpenInstalledApp(candidates), "$label uygulamasını aç", "$label açıldı.")
+    }
+
+    private val RAW_TARGET = Regex("\\p{L}\\s*[:/]|[:/]\\s*[\\p{L}/]|\\p{L}\\.\\p{L}")
+
+    /** Uygulama değil, telefonun bir özelliği olan adlar. */
+    private val FEATURES = setOf(
+        "konum", "gps", "bluetooth", "mobil veri", "veri", "uçak modu", "uçak", "karanlık mod", "karanlık tema", "gece modu",
+        "gece ışığı", "hotspot", "erişim noktası", "ekran", "parlaklık", "titreşim", "rahatsız etmeyin", "nfc", "otomatik döndürme",
+        "ses", "wifi", "wi-fi", "internet", "ışık", "ışıklar", "lamba", "kapı", "pencere", "klima", "televizyon", "tv", "perde",
+        "kilit", "ekran kilidi", "mod", "tema", "pil tasarrufu", "güç tasarrufu", "alarm", "fener",
+    )
+
+    private val TIME = Regex("^(\\d{1,2})(?::(\\d{2}))?(?:'?[a-zçğıöşü]{0,3})?$")
+    private val ALARM_WORDS = setOf("saat", "sabah", "akşam", "öğle", "öğleden", "sonra", "gece", "yarın", "buçuk", "buçuğa", "buçukta")
+
+    /** "Saat 7'ye alarm kur", "yarın sabah 6:45'e alarm kur", "akşam 9 buçuğa alarm kur". */
+    private fun parseAlarm(words: List<String>): FastCommand? {
+        if (words.none { w -> listOf("alarm", "çalar").any { objectIs(w, it) } }) return null
+        var hour: Int? = null
+        var minute = 0
+        for (w in words) {
+            val m = TIME.matchEntire(w)
+            when {
+                m != null -> {
+                    if (hour != null) return null
+                    hour = m.groupValues[1].toInt()
+                    minute = m.groupValues[2].ifEmpty { "0" }.toInt()
+                }
+                w.startsWith("buçu") -> minute = 30
+                w in ALARM_WORDS || objectIs(w, "alarm") || w == "çalar" -> Unit
+                else -> return null
+            }
+        }
+        var h = hour ?: return null
+        if (h > 23 || minute > 59) return null
+        val evening = "akşam" in words || ("öğleden" in words && "sonra" in words) || ("gece" in words && h in 6..11)
+        if (evening && h < 12) h += 12
+        val time = "%02d:%02d".format(h, minute)
+        return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute), "$time için alarm kur", "Alarm $time için kuruldu.")
+    }
+
+    private val UNITS = mapOf("saniye" to 1, "dakika" to 60, "dk" to 60, "saat" to 3600)
+
+    /** "5 dakikalık zamanlayıcı kur", "10 dakikaya sayaç kur". */
+    private fun parseTimer(words: List<String>): FastCommand? {
+        if (words.none { w -> listOf("zamanlayıcı", "sayaç", "geri sayım").any { w.startsWith(it.substringBefore(' ')) } }) return null
+        var seconds = 0
+        var i = 0
+        while (i < words.size) {
+            val w = words[i]
+            val n = w.toIntOrNull()
+            when {
+                n != null && i + 1 < words.size -> {
+                    val unit = UNITS.entries.firstOrNull { words[i + 1].startsWith(it.key) } ?: return null
+                    seconds += n * unit.value
+                    i++
+                }
+                w.startsWith("zamanlayıcı") || w.startsWith("sayaç") || w.startsWith("sayac") || w == "geri" || w.startsWith("sayım") -> Unit
+                else -> return null
+            }
+            i++
+        }
+        if (seconds !in 1..86_399) return null
+        val label = describeDuration(seconds)
+        return FastCommand("timer:$seconds", FastAction.SetTimer(seconds), "$label zamanlayıcı kur", "$label zamanlayıcı başlatıldı.")
+    }
+
+    private fun describeDuration(seconds: Int): String = buildList {
+        if (seconds >= 3600) add("${seconds / 3600} saat")
+        if (seconds % 3600 >= 60) add("${seconds % 3600 / 60} dakika")
+        if (seconds % 60 > 0) add("${seconds % 60} saniye")
+    }.joinToString(" ")
+
+    /** "0555 123 45 67'yi ara". İsimle arama ("annemi ara") rehber gerektirir; modele gider. */
+    private fun parseDial(words: List<String>): FastCommand? {
+        val parts = words.toMutableList()
+        parts[parts.lastIndex] = parts.last().substringBefore('\'')
+        val number = parts.joinToString("")
+        if (!Regex("^\\+?\\d{3,15}$").matches(number)) return null
+        return FastCommand("dial", FastAction.Dial(number), "$number numarasını tuşla", "$number numarası tuşlandı.")
+    }
+}

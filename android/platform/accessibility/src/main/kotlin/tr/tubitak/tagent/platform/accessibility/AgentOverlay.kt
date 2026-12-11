@@ -1,0 +1,120 @@
+package tr.tubitak.tagent.platform.accessibility
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/** Panelde gösterilecek durum. */
+data class OverlayState(
+    val status: String,
+    val consentId: String? = null,
+    val question: String? = null,
+    val detail: String? = null,
+    /** Görev bitti: Durdur yerine Kapat düğmesi. */
+    val finished: Boolean = false,
+)
+
+/**
+ * Ajan başka bir uygulamada çalışırken ekranın üstünde duran küçük panel:
+ * "şu an ne yapıyorum", büyük kırmızı **Durdur** düğmesi ve gerektiğinde
+ * **Evet / Hayır** onay soruları. Erişilebilirlik paneli olduğu için ek izin gerekmez
+ * ve ajanın okuduğu ekran listesine girmez.
+ */
+class AgentOverlay internal constructor(private val service: AccessibilityService) {
+
+    var onStop: () -> Unit = {}
+    var onConsent: (id: String, approve: Boolean) -> Unit = { _, _ -> }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val wm get() = service.getSystemService(WindowManager::class.java)
+    private var root: LinearLayout? = null
+
+    fun show(state: OverlayState) = main.post { render(state) }
+
+    fun hide() = main.post {
+        root?.let { runCatching { wm.removeView(it) } }
+        root = null
+    }
+
+    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), service.resources.displayMetrics).toInt()
+
+    private fun render(state: OverlayState) {
+        val view = root ?: create().also { root = it }
+        view.removeAllViews()
+        view.addView(text(state.status, 17f, bold = state.question == null))
+        if (state.question != null && state.consentId != null) {
+            view.addView(text(state.question, 19f, bold = true))
+            state.detail?.let { view.addView(text(it, 15f, bold = false)) }
+            val row = LinearLayout(service).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(button("Hayır", Color.parseColor("#B3261E")) { onConsent(state.consentId, false) }, weighted())
+            row.addView(button("Evet, yap", Color.parseColor("#1E6B34")) { onConsent(state.consentId, true) }, weighted())
+            view.addView(row)
+        } else if (state.finished) {
+            view.addView(button("Kapat", Color.parseColor("#3A4A5C")) { hide() })
+        } else {
+            view.addView(button("Durdur", Color.parseColor("#B3261E")) { onStop() })
+        }
+    }
+
+    private fun weighted() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+        setMargins(dp(4), dp(8), dp(4), 0)
+    }
+
+    private fun create(): LinearLayout {
+        val layout = LinearLayout(service).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(Color.parseColor("#F21B1F24"))
+            }
+            elevation = dp(8).toFloat()
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP
+            x = 0
+            y = dp(36)
+            horizontalMargin = 0.03f
+        }
+        wm.addView(layout, params)
+        return layout
+    }
+
+    private fun text(value: String, sizeSp: Float, bold: Boolean) = TextView(service).apply {
+        text = value
+        setTextColor(Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setPadding(0, dp(2), 0, dp(2))
+    }
+
+    private fun button(label: String, color: Int, onClick: () -> Unit) = Button(service).apply {
+        text = label
+        isAllCaps = false
+        setTextColor(Color.WHITE)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        minHeight = dp(56)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(28).toFloat()
+            setColor(color)
+        }
+        setOnClickListener { onClick() }
+    }
+}

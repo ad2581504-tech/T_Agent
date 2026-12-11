@@ -1,0 +1,189 @@
+package tr.tubitak.tagent.app.fastpath
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.hardware.camera2.CameraAccessException
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
+import android.net.Uri
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.provider.AlarmClock
+import android.provider.MediaStore
+import android.provider.Settings
+import tr.tubitak.tagent.core.agent.FastActionExecutor
+import tr.tubitak.tagent.core.agent.FastOutcome
+import tr.tubitak.tagent.core.agent.FastPath.FastAction
+import tr.tubitak.tagent.core.agent.FastPath.VolumeChange
+import tr.tubitak.tagent.core.safety.AppAllowlist
+
+/**
+ * Hazır komutları Android'in herkese açık Intent ve API'leriyle uygular.
+ * Erişilebilirlik hizmeti gerekmez; ek izin olarak yalnızca alarm kurma ve
+ * Wi-Fi durumunu okuma (ikisi de "normal" izin, kullanıcıya sorulmaz) kullanılır.
+ *
+ * Sistemin geri okuyabildiği sonuçlar (fener, ses seviyesi, Wi-Fi zaten açık)
+ * "doğrulandı" sayılır; uygulama veya panel açmak yalnızca "uygulandı" sayılır.
+ */
+class AndroidFastActionExecutor(
+    context: Context,
+    private val installed: InstalledApps = InstalledApps(context),
+) : FastActionExecutor {
+    private val context = context.applicationContext
+
+    override suspend fun execute(action: FastAction): FastOutcome = when (action) {
+        is FastAction.OpenApp -> openApp(action.key)
+        is FastAction.OpenInstalledApp -> openInstalled(action.names)
+        is FastAction.Torch -> torch(action.on)
+        is FastAction.Volume -> volume(action.change)
+        is FastAction.Wifi -> wifi(action.on)
+        is FastAction.SetAlarm -> launch(
+            Intent(AlarmClock.ACTION_SET_ALARM)
+                .putExtra(AlarmClock.EXTRA_HOUR, action.hour)
+                .putExtra(AlarmClock.EXTRA_MINUTES, action.minute)
+                .putExtra(AlarmClock.EXTRA_MESSAGE, "T-Agent")
+                // Saat uygulaması yeni alarmı göstersin: kullanıcı kurulduğunu ekranda görür.
+                .putExtra(AlarmClock.EXTRA_SKIP_UI, false),
+            missing = "Bu telefonda alarm kurabilen bir saat uygulaması bulunamadı.",
+        )
+        is FastAction.SetTimer -> launch(
+            Intent(AlarmClock.ACTION_SET_TIMER)
+                .putExtra(AlarmClock.EXTRA_LENGTH, action.seconds)
+                .putExtra(AlarmClock.EXTRA_MESSAGE, "T-Agent")
+                .putExtra(AlarmClock.EXTRA_SKIP_UI, false),
+            missing = "Bu telefonda zamanlayıcı kurabilen bir saat uygulaması bulunamadı.",
+        )
+        is FastAction.Dial -> launch(
+            Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.number, null)),
+            missing = "Bu cihazda telefon uygulaması yok.",
+            note = "Aramak için yeşil düğmeye dokunun.",
+        )
+        FastAction.TextSize -> launchFirst(
+            listOf(Intent(TEXT_READING_SETTINGS), Intent(Settings.ACTION_DISPLAY_SETTINGS)),
+            note = "\"Yazı boyutu\" kaydırıcısını sağa çekin.",
+        )
+        FastAction.Camera -> launch(
+            Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
+            missing = "Bu cihazda kamera uygulaması bulunamadı.",
+            note = "Çekmek için deklanşöre dokunun.",
+        )
+    }
+
+    private fun openApp(key: String): FastOutcome {
+        val app = AppAllowlist.resolve(key) ?: return FastOutcome(false, detailTr = "Bu uygulama izin listesinde yok.")
+        val missing = "${app.labelTr} bu telefonda bulunamadı."
+        return when (val target = app.target) {
+            is AppAllowlist.Target.Package -> {
+                val intent = target.candidates.firstNotNullOfOrNull { context.packageManager.getLaunchIntentForPackage(it) }
+                    ?: return FastOutcome(false, detailTr = missing)
+                launch(intent, missing)
+            }
+            is AppAllowlist.Target.SettingsAction -> launchFirst(listOf(Intent(target.action), Intent(Settings.ACTION_SETTINGS)))
+            is AppAllowlist.Target.Category ->
+                launch(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, target.category), missing)
+            is AppAllowlist.Target.SystemAction -> launch(Intent(target.action), missing)
+        }
+    }
+
+    private suspend fun openInstalled(names: List<String>): FastOutcome {
+        val app = installed.find(names)
+            ?: return FastOutcome(false, detailTr = "Telefonda \"${names.first()}\" adında bir uygulama bulamadım. Adını ana ekranda göründüğü gibi yazmayı deneyin.")
+        val intent = context.packageManager.getLaunchIntentForPackage(app.packageName)
+            ?: return FastOutcome(false, detailTr = "${app.label} açılamadı.")
+        val outcome = launch(intent, missing = "${app.label} açılamadı.")
+        // Ad yanlış yazıldıysa hangi uygulamanın açıldığını söyle.
+        return if (outcome.success) outcome.copy(detailTr = "Açılan uygulama: ${app.label}.") else outcome
+    }
+
+    /** Model ve hazır komutlar için ortak: önce izin listesi, yoksa kurulu uygulamalarda ara. */
+    suspend fun openByName(name: String): FastOutcome =
+        if (AppAllowlist.resolve(name) != null) openApp(name) else openInstalled(listOf(name))
+
+    private fun torch(on: Boolean): FastOutcome {
+        val camera = context.getSystemService(CameraManager::class.java)
+            ?: return FastOutcome(false, detailTr = "Bu cihazda fener yok.")
+        return try {
+            val id = camera.cameraIdList.firstOrNull { id ->
+                val c = camera.getCameraCharacteristics(id)
+                c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true &&
+                    c.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+            } ?: return FastOutcome(false, detailTr = "Bu cihazda fener yok.")
+            camera.setTorchMode(id, on)
+            FastOutcome(true, verified = true, detailTr = if (on) "Fener açık." else "Fener kapalı.")
+        } catch (_: CameraAccessException) {
+            FastOutcome(false, detailTr = "Kamera şu an başka bir uygulamada kullanılıyor; fener açılamadı.")
+        } catch (_: IllegalArgumentException) {
+            FastOutcome(false, detailTr = "Bu cihazda fener yok.")
+        }
+    }
+
+    private fun volume(change: VolumeChange): FastOutcome {
+        val audio = context.getSystemService(AudioManager::class.java)
+            ?: return FastOutcome(false, detailTr = "Ses ayarına ulaşılamadı.")
+        val stream = AudioManager.STREAM_MUSIC
+        val max = audio.getStreamMaxVolume(stream)
+        val before = audio.getStreamVolume(stream)
+        return try {
+            when (change) {
+                VolumeChange.Mute -> {
+                    audio.adjustStreamVolume(stream, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
+                    val muted = audio.isStreamMute(stream)
+                    FastOutcome(true, verified = true, detailTr = if (muted) "Ses kapalı." else "Ses tekrar açıldı.")
+                }
+                VolumeChange.Up, VolumeChange.Down -> {
+                    val up = change == VolumeChange.Up
+                    if (up && before >= max) return FastOutcome(true, verified = true, detailTr = "Ses zaten en yüksek seviyede.")
+                    if (!up && before <= 0) return FastOutcome(true, verified = true, detailTr = "Ses zaten kapalı.")
+                    val delta = maxOf(1, max / 5) * if (up) 1 else -1
+                    audio.setStreamVolume(stream, (before + delta).coerceIn(0, max), AudioManager.FLAG_SHOW_UI)
+                    val after = audio.getStreamVolume(stream)
+                    FastOutcome(true, verified = after != before, detailTr = "Ses seviyesi $before/$max → $after/$max.")
+                }
+            }
+        } catch (_: SecurityException) {
+            // "Rahatsız etmeyin" açıkken sistem ses değişikliğini engelleyebilir.
+            FastOutcome(false, detailTr = "Telefon şu an ses değişikliğine izin vermiyor (Rahatsız Etmeyin açık olabilir).")
+        }
+    }
+
+    /**
+     * Android 10'dan beri uygulamalar Wi-Fi'yi kendisi açıp kapatamaz; kullanıcıya
+     * tek dokunuşluk hızlı panel gösterilir. Wi-Fi zaten istenen durumdaysa panel açılmaz.
+     */
+    @Suppress("DEPRECATION")
+    private fun wifi(on: Boolean): FastOutcome {
+        val wifi = context.getSystemService(WifiManager::class.java)
+        if (wifi != null && wifi.isWifiEnabled == on) {
+            return FastOutcome(true, verified = true, detailTr = if (on) "Wi-Fi zaten açık." else "Wi-Fi zaten kapalı.")
+        }
+        val panel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Intent(Settings.Panel.ACTION_WIFI) else Intent(Settings.ACTION_WIFI_SETTINGS)
+        return launchFirst(
+            listOf(panel, Intent(Settings.ACTION_WIFI_SETTINGS)),
+            note = if (on) "Açmak için Wi-Fi anahtarına dokunun." else "Kapatmak için Wi-Fi anahtarına dokunun.",
+        )
+    }
+
+    private fun launch(intent: Intent, missing: String, note: String? = null): FastOutcome = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        FastOutcome(true, verified = false, detailTr = note)
+    } catch (_: ActivityNotFoundException) {
+        FastOutcome(false, detailTr = missing)
+    } catch (_: SecurityException) {
+        FastOutcome(false, detailTr = missing)
+    }
+
+    private fun launchFirst(intents: List<Intent>, note: String? = null): FastOutcome {
+        for (intent in intents) {
+            val outcome = launch(intent, missing = "", note = note)
+            if (outcome.success) return outcome
+        }
+        return FastOutcome(false, detailTr = "Bu ayar ekranı bu telefonda açılamadı.")
+    }
+
+    private companion object {
+        /** Android 13+ "Ekran boyutu ve metin" sayfası; yoksa Ekran ayarlarına düşülür. */
+        const val TEXT_READING_SETTINGS = "android.settings.TEXT_READING_SETTINGS"
+    }
+}

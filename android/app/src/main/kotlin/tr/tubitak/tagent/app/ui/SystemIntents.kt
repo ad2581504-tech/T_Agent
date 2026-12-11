@@ -24,3 +24,18 @@ private fun Context.launchSafely(intent: Intent) {
         startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
+
+/** Bir web sayfasını tarayıcıda açar. */
+fun Context.openWebPage(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: ActivityNotFoundException) {
+        // Tarayıcı yoksa yapacak bir şey yok; ayarlar ekranı adımları yine gösteriyor.
+    }
+}
+
+/** Panodaki metin (kullanıcı "Panodan yapıştır"a bastığında okunur). */
+fun Context.clipboardText(): String? {
+    val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return null
+    return clipboard.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
+}

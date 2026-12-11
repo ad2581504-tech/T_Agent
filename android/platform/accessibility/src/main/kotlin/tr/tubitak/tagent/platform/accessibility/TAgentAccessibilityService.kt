@@ -11,15 +11,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * T-Agent erişilebilirlik hizmeti.
+ * T-Agent erişilebilirlik hizmeti: ajanın telefonu gördüğü ve kullandığı tek yer.
  *
- * Faz 1: yalnızca bağlandığını bildirir. Faz 2'de düğüm ağacı okuma,
- * `takeScreenshot`, `ACTION_CLICK` / `ACTION_SET_TEXT` eylemleri buraya eklenir.
+ * - Ekranı okuma: [ScreenReader] (düğüm ağacı + API 30+ ekran görüntüsü).
+ * - Eylemler: [ActionPerformer] (önce düğüm eylemleri, olmazsa dokunma hareketi).
+ * - Başka uygulamadayken görünen Durdur/onay paneli: [AgentOverlay].
+ *
+ * Hizmet yalnızca ajan çalışırken eylem yapar; kendi başına hiçbir şey başlatmaz.
+ * Olay akışını dinlemez (`onAccessibilityEvent` boş): ekran yalnızca ajan sorduğunda okunur.
  */
 class TAgentAccessibilityService : AccessibilityService() {
 
+    internal val reader by lazy { ScreenReader(this) }
+    internal val performer by lazy { ActionPerformer(this, reader) }
+    val overlay by lazy { AgentOverlay(this) }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
+        instanceRef = this
         connectedState.value = true
     }
 
@@ -28,17 +37,28 @@ class TAgentAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
-        connectedState.value = false
+        disconnect()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        connectedState.value = false
+        disconnect()
         super.onDestroy()
+    }
+
+    private fun disconnect() {
+        overlay.hide()
+        if (instanceRef === this) instanceRef = null
+        connectedState.value = false
     }
 
     companion object {
         private val connectedState = MutableStateFlow(false)
+
+        @Volatile private var instanceRef: TAgentAccessibilityService? = null
+
+        /** Bağlı hizmet (yoksa `null`). */
+        val instance: TAgentAccessibilityService? get() = instanceRef
 
         /** Hizmet şu an bu süreçte bağlı mı. */
         val connected: StateFlow<Boolean> = connectedState.asStateFlow()

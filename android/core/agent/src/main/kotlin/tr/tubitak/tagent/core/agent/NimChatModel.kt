@@ -1,0 +1,173 @@
+package tr.tubitak.tagent.core.agent
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+
+/** Modele giden bir mesaj. */
+data class ChatMessage(val role: String, val text: String, val imageJpegB64: String? = null)
+
+/** Kullanıcıya gösterilebilecek Türkçe açıklamalı model hatası. */
+class ModelException(val messageTr: String, val retryable: Boolean = false) : Exception(messageTr)
+
+/** Sohbet modeli. Testlerde sahtesi kullanılır. */
+fun interface ChatModel {
+    suspend fun complete(model: String, messages: List<ChatMessage>, maxTokens: Int): String
+}
+
+/**
+ * NVIDIA NIM (OpenAI uyumlu `chat/completions`) istemcisi. Windows `agent-providers-nim`
+ * karşılığı: geçici hatalarda (429, 5xx, bağlantı) artan beklemeyle yeniden dener, toplam
+ * bekleme [retryBudgetMs] ile sınırlıdır; anahtar asla loglanmaz.
+ */
+class NimChatModel(
+    private val apiKey: suspend () -> String?,
+    private val baseUrl: String = DEFAULT_BASE_URL,
+    private val client: OkHttpClient = defaultClient(),
+    private val retryBudgetMs: Long = 45_000,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : ChatModel {
+
+    override suspend fun complete(model: String, messages: List<ChatMessage>, maxTokens: Int): String {
+        val key = apiKey()?.takeIf { it.isNotBlank() }
+            ?: throw ModelException("Yapay zekâ anahtarı girilmemiş. Ayarlar'dan NVIDIA API anahtarınızı girin.")
+        val body = buildBody(model, messages, maxTokens).toString().toRequestBody(JSON)
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + "/chat/completions")
+            .header("Authorization", "Bearer $key")
+            .header("Accept", "application/json")
+            .post(body)
+            .build()
+
+        val started = clock()
+        var attempt = 0
+        while (true) {
+            try {
+                return parseContent(execute(request))
+            } catch (e: ModelException) {
+                val wait = 1_000L shl attempt.coerceAtMost(4)
+                if (!e.retryable || clock() - started + wait > retryBudgetMs) throw e
+                attempt++
+                delay(wait)
+            }
+        }
+    }
+
+    private suspend fun execute(request: Request): String = suspendCancellableCoroutine { cont ->
+        val call = client.newCall(request)
+        cont.invokeOnCancellation { call.cancel() } // Durdur: takılan istek hemen kesilir.
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                if (cont.isActive) cont.resumeWithException(ModelException("İnternet bağlantısı kurulamadı veya yanıt gelmedi.", retryable = true))
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                response.use {
+                    val text = it.body.string()
+                    if (it.isSuccessful) {
+                        cont.resume(text)
+                    } else {
+                        cont.resumeWithException(errorFor(it.code, text))
+                    }
+                }
+            }
+        })
+    }
+
+    companion object {
+        const val DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
+        private val JSON = "application/json".toMediaType()
+        private val parser = Json { ignoreUnknownKeys = true }
+
+        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .callTimeout(150, TimeUnit.SECONDS)
+            .build()
+
+        /** İstek gövdesi. Görsel varsa OpenAI biçiminde `image_url` parçası eklenir. */
+        fun buildBody(model: String, messages: List<ChatMessage>, maxTokens: Int): JsonObject = buildJsonObject {
+            put("model", model)
+            put(
+                "messages",
+                buildJsonArray {
+                    for (m in messages) {
+                        add(
+                            buildJsonObject {
+                                put("role", m.role)
+                                if (m.imageJpegB64 == null) {
+                                    put("content", m.text)
+                                } else {
+                                    put(
+                                        "content",
+                                        buildJsonArray {
+                                            add(buildJsonObject { put("type", "text"); put("text", m.text) })
+                                            add(
+                                                buildJsonObject {
+                                                    put("type", "image_url")
+                                                    put("image_url", buildJsonObject { put("url", "data:image/jpeg;base64,${m.imageJpegB64}") })
+                                                },
+                                            )
+                                        },
+                                    )
+                                }
+                            },
+                        )
+                    }
+                },
+            )
+            put("temperature", 0.2)
+            put("top_p", 0.9)
+            put("max_tokens", maxTokens)
+            put("stream", false)
+            // Nemotron/Qwen: düşünme kapalı (hız). Kimi bu alanı yok sayar.
+            put("chat_template_kwargs", buildJsonObject { put("enable_thinking", false) })
+        }
+
+        /** `choices[0].message.content` metnini çıkarır. */
+        fun parseContent(raw: String): String {
+            val root = try {
+                parser.parseToJsonElement(raw).jsonObject
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                throw ModelException("Yapay zekâ servisinden anlaşılmayan bir yanıt geldi.", retryable = true)
+            }
+            val message = (root["choices"] as? JsonArray)?.firstOrNull()?.jsonObject?.get("message")?.jsonObject
+                ?: throw ModelException("Yapay zekâ servisi boş yanıt verdi.", retryable = true)
+            return when (val content = message["content"]) {
+                is JsonPrimitive -> content.contentOrNull.orEmpty()
+                is JsonArray -> content.joinToString("") { part -> part.jsonObject["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+                else -> ""
+            }.ifBlank { throw ModelException("Yapay zekâ servisi boş yanıt verdi.", retryable = true) }
+        }
+
+        fun errorFor(code: Int, body: String): ModelException = when (code) {
+            401, 403 -> ModelException("NVIDIA API anahtarı geçersiz veya süresi dolmuş. Ayarlar'dan yeni anahtar girin.")
+            404 -> ModelException("Seçilen model bulunamadı. Ayarlar'daki model adını kontrol edin.")
+            429 -> ModelException("NVIDIA servisi şu an çok yoğun (istek sınırı). Biraz sonra tekrar deneyin.", retryable = true)
+            in 500..599 -> ModelException("NVIDIA servisi şu an yanıt vermiyor ($code). Biraz sonra tekrar deneyin.", retryable = true)
+            else -> ModelException("Yapay zekâ isteği başarısız oldu ($code).")
+        }
+    }
+}

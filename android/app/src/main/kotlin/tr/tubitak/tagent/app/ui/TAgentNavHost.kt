@@ -27,6 +27,9 @@ import tr.tubitak.tagent.app.ui.settings.SettingsScreen
 import tr.tubitak.tagent.app.ui.settings.SettingsViewModel
 import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
 
+/** NVIDIA'nın API anahtarı sayfası (ücretsiz hesapla anahtar oluşturulur). */
+private const val NVIDIA_KEY_URL = "https://build.nvidia.com/settings/api-keys"
+
 private object Routes {
     const val ONBOARDING = "kurulum"
     const val HOME = "gorev"
@@ -56,6 +59,13 @@ fun TAgentNavHost(container: AppContainer) {
     // Başlangıç ekranı yalnızca ilk açılışta belirlenir; sonraki ayar değişiklikleri grafiği sıfırlamaz.
     val start = remember { if (loaded.onboardingDone) Routes.HOME else Routes.ONBOARDING }
 
+    // Ana ekran kısayolu ("Anahtar gir") ayarlar ekranını açar.
+    val pending by container.pendingRoute.collectAsStateWithLifecycle()
+    LaunchedEffect(pending) {
+        if (pending == Routes.SETTINGS && loaded.onboardingDone) nav.navigate(Routes.SETTINGS) { launchSingleTop = true }
+        if (pending != null) container.pendingRoute.value = null
+    }
+
     NavHost(navController = nav, startDestination = start) {
         composable(Routes.ONBOARDING) {
             val vm: OnboardingViewModel = viewModel(factory = viewModelFactory { initializer { OnboardingViewModel(container.settings) } })
@@ -78,11 +88,13 @@ fun TAgentNavHost(container: AppContainer) {
             )
         }
         composable(Routes.HOME) {
-            val vm: AgentViewModel = viewModel(factory = viewModelFactory { initializer { AgentViewModel(container.newAgentSession()) } })
+            val vm: AgentViewModel = viewModel(factory = viewModelFactory { initializer { AgentViewModel(container.agent) } })
             val state by vm.uiState.collectAsStateWithLifecycle()
+            val hasKey by container.secrets.hasApiKey.collectAsStateWithLifecycle(initialValue = true)
             HomeScreen(
                 state = state,
                 accessibilityEnabled = a11yEnabled,
+                apiKeySet = hasKey,
                 actions = HomeActions(
                     onGoalChange = vm::onGoalChange,
                     onStart = vm::onStart,
@@ -90,6 +102,8 @@ fun TAgentNavHost(container: AppContainer) {
                     onConsent = vm::onConsent,
                     onNewTask = vm::onNewTask,
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                    onQuickCommand = vm::onQuickCommand,
+                    onOpenApiKey = { nav.navigate(Routes.SETTINGS) },
                     onOpenSetup = {
                         nav.navigate(Routes.ONBOARDING) { popUpTo(Routes.HOME) { inclusive = true } }
                     },
@@ -118,6 +132,8 @@ fun TAgentNavHost(container: AppContainer) {
                     onPrivacy = vm::onPrivacy,
                     onBudgetDraft = vm::onBudgetDraft,
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
+                    onOpenKeyWebsite = { context.openWebPage(NVIDIA_KEY_URL) },
+                    onPasteKey = { context.clipboardText()?.let { vm.onApiKeyDraft(it.trim()) } },
                     onRerunOnboarding = {
                         vm.onRerunOnboarding()
                         nav.navigate(Routes.ONBOARDING) { popUpTo(Routes.HOME) { inclusive = true } }

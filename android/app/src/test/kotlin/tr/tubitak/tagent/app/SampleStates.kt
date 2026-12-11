@@ -52,4 +52,17 @@ object SampleStates {
         steps = consent.steps,
         result = TaskResult(false, "Onay verilmediği için durdum. Hiçbir şey gönderilmedi.", null, 3, 9_000),
     )
+
+    val fastVerified = AgentUiState(
+        goal = "Feneri aç",
+        state = AgentState.Done,
+        steps = listOf(StepInfo(1, Action.SystemCommand("torch:on", "Feneri aç"), "Feneri aç", status = StepStatus.Succeeded)),
+        result = TaskResult(true, "Fener açıldı. (Hazır komut; modele sorulmadı.)", "Fener açık.", 1, 120),
+    )
+    val fastApplied = AgentUiState(
+        goal = "Wi-Fi'yi aç",
+        state = AgentState.Done,
+        steps = listOf(StepInfo(1, Action.SystemCommand("wifi:on", "Wi-Fi'yi aç"), "Wi-Fi'yi aç", status = StepStatus.Succeeded)),
+        result = TaskResult(false, "Wi-Fi paneli açıldı. Açmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)", null, 1, 300),
+    )
 }

@@ -51,11 +51,15 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("$DIR/$name.png")
     }
 
-    private fun home(state: AgentUiState, a11y: Boolean = true) = @Composable {
-        HomeScreen(state = state, accessibilityEnabled = a11y, actions = HomeActions())
+    private fun home(state: AgentUiState, a11y: Boolean = true, key: Boolean = true) = @Composable {
+        HomeScreen(state = state, accessibilityEnabled = a11y, actions = HomeActions(), apiKeySet = key)
     }
 
-    @Test fun home_idle() = shot("01_gorev_bos", content = home(SampleStates.idle, a11y = false))
+    @Test fun home_idle() = shot("01_gorev_bos", content = home(SampleStates.idle))
+    @Test fun home_idle_setup_needed() = shot("14_kurulum_eksik_anahtar_yok", content = home(SampleStates.idle, a11y = false, key = false))
+    @Test fun home_fast_verified() = shot("15_hazir_komut_dogrulandi", content = home(SampleStates.fastVerified))
+    @Test fun home_fast_applied() = shot("16_hazir_komut_uygulandi", content = home(SampleStates.fastApplied))
+    @Test fun home_idle_dark() = shot("17_gorev_bos_koyu", dark = true, content = home(SampleStates.idle))
     @Test fun home_typed() = shot("02_gorev_yazildi", content = home(SampleStates.typed))
     @Test fun home_running() = shot("03_canli_adim", content = home(SampleStates.running))
     @Test fun home_verified() = shot("05_sonuc_dogrulandi", content = home(SampleStates.verified))

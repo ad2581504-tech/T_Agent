@@ -1,0 +1,308 @@
+package tr.tubitak.tagent.core.agent
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import tr.tubitak.tagent.core.model.Action
+import tr.tubitak.tagent.core.model.AgentEvent
+import tr.tubitak.tagent.core.model.AgentJson
+import tr.tubitak.tagent.core.model.AgentState
+import tr.tubitak.tagent.core.model.ConsentDecision
+import tr.tubitak.tagent.core.model.ConsentRequest
+import tr.tubitak.tagent.core.model.RiskLevel
+import tr.tubitak.tagent.core.model.StepInfo
+import tr.tubitak.tagent.core.model.StepStatus
+import tr.tubitak.tagent.core.model.TaskResult
+import tr.tubitak.tagent.core.model.describeTr
+import tr.tubitak.tagent.core.safety.JsonExtract
+import tr.tubitak.tagent.core.safety.SensitiveApps
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Çalışma anında okunan ayarlar. */
+data class RuntimeConfig(
+    val plannerModel: String,
+    val verifierModel: String,
+    /** Açıksa ekrandaki kişisel bilgiler modele gitmeden maskelenir, ekran görüntüsü yalnızca gerektiğinde gönderilir. */
+    val privacy: Boolean = true,
+)
+
+/**
+ * Gerçek ajan döngüsü: ekranı oku → modele sor → (gerekirse onay al) → uygula → tekrar.
+ *
+ * Windows sürümünden taşınan dersler:
+ * - "Tamamlandı" yalnızca bağımsız doğrulayıcı sonucu ekranda gördüyse; iki ret sonrası görev başarısız.
+ * - Model yanıtı birleşik/bozuk JSON olsa da [JsonExtract] ile çözülür; çözülemezse bir kez daha sorulur.
+ * - Ekrandaki kişisel bilgiler (TCKN, IBAN, kart, telefon, e-posta) modele gitmeden maskelenir.
+ * - Durdur her adım arasında ve model beklerken çalışır; onay zaman aşımı = ret.
+ *
+ * Bu sürümün güvenlik kuralları (kullanıcı kararı):
+ * - Banka/ödeme uygulamaları yalnızca **açılır**; içlerinde hiçbir eylem yapılmaz.
+ * - Diğer uygulamalarda ilk eylemden önce kullanıcıya bir kez sorulur ("WhatsApp'ta işlem yapayım mı?").
+ * - Gönder, sil, ara, öde gibi yüksek riskli adımlar her seferinde ayrıca sorulur.
+ */
+class AgentRuntime(
+    private val device: DeviceController,
+    private val model: ChatModel,
+    private val opener: AppOpener,
+    private val config: suspend () -> RuntimeConfig,
+    private val ownPackage: String = "tr.tubitak.tagent",
+    private val maxTurns: Int = 25,
+    private val settleMs: Long = 900,
+    private val consentTimeoutMs: Long = 180_000,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val killSwitch: KillSwitch = KillSwitch(),
+) : AgentSession {
+
+    private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
+    private val consentIds = AtomicInteger(0)
+
+    private class Stop(val state: AgentState, val summary: String) : Exception(summary)
+
+    override fun start(goal: String): Flow<AgentEvent> = flow {
+        killSwitch.reset()
+        val started = clock()
+        val steps = IntArray(1)
+        try {
+            loop(goal, started, steps)
+        } catch (s: Stop) {
+            emit(AgentEvent.StateChanged(s.state))
+            emit(AgentEvent.Finished(s.state, TaskResult(false, s.summary, null, steps[0], clock() - started)))
+        } catch (e: ModelException) {
+            emit(AgentEvent.StateChanged(AgentState.Failed))
+            emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, e.messageTr, null, steps[0], clock() - started)))
+        }
+    }
+
+    /** Döngü; başarıyla biterse sonuç olaylarını kendisi yayar. [steps] atılan adım sayısını tutar. */
+    private suspend fun FlowCollector<AgentEvent>.loop(goal: String, started: Long, steps: IntArray) {
+        if (!device.isReady) {
+            throw Stop(AgentState.Failed, "Bu görev için erişilebilirlik hizmeti gerekli. Ayarlar'dan T-Agent hizmetini açın.")
+        }
+        val cfg = config()
+        val history = mutableListOf<String>()
+        val approvedApps = mutableSetOf<String>()
+        var note: String? = null
+        var parseFailures = 0
+        var rejections = 0
+
+        for (turn in 1..maxTurns) {
+            checkStop()
+            emit(AgentEvent.StateChanged(AgentState.Planning))
+            val obs = device.observe(includeScreenshot = false)
+                ?: throw Stop(AgentState.Failed, "Ekran okunamadı. Erişilebilirlik hizmeti kapanmış olabilir.")
+            val withImage = needsScreenshot(obs, cfg)
+            val observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
+            val screen = Prompts.describeScreen(observation, cfg.privacy)
+
+            val raw = model.complete(
+                cfg.plannerModel,
+                listOf(
+                    ChatMessage("system", Prompts.PLANNER_SYSTEM),
+                    ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
+                ),
+                maxTokens = 600,
+            )
+            checkStop()
+            note = null
+            val decision = parseDecision(raw)
+            if (decision == null) {
+                parseFailures++
+                if (parseFailures >= 3) throw Stop(AgentState.Failed, "Yapay zekânın yanıtı üç kez anlaşılamadı; görevi durdurdum.")
+                note = "Önceki yanıtın JSON olarak çözülemedi. Yalnızca {\"thought\":...,\"action\":{...}} biçiminde yanıt ver."
+                continue
+            }
+            val (thought, action) = decision
+
+            when (action) {
+                is Action.Done -> {
+                    emit(AgentEvent.StateChanged(AgentState.Verifying))
+                    delay(settleMs)
+                    checkStop()
+                    val verdict = verify(goal, action.summary, cfg)
+                    checkStop()
+                    if (verdict.verified) {
+                        emit(AgentEvent.StateChanged(AgentState.Done))
+                        emit(
+                            AgentEvent.Finished(
+                                AgentState.Done,
+                                TaskResult(true, action.summary.ifBlank { "Görev tamamlandı." }, verdict.evidence.ifBlank { null }, steps[0], clock() - started),
+                            ),
+                        )
+                        return
+                    }
+                    rejections++
+                    val missing = verdict.missing.ifBlank { "Sonuç ekranda görünmüyor." }
+                    emit(AgentEvent.VerificationRejected(missing))
+                    if (rejections >= 2) {
+                        throw Stop(AgentState.Failed, "İşin bittiğini ekranda doğrulayamadım: $missing")
+                    }
+                    history += "Bitti dendi ama kontrol reddetti: $missing"
+                    note = "Doğrulayıcı reddetti: $missing. Eksik olanı tamamla."
+                    continue
+                }
+                is Action.Fail -> throw Stop(AgentState.Failed, action.reason.ifBlank { "Bu görevi yapamadım." })
+                is Action.SystemCommand -> {
+                    note = "system_command kullanılamaz; listedeki eylemlerden birini seç."
+                    continue
+                }
+                else -> Unit
+            }
+
+            // Güvenlik: banka/ödeme uygulamasında yalnızca açma, geri ve ana ekran serbest.
+            val pkg = observation.packageName
+            val acting = action !is Action.OpenApp && action !is Action.Back && action !is Action.Home && action !is Action.Wait
+            if (acting && pkg != null && pkg != ownPackage && SensitiveApps.isSensitive(pkg)) {
+                throw Stop(
+                    AgentState.Stopped,
+                    "${observation.appLabel ?: "Bu uygulama"} bir banka veya ödeme uygulaması. Güvenliğiniz için bu sürümde yalnızca açıyorum; içinde işlem yapmıyorum.",
+                )
+            }
+
+            val target = elementOf(action, observation)
+            val risk = Risk.classify(action, target, pkg)
+
+            // Her uygulamada ilk eylemden önce bir kez sor.
+            if (acting && pkg != null && pkg != ownPackage && pkg !in approvedApps) {
+                val app = observation.appLabel ?: pkg
+                val decisionApp = askConsent(
+                    "$app uygulamasında işlem yapayım mı?",
+                    "Görev için $app içinde dokunma, yazma ve kaydırma yapacağım. Mesaj gönderme, arama, silme gibi adımlar için ayrıca sorarım.",
+                    RiskLevel.Medium,
+                )
+                if (decisionApp != ConsentDecision.Approve) throw Stop(AgentState.Stopped, "İzin vermediğiniz için durdum. Hiçbir şey yapılmadı.")
+                approvedApps += pkg
+                checkStop()
+            }
+            if (risk == RiskLevel.High) {
+                val what = target?.text?.ifBlank { null } ?: target?.hint ?: action.describeTr()
+                val d = askConsent(
+                    "\"$what\" adımını yapayım mı?",
+                    thought.ifBlank { "Bu adım geri alınamayabilir (gönderme, arama, silme, ödeme gibi)." },
+                    RiskLevel.High,
+                )
+                if (d != ConsentDecision.Approve) throw Stop(AgentState.Stopped, "Onay verilmediği için durdum. Bu adım yapılmadı.")
+                checkStop()
+            }
+
+            val step = ++steps[0]
+            emit(AgentEvent.StateChanged(AgentState.Acting))
+            emit(AgentEvent.StepStarted(StepInfo(step, action, thought.ifBlank { action.describeTr() }, risk)))
+            val outcome = when (action) {
+                is Action.OpenApp -> opener.open(action.app).let { ActionOutcome(it.success, it.detailTr) }
+                is Action.Wait -> {
+                    delay(action.ms.coerceIn(200, 5_000))
+                    ActionOutcome(true)
+                }
+                else -> device.perform(action)
+            }
+            emit(AgentEvent.StepFinished(step, if (outcome.success) StepStatus.Succeeded else StepStatus.Failed))
+            history += "${action.describeTr()} → " + if (outcome.success) "yapıldı" else "olmadı: ${outcome.detailTr ?: "bilinmeyen hata"}"
+            delay(settleMs)
+        }
+        throw Stop(AgentState.Failed, "$maxTurns adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin.")
+    }
+
+    /**
+     * Ekran görüntüsü yalnızca gizlilik modu kapalıyken gönderilir (Ayarlar'daki söz). Kapalıyken de
+     * öğe listesi zenginse görüntü atlanır: jeton ve süre tasarrufu.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    private fun needsScreenshot(obs: ScreenObservation, cfg: RuntimeConfig): Boolean =
+        !cfg.privacy && obs.elements.size < 40
+
+    private fun elementOf(action: Action, obs: ScreenObservation): UiElement? {
+        val id = when (action) {
+            is Action.Tap -> action.elementId
+            is Action.LongPress -> action.elementId
+            is Action.TypeText -> action.elementId
+            is Action.Scroll -> action.elementId
+            else -> null
+        }?.toIntOrNull() ?: return null
+        return obs.elements.firstOrNull { it.id == id }
+    }
+
+    private data class Verdict(val verified: Boolean, val evidence: String, val missing: String)
+
+    private suspend fun verify(goal: String, claim: String, cfg: RuntimeConfig): Verdict {
+        val plain = device.observe(includeScreenshot = false) ?: return Verdict(false, "", "Ekran okunamadı.")
+        val obs = if (needsScreenshot(plain, cfg)) device.observe(includeScreenshot = true) ?: plain else plain
+        val raw = model.complete(
+            cfg.verifierModel.ifBlank { cfg.plannerModel },
+            listOf(
+                ChatMessage("system", Prompts.VERIFIER_SYSTEM),
+                ChatMessage("user", Prompts.verifierUser(goal, claim, Prompts.describeScreen(obs, cfg.privacy)), obs.screenshotJpegB64),
+            ),
+            maxTokens = 300,
+        )
+        return parseVerdict(raw)
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.askConsent(question: String, detail: String, risk: RiskLevel): ConsentDecision {
+        val id = "onay-${consentIds.incrementAndGet()}"
+        val deferred = CompletableDeferred<ConsentDecision>()
+        pending[id] = deferred
+        emit(AgentEvent.StateChanged(AgentState.AwaitingConsent))
+        emit(AgentEvent.ConsentRequested(ConsentRequest(id, question, detail, risk, (consentTimeoutMs / 1000).toInt())))
+        val decision = try {
+            withTimeout(consentTimeoutMs) { deferred.await() }
+        } catch (_: TimeoutCancellationException) {
+            ConsentDecision.Deny
+        } finally {
+            pending.remove(id)
+        }
+        emit(AgentEvent.ConsentResolved(id, decision))
+        return decision
+    }
+
+    private fun checkStop() {
+        if (killSwitch.isActive) throw Stop(AgentState.Stopped, "Görevi siz durdurdunuz.")
+    }
+
+    override fun stop(source: String) {
+        killSwitch.trigger(source)
+        pending.values.forEach { it.complete(ConsentDecision.Deny) }
+    }
+
+    override fun resolveConsent(id: String, decision: ConsentDecision): Boolean = pending[id]?.complete(decision) ?: false
+
+    companion object {
+        /** `{"thought":"…","action":{…}}` ya da yalnızca eylem nesnesi. Sayı olarak gelen `element_id` dizgeye çevrilir. */
+        fun parseDecision(raw: String): Pair<String, Action>? {
+            for (obj in JsonExtract.objects(raw)) {
+                val actionObj = (obj["action"] as? JsonObject) ?: obj.takeIf { "type" in it } ?: continue
+                val thought = (obj["thought"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                val fixed = JsonObject(
+                    actionObj.mapValues { (k, v) ->
+                        if (k == "element_id" && v is JsonPrimitive && !v.isString) JsonPrimitive(v.content) else v
+                    },
+                )
+                val action = try {
+                    AgentJson.decodeFromJsonElement(Action.serializer(), fixed)
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    null
+                } ?: continue
+                return thought to action
+            }
+            return null
+        }
+
+        private fun parseVerdict(raw: String): Verdict {
+            val obj = JsonExtract.objects(raw).firstOrNull { "verified" in it }
+                ?: return Verdict(false, "", "Doğrulayıcının yanıtı anlaşılamadı.")
+            fun str(k: String) = (obj[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val verified = (obj["verified"] as? JsonPrimitive)?.let { it.booleanOrNull ?: (it.content == "true") } ?: false
+            return Verdict(verified, str("evidence"), str("missing"))
+        }
+    }
+}

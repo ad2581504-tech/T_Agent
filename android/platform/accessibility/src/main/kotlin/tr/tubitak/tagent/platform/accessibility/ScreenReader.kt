@@ -1,0 +1,168 @@
+package tr.tubitak.tagent.platform.accessibility
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.Bitmap
+import android.graphics.Rect
+import android.os.Build
+import android.util.Base64
+import android.view.Display
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.annotation.RequiresApi
+import kotlinx.coroutines.suspendCancellableCoroutine
+import tr.tubitak.tagent.core.agent.ScreenObservation
+import tr.tubitak.tagent.core.agent.UiElement
+import java.io.ByteArrayOutputStream
+import kotlin.coroutines.resume
+
+/**
+ * Öndeki uygulamanın erişilebilirlik ağacını numaralı öğe listesine çevirir.
+ * Son okumadaki düğümler saklanır; ajan `element_id` verdiğinde aynı düğüme eylem yapılır.
+ */
+internal class ScreenReader(private val service: AccessibilityService) {
+
+    /** Son gözlemdeki numara → düğüm. */
+    @Volatile var lastNodes: Map<Int, AccessibilityNodeInfo> = emptyMap()
+        private set
+
+    @Volatile var lastElements: Map<Int, UiElement> = emptyMap()
+        private set
+
+    suspend fun observe(includeScreenshot: Boolean): ScreenObservation {
+        val metrics = service.resources.displayMetrics
+        val root = appRoot()
+        val pkg = root?.packageName?.toString()
+        val own = pkg == service.packageName
+        val elements = mutableListOf<UiElement>()
+        val nodes = mutableMapOf<Int, AccessibilityNodeInfo>()
+        if (root != null && !own) collect(root, elements, nodes, depth = 0)
+        lastNodes = nodes
+        lastElements = elements.associateBy { it.id }
+        val label = pkg?.let { appLabel(it) }
+        val shot = if (includeScreenshot && !own && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) screenshot() else null
+        return ScreenObservation(
+            packageName = pkg,
+            appLabel = if (own) "T-Agent (kendi ekranım; görevi başka uygulamada yapın)" else label,
+            elements = elements,
+            screenWidth = metrics.widthPixels,
+            screenHeight = metrics.heightPixels,
+            screenshotJpegB64 = shot,
+        )
+    }
+
+    /** En üstteki uygulama penceresi (açılır pencereler dahil). Erişilebilirlik panelleri ve T-Agent paneli sayılmaz. */
+    private fun appRoot(): AccessibilityNodeInfo? {
+        val windows = runCatching { service.windows }.getOrDefault(emptyList())
+        val app = windows
+            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION || it.type == AccessibilityWindowInfo.TYPE_SYSTEM }
+            .sortedByDescending { it.layer }
+            .firstNotNullOfOrNull { w ->
+                val r = w.root ?: return@firstNotNullOfOrNull null
+                // Bildirim çubuğu gibi sistem pencereleri yalnızca odaktaysa (açıksa) alınır.
+                if (w.type == AccessibilityWindowInfo.TYPE_SYSTEM && !w.isActive && !w.isFocused) null else r
+            }
+        return app ?: service.rootInActiveWindow
+    }
+
+    private fun collect(node: AccessibilityNodeInfo, out: MutableList<UiElement>, nodes: MutableMap<Int, AccessibilityNodeInfo>, depth: Int) {
+        if (depth > 40 || out.size >= MAX_NODES) return
+        if (!node.isVisibleToUser) return
+        val bounds = Rect().also(node::getBoundsInScreen)
+        val text = node.text?.toString()?.trim().orEmpty()
+        val desc = node.contentDescription?.toString()?.trim().orEmpty()
+        val hint = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) node.hintText?.toString()?.trim() else null
+        val interactive = node.isClickable || node.isLongClickable || node.isEditable || node.isScrollable || node.isCheckable
+        val label = text.ifEmpty { desc }.ifEmpty { if (node.isClickable) childText(node) else "" }
+        if ((interactive || label.isNotEmpty()) && !bounds.isEmpty) {
+            val id = out.size + 1
+            out += UiElement(
+                id = id,
+                role = role(node),
+                text = if (node.isPassword) "••••" else label,
+                hint = (hint?.takeIf { it.isNotEmpty() } ?: desc.takeIf { it.isNotEmpty() && it != label }),
+                clickable = node.isClickable || node.isLongClickable,
+                editable = node.isEditable,
+                scrollable = node.isScrollable,
+                checked = if (node.isCheckable) node.isChecked else null,
+                selected = node.isSelected,
+                left = bounds.left, top = bounds.top, right = bounds.right, bottom = bounds.bottom,
+            )
+            nodes[id] = node
+        }
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            collect(child, out, nodes, depth + 1)
+        }
+    }
+
+    /** Metni olmayan dokunulabilir satırlar (sohbet listesi gibi) için alt öğelerin metni. */
+    private fun childText(node: AccessibilityNodeInfo): String {
+        val parts = mutableListOf<String>()
+        fun walk(n: AccessibilityNodeInfo, d: Int) {
+            if (d > 4 || parts.size >= 3) return
+            for (i in 0 until n.childCount) {
+                val c = n.getChild(i) ?: continue
+                (c.text ?: c.contentDescription)?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { parts += it }
+                walk(c, d + 1)
+            }
+        }
+        walk(node, 0)
+        return parts.joinToString(" · ").take(100)
+    }
+
+    private fun role(node: AccessibilityNodeInfo): String {
+        val cls = node.className?.toString().orEmpty()
+        return when {
+            node.isEditable || cls.endsWith("EditText") -> "Yazı alanı"
+            cls.endsWith("Switch") || cls.endsWith("ToggleButton") -> "Anahtar"
+            cls.endsWith("CheckBox") -> "Onay kutusu"
+            cls.endsWith("RadioButton") -> "Seçenek"
+            cls.endsWith("Button") || cls.endsWith("ImageButton") -> "Düğme"
+            node.isScrollable -> "Liste"
+            cls.endsWith("ImageView") -> if (node.isClickable) "Simge" else "Resim"
+            node.isClickable -> "Düğme"
+            else -> "Metin"
+        }
+    }
+
+    private fun appLabel(pkg: String): String? = runCatching {
+        val pm = service.packageManager
+        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    }.getOrNull()
+
+    /** Ekran görüntüsü: 720 px genişliğe küçültülmüş JPEG. Çok sık istenirse sistem reddeder; o zaman `null`. */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private suspend fun screenshot(): String? = suspendCancellableCoroutine { cont ->
+        service.takeScreenshot(
+            Display.DEFAULT_DISPLAY,
+            service.mainExecutor,
+            object : AccessibilityService.TakeScreenshotCallback {
+                override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+                    val encoded = runCatching {
+                        result.hardwareBuffer.use { buffer ->
+                            val hw = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace) ?: return@use null
+                            val soft = hw.copy(Bitmap.Config.ARGB_8888, false)
+                            hw.recycle()
+                            val scale = 720f / soft.width
+                            val small = if (scale < 1f) Bitmap.createScaledBitmap(soft, 720, (soft.height * scale).toInt(), true) else soft
+                            val out = ByteArrayOutputStream()
+                            small.compress(Bitmap.CompressFormat.JPEG, 60, out)
+                            if (small !== soft) small.recycle()
+                            soft.recycle()
+                            Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                        }
+                    }.getOrNull()
+                    if (cont.isActive) cont.resume(encoded)
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    if (cont.isActive) cont.resume(null)
+                }
+            },
+        )
+    }
+
+    private companion object {
+        const val MAX_NODES = 250
+    }
+}

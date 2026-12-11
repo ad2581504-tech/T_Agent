@@ -36,14 +36,17 @@ import tr.tubitak.tagent.core.model.AgentState
 fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = Modifier) {
     val result = state.result ?: return
     val verified = result.verified && state.state == AgentState.Done
+    // Hazır komut uygulandı ama sonucu sistem geri okuyamadı (ör. panel açıldı): yeşil "tamamlandı" denmez.
+    val applied = !result.verified && state.state == AgentState.Done
     val status = LocalStatusColors.current
-    val (container, content) = if (verified) {
-        status.successContainer to status.onSuccessContainer
-    } else {
-        MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
+    val (container, content) = when {
+        verified -> status.successContainer to status.onSuccessContainer
+        applied -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        else -> MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
     }
     val title = when {
         verified -> stringResource(R.string.result_verified)
+        applied -> stringResource(R.string.result_applied)
         state.state == AgentState.Stopped -> stringResource(R.string.result_stopped)
         else -> stringResource(R.string.result_failed)
     }
@@ -54,7 +57,13 @@ fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = 
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    painterResource(if (verified) R.drawable.ic_check_circle else R.drawable.ic_cancel),
+                    painterResource(
+                        when {
+                            verified -> R.drawable.ic_check_circle
+                            applied -> R.drawable.ic_info
+                            else -> R.drawable.ic_cancel
+                        },
+                    ),
                     contentDescription = null,
                     modifier = Modifier.size(36.dp),
                 )
@@ -72,6 +81,8 @@ fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = 
             val evidence = result.evidenceTr
             if (verified && evidence != null) {
                 Text(stringResource(R.string.result_evidence, evidence), style = MaterialTheme.typography.bodyMedium)
+            } else if (applied) {
+                Text(stringResource(R.string.result_applied_note), style = MaterialTheme.typography.bodyMedium)
             } else if (!verified && state.state == AgentState.Failed) {
                 Text(stringResource(R.string.result_unverified_note), style = MaterialTheme.typography.bodyMedium)
             }

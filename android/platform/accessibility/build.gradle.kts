@@ -19,5 +19,7 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    api(project(":core:agent"))
+    implementation(libs.androidx.core.ktx)
     api(libs.kotlinx.coroutines.core)
 }

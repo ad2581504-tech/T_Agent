@@ -71,6 +71,14 @@ sealed interface Action {
     @SerialName("open_app")
     data class OpenApp(val app: String) : Action
 
+    /**
+     * Hazır komutun doğrudan uyguladığı sistem işlemi (fener, ses, alarm…).
+     * Yalnızca kullanıcının yazdığı komuttan üretilir; model çıktısında kabul edilmez.
+     */
+    @Serializable
+    @SerialName("system_command")
+    data class SystemCommand(val command: String, val labelTr: String) : Action
+
     /** Ekranın oturması için bekle (en fazla birkaç saniye). */
     @Serializable
     @SerialName("wait")
@@ -106,7 +114,7 @@ val Action.requiredCapability: Capability?
         Action.Back, Action.Home -> Capability.Gestures
         is Action.TypeText -> Capability.TextInput
         is Action.OpenApp -> Capability.OpenApps
-        is Action.Wait, is Action.Done, is Action.Fail -> null
+        is Action.Wait, is Action.Done, is Action.Fail, is Action.SystemCommand -> null
     }
 
 /** Türkçe, yaşlı kullanıcının da anlayacağı sade eylem özeti. */
@@ -123,6 +131,7 @@ fun Action.describeTr(): String = when (this) {
     Action.Back -> "Geri dönüyorum"
     Action.Home -> "Ana ekrana dönüyorum"
     is Action.OpenApp -> "$app uygulamasını açıyorum"
+    is Action.SystemCommand -> labelTr
     is Action.Wait -> "Ekranın yüklenmesini bekliyorum"
     is Action.Done -> "Bitti olarak işaretliyorum, kontrol ediyorum"
     is Action.Fail -> "Görevi yapamıyorum: $reason"

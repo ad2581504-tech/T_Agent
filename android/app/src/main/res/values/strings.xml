@@ -5,14 +5,29 @@
     <!-- Genel -->
     <string name="action_settings">Ayarlar</string>
     <string name="action_back">Geri</string>
-    <string name="demo_banner">Deneme sürümü (Faz 1): Bu sürüm telefonunuzda gerçek bir işlem yapmaz, ekranları ve akışı göstermek içindir.</string>
 
     <!-- Görev ekranı -->
     <string name="task_title">Ne yapmamı istersiniz?</string>
-    <string name="task_hint">Örneğin: Wi-Fi\'yi aç</string>
-    <string name="task_examples">Örnek görevler</string>
-    <string name="example_wifi">Wi-Fi\'yi aç</string>
-    <string name="example_alarm">Alarmı sabah 7\'ye kur</string>
+    <string name="task_hint">Bir görev yazın…</string>
+    <string name="task_examples">Yapay zekâyla yapılan örnek görevler</string>
+    <string name="home_greeting">Merhaba</string>
+    <string name="key_card_title">Yapay zekâ anahtarı girilmemiş</string>
+    <string name="key_card_body">Hazır komutlar anahtarsız çalışır. Mesaj yazmak gibi diğer görevler için ücretsiz NVIDIA anahtarı gerekir.</string>
+    <string name="key_card_action">Anahtar nasıl alınır?</string>
+    <string name="shortcut_torch">Feneri aç</string>
+    <string name="shortcut_alarms">Alarmlar</string>
+    <string name="shortcut_api_key">Anahtar gir</string>
+    <string name="shortcut_api_key_long">Yapay zekâ anahtarını gir</string>
+    <string name="quick_title">Hazır komutlar</string>
+    <string name="quick_body">Bunlar internetsiz ve anında çalışır. Kendiniz de benzerlerini yazabilirsiniz.</string>
+    <string name="quick_torch">Feneri aç</string>
+    <string name="quick_alarm">Saat 7\'ye alarm kur</string>
+    <string name="quick_wifi">Wi-Fi\'yi aç</string>
+    <string name="quick_text">Yazıları büyüt</string>
+    <string name="quick_whatsapp">WhatsApp\'ı aç</string>
+    <string name="quick_volume">Sesi aç</string>
+    <string name="example_wifi">Ayarlardan ekran parlaklığını artır</string>
+    <string name="example_alarm">YouTube\'da Neşet Ertaş şarkısı aç</string>
     <string name="example_message">Ahmet\'e \"Geliyorum\" mesajı gönder</string>
     <string name="action_start">Başlat</string>
     <string name="a11y_off_title">Yardımcı hizmet kapalı</string>
@@ -40,6 +55,8 @@
 
     <!-- Sonuç -->
     <string name="result_verified">Tamamlandı</string>
+    <string name="result_applied">Yapıldı</string>
+    <string name="result_applied_note">Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.</string>
     <string name="result_stopped">Durduruldu</string>
     <string name="result_failed">Yapılamadı</string>
     <string name="result_evidence">Kontrol ettim: %1$s</string>
@@ -94,7 +111,14 @@
     <string name="settings_verifier">Doğrulayıcı model (boşsa planlayıcı)</string>
     <string name="settings_grounder">Konumlandırıcı model</string>
     <string name="settings_privacy">Gizlilik modu</string>
-    <string name="settings_privacy_body">Açıkken buluta ekran görüntüsü gönderilmez, yalnızca kişisel bilgileri gizlenmiş ekran yazıları gider.</string>
+    <string name="settings_privacy_body">Açıkken buluta ekran görüntüsü gönderilmez, yalnızca kişisel bilgileri gizlenmiş ekran yazıları gider. Kapatırsanız oyun ve harita gibi yazısız ekranlarda daha başarılı olur.</string>
+    <string name="key_help_title">Ücretsiz anahtar nasıl alınır?</string>
+    <string name="key_help_1">Aşağıdaki düğmeyle NVIDIA sitesini açın ve e-postanızla ücretsiz hesap açın (ya da giriş yapın).</string>
+    <string name="key_help_2">"Generate API Key" (Anahtar oluştur) düğmesine basın.</string>
+    <string name="key_help_3">nvapi- ile başlayan anahtarın yanındaki kopyala simgesine dokunun.</string>
+    <string name="key_help_4">T-Agent\'a dönüp \"Panodan yapıştır\"a, sonra \"Kaydet\"e basın.</string>
+    <string name="key_help_open_site">NVIDIA sitesini aç</string>
+    <string name="key_help_paste">Panodan yapıştır</string>
     <string name="settings_verification">Sonucu kontrol et</string>
     <string name="settings_verification_body">Güvenlik için her zaman açık: T-Agent işi ekranda doğrulamadan \"tamamlandı\" demez.</string>
     <string name="settings_budget">Günlük harcama sınırı (USD)</string>

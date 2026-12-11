@@ -1,0 +1,105 @@
+package tr.tubitak.tagent.core.agent
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import tr.tubitak.tagent.core.agent.FastPath.FastAction
+import tr.tubitak.tagent.core.model.Action
+import tr.tubitak.tagent.core.model.AgentEvent
+import tr.tubitak.tagent.core.model.AgentState
+import tr.tubitak.tagent.core.model.ConsentDecision
+import tr.tubitak.tagent.core.model.StepInfo
+import tr.tubitak.tagent.core.model.StepStatus
+import tr.tubitak.tagent.core.model.TaskResult
+
+/** Hazır komutun sonucu. */
+data class FastOutcome(
+    val success: Boolean,
+    /** Sistem, sonucu kendisi doğruladıysa `true` (ör. fener durumu, ses seviyesi geri okundu). */
+    val verified: Boolean = false,
+    /** Doğrulandıysa kanıt; başarısızsa nedeni; kullanıcıya gösterilecek ek bilgi. */
+    val detailTr: String? = null,
+)
+
+/** Hazır komutları telefonda uygulayan taraf (Android karşılığı `:app` modülünde). */
+fun interface FastActionExecutor {
+    suspend fun execute(action: FastAction): FastOutcome
+}
+
+/**
+ * Önce hazır komutlara bakar; eşleşirse modele sormadan [executor] ile uygular,
+ * eşleşmezse görevi [fallback] ajana verir. Windows'taki `run_fast_command` karşılığı.
+ *
+ * Doğruluk kuralı korunur: sonuç yalnızca sistem onu geri okuyabildiyse
+ * "doğrulandı" sayılır. Panel veya uygulama açmak gibi işlerde sonuç
+ * "uygulandı" olarak gösterilir, "tamamlandı ve kontrol edildi" denmez.
+ */
+class FastPathAgentSession(
+    private val executor: FastActionExecutor,
+    private val fallback: AgentSession,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val killSwitch: KillSwitch = KillSwitch(),
+) : AgentSession {
+
+    override fun start(goal: String): Flow<AgentEvent> {
+        val command = FastPath.match(goal) ?: return fallback.start(goal)
+        return run(command)
+    }
+
+    private fun run(command: FastPath.FastCommand): Flow<AgentEvent> = flow {
+        killSwitch.reset()
+        val started = clock()
+        val action = when (val a = command.action) {
+            is FastAction.OpenApp -> Action.OpenApp(a.key)
+            else -> Action.SystemCommand(command.id, command.intentTr)
+        }
+        emit(AgentEvent.StateChanged(AgentState.Acting))
+        emit(AgentEvent.Notice("Hazır komut: modele sormadan hemen yapıyorum."))
+        emit(AgentEvent.StepStarted(StepInfo(1, action, command.intentTr)))
+
+        val outcome = try {
+            executor.execute(command.action)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            FastOutcome(success = false, detailTr = "Telefon bu komutu uygulayamadı.")
+        }
+
+        if (!outcome.success) {
+            emit(AgentEvent.StepFinished(1, StepStatus.Failed))
+            emit(AgentEvent.StateChanged(AgentState.Failed))
+            val reason = outcome.detailTr ?: "Telefon bu komutu uygulayamadı."
+            emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, reason, null, 1, clock() - started)))
+            return@flow
+        }
+        emit(AgentEvent.StepFinished(1, StepStatus.Succeeded))
+        if (killSwitch.isActive) {
+            emit(AgentEvent.StateChanged(AgentState.Stopped))
+            emit(AgentEvent.Finished(AgentState.Stopped, TaskResult(false, "Görevi siz durdurdunuz.", null, 1, clock() - started)))
+            return@flow
+        }
+        val summary = if (outcome.verified || outcome.detailTr == null) {
+            command.summaryTr
+        } else {
+            "${command.summaryTr} ${outcome.detailTr}"
+        }
+        emit(AgentEvent.StateChanged(AgentState.Done))
+        emit(
+            AgentEvent.Finished(
+                AgentState.Done,
+                TaskResult(
+                    verified = outcome.verified,
+                    summaryTr = "$summary (Hazır komut; modele sorulmadı.)",
+                    evidenceTr = outcome.detailTr.takeIf { outcome.verified },
+                    turns = 1,
+                    durationMs = clock() - started,
+                ),
+            ),
+        )
+    }
+
+    override fun stop(source: String) {
+        killSwitch.trigger(source)
+        fallback.stop(source)
+    }
+
+    override fun resolveConsent(id: String, decision: ConsentDecision): Boolean = fallback.resolveConsent(id, decision)
+}

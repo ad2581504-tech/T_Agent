@@ -1,53 +1,40 @@
 package tr.tubitak.tagent.app.ui.home
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import tr.tubitak.tagent.app.agent.AgentController
 import tr.tubitak.tagent.core.agent.AgentSession
-import tr.tubitak.tagent.core.model.ConsentDecision
 
 /**
- * Görev ekranının durum sahibi. Olaylar aşağıdan yukarı (on… fonksiyonları),
- * durum yukarıdan aşağı ([uiState]) akar.
+ * Görev ekranının ince yüzü. Olaylar aşağıdan yukarı (on… fonksiyonları), durum yukarıdan
+ * aşağı ([uiState]) akar. Görevin kendisi uygulama düzeyindeki [AgentController]'da yaşar.
  */
-class AgentViewModel(private val session: AgentSession) : ViewModel() {
+class AgentViewModel(private val controller: AgentController) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(AgentUiState())
-    val uiState: StateFlow<AgentUiState> = _uiState.asStateFlow()
+    /** Testler için: kendi denetleyicisiyle. */
+    constructor(session: AgentSession) : this(AgentController(session, CoroutineScope(SupervisorJob() + Dispatchers.Main)))
 
-    private var run: Job? = null
+    val uiState: StateFlow<AgentUiState> = controller.state
 
-    fun onGoalChange(goal: String) = _uiState.update { it.copy(goal = goal) }
+    fun onGoalChange(goal: String) = controller.setGoal(goal)
 
-    fun onStart() {
-        val goal = _uiState.value.goal.trim()
-        if (goal.isEmpty() || _uiState.value.state.isRunning) return
-        _uiState.update { AgentUiState(goal = goal) }
-        run = viewModelScope.launch {
-            session.start(goal).collect { event -> _uiState.update { it.reduce(event) } }
-        }
+    fun onStart() = controller.start()
+
+    /** Hazır komut düğmesi: yazıp hemen başlatır. */
+    fun onQuickCommand(command: String) {
+        controller.setGoal(command)
+        controller.start(command)
     }
 
-    fun onStop() = session.stop("uygulama")
+    fun onStop() = controller.stop("uygulama")
 
     fun onConsent(approve: Boolean) {
-        val request = _uiState.value.consent ?: return
-        session.resolveConsent(request.id, if (approve) ConsentDecision.Approve else ConsentDecision.Deny)
+        val request = uiState.value.consent ?: return
+        controller.consent(request.id, approve)
     }
 
-    fun onNewTask() {
-        if (_uiState.value.state.isRunning) return
-        run = null
-        _uiState.value = AgentUiState()
-    }
-
-    override fun onCleared() {
-        session.stop("ekran kapandı")
-        super.onCleared()
-    }
+    fun onNewTask() = controller.newTask()
 }

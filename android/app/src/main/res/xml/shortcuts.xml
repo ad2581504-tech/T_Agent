@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama simgesine uzun basınca görünen kısayollar. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="torch"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_bolt"
+        android:shortcutShortLabel="@string/shortcut_torch">
+        <intent
+            android:action="tr.tubitak.tagent.COMMAND"
+            android:targetClass="tr.tubitak.tagent.app.MainActivity"
+            android:targetPackage="tr.tubitak.tagent">
+            <extra android:name="command" android:value="Feneri aç" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="alarm"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_bolt"
+        android:shortcutShortLabel="@string/shortcut_alarms">
+        <intent
+            android:action="tr.tubitak.tagent.COMMAND"
+            android:targetClass="tr.tubitak.tagent.app.MainActivity"
+            android:targetPackage="tr.tubitak.tagent">
+            <extra android:name="command" android:value="Alarmları göster" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="api_key"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_key"
+        android:shortcutShortLabel="@string/shortcut_api_key"
+        android:shortcutLongLabel="@string/shortcut_api_key_long">
+        <intent
+            android:action="tr.tubitak.tagent.API_KEY"
+            android:targetClass="tr.tubitak.tagent.app.MainActivity"
+            android:targetPackage="tr.tubitak.tagent" />
+    </shortcut>
+</shortcuts>

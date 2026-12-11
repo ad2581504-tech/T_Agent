@@ -1,0 +1,53 @@
+package tr.tubitak.tagent.core.agent
+
+import tr.tubitak.tagent.core.model.Action
+
+/** Ekrandaki bir öğe (erişilebilirlik düğümü). [id] modelin `element_id` olarak kullandığı numaradır. */
+data class UiElement(
+    val id: Int,
+    /** Kısa tür adı: Düğme, Metin, Yazı alanı, Anahtar, Resim, Liste… */
+    val role: String,
+    val text: String,
+    val hint: String? = null,
+    val clickable: Boolean = false,
+    val editable: Boolean = false,
+    val scrollable: Boolean = false,
+    val checked: Boolean? = null,
+    val selected: Boolean = false,
+    val left: Int = 0,
+    val top: Int = 0,
+    val right: Int = 0,
+    val bottom: Int = 0,
+)
+
+/** Bir turdaki ekran gözlemi. */
+data class ScreenObservation(
+    /** Öndeki uygulamanın paket adı. */
+    val packageName: String?,
+    /** Öndeki uygulamanın görünen adı. */
+    val appLabel: String?,
+    val elements: List<UiElement>,
+    val screenWidth: Int,
+    val screenHeight: Int,
+    /** İsteğe bağlı küçültülmüş JPEG (base64). */
+    val screenshotJpegB64: String? = null,
+)
+
+data class ActionOutcome(val success: Boolean, val detailTr: String? = null)
+
+/** Ajanın telefonu gördüğü ve kullandığı yüz (Android karşılığı erişilebilirlik hizmetidir). */
+interface DeviceController {
+    /** Erişilebilirlik hizmeti bağlı mı. */
+    val isReady: Boolean
+
+    /** Ekranı okur; hizmet yoksa `null`. */
+    suspend fun observe(includeScreenshot: Boolean): ScreenObservation?
+
+    /** Dokunma, yazma, kaydırma, geri, ana ekran. `open_app` bu yüzden değil, uygulama açıcıdan geçer. */
+    suspend fun perform(action: Action): ActionOutcome
+}
+
+/** Uygulama açıcı: önce izin listesi, sonra kurulu uygulamalar (yanlış yazılmış adlar dahil). */
+fun interface AppOpener {
+    suspend fun open(name: String): FastOutcome
+}

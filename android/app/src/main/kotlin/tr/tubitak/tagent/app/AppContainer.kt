@@ -1,8 +1,18 @@
 package tr.tubitak.tagent.app
 
 import android.content.Context
-import tr.tubitak.tagent.core.agent.AgentSession
-import tr.tubitak.tagent.core.agent.ScriptedAgentSession
+import tr.tubitak.tagent.app.fastpath.AndroidFastActionExecutor
+import tr.tubitak.tagent.core.agent.FastPathAgentSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import tr.tubitak.tagent.app.agent.AgentController
+import tr.tubitak.tagent.app.agent.OverlayBridge
+import tr.tubitak.tagent.core.agent.AgentRuntime
+import tr.tubitak.tagent.core.agent.NimChatModel
+import tr.tubitak.tagent.core.agent.RuntimeConfig
+import tr.tubitak.tagent.platform.accessibility.AccessibilityDevice
 import tr.tubitak.tagent.data.store.DataStoreSettingsRepository
 import tr.tubitak.tagent.data.store.KeystoreSecretStore
 import tr.tubitak.tagent.data.store.SecretStore
@@ -18,6 +28,26 @@ class AppContainer(context: Context) {
     val settings: SettingsRepository = DataStoreSettingsRepository(appContext)
     val secrets: SecretStore = KeystoreSecretStore(appContext)
 
-    /** Faz 1: senaryolu (sahte) ajan. Faz 2'de gerçek AgentRuntime ile değişir. */
-    fun newAgentSession(): AgentSession = ScriptedAgentSession()
+    private val fast = AndroidFastActionExecutor(appContext)
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    private val runtime = AgentRuntime(
+        device = AccessibilityDevice,
+        model = NimChatModel(apiKey = { secrets.readApiKey() }),
+        opener = { name -> fast.openByName(name) },
+        config = {
+            val s = settings.settings.first()
+            RuntimeConfig(plannerModel = s.plannerModel, verifierModel = s.verifierModel, privacy = s.privacyMode)
+        },
+        ownPackage = appContext.packageName,
+    )
+
+    /** Uygulama boyunca tek görev denetleyicisi: önce hazır komutlar, sonra gerçek ajan. */
+    val agent = AgentController(FastPathAgentSession(fast, fallback = runtime), appScope)
+
+    /** Kısayoldan açılacak ekran (ör. "ayarlar"). */
+    val pendingRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    /** Ajan başka uygulamadayken ekran üstü Durdur/onay paneli. */
+    val overlay = OverlayBridge(agent, appScope)
 }
