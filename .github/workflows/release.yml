@@ -1,23 +1,20 @@
 name: Windows MSI
 
 # Her push'ta Windows .msi derler ve iş akışının "Artifacts" bölümüne koyar.
-# Bir Release yayımlandığında veya v* etiketi itildiğinde .msi Release'e de eklenir.
+# main'e yeni bir masaüstü sürümü gelince (src-tauri/tauri.conf.json > version)
+# .msi, `windows-v<sürüm>` etiketiyle GitHub Releases'a da eklenir. Android
+# sürümleri `android-v*` etiketlerini kullanır; ikisi karışmaz.
 on:
   workflow_dispatch:
   push:
     branches: [ main, "claude/**" ]
-    tags: [ "v*" ]
     paths-ignore: [ "android/**", ".github/workflows/android.yml" ]
-  release:
-    types: [ published ]
 
 permissions:
   contents: write
 
 jobs:
   msi:
-    # Android Release'leri (android-v*) Windows yükleyicisini tetiklemez.
-    if: ${{ !(github.event_name == 'release' && startsWith(github.event.release.tag_name, 'android-')) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,21 +25,7 @@ jobs:
       - working-directory: ./frontend
         run: npm ci
 
-      # Etiket / Release: .msi'yi Release'e ekle.
-      - if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'release'
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: v__VERSION__
-          releaseName: "T_Agent v__VERSION__"
-          releaseBody: "Windows yükleyicisi (.msi). İndirip çift tıklayın."
-          releaseDraft: false
-          prerelease: false
-
-      # Diğer durumlar: yalnızca derle.
-      - if: ${{ !(startsWith(github.ref, 'refs/tags/') || github.event_name == 'release') }}
-        uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v0
 
       - uses: actions/upload-artifact@v4
         with:
@@ -63,3 +46,38 @@ jobs:
           name: TR-WinBench
           path: dist/
           if-no-files-found: error
+
+  release:
+    needs: msi
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: T_Agent-msi
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: TR-WinBench
+          path: bench-dist
+      - name: GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(jq -r .version src-tauri/tauri.conf.json)
+          TAG="windows-v${VER}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG zaten yayımlanmış; atlanıyor (yeni sürüm için tauri.conf.json'daki version'ı artırın)."
+            exit 0
+          fi
+          (cd bench-dist && zip -qr ../dist/TR-WinBench.zip .)
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          NOTES="release-notes/${TAG}.md"
+          [ -f "$NOTES" ] || { echo "T-Agent Windows ${VER}: .msi dosyasını indirip çift tıklayın." > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "T-Agent Windows ${VER}" \
+            --notes-file "$NOTES" \
+            --latest

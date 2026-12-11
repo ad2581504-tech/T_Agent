@@ -3,7 +3,7 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
-## [Yayımlanmadı]
+## [0.3.0] - 2026-12-11
 
 ### Hızlı komutlar
 - "Not Defteri'ni aç", "hesap makinesini açar mısın?", "ekran ayarlarını aç", "sesi kıs", "sessize al", "ekran görüntüsü al", "masaüstünü göster", "görev yöneticisini aç", "müziği duraklat" gibi tek adımlık istekler **modele sorulmadan** hemen uygulanır: NVIDIA yanıt vermese de çalışır, jeton harcamaz, saniyenin altında biter
