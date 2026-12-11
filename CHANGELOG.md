@@ -3,6 +3,14 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.3.1] - 2026-12-11
+
+### Hızlı komutlar genişletildi
+- Uygulamalar: Chrome, WhatsApp, Kamera, Fotoğraflar, Saat, Microsoft Store, Denetim Masası, Ekran Klavyesi, Büyüteç (izin listesine eklendi; model de `open_app` ile kullanabilir, istem `sys-prompt/1.3.0`)
+- Klasörler: İndirilenler, Belgeler, Resimler, Müzik, Videolar, Geri Dönüşüm Kutusu (`shell:` hedefleri)
+- Ayar sayfaları: parlaklık, uygulamalar, depolama, klavye, varsayılan uygulamalar, bilgisayar bilgileri, kamera, mikrofon, odak, hesap
+- Kısayollar: ekranı kilitle, ekran alıntısı, bildirimler, pano geçmişi, tüm pencereleri küçült, açık pencereler, sonraki/önceki parça
+
 ## [0.3.0] - 2026-12-11
 
 ### Hızlı komutlar

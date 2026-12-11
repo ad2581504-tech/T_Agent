@@ -68,6 +68,97 @@ const APPS: &[(&str, &str, &str, &[&str])] = &[
         "excel.exe",
         &["microsoft excel", "excel.exe"],
     ),
+    (
+        "chrome",
+        "Google Chrome",
+        "chrome.exe",
+        &["google chrome", "chrome.exe"],
+    ),
+    // Mağaza uygulamaları ve klasörler: sabit URI / shell: hedefleri.
+    ("whatsapp", "WhatsApp", "whatsapp:", &["whatsapp", "vatsap"]),
+    (
+        "camera",
+        "Kamera",
+        "microsoft.windows.camera:",
+        &["kamera", "camera"],
+    ),
+    (
+        "photos",
+        "Fotoğraflar",
+        "ms-photos:",
+        &["fotoğraflar", "fotoğraf uygulaması", "photos"],
+    ),
+    (
+        "clock",
+        "Saat",
+        "ms-clock:",
+        &["saat", "alarm", "alarmlar", "saat uygulaması", "kronometre"],
+    ),
+    (
+        "store",
+        "Microsoft Store",
+        "ms-windows-store:",
+        &["microsoft store", "mağaza", "store"],
+    ),
+    (
+        "downloads",
+        "İndirilenler klasörü",
+        "shell:Downloads",
+        &[
+            "indirilenler",
+            "indirilenler klasörü",
+            "indirmeler",
+            "downloads",
+        ],
+    ),
+    (
+        "documents",
+        "Belgeler klasörü",
+        "shell:Personal",
+        &["belgeler", "belgelerim", "belgeler klasörü", "documents"],
+    ),
+    (
+        "pictures",
+        "Resimler klasörü",
+        "shell:My Pictures",
+        &["resimler", "resimlerim", "resimler klasörü", "pictures"],
+    ),
+    (
+        "music",
+        "Müzik klasörü",
+        "shell:My Music",
+        &["müzik klasörü", "müziklerim"],
+    ),
+    (
+        "videos",
+        "Videolar klasörü",
+        "shell:My Video",
+        &["videolar", "videolarım", "videolar klasörü"],
+    ),
+    (
+        "recycle_bin",
+        "Geri Dönüşüm Kutusu",
+        "shell:RecycleBinFolder",
+        &["geri dönüşüm kutusu", "çöp kutusu"],
+    ),
+    (
+        "control_panel",
+        "Denetim Masası",
+        "control.exe",
+        &["denetim masası", "kontrol paneli", "control panel"],
+    ),
+    (
+        "osk",
+        "Ekran Klavyesi",
+        "osk.exe",
+        &["ekran klavyesi", "dokunmatik klavye"],
+    ),
+    (
+        "magnifier",
+        "Büyüteç",
+        "magnify.exe",
+        &["büyüteç", "büyüteci", "ekran büyüteci", "magnifier"],
+    ),
 ];
 
 fn normalize(s: &str) -> String {

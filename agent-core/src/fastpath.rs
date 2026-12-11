@@ -128,6 +128,78 @@ pub const KEY_COMMANDS: &[KeyCommand] = &[
         "Görev Yöneticisi açıldı.",
     ),
     (
+        "lock",
+        &["ekran", "bilgisayar"],
+        &["kilitle", "kilitler", "kilitleyebilir"],
+        &["win", "l"],
+        1,
+        "Ekranı kilitle",
+        "Ekran kilitlendi.",
+    ),
+    (
+        "snip",
+        &["ekran alıntısı", "ekranın bir bölümünün görüntüsü"],
+        &["al", "alır", "alabilir"],
+        &["win", "shift", "s"],
+        1,
+        "Ekran alıntısı aracını aç",
+        "Ekran alıntısı aracı açıldı: almak istediğiniz bölgeyi fareyle seçin.",
+    ),
+    (
+        "notifications",
+        &["bildirimler", "bildirim merkezi"],
+        &["göster", "gösterir"],
+        &["win", "n"],
+        1,
+        "Bildirimleri göster",
+        "Bildirimler gösterildi.",
+    ),
+    (
+        "clipboard",
+        &["pano geçmişi", "pano"],
+        &["göster", "gösterir", "aç"],
+        &["win", "v"],
+        1,
+        "Pano geçmişini göster",
+        "Pano geçmişi gösterildi.",
+    ),
+    (
+        "minimize_all",
+        &["tüm pencereler", "bütün pencereler"],
+        &["küçült", "küçültür", "kapat"],
+        &["win", "m"],
+        1,
+        "Tüm pencereleri simge durumuna küçült",
+        "Tüm pencereler simge durumuna küçültüldü (kapatılmadı).",
+    ),
+    (
+        "task_view",
+        &["açık pencereler", "açık uygulamalar"],
+        &["göster", "gösterir"],
+        &["win", "tab"],
+        1,
+        "Açık pencereleri göster",
+        "Açık pencereler gösterildi.",
+    ),
+    (
+        "media:next",
+        &["sonraki şarkı", "sonraki parça", "sonraki video"],
+        &["geç", "geçer", "aç", "çal"],
+        &["nexttrack"],
+        1,
+        "Sonraki parçaya geç",
+        "Sonraki parçaya geçildi.",
+    ),
+    (
+        "media:prev",
+        &["önceki şarkı", "önceki parça", "önceki video"],
+        &["geç", "geçer", "dön", "aç", "çal"],
+        &["prevtrack"],
+        1,
+        "Önceki parçaya dön",
+        "Önceki parçaya dönüldü.",
+    ),
+    (
         "media:playpause",
         // "müzik" → "müziği" (k/ğ yumuşaması) ayrıca yazılır.
         &["müzik", "müziği", "şarkı", "video"],
@@ -147,6 +219,18 @@ pub const KEY_COMMANDS: &[KeyCommand] = &[
 /// biçimler modele gider.
 pub const SETTINGS_PAGES: &[(&str, &str)] = &[
     ("ekran ayarları", "display"),
+    ("parlaklık ayarları", "display"),
+    ("uygulama ayarları", "appsfeatures"),
+    ("uygulamalar ve özellikler", "appsfeatures"),
+    ("depolama ayarları", "storagesense"),
+    ("klavye ayarları", "typing"),
+    ("varsayılan uygulamalar", "defaultapps"),
+    ("bilgisayar bilgileri", "about"),
+    ("sistem bilgileri", "about"),
+    ("kamera ayarları", "privacy-webcam"),
+    ("mikrofon ayarları", "privacy-microphone"),
+    ("odak ayarları", "focus"),
+    ("hesap ayarları", "yourinfo"),
     ("görüntü ayarları", "display"),
     ("ses ayarları", "sound"),
     ("bluetooth ayarları", "bluetooth"),
@@ -348,6 +432,30 @@ mod tests {
         assert_eq!(id("ayarları aç").as_deref(), Some("open:settings"));
         assert_eq!(id("dosya gezginini aç").as_deref(), Some("open:explorer"));
         assert_eq!(id("tarayıcıyı aç").as_deref(), Some("open:edge"));
+        assert_eq!(id("Chrome'u aç").as_deref(), Some("open:chrome"));
+        assert_eq!(id("WhatsApp'ı aç").as_deref(), Some("open:whatsapp"));
+        assert_eq!(id("whatsappı aç").as_deref(), Some("open:whatsapp"));
+        assert_eq!(
+            id("indirilenler klasörünü aç").as_deref(),
+            Some("open:downloads")
+        );
+        assert_eq!(id("belgelerimi aç").as_deref(), Some("open:documents"));
+        assert_eq!(id("resimleri aç").as_deref(), Some("open:pictures"));
+        assert_eq!(
+            id("geri dönüşüm kutusunu aç").as_deref(),
+            Some("open:recycle_bin")
+        );
+        assert_eq!(
+            id("denetim masasını aç").as_deref(),
+            Some("open:control_panel")
+        );
+        assert_eq!(id("ekran klavyesini aç").as_deref(), Some("open:osk"));
+        assert_eq!(id("büyüteci aç").as_deref(), Some("open:magnifier"));
+        assert_eq!(id("kamerayı aç").as_deref(), Some("open:camera"));
+        assert_eq!(
+            id("parlaklık ayarlarını aç").as_deref(),
+            Some("open:settings:display")
+        );
     }
 
     #[test]
@@ -381,6 +489,19 @@ mod tests {
         assert_eq!(id("görev yöneticisini aç").as_deref(), Some("taskmgr"));
         assert_eq!(id("müziği duraklat").as_deref(), Some("media:playpause"));
         assert_eq!(id("müziği devam ettir").as_deref(), Some("media:playpause"));
+        assert_eq!(id("ekranı kilitle").as_deref(), Some("lock"));
+        assert_eq!(id("ekran alıntısı al").as_deref(), Some("snip"));
+        assert_eq!(id("bildirimleri göster").as_deref(), Some("notifications"));
+        assert_eq!(id("pano geçmişini göster").as_deref(), Some("clipboard"));
+        assert_eq!(
+            id("tüm pencereleri küçült").as_deref(),
+            Some("minimize_all")
+        );
+        assert_eq!(id("açık pencereleri göster").as_deref(), Some("task_view"));
+        assert_eq!(id("sonraki şarkıya geç").as_deref(), Some("media:next"));
+        assert_eq!(id("önceki şarkıya dön").as_deref(), Some("media:prev"));
+        // "Bildirimleri aç" özelliği açmak anlamına gelebilir: modele gider.
+        assert_eq!(id("bildirimleri aç"), None);
     }
 
     #[test]

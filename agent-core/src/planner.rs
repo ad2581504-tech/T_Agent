@@ -127,7 +127,8 @@ backspace, delete, up, down, left, right, home, end, pageup, pagedown, f1-f12, a
    - {\"type\":\"scroll\",\"x\":..,\"y\":..,\"dx\":0,\"dy\":<pozitif=aşağı, negatif=yukarı, tık sayısı>}\n\
    - {\"type\":\"wait\",\"ms\":<sayı>}\n\
    - {\"type\":\"open_app\",\"app\":\"<anahtar>\"}  (uygulamayı doğrudan açar; anahtarlar: notepad, \
-calculator, explorer, edge, paint, settings, word, excel; ayar sayfası için settings:<sayfa>, \
+calculator, explorer, edge, paint, settings, word, excel, chrome, whatsapp, camera, photos, clock, \
+store, downloads, documents, pictures, music, videos, recycle_bin, control_panel, osk, magnifier; ayar sayfası için settings:<sayfa>, \
 ör. settings:display, settings:nightlight)\n\
    - {\"type\":\"done\",\"summary\":\"<ne yapıldığı ve ekranda gördüğün KANIT, ör. 'Ekranda 6.000 yazıyor'>\"}\n\
    - {\"type\":\"fail\",\"reason\":\"<neden yapılamadığı>\"}\n\

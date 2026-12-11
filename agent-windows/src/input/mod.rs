@@ -42,6 +42,8 @@ pub mod vk {
     pub const VOLUME_DOWN: u16 = 0xAE;
     pub const VOLUME_UP: u16 = 0xAF;
     pub const MEDIA_PLAY_PAUSE: u16 = 0xB3;
+    pub const MEDIA_NEXT_TRACK: u16 = 0xB0;
+    pub const MEDIA_PREV_TRACK: u16 = 0xB1;
     pub const F1: u16 = 0x70;
     pub const OEM_1: u16 = 0xBA; // ;:
     pub const OEM_PLUS: u16 = 0xBB; // =+
@@ -102,6 +104,8 @@ pub fn key_to_vk(key: &str) -> Option<u16> {
         "volumedown" | "volume_down" | "seskıs" | "ses kıs" => vk::VOLUME_DOWN,
         "volumemute" | "volume_mute" | "mute" | "sessiz" => vk::VOLUME_MUTE,
         "playpause" | "play_pause" | "mediaplaypause" | "oynat" => vk::MEDIA_PLAY_PAUSE,
+        "nexttrack" | "next_track" | "medianext" => vk::MEDIA_NEXT_TRACK,
+        "prevtrack" | "prev_track" | "mediaprev" => vk::MEDIA_PREV_TRACK,
         _ => {
             if let Some(rest) = k.strip_prefix("f") {
                 if let Ok(n) = rest.parse::<u16>() {
@@ -230,6 +234,8 @@ pub fn is_extended_key(code: u16) -> bool {
             | vk::VOLUME_DOWN
             | vk::VOLUME_UP
             | vk::MEDIA_PLAY_PAUSE
+            | vk::MEDIA_NEXT_TRACK
+            | vk::MEDIA_PREV_TRACK
     )
 }
 
