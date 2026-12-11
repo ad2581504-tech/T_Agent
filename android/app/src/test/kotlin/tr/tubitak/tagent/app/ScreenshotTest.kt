@@ -1,0 +1,97 @@
+package tr.tubitak.tagent.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import tr.tubitak.tagent.app.ui.home.AgentUiState
+import tr.tubitak.tagent.app.ui.home.HomeActions
+import tr.tubitak.tagent.app.ui.home.HomeScreen
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingActions
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingPage
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingScreen
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingState
+import tr.tubitak.tagent.app.ui.settings.SettingsActions
+import tr.tubitak.tagent.app.ui.settings.SettingsScreen
+import tr.tubitak.tagent.app.ui.settings.SettingsUiState
+import tr.tubitak.tagent.app.ui.theme.TAgentTheme
+
+/**
+ * Ekranların görüntüsünü alır (Roborazzi). `recordRoborazziDebug` görevi
+ * PNG'leri `app/build/outputs/roborazzi/` altına yazar; CI bunları Release'e ekler.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreenshotTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    private fun shot(name: String, dark: Boolean = false, fontScale: Float? = null, content: @Composable () -> Unit) {
+        compose.setContent {
+            TAgentTheme(darkTheme = dark) {
+                if (fontScale == null) {
+                    content()
+                } else {
+                    val d = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) { content() }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage("$DIR/$name.png")
+    }
+
+    private fun home(state: AgentUiState, a11y: Boolean = true) = @Composable {
+        HomeScreen(state = state, accessibilityEnabled = a11y, actions = HomeActions())
+    }
+
+    @Test fun home_idle() = shot("01_gorev_bos", content = home(SampleStates.idle, a11y = false))
+    @Test fun home_typed() = shot("02_gorev_yazildi", content = home(SampleStates.typed))
+    @Test fun home_running() = shot("03_canli_adim", content = home(SampleStates.running))
+    @Test fun home_verified() = shot("05_sonuc_dogrulandi", content = home(SampleStates.verified))
+    @Test fun home_stopped() = shot("06_sonuc_durduruldu", content = home(SampleStates.stopped))
+    @Test fun home_running_dark() = shot("07_canli_adim_koyu", dark = true, content = home(SampleStates.running))
+    @Test fun home_verified_font200() = shot("08_sonuc_yazi_200", fontScale = 2f, content = home(SampleStates.verified))
+
+    @Test
+    fun home_consent() {
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.consent, true, HomeActions()) } }
+        compose.waitForIdle()
+        captureScreenRoboImage("$DIR/04_onay_penceresi.png")
+    }
+
+    @Test fun onboarding_welcome() = shot("09_kurulum_hosgeldiniz") {
+        OnboardingScreen(OnboardingState(OnboardingPage.Welcome), OnboardingActions())
+    }
+
+    @Test fun onboarding_disclosure() = shot("10_kurulum_aciklama_onay") {
+        OnboardingScreen(OnboardingState(OnboardingPage.Disclosure, disclosureChecked = true), OnboardingActions())
+    }
+
+    @Test fun onboarding_accessibility() = shot("11_kurulum_erisilebilirlik") {
+        OnboardingScreen(OnboardingState(OnboardingPage.Accessibility), OnboardingActions())
+    }
+
+    @Test fun settings() = shot("12_ayarlar") {
+        SettingsScreen(SettingsUiState(hasApiKey = true, accessibilityEnabled = true, versionName = "0.1.0-faz1"), SettingsActions())
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h600dp-land-xhdpi")
+    fun home_tablet() = shot("13_tablet_iki_bolme", content = home(SampleStates.running))
+
+    private companion object {
+        const val DIR = "build/outputs/roborazzi"
+    }
+}
+

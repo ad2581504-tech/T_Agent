@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">T-Agent</string>
+
+    <!-- Genel -->
+    <string name="action_settings">Ayarlar</string>
+    <string name="action_back">Geri</string>
+    <string name="demo_banner">Deneme sürümü (Faz 1): Bu sürüm telefonunuzda gerçek bir işlem yapmaz, ekranları ve akışı göstermek içindir.</string>
+
+    <!-- Görev ekranı -->
+    <string name="task_title">Ne yapmamı istersiniz?</string>
+    <string name="task_hint">Örneğin: Wi-Fi\'yi aç</string>
+    <string name="task_examples">Örnek görevler</string>
+    <string name="example_wifi">Wi-Fi\'yi aç</string>
+    <string name="example_alarm">Alarmı sabah 7\'ye kur</string>
+    <string name="example_message">Ahmet\'e \"Geliyorum\" mesajı gönder</string>
+    <string name="action_start">Başlat</string>
+    <string name="a11y_off_title">Yardımcı hizmet kapalı</string>
+    <string name="a11y_off_body">Gerçek görevler için T-Agent Yardımcı hizmetini açmanız gerekecek.</string>
+    <string name="a11y_open_setup">Nasıl açılır?</string>
+
+    <!-- Canlı adım kartı -->
+    <string name="live_now">Şu an</string>
+    <string name="live_thinking">Ne yapacağımı düşünüyorum…</string>
+    <string name="live_verifying">İşin gerçekten bittiğini ekranda kontrol ediyorum…</string>
+    <string name="live_waiting_consent">Devam etmek için onayınızı bekliyorum.</string>
+    <string name="action_stop">Durdur</string>
+    <string name="steps_title">Adımlar</string>
+    <string name="steps_empty">Henüz adım yok.</string>
+    <string name="step_number">Adım %1$d</string>
+    <string name="step_done">tamamlandı</string>
+    <string name="step_running">sürüyor</string>
+    <string name="step_failed">başarısız</string>
+
+    <!-- Onay -->
+    <string name="consent_title">Onayınız gerekiyor</string>
+    <string name="consent_timeout">%1$d saniye içinde yanıt vermezseniz işlem iptal edilir.</string>
+    <string name="consent_approve">Evet, devam et</string>
+    <string name="consent_deny">Hayır, durdur</string>
+
+    <!-- Sonuç -->
+    <string name="result_verified">Tamamlandı</string>
+    <string name="result_stopped">Durduruldu</string>
+    <string name="result_failed">Yapılamadı</string>
+    <string name="result_evidence">Kontrol ettim: %1$s</string>
+    <string name="result_unverified_note">İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.</string>
+    <string name="result_stats">%1$d adım · %2$d saniye</string>
+    <string name="action_new_task">Yeni görev</string>
+
+    <!-- Kurulum -->
+    <string name="onb_step">Adım %1$d / %2$d</string>
+    <string name="onb_welcome_title">T-Agent\'a hoş geldiniz</string>
+    <string name="onb_welcome_body">Telefonda yapmak istediğiniz işi yazın, T-Agent sizin yerinize adım adım yapsın. Her adımı ekranda görürsünüz ve istediğiniz an durdurabilirsiniz.</string>
+    <string name="onb_welcome_point1">Riskli işlerden önce (mesaj göndermek, silmek, ödeme) mutlaka size sorar.</string>
+    <string name="onb_welcome_point2">İş bitince sonucu ekranda kontrol eder, kontrol edemezse size söyler.</string>
+    <string name="onb_welcome_point3">Bu bir TÜBİTAK 2204-A araştırma prototipidir.</string>
+    <string name="action_continue">Devam</string>
+    <string name="onb_disclosure_title">Hangi bilgileri kullanıyoruz?</string>
+    <string name="onb_disclosure_body">T-Agent görevinizi yapabilmek için erişilebilirlik hizmetini kullanır. Bu hizmetle:</string>
+    <string name="onb_disclosure_point1">Ekranınızdaki yazıları ve düğmeleri okur, gerektiğinde ekran görüntüsü alır.</string>
+    <string name="onb_disclosure_point2">Sizin yerinize dokunur, kaydırır ve yazı yazar.</string>
+    <string name="onb_disclosure_point3">Ekran bilgisini, kimlik numarası, telefon, e-posta, IBAN ve kart numarası gibi kişisel bilgileri gizledikten sonra yalnızca görev sırasında yapay zekâ servisine (NVIDIA) gönderir.</string>
+    <string name="onb_disclosure_point4">Bankacılık ve şifre uygulamalarında durur, işi size bırakır. Hiçbir bilgiyi satmaz veya reklam için kullanmaz.</string>
+    <string name="onb_disclosure_checkbox">Okudum, anladım. T-Agent\'ın bu bilgileri yukarıda yazdığı şekilde kullanmasını kabul ediyorum.</string>
+    <string name="onb_accept">Kabul ediyorum</string>
+    <string name="onb_decline">Kabul etmiyorum</string>
+    <string name="onb_declined_note">Kabul etmeden de uygulamaya bakabilirsiniz, ancak T-Agent görev yapamaz.</string>
+    <string name="onb_a11y_title">Yardımcı hizmeti açın</string>
+    <string name="onb_a11y_body">Telefonun Ayarlar uygulamasında T-Agent Yardımcı hizmetini sizin açmanız gerekir. Bunu yalnızca bir kez yaparsınız.</string>
+    <string name="onb_a11y_step1">1. Aşağıdaki düğmeye dokunun.</string>
+    <string name="onb_a11y_step2">2. Açılan listede \"T-Agent Yardımcı\"yı bulun ve açın.</string>
+    <string name="onb_a11y_step3">3. Ayar gri ve kilitliyse: \"Kısıtlanmış ayarlar\" düğmesine dokunun, sağ üstteki üç noktadan \"Kısıtlanmış ayarlara izin ver\"i seçin, sonra tekrar deneyin.</string>
+    <string name="onb_open_a11y_settings">Erişilebilirlik ayarlarını aç</string>
+    <string name="onb_open_app_info">Kısıtlanmış ayarlar</string>
+    <string name="onb_a11y_enabled">Hizmet açık. Hazırsınız.</string>
+    <string name="onb_a11y_disabled">Hizmet henüz kapalı.</string>
+    <string name="onb_finish">Başlayalım</string>
+    <string name="onb_skip">Şimdilik geç</string>
+
+    <!-- Ayarlar -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_service">Yardımcı hizmet</string>
+    <string name="settings_service_on">Açık</string>
+    <string name="settings_service_off">Kapalı</string>
+    <string name="settings_service_open">Ayarlarda aç</string>
+    <string name="settings_api_key">NVIDIA API anahtarı</string>
+    <string name="settings_api_key_saved">Anahtar kayıtlı. Telefonda şifreli saklanıyor.</string>
+    <string name="settings_api_key_missing">Anahtar kayıtlı değil.</string>
+    <string name="settings_api_key_field">Yeni anahtar (nvapi-…)</string>
+    <string name="settings_save">Kaydet</string>
+    <string name="settings_clear_key">Anahtarı sil</string>
+    <string name="settings_models">Modeller</string>
+    <string name="settings_planner">Planlayıcı model</string>
+    <string name="settings_verifier">Doğrulayıcı model (boşsa planlayıcı)</string>
+    <string name="settings_grounder">Konumlandırıcı model</string>
+    <string name="settings_privacy">Gizlilik modu</string>
+    <string name="settings_privacy_body">Açıkken buluta ekran görüntüsü gönderilmez, yalnızca kişisel bilgileri gizlenmiş ekran yazıları gider.</string>
+    <string name="settings_verification">Sonucu kontrol et</string>
+    <string name="settings_verification_body">Güvenlik için her zaman açık: T-Agent işi ekranda doğrulamadan \"tamamlandı\" demez.</string>
+    <string name="settings_budget">Günlük harcama sınırı (USD)</string>
+    <string name="settings_rerun_onboarding">Kurulum adımlarını yeniden göster</string>
+    <string name="settings_version">Sürüm %1$s</string>
+</resources>

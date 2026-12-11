@@ -1,0 +1,129 @@
+package tr.tubitak.tagent.app.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import tr.tubitak.tagent.app.AppContainer
+import tr.tubitak.tagent.app.ui.home.AgentViewModel
+import tr.tubitak.tagent.app.ui.home.HomeActions
+import tr.tubitak.tagent.app.ui.home.HomeScreen
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingActions
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingScreen
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingViewModel
+import tr.tubitak.tagent.app.ui.settings.SettingsActions
+import tr.tubitak.tagent.app.ui.settings.SettingsScreen
+import tr.tubitak.tagent.app.ui.settings.SettingsViewModel
+import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
+
+private object Routes {
+    const val ONBOARDING = "kurulum"
+    const val HOME = "gorev"
+    const val SETTINGS = "ayarlar"
+}
+
+/** Kullanıcı Ayarlar'dan döndüğünde hizmet durumunu yeniden okur. */
+@Composable
+private fun rememberAccessibilityEnabled(): Boolean {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(TAgentAccessibilityService.isEnabledInSettings(context)) }
+    LifecycleResumeEffect(Unit) {
+        enabled = TAgentAccessibilityService.isEnabledInSettings(context)
+        onPauseOrDispose { }
+    }
+    return enabled
+}
+
+@Composable
+fun TAgentNavHost(container: AppContainer) {
+    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    val loaded = settings ?: return // İlk okuma birkaç milisaniye sürer.
+    val nav = rememberNavController()
+    val context = LocalContext.current
+    val a11yEnabled = rememberAccessibilityEnabled()
+
+    // Başlangıç ekranı yalnızca ilk açılışta belirlenir; sonraki ayar değişiklikleri grafiği sıfırlamaz.
+    val start = remember { if (loaded.onboardingDone) Routes.HOME else Routes.ONBOARDING }
+
+    NavHost(navController = nav, startDestination = start) {
+        composable(Routes.ONBOARDING) {
+            val vm: OnboardingViewModel = viewModel(factory = viewModelFactory { initializer { OnboardingViewModel(container.settings) } })
+            LaunchedEffect(a11yEnabled) { vm.setAccessibilityEnabled(a11yEnabled) }
+            val state by vm.state.collectAsStateWithLifecycle()
+            val goHome = {
+                nav.navigate(Routes.HOME) { popUpTo(Routes.ONBOARDING) { inclusive = true } }
+            }
+            OnboardingScreen(
+                state = state,
+                actions = OnboardingActions(
+                    onNext = vm::onNext,
+                    onCheckDisclosure = vm::onCheckDisclosure,
+                    onAccept = vm::onAccept,
+                    onDecline = { vm.onDecline(goHome) },
+                    onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
+                    onOpenAppInfo = { context.openAppInfo() },
+                    onFinish = { vm.onFinish(goHome) },
+                ),
+            )
+        }
+        composable(Routes.HOME) {
+            val vm: AgentViewModel = viewModel(factory = viewModelFactory { initializer { AgentViewModel(container.newAgentSession()) } })
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            HomeScreen(
+                state = state,
+                accessibilityEnabled = a11yEnabled,
+                actions = HomeActions(
+                    onGoalChange = vm::onGoalChange,
+                    onStart = vm::onStart,
+                    onStop = vm::onStop,
+                    onConsent = vm::onConsent,
+                    onNewTask = vm::onNewTask,
+                    onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                    onOpenSetup = {
+                        nav.navigate(Routes.ONBOARDING) { popUpTo(Routes.HOME) { inclusive = true } }
+                    },
+                ),
+            )
+        }
+        composable(Routes.SETTINGS) {
+            val versionName = remember {
+                context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+            }
+            val vm: SettingsViewModel = viewModel(
+                factory = viewModelFactory { initializer { SettingsViewModel(container.settings, container.secrets, versionName) } },
+            )
+            LaunchedEffect(a11yEnabled) { vm.setAccessibilityEnabled(a11yEnabled) }
+            val state by vm.uiState.collectAsStateWithLifecycle()
+            SettingsScreen(
+                state = state,
+                actions = SettingsActions(
+                    onBack = { nav.popBackStack() },
+                    onApiKeyDraft = vm::onApiKeyDraft,
+                    onSaveApiKey = vm::onSaveApiKey,
+                    onClearApiKey = vm::onClearApiKey,
+                    onPlanner = vm::onPlanner,
+                    onVerifier = vm::onVerifier,
+                    onGrounder = vm::onGrounder,
+                    onPrivacy = vm::onPrivacy,
+                    onBudgetDraft = vm::onBudgetDraft,
+                    onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
+                    onRerunOnboarding = {
+                        vm.onRerunOnboarding()
+                        nav.navigate(Routes.ONBOARDING) { popUpTo(Routes.HOME) { inclusive = true } }
+                    },
+                ),
+            )
+        }
+    }
+}

@@ -7,6 +7,7 @@ on:
   push:
     branches: [ main, "claude/**" ]
     tags: [ "v*" ]
+    paths-ignore: [ "android/**", ".github/workflows/android.yml" ]
   release:
     types: [ published ]
 
@@ -15,6 +16,8 @@ permissions:
 
 jobs:
   msi:
+    # Android Release'leri (android-v*) Windows yükleyicisini tetiklemez.
+    if: ${{ !(github.event_name == 'release' && startsWith(github.event.release.tag_name, 'android-')) }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

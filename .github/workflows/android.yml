@@ -1,0 +1,124 @@
+name: Android
+
+# android/ altındaki Kotlin/Gradle projesini derler ve test eder.
+# - Her push/PR: birim testleri, Robolectric ekran testleri + erişilebilirlik
+#   kontrolleri, lint ve imzalı APK (iş akışının Artifacts bölümünde).
+# - android-v* etiketi: APK ve ekran görüntüleri GitHub Releases'a eklenir
+#   (her faz için bir Release).
+on:
+  push:
+    branches: [ main, "claude/**" ]
+    tags: [ "android-v*" ]
+  pull_request:
+    branches: [ main ]
+    paths: [ "android/**", ".github/workflows/android.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Sürüm adı
+        id: version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/android-v* ]]; then
+            echo "name=${GITHUB_REF#refs/tags/android-v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Test, ekran görüntüleri, lint, APK
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew --console=plain --stacktrace \
+            -PtagentVersion=${{ steps.version.outputs.name }} \
+            :core:model:test :core:safety:test :core:agent:test \
+            :app:recordRoborazziDebug :app:lintDebug :app:assembleRelease 2>&1 | tee build.log
+
+      # Hata özetini iş akışı açıklamalarına (annotations) yaz: günlük indirilemeyen
+      # ortamlardan da okunabilsin diye.
+      - name: Hata özeti
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, re, html
+          lines = []
+          try:
+              log = open("build.log", encoding="utf-8", errors="replace").read().splitlines()
+          except FileNotFoundError:
+              log = []
+          keep = re.compile(r"^(e: |\* What went wrong|FAILURE|.*FAILED|.*Exception|.*Error:|.*error:|Caused by|> (?!Task))")
+          for l in log:
+              if keep.match(l.strip()):
+                  lines.append(l.strip()[:400])
+          for x in glob.glob("**/build/test-results/**/*.xml", recursive=True):
+              s = open(x, encoding="utf-8", errors="replace").read()
+              for m in re.finditer(r'<testcase name="([^"]+)" classname="([^"]+)"[^>]*>\s*<failure message="([^"]*)"', s):
+                  lines.append(f"TEST FAIL {m[2]}.{m[1]}: {html.unescape(m[3])[:600]}")
+          for x in glob.glob("**/build/reports/lint-results-*.txt", recursive=True):
+              lines += [l[:400] for l in open(x, encoding="utf-8", errors="replace").read().splitlines() if "Error" in l][:40]
+          seen, uniq = set(), []
+          for l in lines:
+              if l not in seen:
+                  seen.add(l); uniq.append(l)
+          uniq = uniq[:180] or ["Ayrıntı bulunamadı; build.log yapıtına bakın."]
+          enc = lambda s: s.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          for i in range(0, len(uniq), 20):
+              print("::error title=Android derleme hatası " + str(i // 20 + 1) + "::" + enc("\n".join(uniq[i:i + 20])))
+          PY
+
+      - name: APK adını düzenle
+        if: success()
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/T-Agent-${{ steps.version.outputs.name }}.apk"
+          (cd app/build/outputs/roborazzi && zip -qr "$GITHUB_WORKSPACE/android/dist/ekran-goruntuleri-${{ steps.version.outputs.name }}.zip" .)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-${{ steps.version.outputs.name }}
+          path: |
+            android/dist/
+            android/build.log
+            android/app/build/reports/
+            android/**/build/test-results/
+          if-no-files-found: warn
+
+      - name: GitHub Release
+        if: success() && startsWith(github.ref, 'refs/tags/android-v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          NOTES="release-notes/${TAG}.md"
+          [ -f "$NOTES" ] || { echo "Android araştırma prototipi ${TAG}" > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          gh release create "$TAG" dist/* \
+            --title "T-Agent Android ${{ steps.version.outputs.name }}" \
+            --notes-file "$NOTES" \
+            --prerelease

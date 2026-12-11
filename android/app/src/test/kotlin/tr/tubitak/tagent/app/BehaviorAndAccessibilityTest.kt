@@ -1,0 +1,133 @@
+package tr.tubitak.tagent.app
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.tryPerformAccessibilityChecks
+import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import tr.tubitak.tagent.app.ui.home.HomeActions
+import tr.tubitak.tagent.app.ui.home.HomeScreen
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingActions
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingPage
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingScreen
+import tr.tubitak.tagent.app.ui.onboarding.OnboardingState
+import tr.tubitak.tagent.app.ui.settings.SettingsActions
+import tr.tubitak.tagent.app.ui.settings.SettingsScreen
+import tr.tubitak.tagent.app.ui.settings.SettingsUiState
+import tr.tubitak.tagent.app.ui.theme.TAgentTheme
+
+/** Ekran davranışı + Compose erişilebilirlik kontrolleri (dokunma hedefi, etiket, kontrast). */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class BehaviorAndAccessibilityTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun startButtonIsDisabledUntilAGoalIsTyped() {
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions()) } }
+        compose.onNodeWithText("Başlat").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun exampleChipFillsTheGoal() {
+        var goal = ""
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onGoalChange = { goal = it })) } }
+        compose.onNodeWithText("Wi-Fi'yi aç").performScrollTo().performClick()
+        assertThat(goal).isEqualTo("Wi-Fi'yi aç")
+    }
+
+    @Test
+    fun stopIsAlwaysVisibleWhileRunning() {
+        var stopped = false
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.running, true, HomeActions(onStop = { stopped = true })) } }
+        compose.onNodeWithText("Durdur").performScrollTo().assertIsDisplayed().performClick()
+        assertThat(stopped).isTrue()
+    }
+
+    @Test
+    fun consentDenyCallsBackWithFalse() {
+        var decision: Boolean? = null
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.consent, true, HomeActions(onConsent = { decision = it })) } }
+        compose.onNodeWithText("Hayır, durdur").performClick()
+        assertThat(decision).isFalse()
+    }
+
+    @Test
+    fun verifiedResultShowsEvidence() {
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.verified, true, HomeActions()) } }
+        compose.onNodeWithText("Tamamlandı").assertIsDisplayed()
+        compose.onNodeWithText("Kontrol ettim:", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun stoppedResultNeverSaysCompleted() {
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.stopped, true, HomeActions()) } }
+        compose.onNodeWithText("Durduruldu").assertIsDisplayed()
+        assertThat(compose.onAllNodesWithTextCount("Tamamlandı")).isEqualTo(0)
+    }
+
+    @Test
+    fun acceptNeedsTheCheckbox() {
+        compose.setContent {
+            TAgentTheme { OnboardingScreen(OnboardingState(OnboardingPage.Disclosure, disclosureChecked = false), OnboardingActions()) }
+        }
+        compose.onNodeWithText("Kabul ediyorum").performScrollTo().assertIsNotEnabled()
+    }
+
+    @Test
+    fun acceptEnabledWhenChecked() {
+        compose.setContent {
+            TAgentTheme { OnboardingScreen(OnboardingState(OnboardingPage.Disclosure, disclosureChecked = true), OnboardingActions()) }
+        }
+        compose.onNodeWithText("Kabul ediyorum").performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun settingsIconHasALabel() {
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions()) } }
+        compose.onNodeWithContentDescription("Ayarlar").assertIsDisplayed()
+    }
+
+    // --- Compose erişilebilirlik kontrolleri (Accessibility Test Framework) ---
+
+    @Test
+    fun a11yChecksHomeIdle() = checks { HomeScreen(SampleStates.typed, false, HomeActions()) }
+
+    @Test
+    fun a11yChecksHomeRunning() = checks { HomeScreen(SampleStates.running, true, HomeActions()) }
+
+    @Test
+    fun a11yChecksResult() = checks { HomeScreen(SampleStates.verified, true, HomeActions()) }
+
+    @Test
+    fun a11yChecksOnboarding() = checks {
+        OnboardingScreen(OnboardingState(OnboardingPage.Disclosure, disclosureChecked = true), OnboardingActions())
+    }
+
+    @Test
+    fun a11yChecksSettings() = checks {
+        SettingsScreen(SettingsUiState(hasApiKey = true, accessibilityEnabled = false, versionName = "test"), SettingsActions())
+    }
+
+    private fun checks(content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.setContent { TAgentTheme { content() } }
+        compose.enableAccessibilityChecks()
+        compose.onRoot().tryPerformAccessibilityChecks()
+    }
+
+    private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onAllNodesWithTextCount(text: String): Int =
+        onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().size
+}

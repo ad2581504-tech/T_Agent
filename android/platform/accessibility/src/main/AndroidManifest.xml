@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <!--
+            T-Agent erişilebilirlik hizmeti. Kullanıcı Ayarlar > Erişilebilirlik
+            menüsünden kendisi açar. Faz 1'de yalnızca bağlantı durumunu bildirir;
+            ekran okuma ve eylemler Faz 2'de eklenir.
+        -->
+        <service
+            android:name=".TAgentAccessibilityService"
+            android:exported="true"
+            android:label="@string/a11y_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/tagent_accessibility_service" />
+        </service>
+    </application>
+</manifest>
