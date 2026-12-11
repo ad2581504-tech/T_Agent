@@ -81,6 +81,22 @@ class ScriptedAgentSessionTest {
     }
 
     @Test
+    fun `stop during verification is not reported as done`() = runTest {
+        val session = ScriptedAgentSession(clock = { 0 })
+        val events = mutableListOf<AgentEvent>()
+        val job = launch {
+            session.start("Wi-Fi'yi aç").collect { e ->
+                events += e
+                if (e is AgentEvent.StateChanged && e.state == AgentState.Verifying) session.stop("test")
+            }
+        }
+        advanceUntilIdle()
+        job.join()
+        assertThat(events.finished().state).isEqualTo(AgentState.Stopped)
+        assertThat(events.finished().result.verified).isFalse()
+    }
+
+    @Test
     fun `unknown consent id is rejected`() {
         assertThat(ScriptedAgentSession().resolveConsent("yok", ConsentDecision.Approve)).isFalse()
     }

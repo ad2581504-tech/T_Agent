@@ -68,6 +68,7 @@ class ScriptedAgentSession(
         // Ajan "bitti" dedi; kullanıcıya göstermeden önce doğrula.
         emit(AgentEvent.StateChanged(AgentState.Verifying))
         delay(stepDelayMs)
+        if (stopIfRequested(script.steps.size, started)) return@flow
         finish(
             AgentState.Done, started, script.steps.size,
             verified = true, summary = script.summaryTr, evidence = script.evidenceTr,
