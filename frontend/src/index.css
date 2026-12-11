@@ -377,12 +377,78 @@ body,
   margin: 14px 0 4px;
 }
 
-.item.working {
+/* Sonuç kartında özet ve ekrandaki kanıt ayrı satırlarda. */
+.result-summary,
+.result-extra {
+  display: block;
+}
+
+.result-extra {
+  margin-top: 4px;
+  font-size: var(--fontSizeBase200);
+  color: var(--colorNeutralForeground2);
+}
+
+/*
+ * "Şu an" kartı: görev sürerken akışın altına yapışır. Yaşlı kullanıcılar
+ * için tek bakışta ne yapıldığını söyler; Durdur düğmesi hemen yanında.
+ */
+.live {
+  position: sticky;
+  bottom: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 10px 0 0 4px;
-  color: var(--colorNeutralForeground3);
+  gap: 14px;
+  margin-top: 18px;
+  padding: 14px 14px 14px 18px;
+  border-radius: 14px;
+  background: var(--colorBrandBackground2);
+  border: 1px solid var(--colorBrandStroke2);
+  box-shadow: 0 -12px 16px var(--colorNeutralBackground1);
+}
+
+.live-icon {
+  display: inline-flex;
+  color: var(--colorBrandForeground1);
+  animation: nudge 1.4s ease-in-out infinite;
+}
+
+.live-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.live-headline {
+  font-size: var(--fontSizeBase400);
+  line-height: var(--lineHeightBase400);
+  font-weight: var(--fontWeightSemibold);
+  overflow-wrap: anywhere;
+}
+
+.live-meta {
+  margin-top: 2px;
+  font-size: var(--fontSizeBase200);
+  color: var(--colorNeutralForeground2);
+}
+
+.live-stop {
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-icon,
+  .ic-running {
+    animation: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .live {
+    flex-wrap: wrap;
+  }
+  .live-stop {
+    width: 100%;
+  }
 }
 
 .sr {

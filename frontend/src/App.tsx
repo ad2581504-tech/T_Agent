@@ -404,6 +404,21 @@ export default function App() {
     [setFeed],
   );
 
+  // Sonuç gelince "…doğrulanıyor…" gibi geçici notlar akıştan kalkar.
+  const finishWith = useCallback(
+    (item: NewFeedItem) =>
+      setFeed((prev) => {
+        let end = prev.length;
+        while (end > 0) {
+          const it = prev[end - 1];
+          if (it.kind === 'note' && it.text.trim().endsWith('…')) end--;
+          else break;
+        }
+        return [...prev.slice(0, end), { ...item, id: nextId++ }];
+      }),
+    [setFeed],
+  );
+
   useEffect(() => {
     try {
       localStorage.setItem(CHATS_KEY, JSON.stringify(chats.slice(0, MAX_CHATS)));
@@ -416,6 +431,14 @@ export default function App() {
   const feed = active?.feed ?? [];
 
   const busy = BUSY.includes(snap.state) || starting;
+  const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!busy) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [busy]);
+  const viewingRun = busy && runChatId.current === activeId;
 
   // ---------------------------------------------------------------- yükleme
 
@@ -540,10 +563,10 @@ export default function App() {
           ]);
           break;
         case 'done':
-          push({ kind: 'result', ok: true, text: ev.summary });
+          finishWith({ kind: 'result', ok: true, text: ev.summary });
           break;
         case 'error':
-          push({ kind: 'result', ok: false, text: ev.message });
+          finishWith({ kind: 'result', ok: false, text: ev.message });
           break;
         case 'log':
           if (ev.level !== 'debug') push({ kind: 'note', text: ev.message });
@@ -559,7 +582,7 @@ export default function App() {
       disposed = true;
       unlisten?.();
     };
-  }, [push, setFeed, refresh]);
+  }, [push, setFeed, finishWith, refresh]);
 
   // ---------------------------------------------------------------- eylemler
 
@@ -582,6 +605,8 @@ export default function App() {
       });
     }
     runChatId.current = chatId;
+    setRunStartedAt(Date.now());
+    setNow(Date.now());
     push({ kind: 'goal', text });
     setStarting(true);
     try {
@@ -790,7 +815,7 @@ export default function App() {
             >
               {STATE_LABELS[snap.state] ?? snap.state}
             </Badge>
-            {busy && (
+            {busy && !viewingRun && (
               <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
                 <Button className="stop" icon={<Stop24Filled />} onClick={stop}>
                   Durdur
@@ -841,18 +866,23 @@ export default function App() {
                 </div>
               ) : (
                 <ol className="items">
-                  {feed.map((it) => (
-                    <FeedRow key={it.id} item={it} />
-                  ))}
-                  {busy && runChatId.current === activeId && (
-                    <li className="item working">
-                      <Spinner size="extra-tiny" />
-                      {STATE_LABELS[snap.state]}…
-                    </li>
-                  )}
+                  {feed
+                    // Çalışan adım, alttaki "şu an" kartında büyük gösterilir.
+                    .filter((it) => !(viewingRun && it.kind === 'step' && it.status === 'running'))
+                    .map((it) => (
+                      <FeedRow key={it.id} item={it} />
+                    ))}
                 </ol>
               )}
               <div ref={feedEnd} />
+              {viewingRun && (
+                <LiveCard
+                  feed={feed}
+                  state={snap.state}
+                  elapsedMs={runStartedAt ? now - runStartedAt : 0}
+                  onStop={stop}
+                />
+              )}
             </div>
           </main>
 
@@ -1151,6 +1181,75 @@ export default function App() {
   );
 }
 
+function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60);
+  const sec = total % 60;
+  return m > 0 ? `${m} dk ${sec.toString().padStart(2, '0')} sn` : `${sec} sn`;
+}
+
+/** Görev sürerken ekranın altında duran "şu an" kartı: ne yapıldığı, ne
+ *  kadar sürdüğü ve büyük bir Durdur düğmesi. */
+function LiveCard(props: {
+  feed: FeedItem[];
+  state: AgentState;
+  elapsedMs: number;
+  onStop: () => void;
+}) {
+  // Son görevin adımları (son "goal" öğesinden sonrası).
+  let from = 0;
+  props.feed.forEach((it, i) => {
+    if (it.kind === 'goal') from = i;
+  });
+  const steps = props.feed.slice(from).filter((it) => it.kind === 'step');
+  const running = [...steps].reverse().find((it) => it.status === 'running');
+  const doneCount = steps.filter((it) => it.status === 'done').length;
+  const headline =
+    running?.text ??
+    (props.state === 'planning'
+      ? 'Sıradaki adımı düşünüyorum'
+      : props.state === 'observing'
+        ? 'Ekrana bakıyorum'
+        : props.state === 'awaiting_consent'
+          ? 'Onayınızı bekliyorum'
+          : 'Başlıyorum');
+  return (
+    <section className="live" aria-live="polite" aria-label="Şu an yapılan">
+      <span className="live-icon" aria-hidden>
+        {running ? <Cursor20Filled /> : <Spinner size="tiny" />}
+      </span>
+      <div className="live-body">
+        <div className="live-headline">{headline}</div>
+        <div className="live-meta">
+          {STATE_LABELS[props.state]}
+          <span aria-hidden> · </span>
+          {formatElapsed(props.elapsedMs)}
+          {doneCount > 0 && (
+            <>
+              <span aria-hidden> · </span>
+              {doneCount} adım tamam
+            </>
+          )}
+        </div>
+      </div>
+      <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
+        <Button className="stop live-stop" size="large" icon={<Stop24Filled />} onClick={props.onStop}>
+          Durdur
+        </Button>
+      </Tooltip>
+    </section>
+  );
+}
+
+/** Sonuç metnindeki doğrulama kanıtını ve uyarıyı ayırır. */
+function splitResult(text: string): { summary: string; evidence?: string; warning?: string } {
+  const verified = text.match(/^(.*?)\s*\(Doğrulandı:\s*([\s\S]*)\)\s*$/);
+  if (verified) return { summary: verified[1], evidence: verified[2] };
+  const warned = text.match(/^(.*?)\s*\(UYARI:\s*([\s\S]*)\)\s*$/);
+  if (warned) return { summary: warned[1], warning: warned[2] };
+  return { summary: text };
+}
+
 function StepIcon({ status }: { status: StepStatus }) {
   switch (status) {
     case 'done':
@@ -1196,17 +1295,25 @@ function FeedRow({ item }: { item: FeedItem }) {
         </li>
       );
     }
-    case 'result':
+    case 'result': {
+      const r = item.ok ? splitResult(item.text) : { summary: item.text };
+      const intent = !item.ok ? 'error' : r.warning ? 'warning' : 'success';
+      const title = !item.ok ? 'Yapamadım' : r.warning ? 'Bitti, ama ekrandan kontrol edin' : 'Bitti';
       return (
         <li className="item result">
-          <MessageBar intent={item.ok ? 'success' : 'error'} layout="multiline">
+          <MessageBar intent={intent} layout="multiline">
             <MessageBarBody>
-              <MessageBarTitle>{item.ok ? 'Bitti' : 'Yapamadım'}</MessageBarTitle>
-              {item.text}
+              <MessageBarTitle>{title}</MessageBarTitle>
+              <span className="result-summary">{r.summary}</span>
+              {r.evidence && (
+                <span className="result-extra">Ekranda doğruladım: {r.evidence}</span>
+              )}
+              {r.warning && <span className="result-extra">{r.warning}</span>}
             </MessageBarBody>
           </MessageBar>
         </li>
       );
+    }
     case 'note':
       return <li className="item note">{item.text}</li>;
   }
