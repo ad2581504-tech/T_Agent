@@ -207,7 +207,7 @@ body,
 
 .ask {
   margin: 0 0 12px;
-  font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
   font-size: clamp(28px, 4.2vw, 40px);
   line-height: 1.15;
   font-weight: 600;
@@ -246,13 +246,13 @@ body,
 }
 
 .example::before {
-  content: "";
+  content: '';
   width: 14px;
   height: 14px;
   flex-shrink: 0;
   background: var(--colorBrandForeground1);
-  -webkit-mask: url("/cursor.svg") center / contain no-repeat;
-  mask: url("/cursor.svg") center / contain no-repeat;
+  -webkit-mask: url('/cursor.svg') center / contain no-repeat;
+  mask: url('/cursor.svg') center / contain no-repeat;
 }
 
 .example:hover {
@@ -312,7 +312,7 @@ body,
 }
 
 .item.step + .item.step::before {
-  content: "";
+  content: '';
   position: absolute;
   left: 10px;
   top: -9px;
