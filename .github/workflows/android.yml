@@ -3,8 +3,9 @@ name: Android
 # android/ altındaki Kotlin/Gradle projesini derler ve test eder.
 # - Her push/PR: birim testleri, Robolectric ekran testleri + erişilebilirlik
 #   kontrolleri, lint ve imzalı APK (iş akışının Artifacts bölümünde).
-# - android-v* etiketi: APK ve ekran görüntüleri GitHub Releases'a eklenir
-#   (her faz için bir Release).
+# - main'e yeni bir sürüm numarası geldiğinde (android/gradle.properties >
+#   tagentVersion) APK ve ekran görüntüleri GitHub Releases'a eklenir: her faz
+#   için bir Release. android-v* etiketi de aynı işi yapar.
 on:
   push:
     branches: [ main, "claude/**" ]
@@ -42,10 +43,14 @@ jobs:
         id: version
         shell: bash
         run: |
+          VER=$(grep '^tagentVersion=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')
+          echo "base=$VER" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF" == refs/tags/android-v* ]]; then
             echo "name=${GITHUB_REF#refs/tags/android-v}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            echo "name=$VER" >> "$GITHUB_OUTPUT"
           else
-            echo "name=0.0.0-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+            echo "name=$VER-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Test, ekran görüntüleri, lint, APK
@@ -111,16 +116,23 @@ jobs:
             android/**/build/test-results/
           if-no-files-found: warn
 
+      # Release: main'e gelen yeni bir sürüm (gradle.properties > tagentVersion) ya da
+      # android-v* etiketi. Aynı sürüm zaten yayımlandıysa tekrar oluşturulmaz.
       - name: GitHub Release
-        if: success() && startsWith(github.ref, 'refs/tags/android-v')
+        if: success() && github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v'))
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF#refs/tags/}"
+          TAG="android-v${{ steps.version.outputs.name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "$TAG zaten yayımlanmış; atlanıyor."
+            exit 0
+          fi
           NOTES="release-notes/${TAG}.md"
           [ -f "$NOTES" ] || { echo "Android araştırma prototipi ${TAG}" > /tmp/notes.md; NOTES=/tmp/notes.md; }
           gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
             --title "T-Agent Android ${{ steps.version.outputs.name }}" \
             --notes-file "$NOTES" \
             --prerelease

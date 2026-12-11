@@ -32,6 +32,6 @@ kullanılabilir (kök `build.gradle.kts` dosyasındaki Android eklentileri yine 
 
 ## Sürümler
 
-Her faz bir `android-v*` etiketiyle yayımlanır; GitHub Actions APK'yı ve ekran görüntülerini
+Her faz `gradle.properties` içindeki `tagentVersion` artırılarak yayımlanır: main dalına gelen ilk başarılı derlemede GitHub Actions `android-v<sürüm>` adıyla APK'yı ve ekran görüntülerini
 [Releases](../../releases) sayfasına ekler. APK'lar `keystore/` altındaki herkese açık prototip
 anahtarıyla imzalanır (bkz. `keystore/README.md`).
