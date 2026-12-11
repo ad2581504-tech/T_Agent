@@ -19,6 +19,7 @@
 //! - [json_extract] : model çıktısından dayanıklı JSON çıkarma
 
 pub mod action_executor;
+pub mod apps;
 pub mod audit;
 pub mod budget;
 pub mod error;
@@ -43,4 +44,4 @@ pub use error::{AgentError, Result};
 
 /// Sistem isteminin (system prompt) sabit sürümü. Kullanıcı tarafından
 /// değiştirilemez; planlayıcı her isteğin başına bu metni ekler.
-pub const SYSTEM_PROMPT_VERSION: &str = "sys-prompt/1.1.0";
+pub const SYSTEM_PROMPT_VERSION: &str = "sys-prompt/1.2.0";

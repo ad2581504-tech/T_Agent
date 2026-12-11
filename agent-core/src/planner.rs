@@ -126,12 +126,16 @@ ikinci bir JSON nesnesi ekleme.\n\
 backspace, delete, up, down, left, right, home, end, pageup, pagedown, f1-f12, a-z, 0-9)\n\
    - {\"type\":\"scroll\",\"x\":..,\"y\":..,\"dx\":0,\"dy\":<pozitif=aşağı, negatif=yukarı, tık sayısı>}\n\
    - {\"type\":\"wait\",\"ms\":<sayı>}\n\
+   - {\"type\":\"open_app\",\"app\":\"<anahtar>\"}  (uygulamayı doğrudan açar; anahtarlar: notepad, \
+calculator, explorer, edge, paint, settings, word, excel; ayar sayfası için settings:<sayfa>, \
+ör. settings:display, settings:nightlight)\n\
    - {\"type\":\"done\",\"summary\":\"<ne yapıldığı ve ekranda gördüğün KANIT, ör. 'Ekranda 6.000 yazıyor'>\"}\n\
    - {\"type\":\"fail\",\"reason\":\"<neden yapılamadığı>\"}\n\
 4. Koordinatlar EKRAN GÖRÜNTÜSÜNÜN pikselleridir (sol üst köşe 0,0). Bir öğe listede \
 varsa onun x,y merkezini ve element_id'sini kullan; yoksa görüntüde gördüğün konumu ver.\n\
-5. Uygulama açmak için genellikle en hızlı yol: press_keys [\"win\"], biraz bekle, \
-uygulama adını type_text ile yaz, sonra press_keys [\"enter\"].\n\
+5. Listede olan bir uygulamayı açmak için open_app kullan (en hızlı ve en güvenilir \
+yol). Listede olmayan uygulamalar için: press_keys [\"win\"], biraz bekle, uygulama \
+adını type_text ile yaz, sonra press_keys [\"enter\"].\n\
 6. done'u YALNIZCA görevin sonucunu bu turdaki ekran görüntüsünde veya öğe \
 listesindeki değerlerde (value alanı) GÖRDÜYSEN üret. Eylemi yapmış olman yetmez: \
 yazdığın metin alanda görünmüyorsa veya hesap sonucu ekranda yoksa görev bitmemiştir. \
@@ -447,6 +451,18 @@ mod tests {
         assert_eq!(plan.steps.len(), 2);
         assert_eq!(plan.steps[0].intent, "Tıkla");
         assert!(matches!(plan.steps[1].action, Action::TypeText { .. }));
+    }
+
+    #[test]
+    fn open_app_action_parses_and_prompt_lists_every_key() {
+        let planner = TaskPlanner::new(Arc::new(StubProvider), "test-model");
+        let raw = r#"{"steps":[{"intent":"Not Defteri'ni aç","action":{"type":"open_app","app":"notepad"}}]}"#;
+        let plan = planner.parse_plan("g", raw).unwrap();
+        assert!(matches!(&plan.steps[0].action, Action::OpenApp { app } if app == "notepad"));
+        let prompt = TaskPlanner::system_prompt();
+        for key in crate::apps::known_keys().split(", ") {
+            assert!(prompt.contains(key), "istemde eksik anahtar: {key}");
+        }
     }
 
     #[test]
