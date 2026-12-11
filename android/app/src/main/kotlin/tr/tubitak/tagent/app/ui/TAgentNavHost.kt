@@ -98,11 +98,12 @@ fun TAgentNavHost(container: AppContainer) {
             val hasKey = hasNvidiaKey || hasGeminiKey
             val connected by TAgentAccessibilityService.connected.collectAsStateWithLifecycle()
             // Sesle görev: telefonun konuşma tanıma ekranı (mikrofon izni o uygulamada; T-Agent ses kaydetmez).
-            val voiceIntent = remember {
+            val voicePrompt = androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.voice_prompt)
+            val voiceIntent = remember(voicePrompt) {
                 android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "tr-TR")
-                    .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, context.getString(tr.tubitak.tagent.app.R.string.voice_prompt))
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, voicePrompt)
             }
             val voiceAvailable = remember { voiceIntent.resolveActivity(context.packageManager) != null }
             val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
