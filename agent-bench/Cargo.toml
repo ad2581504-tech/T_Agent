@@ -1,0 +1,23 @@
+[package]
+name = "agent-bench"
+description = "TR-WinBench: Türkçe Windows görevleri için değerlendirme seti ve çalıştırıcı"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+agent-core = { workspace = true }
+agent-providers-nim = { workspace = true }
+agent-windows = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[[bin]]
+name = "tr-winbench"
+path = "src/main.rs"

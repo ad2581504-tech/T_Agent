@@ -5,6 +5,12 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### Değerlendirme (TR-WinBench)
+- Yeni `agent-bench` crate'i ve `tr-winbench` çalıştırıcısı: 51 Türkçe Windows görevi (Not Defteri, dosya işlemleri, Hesap Makinesi, Ayarlar, Edge, çok uygulamalı, güvenlik), her biri otomatik doğrulayıcılı
+- Başarı oranı, **yanlış başarı** (ajan bitti dedi ama iş yapılmadı), tur, süre, token ve maliyet ölçülür; `results.jsonl` + `summary.md` (model/kategori tabloları)
+- Dosya işlemleri `Belgeler\TR-WinBench` kum havuzuyla sınırlı; uygulama kapatma yalnızca `--allow-kill` ile
+- MSI iş akışı `TR-WinBench` adlı ikinci bir artifact (tr-winbench.exe + görev dosyası) üretir
+
 ### Güvenilirlik (canlı test bulguları B9-B15)
 - **Sonuç doğrulama:** `done` geldiğinde ekran yeniden yakalanır ve ayrı bir doğrulayıcı çağrısı (`{"verified","evidence","missing"}`) sonucu kontrol eder. Kanıt yoksa ret gerekçesi modele iletilir ve döngü sürer; 3. doğrulanamayan `done`da görev başarısız biter. Ayarlar'dan kapatılabilir, ayrı doğrulayıcı model seçilebilir
 - **Sağlam JSON ayrıştırma:** art arda gelen JSON nesneleri (`{…}{…}`), ayrı `thought`/`steps` nesneleri, tek adım veya çıplak eylem çıktıları çözülür; çözülemezse model hatası bildirilerek bir kez daha sorulur
