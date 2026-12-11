@@ -8,7 +8,8 @@
 //! kalmasın diye çalışma zamanının gördüğü sağlayıcı budur. Kalıcı hatalar
 //! (geçersiz anahtar, hatalı istek) yedeğe geçirilmez, olduğu gibi döner.
 
-use std::sync::{Arc, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 
@@ -38,7 +39,14 @@ pub struct FailoverProvider {
     backup: Option<Arc<dyn Provider>>,
     config: RwLock<FailoverConfig>,
     notifier: RwLock<Option<SwitchNotifier>>,
+    /// Servise hiç ulaşılamadığı (bağlantı hatası) görülürse bu ana kadar o
+    /// servis sona bırakılır: aynı görevin sonraki adımlarında her seferinde
+    /// bağlantı zaman aşımını beklemeyelim. [birincil, yedek]
+    unreachable_until: Mutex<[Option<Instant>; 2]>,
 }
+
+/// Ulaşılamayan servis ne kadar süre sona bırakılır.
+const UNREACHABLE_FOR: Duration = Duration::from_secs(180);
 
 impl FailoverProvider {
     pub fn new(primary: Arc<dyn Provider>, backup: Option<Arc<dyn Provider>>) -> Self {
@@ -47,6 +55,7 @@ impl FailoverProvider {
             backup,
             config: RwLock::new(FailoverConfig::default()),
             notifier: RwLock::new(None),
+            unreachable_until: Mutex::new([None, None]),
         }
     }
 
@@ -72,8 +81,32 @@ impl FailoverProvider {
         }
     }
 
-    /// Denenecek (sağlayıcı, model) sırası.
+    fn is_down(&self, is_backup: bool) -> bool {
+        self.unreachable_until
+            .lock()
+            .ok()
+            .and_then(|u| u[is_backup as usize])
+            .is_some_and(|t| Instant::now() < t)
+    }
+
+    fn mark(&self, is_backup: bool, down: bool) {
+        if let Ok(mut u) = self.unreachable_until.lock() {
+            u[is_backup as usize] = down.then(|| Instant::now() + UNREACHABLE_FOR);
+        }
+    }
+
+    /// Denenecek (sağlayıcı, model) sırası; az önce ulaşılamayan servis sona
+    /// alınır (hiç çıkarılmaz: tek seçenekse yine denenir).
     fn plan(&self, requested: &str) -> Vec<(Arc<dyn Provider>, String, bool)> {
+        let mut out = self.base_plan(requested);
+        let (down, up): (Vec<_>, Vec<_>) = out.drain(..).partition(|(_, _, b)| self.is_down(*b));
+        out.extend(up);
+        out.extend(down);
+        out
+    }
+
+    /// Ayarlara göre denenecek (sağlayıcı, model) sırası.
+    fn base_plan(&self, requested: &str) -> Vec<(Arc<dyn Provider>, String, bool)> {
         let config = self.config.read().map(|c| c.clone()).unwrap_or_default();
         let backup = self.backup.as_ref().and_then(|b| {
             let model = config.backup_model.trim().to_string();
@@ -108,6 +141,20 @@ impl FailoverProvider {
 
 /// Başka bir modelde/serviste tekrar denemeye değer mi?
 pub fn is_transient(err: &AgentError) -> bool {
+    is_unreachable(err) || is_transient_status(err)
+}
+
+/// Servise hiç ulaşılamadı mı (DNS, TCP, TLS, bağlantı zaman aşımı)? Bu
+/// durumda aynı servisteki başka model de aynı hatayı verir.
+pub fn is_unreachable(err: &AgentError) -> bool {
+    let AgentError::Provider { message, .. } = err else {
+        return false;
+    };
+    let m = message.to_lowercase();
+    m.starts_with("bağlantı:") || m.contains("error sending request") || m.contains("dns")
+}
+
+fn is_transient_status(err: &AgentError) -> bool {
     let AgentError::Provider { message, .. } = err else {
         return false;
     };
@@ -143,11 +190,26 @@ impl Provider for FailoverProvider {
     async fn chat_stream(&self, request: ChatRequest) -> Result<ProviderStream> {
         let requested = request.model.clone();
         let mut last_err: Option<AgentError> = None;
-        for (i, (provider, model, is_backup)) in self.plan(&requested).into_iter().enumerate() {
-            if i > 0 {
+        let plan = self.plan(&requested);
+        // Ulaşılamayan servisin kalan modelleri atlanır.
+        let mut skip_backup: Option<bool> = None;
+        let mut tried = 0usize;
+        let prefer_backup = self.config.read().is_ok_and(|c| c.prefer_backup);
+        if plan.first().is_some_and(|(_, _, b)| *b) && !prefer_backup {
+            self.notify(&format!(
+                "NVIDIA'ya az önce ulaşılamadı; yedek servis ({}) kullanılıyor.",
+                plan[0].1
+            ));
+        }
+        for (provider, model, is_backup) in plan.clone() {
+            if skip_backup == Some(is_backup) {
+                continue;
+            }
+            tried += 1;
+            if tried > 1 {
                 self.notify(&if is_backup {
                     format!("NVIDIA yanıt vermiyor; yedek servis ({model}) ile devam ediliyor.")
-                } else if i == 1 && self.config.read().is_ok_and(|c| c.prefer_backup) {
+                } else if plan[0].2 {
                     format!("Ana servis yanıt vermiyor; NVIDIA ({model}) ile devam ediliyor.")
                 } else {
                     format!("Model yanıt vermiyor; {model} ile devam ediliyor.")
@@ -156,7 +218,20 @@ impl Provider for FailoverProvider {
             let mut req = request.clone();
             req.model = model.clone();
             match provider.chat_stream(req).await {
-                Ok(stream) => return Ok(stream),
+                Ok(stream) => {
+                    self.mark(is_backup, false);
+                    return Ok(stream);
+                }
+                Err(e) if is_unreachable(&e) => {
+                    // Servise ulaşılamıyor: aynı servisin diğer modelleri de
+                    // ulaşamaz. Diğer servis sırada varsa doğrudan ona geç.
+                    tracing::warn!(%model, "servise ulaşılamıyor: {e}");
+                    self.mark(is_backup, true);
+                    if plan.iter().any(|(_, _, b)| *b != is_backup) {
+                        skip_backup = Some(is_backup);
+                    }
+                    last_err = Some(e);
+                }
                 Err(e) if is_transient(&e) => {
                     tracing::warn!(%model, "geçici hata, sıradaki modele geçiliyor: {e}");
                     last_err = Some(e);
@@ -165,7 +240,7 @@ impl Provider for FailoverProvider {
                 // olduğu gibi döner. Yedek modellerden biri kalıcı hata verirse
                 // (ör. bu hesapta olmayan model) o atlanır; kullanıcıya ilk
                 // geçici hata gösterilir.
-                Err(e) if i == 0 => return Err(e),
+                Err(e) if tried == 1 => return Err(e),
                 Err(e) => {
                     tracing::warn!(%model, "yedek model kullanılamadı, atlanıyor: {e}");
                     last_err.get_or_insert(e);
@@ -343,6 +418,53 @@ mod tests {
         });
         assert!(fp.chat(req("a")).await.is_err());
         assert!(backup.calls.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn unreachable_service_jumps_to_backup_and_is_remembered() {
+        let primary = fake(vec![
+            ("a", "bağlantı: error sending request (connect timed out)"),
+            ("b", "bağlantı: error sending request (connect timed out)"),
+        ]);
+        let backup = fake(vec![]);
+        let fp = FailoverProvider::new(primary.clone(), Some(backup.clone()));
+        fp.configure(FailoverConfig {
+            fallback_models: vec!["b".into(), "c".into()],
+            backup_enabled: true,
+            backup_model: "gemini".into(),
+            prefer_backup: false,
+        });
+        let notes = Arc::new(Mutex::new(Vec::<String>::new()));
+        let n2 = Arc::clone(&notes);
+        fp.set_notifier(Arc::new(move |m| n2.lock().unwrap().push(m.to_string())));
+
+        // İlk istek: "a" ulaşılamaz → b ve c beklenmeden yedeğe geçilir.
+        assert_eq!(fp.chat(req("a")).await.unwrap().content, "ok:gemini");
+        assert_eq!(*primary.calls.lock().unwrap(), vec!["a"]);
+        // Sonraki adım: NVIDIA bir süre sona bırakılır, doğrudan yedek.
+        assert_eq!(fp.chat(req("a")).await.unwrap().content, "ok:gemini");
+        assert_eq!(*primary.calls.lock().unwrap(), vec!["a"]);
+        assert_eq!(*backup.calls.lock().unwrap(), vec!["gemini", "gemini"]);
+        assert!(notes
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .contains("ulaşılamadı"));
+    }
+
+    #[tokio::test]
+    async fn unreachable_without_backup_still_tries_other_models() {
+        let primary = fake(vec![("a", "bağlantı: error sending request")]);
+        let fp = FailoverProvider::new(primary.clone(), None);
+        fp.configure(FailoverConfig {
+            fallback_models: vec!["b".into()],
+            ..Default::default()
+        });
+        assert_eq!(fp.chat(req("a")).await.unwrap().content, "ok:b");
+        // Tek servis olduğundan sona bırakılsa da yine denenir.
+        assert_eq!(fp.chat(req("a")).await.unwrap().content, "ok:b");
+        assert_eq!(*primary.calls.lock().unwrap(), vec!["a", "b", "a", "b"]);
     }
 
     #[test]

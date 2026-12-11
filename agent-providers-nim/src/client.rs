@@ -433,7 +433,10 @@ impl Provider for NimProvider {
                     )
                 }
                 Err(e) => (
-                    if e.is_connect() || e.is_timeout() || e.is_request() {
+                    // Bağlantı hatası yalnızca bir kez yeniden denenir: servise
+                    // ulaşılamıyorsa aynı bekleme tekrar tekrar ödenmesin; yedek
+                    // modele/servise geçmek üst katmanın (failover) işi.
+                    if (e.is_connect() || e.is_timeout() || e.is_request()) && attempt < 1 {
                         retry_delay(None, None, attempt)
                     } else {
                         None
