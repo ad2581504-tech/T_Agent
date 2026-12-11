@@ -19,16 +19,18 @@ class SettingsViewModel(
     private val versionName: String,
 ) : ViewModel() {
 
-    private data class Drafts(val apiKey: String = "", val budget: String? = null, val a11y: Boolean = false)
+    private data class Drafts(val apiKey: String = "", val geminiKey: String = "", val budget: String? = null, val a11y: Boolean = false)
 
     private val drafts = MutableStateFlow(Drafts())
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(repository.settings, secrets.hasApiKey, drafts) { settings, hasKey, d ->
+        combine(repository.settings, secrets.hasApiKey, secrets.hasGeminiKey, drafts) { settings, hasKey, hasGemini, d ->
             SettingsUiState(
                 settings = settings,
                 hasApiKey = hasKey,
                 apiKeyDraft = d.apiKey,
+                hasGeminiKey = hasGemini,
+                geminiKeyDraft = d.geminiKey,
                 budgetDraft = d.budget ?: settings.dailyBudgetUsd.toString(),
                 accessibilityEnabled = d.a11y,
                 versionName = versionName,
@@ -48,6 +50,21 @@ class SettingsViewModel(
     }
 
     fun onClearApiKey() = viewModelScope.launch { secrets.clearApiKey() }
+
+    fun onGeminiKeyDraft(value: String) = drafts.update { it.copy(geminiKey = value) }
+
+    fun onSaveGeminiKey() {
+        val key = drafts.value.geminiKey
+        viewModelScope.launch {
+            secrets.saveGeminiKey(key)
+            drafts.update { it.copy(geminiKey = "") }
+        }
+    }
+
+    fun onClearGeminiKey() = viewModelScope.launch { secrets.clearGeminiKey() }
+    fun onProvider(v: String) = edit { it.copy(provider = v) }
+    fun onGeminiModel(v: String) = edit { it.copy(geminiModel = v.trim()) }
+    fun onUseBackup(v: Boolean) = edit { it.copy(useBackup = v) }
 
     fun onPlanner(v: String) = edit { it.copy(plannerModel = v.trim()) }
     fun onVerifier(v: String) = edit { it.copy(verifierModel = v.trim()) }

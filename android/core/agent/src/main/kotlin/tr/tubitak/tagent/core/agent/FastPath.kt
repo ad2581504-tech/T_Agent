@@ -47,7 +47,24 @@ object FastPath {
 
         /** Fotoğraf çekmek için kamerayı aç. */
         data object Camera : FastAction
+
+        /** Pil yüzdesini ve şarj durumunu söyle (sistemden okunur, doğrulanmış). */
+        data object Battery : FastAction
+
+        /** Saati veya tarihi söyle. */
+        data class TellTime(val date: Boolean) : FastAction
+
+        /** Zil modu: normal, titreşim. */
+        data class Ringer(val vibrate: Boolean) : FastAction
+
+        /**
+         * Uygulamaların kendisi değiştiremediği bir özelliğin ayar panelini aç
+         * (Bluetooth, konum, uçak modu, mobil veri); kullanıcı tek dokunuşla açar/kapatır.
+         */
+        data class Panel(val feature: Feature, val on: Boolean) : FastAction
     }
+
+    enum class Feature(val labelTr: String) { Bluetooth("Bluetooth"), Location("Konum"), Airplane("Uçak modu"), MobileData("Mobil veri") }
 
     enum class VolumeChange { Up, Down, Mute }
 
@@ -58,7 +75,7 @@ object FastPath {
         val action: FastAction,
         /** Adım listesinde gösterilen kısa Türkçe niyet. */
         val intentTr: String,
-        /** Başarıda gösterilecek özet. */
+        /** Başarıda gösterilecek özet. Boşsa uygulayıcının yanıtı özet olur (ör. "Pil yüzde 87."). */
         val summaryTr: String,
     )
 
@@ -106,6 +123,18 @@ object FastPath {
             listOf("büyüt", "büyült", "büyütür", "büyütebilir", "artır", "arttır", "küçült", "değiştir", "ayarla"),
             FastAction.TextSize, "Yazı boyutu ayarını aç", "Yazı boyutu ayarı açıldı.",
         ),
+        SimpleCommand("ringer:vibrate", listOf("titreşim", "titreşimli mod", "telefonu titreşim"), listOf("al", "alır", "alabilir", "geç", "aç"),
+            FastAction.Ringer(true), "Titreşime al", "Telefon titreşime alındı."),
+        SimpleCommand("ringer:normal", listOf("zil sesi", "zil", "telefonun sesi"), listOf("aç", "açar", "açabilir", "artır"),
+            FastAction.Ringer(false), "Zil sesini aç", "Zil sesi açıldı."),
+        SimpleCommand("bluetooth:on", listOf("bluetooth"), ON_VERBS, FastAction.Panel(Feature.Bluetooth, true), "Bluetooth'u aç", "Bluetooth ayarı açıldı."),
+        SimpleCommand("bluetooth:off", listOf("bluetooth"), OFF_VERBS, FastAction.Panel(Feature.Bluetooth, false), "Bluetooth'u kapat", "Bluetooth ayarı açıldı."),
+        SimpleCommand("location:on", listOf("konum", "gps"), ON_VERBS, FastAction.Panel(Feature.Location, true), "Konumu aç", "Konum ayarı açıldı."),
+        SimpleCommand("location:off", listOf("konum", "gps"), OFF_VERBS, FastAction.Panel(Feature.Location, false), "Konumu kapat", "Konum ayarı açıldı."),
+        SimpleCommand("airplane:on", listOf("uçak modu", "uçak"), ON_VERBS + listOf("al", "geç"), FastAction.Panel(Feature.Airplane, true), "Uçak modunu aç", "Uçak modu ayarı açıldı."),
+        SimpleCommand("airplane:off", listOf("uçak modu", "uçak"), OFF_VERBS, FastAction.Panel(Feature.Airplane, false), "Uçak modunu kapat", "Uçak modu ayarı açıldı."),
+        SimpleCommand("data:on", listOf("mobil veri", "hücresel veri", "veri"), ON_VERBS, FastAction.Panel(Feature.MobileData, true), "Mobil veriyi aç", "İnternet paneli açıldı."),
+        SimpleCommand("data:off", listOf("mobil veri", "hücresel veri", "veri"), OFF_VERBS, FastAction.Panel(Feature.MobileData, false), "Mobil veriyi kapat", "İnternet paneli açıldı."),
         SimpleCommand(
             "camera:photo", listOf("fotoğraf", "resim", "selfie", "özçekim"),
             listOf("çek", "çeker", "çekebilir", "çeksene"),
@@ -150,6 +179,7 @@ object FastPath {
         if (RAW_TARGET.containsMatchIn(goal)) return null
         val words = normalize(goal).split(' ').filter { it.isNotEmpty() && it !in FILLER }.toMutableList()
         while (words.isNotEmpty() && words.last() in QUESTION) words.removeAt(words.lastIndex)
+        parseQuestion(words)?.let { return it }
         if (words.size < 2 || "ve" in words || "sonra" in words && "öğleden" !in words) return null
         val verb = words.last()
         val objectWords = words.dropLast(1)
@@ -217,6 +247,25 @@ object FastPath {
         "ses", "wifi", "wi-fi", "internet", "ışık", "ışıklar", "lamba", "kapı", "pencere", "klima", "televizyon", "tv", "perde",
         "kilit", "ekran kilidi", "mod", "tema", "pil tasarrufu", "güç tasarrufu", "alarm", "fener",
     )
+
+    /** "Şarjım kaç?", "pil durumu", "saat kaç?", "bugün ayın kaçı?" gibi soru biçimli komutlar. */
+    private fun parseQuestion(words: List<String>): FastCommand? {
+        if (words.isEmpty() || words.size > 5) return null
+        val asks = words.any { it in QUESTION_WORDS }
+        if (words.any { w -> listOf("pil", "şarj", "batarya").any { w.startsWith(it) } } && (asks || words.size <= 2)) {
+            return FastCommand("battery", FastAction.Battery, "Pil durumunu oku", "")
+        }
+        if (words.size <= 3 && "saat" in words && "kaç" in words) {
+            return FastCommand("time", FastAction.TellTime(date = false), "Saati söyle", "")
+        }
+        val dateWords = listOf("tarih", "tarihi", "günlerden", "ayın")
+        if (words.any { it in dateWords } && (asks || "bugün" in words || "bugünün" in words)) {
+            return FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
+        }
+        return null
+    }
+
+    private val QUESTION_WORDS = setOf("kaç", "kaçı", "kaçta", "ne", "nedir", "durumu", "yüzde", "yüzdesi", "kadar", "göster", "söyle")
 
     private val TIME = Regex("^(\\d{1,2})(?::(\\d{2}))?(?:'?[a-zçğıöşü]{0,3})?$")
     private val ALARM_WORDS = setOf("saat", "sabah", "akşam", "öğle", "öğleden", "sonra", "gece", "yarın", "buçuk", "buçuğa", "buçukta")

@@ -7,6 +7,7 @@ import android.hardware.camera2.CameraAccessException
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
+import android.os.BatteryManager
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -14,6 +15,7 @@ import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
 import tr.tubitak.tagent.core.agent.FastActionExecutor
+import tr.tubitak.tagent.core.agent.FastPath
 import tr.tubitak.tagent.core.agent.FastOutcome
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
 import tr.tubitak.tagent.core.agent.FastPath.VolumeChange
@@ -64,6 +66,10 @@ class AndroidFastActionExecutor(
             listOf(Intent(TEXT_READING_SETTINGS), Intent(Settings.ACTION_DISPLAY_SETTINGS)),
             note = "\"Yazı boyutu\" kaydırıcısını sağa çekin.",
         )
+        FastAction.Battery -> battery()
+        is FastAction.TellTime -> tellTime(action.date)
+        is FastAction.Ringer -> ringer(action.vibrate)
+        is FastAction.Panel -> panel(action.feature, action.on)
         FastAction.Camera -> launch(
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
             missing = "Bu cihazda kamera uygulaması bulunamadı.",
@@ -100,6 +106,57 @@ class AndroidFastActionExecutor(
     /** Model ve hazır komutlar için ortak: önce izin listesi, yoksa kurulu uygulamalarda ara. */
     suspend fun openByName(name: String): FastOutcome =
         if (AppAllowlist.resolve(name) != null) openApp(name) else openInstalled(listOf(name))
+
+    private fun battery(): FastOutcome {
+        val bm = context.getSystemService(BatteryManager::class.java)
+            ?: return FastOutcome(false, detailTr = "Pil bilgisi okunamadı.")
+        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        if (level !in 0..100) return FastOutcome(false, detailTr = "Pil bilgisi okunamadı.")
+        val charging = bm.isCharging
+        val text = "Pil yüzde $level" + if (charging) ", şarj oluyor." else "."
+        val advice = if (!charging && level <= 20) " Telefonu şarja takmanızı öneririm." else ""
+        return FastOutcome(true, verified = true, detailTr = text + advice)
+    }
+
+    private fun tellTime(date: Boolean): FastOutcome {
+        val tr = java.util.Locale.forLanguageTag("tr-TR")
+        val now = java.time.LocalDateTime.now()
+        val text = if (date) {
+            "Bugün " + now.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy, EEEE", tr)) + "."
+        } else {
+            "Saat " + now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm", tr)) + "."
+        }
+        return FastOutcome(true, verified = true, detailTr = text)
+    }
+
+    private fun ringer(vibrate: Boolean): FastOutcome {
+        val audio = context.getSystemService(AudioManager::class.java)
+            ?: return FastOutcome(false, detailTr = "Ses ayarına ulaşılamadı.")
+        return try {
+            audio.ringerMode = if (vibrate) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL
+            val now = audio.ringerMode
+            val ok = now == (if (vibrate) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL)
+            FastOutcome(true, verified = ok, detailTr = if (vibrate) "Telefon titreşimde." else "Zil sesi açık.")
+        } catch (_: SecurityException) {
+            FastOutcome(false, detailTr = "\"Rahatsız Etmeyin\" açıkken zil modu değiştirilemiyor. Önce onu kapatın.")
+        }
+    }
+
+    /** Android, uygulamaların bu özellikleri kendisi açıp kapatmasına izin vermez: ilgili panel açılır. */
+    private fun panel(feature: FastPath.Feature, on: Boolean): FastOutcome {
+        val intents = when (feature) {
+            FastPath.Feature.Bluetooth -> listOf(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+            FastPath.Feature.Location -> listOf(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+            FastPath.Feature.Airplane -> listOf(Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            FastPath.Feature.MobileData -> buildList {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) add(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY))
+                add(Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))
+                add(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            }
+        }
+        val verb = if (on) "açmak" else "kapatmak"
+        return launchFirst(intents, note = "${feature.labelTr} özelliğini $verb için anahtarına dokunun.")
+    }
 
     private fun torch(on: Boolean): FastOutcome {
         val camera = context.getSystemService(CameraManager::class.java)

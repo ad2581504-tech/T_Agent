@@ -22,11 +22,14 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val grounderModel = stringPreferencesKey("grounder_model")
         val privacyMode = booleanPreferencesKey("privacy_mode")
         val dailyBudgetUsd = doublePreferencesKey("daily_budget_usd")
+        val provider = stringPreferencesKey("provider")
+        val geminiModel = stringPreferencesKey("gemini_model")
+        val useBackup = booleanPreferencesKey("use_backup")
     }
 
-    override val settings: Flow<AppSettings> = context.settingsStore.data.map { p ->
+    private fun read(p: androidx.datastore.preferences.core.Preferences): AppSettings {
         val d = AppSettings()
-        AppSettings(
+        return AppSettings(
             onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
             disclosureAccepted = p[Keys.disclosureAccepted] ?: d.disclosureAccepted,
             plannerModel = p[Keys.plannerModel] ?: d.plannerModel,
@@ -34,20 +37,17 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             grounderModel = p[Keys.grounderModel] ?: d.grounderModel,
             privacyMode = p[Keys.privacyMode] ?: d.privacyMode,
             dailyBudgetUsd = p[Keys.dailyBudgetUsd] ?: d.dailyBudgetUsd,
+            provider = p[Keys.provider] ?: d.provider,
+            geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
+            useBackup = p[Keys.useBackup] ?: d.useBackup,
         )
     }
 
+    override val settings: Flow<AppSettings> = context.settingsStore.data.map(::read)
+
     override suspend fun update(transform: (AppSettings) -> AppSettings) {
         context.settingsStore.edit { p ->
-            val current = AppSettings(
-                onboardingDone = p[Keys.onboardingDone] ?: false,
-                disclosureAccepted = p[Keys.disclosureAccepted] ?: false,
-                plannerModel = p[Keys.plannerModel] ?: AppSettings.DEFAULT_PLANNER,
-                verifierModel = p[Keys.verifierModel] ?: "",
-                grounderModel = p[Keys.grounderModel] ?: AppSettings.DEFAULT_GROUNDER,
-                privacyMode = p[Keys.privacyMode] ?: true,
-                dailyBudgetUsd = p[Keys.dailyBudgetUsd] ?: 1.0,
-            )
+            val current = read(p)
             val next = transform(current)
             p[Keys.onboardingDone] = next.onboardingDone
             p[Keys.disclosureAccepted] = next.disclosureAccepted
@@ -56,6 +56,9 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             p[Keys.grounderModel] = next.grounderModel
             p[Keys.privacyMode] = next.privacyMode
             p[Keys.dailyBudgetUsd] = next.dailyBudgetUsd
+            p[Keys.provider] = next.provider
+            p[Keys.geminiModel] = next.geminiModel
+            p[Keys.useBackup] = next.useBackup
         }
     }
 }

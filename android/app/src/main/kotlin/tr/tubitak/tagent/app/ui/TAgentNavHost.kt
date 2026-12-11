@@ -30,6 +30,9 @@ import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
 /** NVIDIA'nın API anahtarı sayfası (ücretsiz hesapla anahtar oluşturulur). */
 private const val NVIDIA_KEY_URL = "https://build.nvidia.com/settings/api-keys"
 
+/** Google AI Studio API anahtarı sayfası (Google hesabıyla ücretsiz). */
+private const val GEMINI_KEY_URL = "https://aistudio.google.com/apikey"
+
 private object Routes {
     const val ONBOARDING = "kurulum"
     const val HOME = "gorev"
@@ -90,7 +93,9 @@ fun TAgentNavHost(container: AppContainer) {
         composable(Routes.HOME) {
             val vm: AgentViewModel = viewModel(factory = viewModelFactory { initializer { AgentViewModel(container.agent) } })
             val state by vm.uiState.collectAsStateWithLifecycle()
-            val hasKey by container.secrets.hasApiKey.collectAsStateWithLifecycle(initialValue = true)
+            val hasNvidiaKey by container.secrets.hasApiKey.collectAsStateWithLifecycle(initialValue = true)
+            val hasGeminiKey by container.secrets.hasGeminiKey.collectAsStateWithLifecycle(initialValue = true)
+            val hasKey = hasNvidiaKey || hasGeminiKey
             val connected by TAgentAccessibilityService.connected.collectAsStateWithLifecycle()
             // Uygulama yeni açıldığında hizmetin bağlanması bir-iki saniye sürebilir: kartı hemen gösterme.
             var broken by remember { mutableStateOf(false) }
@@ -150,6 +155,14 @@ fun TAgentNavHost(container: AppContainer) {
                     onBudgetDraft = vm::onBudgetDraft,
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
                     onOpenKeyWebsite = { context.openWebPage(NVIDIA_KEY_URL) },
+                    onProvider = vm::onProvider,
+                    onUseBackup = vm::onUseBackup,
+                    onGeminiKeyDraft = vm::onGeminiKeyDraft,
+                    onSaveGeminiKey = vm::onSaveGeminiKey,
+                    onClearGeminiKey = vm::onClearGeminiKey,
+                    onGeminiModel = vm::onGeminiModel,
+                    onOpenGeminiWebsite = { context.openWebPage(GEMINI_KEY_URL) },
+                    onPasteGeminiKey = { context.clipboardText()?.let { vm.onGeminiKeyDraft(it.trim()) } },
                     onCopyDiagnostics = { diagnostics?.let { context.copyToClipboard(it) } },
                     onPasteKey = { context.clipboardText()?.let { vm.onApiKeyDraft(it.trim()) } },
                     onRerunOnboarding = {

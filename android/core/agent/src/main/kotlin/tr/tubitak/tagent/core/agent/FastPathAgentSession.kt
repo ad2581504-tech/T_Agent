@@ -76,10 +76,11 @@ class FastPathAgentSession(
             emit(AgentEvent.Finished(AgentState.Stopped, TaskResult(false, "Görevi siz durdurdunuz.", null, 1, clock() - started)))
             return@flow
         }
-        val summary = if (outcome.verified || outcome.detailTr == null) {
-            command.summaryTr
-        } else {
-            "${command.summaryTr} ${outcome.detailTr}"
+        val answer = command.summaryTr.isEmpty()
+        val summary = when {
+            answer -> outcome.detailTr.orEmpty()
+            outcome.verified || outcome.detailTr == null -> command.summaryTr
+            else -> "${command.summaryTr} ${outcome.detailTr}"
         }
         emit(AgentEvent.StateChanged(AgentState.Done))
         emit(
@@ -88,7 +89,7 @@ class FastPathAgentSession(
                 TaskResult(
                     verified = outcome.verified,
                     summaryTr = "$summary (Hazır komut; modele sorulmadı.)",
-                    evidenceTr = outcome.detailTr.takeIf { outcome.verified },
+                    evidenceTr = outcome.detailTr.takeIf { outcome.verified && !answer },
                     turns = 1,
                     durationMs = clock() - started,
                 ),

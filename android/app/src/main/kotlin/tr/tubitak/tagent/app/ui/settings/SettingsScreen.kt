@@ -48,6 +48,8 @@ data class SettingsUiState(
     val budgetDraft: String = "1.0",
     val accessibilityEnabled: Boolean = false,
     val versionName: String = "",
+    val hasGeminiKey: Boolean = false,
+    val geminiKeyDraft: String = "",
 )
 
 data class SettingsActions(
@@ -65,6 +67,14 @@ data class SettingsActions(
     val onOpenKeyWebsite: () -> Unit = {},
     val onPasteKey: () -> Unit = {},
     val onCopyDiagnostics: () -> Unit = {},
+    val onProvider: (String) -> Unit = {},
+    val onUseBackup: (Boolean) -> Unit = {},
+    val onGeminiKeyDraft: (String) -> Unit = {},
+    val onSaveGeminiKey: () -> Unit = {},
+    val onClearGeminiKey: () -> Unit = {},
+    val onGeminiModel: (String) -> Unit = {},
+    val onOpenGeminiWebsite: () -> Unit = {},
+    val onPasteGeminiKey: () -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -102,6 +112,29 @@ fun SettingsScreen(
             }
             HorizontalDivider()
 
+            Section(stringResource(R.string.settings_provider))
+            Text(stringResource(R.string.settings_provider_body), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    AppSettings.PROVIDER_NVIDIA to R.string.provider_nvidia,
+                    AppSettings.PROVIDER_GEMINI to R.string.provider_gemini,
+                ).forEach { (value, label) ->
+                    androidx.compose.material3.FilterChip(
+                        selected = state.settings.provider == value,
+                        onClick = { actions.onProvider(value) },
+                        label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    )
+                }
+            }
+            SwitchRow(
+                title = stringResource(R.string.settings_backup),
+                body = stringResource(R.string.settings_backup_body),
+                checked = state.settings.useBackup,
+                onChange = actions.onUseBackup,
+            )
+            HorizontalDivider()
+
             Section(stringResource(R.string.settings_api_key))
             Text(
                 stringResource(if (state.hasApiKey) R.string.settings_api_key_saved else R.string.settings_api_key_missing),
@@ -126,9 +159,34 @@ fun SettingsScreen(
             }
             HorizontalDivider()
 
+            Section(stringResource(R.string.settings_gemini_key))
+            Text(
+                stringResource(if (state.hasGeminiKey) R.string.settings_api_key_saved else R.string.settings_api_key_missing),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (!state.hasGeminiKey) GeminiKeyHelp(actions)
+            OutlinedTextField(
+                value = state.geminiKeyDraft,
+                onValueChange = actions.onGeminiKeyDraft,
+                label = { Text(stringResource(R.string.settings_gemini_key_field)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                textStyle = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            BigButton(stringResource(R.string.settings_save), onClick = actions.onSaveGeminiKey, enabled = state.geminiKeyDraft.isNotBlank())
+            if (state.hasGeminiKey) {
+                TextButton(onClick = actions.onClearGeminiKey, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.settings_clear_key), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            HorizontalDivider()
+
             Section(stringResource(R.string.settings_models))
             ModelField(stringResource(R.string.settings_planner), state.settings.plannerModel, actions.onPlanner)
             ModelField(stringResource(R.string.settings_verifier), state.settings.verifierModel, actions.onVerifier)
+            ModelField(stringResource(R.string.settings_gemini_model), state.settings.geminiModel, actions.onGeminiModel)
             HorizontalDivider()
 
             SwitchRow(
@@ -191,6 +249,27 @@ private fun ApiKeyHelp(actions: SettingsActions) {
             }
             BigButton(stringResource(R.string.key_help_open_site), onClick = actions.onOpenKeyWebsite)
             BigOutlinedButton(stringResource(R.string.key_help_paste), onClick = actions.onPasteKey)
+        }
+    }
+}
+
+/** Gemini anahtarı: Google AI Studio'da Google hesabıyla ücretsiz alınır. */
+@Composable
+private fun GeminiKeyHelp(actions: SettingsActions) {
+    androidx.compose.material3.Card(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.gemini_help_title), style = MaterialTheme.typography.titleMedium)
+            listOf(R.string.gemini_help_1, R.string.gemini_help_2, R.string.gemini_help_3).forEachIndexed { i, res ->
+                Text("${i + 1}. " + stringResource(res), style = MaterialTheme.typography.bodyMedium)
+            }
+            BigButton(stringResource(R.string.gemini_help_open_site), onClick = actions.onOpenGeminiWebsite)
+            BigOutlinedButton(stringResource(R.string.key_help_paste), onClick = actions.onPasteGeminiKey)
         }
     }
 }

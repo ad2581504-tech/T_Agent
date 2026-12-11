@@ -31,9 +31,9 @@ class FastPathTest {
         assertThat(id("Wi-Fi ayarlarını aç")).isEqualTo("open:settings:wifi")
         assertThat(id("bluetooth ayarlarını aç")).isEqualTo("open:settings:bluetooth")
         assertThat(id("ses ayarlarını aç")).isEqualTo("open:settings:sound")
-        // Özelliği açmak isteniyor olabilir: modele gider.
-        assertThat(id("bluetooth'u aç")).isNull()
-        assertThat(id("konumu aç")).isNull()
+        // Özellik adı uygulama gibi açılmaz; özelliğin paneli açılır.
+        assertThat(action("bluetooth'u aç")).isEqualTo(FastAction.Panel(FastPath.Feature.Bluetooth, true))
+        assertThat(action("konumu aç")).isEqualTo(FastAction.Panel(FastPath.Feature.Location, true))
     }
 
     @Test
@@ -85,7 +85,6 @@ class FastPathTest {
             "saat 25'e alarm kur",
             "saat 7'ye ve 8'e alarm kur",
             "7'ye alarm kur sonra sesi aç",
-            "uçak modunu aç",
             "karanlık modu aç",
             "kapıyı aç",
             "aç",
@@ -97,6 +96,23 @@ class FastPathTest {
         )) {
             assertWithMessage(goal).that(FastPath.match(goal)).isNull()
         }
+    }
+
+    @Test
+    fun `new commands - battery time ringer and panels`() {
+        assertThat(action("Şarjım kaç?")).isEqualTo(FastAction.Battery)
+        assertThat(action("pil durumu")).isEqualTo(FastAction.Battery)
+        assertThat(action("Pil yüzdesi ne kadar")).isEqualTo(FastAction.Battery)
+        assertThat(action("Saat kaç?")).isEqualTo(FastAction.TellTime(false))
+        assertThat(action("Bugün ayın kaçı?")).isEqualTo(FastAction.TellTime(true))
+        assertThat(action("bugünün tarihi ne")).isEqualTo(FastAction.TellTime(true))
+        assertThat(action("Titreşime al")).isEqualTo(FastAction.Ringer(true))
+        assertThat(action("zil sesini aç")).isEqualTo(FastAction.Ringer(false))
+        assertThat(action("uçak modunu aç")).isEqualTo(FastAction.Panel(FastPath.Feature.Airplane, true))
+        assertThat(action("mobil veriyi kapat")).isEqualTo(FastAction.Panel(FastPath.Feature.MobileData, false))
+        assertThat(action("bluetooth'u kapat")).isEqualTo(FastAction.Panel(FastPath.Feature.Bluetooth, false))
+        // "Saat 7'ye alarm kur" hâlâ alarm.
+        assertThat(action("Saat 7'ye alarm kur")).isEqualTo(FastAction.SetAlarm(7, 0))
     }
 
     @Test

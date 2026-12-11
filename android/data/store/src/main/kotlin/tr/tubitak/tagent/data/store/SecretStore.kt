@@ -23,6 +23,12 @@ interface SecretStore {
     suspend fun saveApiKey(key: String)
     suspend fun readApiKey(): String?
     suspend fun clearApiKey()
+
+    /** Google Gemini anahtarı (isteğe bağlı; ana servis ya da yedek olarak). */
+    val hasGeminiKey: Flow<Boolean>
+    suspend fun saveGeminiKey(key: String)
+    suspend fun readGeminiKey(): String?
+    suspend fun clearGeminiKey()
 }
 
 private val Context.secretStore by preferencesDataStore(name = "secrets")
@@ -34,19 +40,32 @@ private val Context.secretStore by preferencesDataStore(name = "secrets")
 class KeystoreSecretStore(private val context: Context) : SecretStore {
 
     private val apiKeyPref = stringPreferencesKey("nim_api_key")
+    private val geminiKeyPref = stringPreferencesKey("gemini_api_key")
 
     override val hasApiKey: Flow<Boolean> = context.secretStore.data.map { it[apiKeyPref] != null }
+    override val hasGeminiKey: Flow<Boolean> = context.secretStore.data.map { it[geminiKeyPref] != null }
 
-    override suspend fun saveApiKey(key: String) {
-        val trimmed = key.trim()
-        if (trimmed.isEmpty()) return clearApiKey()
-        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) }
-        val payload = cipher.iv + cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8))
-        context.secretStore.edit { it[apiKeyPref] = Base64.encodeToString(payload, Base64.NO_WRAP) }
+    override suspend fun saveApiKey(key: String) = save(apiKeyPref, key)
+    override suspend fun readApiKey(): String? = read(apiKeyPref)
+    override suspend fun saveGeminiKey(key: String) = save(geminiKeyPref, key)
+    override suspend fun readGeminiKey(): String? = read(geminiKeyPref)
+    override suspend fun clearGeminiKey() {
+        context.secretStore.edit { it.remove(geminiKeyPref) }
     }
 
-    override suspend fun readApiKey(): String? {
-        val stored = context.secretStore.data.first()[apiKeyPref] ?: return null
+    private suspend fun save(pref: androidx.datastore.preferences.core.Preferences.Key<String>, key: String) {
+        val trimmed = key.trim()
+        if (trimmed.isEmpty()) {
+            context.secretStore.edit { it.remove(pref) }
+            return
+        }
+        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) }
+        val payload = cipher.iv + cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8))
+        context.secretStore.edit { it[pref] = Base64.encodeToString(payload, Base64.NO_WRAP) }
+    }
+
+    private suspend fun read(pref: androidx.datastore.preferences.core.Preferences.Key<String>): String? {
+        val stored = context.secretStore.data.first()[pref] ?: return null
         return runCatching {
             val bytes = Base64.decode(stored, Base64.NO_WRAP)
             val iv = bytes.copyOfRange(0, IV_BYTES)

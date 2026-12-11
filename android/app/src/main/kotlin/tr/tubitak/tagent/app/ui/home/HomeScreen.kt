@@ -203,7 +203,7 @@ private fun ServiceBrokenCard(actions: HomeActions) {
                 Text(stringResource(R.string.broken_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             }
             Text(stringResource(R.string.broken_body), style = MaterialTheme.typography.bodyMedium)
-            listOf(R.string.broken_step1, R.string.broken_step2, R.string.broken_step3).forEachIndexed { i, res ->
+            listOf(R.string.broken_step1, R.string.broken_step2, R.string.broken_step3, R.string.broken_step4).forEachIndexed { i, res ->
                 Text("${i + 1}. " + stringResource(res), style = MaterialTheme.typography.bodyMedium)
             }
             FilledTonalButton(onClick = actions.onOpenAutostart, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {

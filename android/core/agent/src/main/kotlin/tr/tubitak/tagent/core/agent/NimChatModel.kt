@@ -47,12 +47,16 @@ class NimChatModel(
     private val client: OkHttpClient = defaultClient(),
     private val retryBudgetMs: Long = 45_000,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** Hata metinlerinde görünen ad ("NVIDIA", "Google Gemini"). */
+    private val providerName: String = "NVIDIA",
+    /** NIM'e özgü alanlar (`chat_template_kwargs`) gönderilsin mi? Gemini bunları tanımaz. */
+    private val nimExtensions: Boolean = true,
 ) : ChatModel {
 
     override suspend fun complete(model: String, messages: List<ChatMessage>, maxTokens: Int): String {
         val key = apiKey()?.takeIf { it.isNotBlank() }
-            ?: throw ModelException("Yapay zekâ anahtarı girilmemiş. Ayarlar'dan NVIDIA API anahtarınızı girin.")
-        val body = buildBody(model, messages, maxTokens).toString().toRequestBody(JSON)
+            ?: throw ModelException("$providerName anahtarı girilmemiş. Ayarlar'dan anahtarınızı girin.")
+        val body = buildBody(model, messages, maxTokens, nimExtensions).toString().toRequestBody(JSON)
         val request = Request.Builder()
             .url(baseUrl.trimEnd('/') + "/chat/completions")
             .header("Authorization", "Bearer $key")
@@ -88,7 +92,7 @@ class NimChatModel(
                     if (it.isSuccessful) {
                         cont.resume(text)
                     } else {
-                        cont.resumeWithException(errorFor(it.code, text))
+                        cont.resumeWithException(errorFor(it.code, text, providerName))
                     }
                 }
             }
@@ -97,6 +101,8 @@ class NimChatModel(
 
     companion object {
         const val DEFAULT_BASE_URL = "https://integrate.api.nvidia.com/v1"
+        /** Google Gemini'nin OpenAI uyumlu adresi. */
+        const val GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
         private val JSON = "application/json".toMediaType()
         private val parser = Json { ignoreUnknownKeys = true }
 
@@ -107,7 +113,7 @@ class NimChatModel(
             .build()
 
         /** İstek gövdesi. Görsel varsa OpenAI biçiminde `image_url` parçası eklenir. */
-        fun buildBody(model: String, messages: List<ChatMessage>, maxTokens: Int): JsonObject = buildJsonObject {
+        fun buildBody(model: String, messages: List<ChatMessage>, maxTokens: Int, nimExtensions: Boolean = true): JsonObject = buildJsonObject {
             put("model", model)
             put(
                 "messages",
@@ -138,11 +144,13 @@ class NimChatModel(
                 },
             )
             put("temperature", 0.2)
-            put("top_p", 0.9)
             put("max_tokens", maxTokens)
             put("stream", false)
-            // Nemotron/Qwen: düşünme kapalı (hız). Kimi bu alanı yok sayar.
-            put("chat_template_kwargs", buildJsonObject { put("enable_thinking", false) })
+            if (nimExtensions) {
+                put("top_p", 0.9)
+                // Nemotron/Qwen: düşünme kapalı (hız). Kimi bu alanı yok sayar.
+                put("chat_template_kwargs", buildJsonObject { put("enable_thinking", false) })
+            }
         }
 
         /** `choices[0].message.content` metnini çıkarır. */
@@ -162,12 +170,13 @@ class NimChatModel(
             }.ifBlank { throw ModelException("Yapay zekâ servisi boş yanıt verdi.", retryable = true) }
         }
 
-        fun errorFor(code: Int, body: String): ModelException = when (code) {
-            401, 403 -> ModelException("NVIDIA API anahtarı geçersiz veya süresi dolmuş. Ayarlar'dan yeni anahtar girin.")
-            404 -> ModelException("Seçilen model bulunamadı. Ayarlar'daki model adını kontrol edin.")
-            429 -> ModelException("NVIDIA servisi şu an çok yoğun (istek sınırı). Biraz sonra tekrar deneyin.", retryable = true)
-            in 500..599 -> ModelException("NVIDIA servisi şu an yanıt vermiyor ($code). Biraz sonra tekrar deneyin.", retryable = true)
-            else -> ModelException("Yapay zekâ isteği başarısız oldu ($code).")
+        fun errorFor(code: Int, body: String, provider: String = "NVIDIA"): ModelException = when {
+            code == 401 || code == 403 || (code == 400 && "API key" in body) ->
+                ModelException("$provider anahtarı geçersiz veya süresi dolmuş. Ayarlar'dan yeni anahtar girin.")
+            code == 404 -> ModelException("$provider: seçilen model bulunamadı. Ayarlar'daki model adını kontrol edin.")
+            code == 429 -> ModelException("$provider şu an çok yoğun veya günlük ücretsiz sınır doldu. Biraz sonra tekrar deneyin.", retryable = true)
+            code in 500..599 -> ModelException("$provider şu an yanıt vermiyor ($code). Biraz sonra tekrar deneyin.", retryable = true)
+            else -> ModelException("$provider isteği başarısız oldu ($code).")
         }
     }
 }

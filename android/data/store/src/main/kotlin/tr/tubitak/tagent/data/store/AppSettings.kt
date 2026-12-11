@@ -9,11 +9,19 @@ data class AppSettings(
     val grounderModel: String = DEFAULT_GROUNDER,
     val privacyMode: Boolean = true,
     val dailyBudgetUsd: Double = 1.0,
+    /** Ana yapay zekâ servisi: [PROVIDER_NVIDIA] veya [PROVIDER_GEMINI]. */
+    val provider: String = PROVIDER_NVIDIA,
+    val geminiModel: String = DEFAULT_GEMINI,
+    /** Ana servis yanıt vermezse (anahtarı varsa) diğerine geç. */
+    val useBackup: Boolean = true,
 ) {
     companion object {
         /** Windows testlerinde hızlı ve kararlı çıkan görsel dil modeli. */
         const val DEFAULT_PLANNER = "nvidia/nemotron-3.5-super-vl-120b-a12b"
         const val DEFAULT_GROUNDER = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
+        const val DEFAULT_GEMINI = "gemini-3.8-flash"
+        const val PROVIDER_NVIDIA = "nvidia"
+        const val PROVIDER_GEMINI = "gemini"
     }
 }
 

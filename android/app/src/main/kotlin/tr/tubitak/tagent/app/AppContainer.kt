@@ -11,7 +11,10 @@ import tr.tubitak.tagent.app.agent.AgentController
 import tr.tubitak.tagent.app.agent.OverlayBridge
 import tr.tubitak.tagent.core.agent.AgentRuntime
 import tr.tubitak.tagent.core.agent.NimChatModel
+import tr.tubitak.tagent.core.agent.ModelRoute
+import tr.tubitak.tagent.core.agent.ProviderRouter
 import tr.tubitak.tagent.core.agent.RuntimeConfig
+import tr.tubitak.tagent.data.store.AppSettings
 import tr.tubitak.tagent.platform.accessibility.AccessibilityDevice
 import tr.tubitak.tagent.data.store.DataStoreSettingsRepository
 import tr.tubitak.tagent.data.store.KeystoreSecretStore
@@ -33,11 +36,27 @@ class AppContainer(context: Context) {
     }
 
     private val fast = AndroidFastActionExecutor(appContext)
+
+    // Yedek servis varken ana serviste uzun beklenmez: 20 sn sonra diğerine geçilir.
+    private val nvidiaModel = NimChatModel(apiKey = { secrets.readApiKey() }, retryBudgetMs = 20_000)
+    private val geminiModel = NimChatModel(
+        apiKey = { secrets.readGeminiKey() },
+        baseUrl = NimChatModel.GEMINI_BASE_URL,
+        retryBudgetMs = 20_000,
+        providerName = "Google Gemini",
+        nimExtensions = false,
+    )
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val runtime = AgentRuntime(
         device = AccessibilityDevice,
-        model = NimChatModel(apiKey = { secrets.readApiKey() }),
+        model = ProviderRouter {
+            val s = settings.settings.first()
+            val nvidia = ModelRoute("NVIDIA", nvidiaModel, null, secrets.readApiKey() != null)
+            val gemini = ModelRoute("Google Gemini", geminiModel, s.geminiModel.ifBlank { AppSettings.DEFAULT_GEMINI }, secrets.readGeminiKey() != null)
+            val ordered = if (s.provider == AppSettings.PROVIDER_GEMINI) listOf(gemini, nvidia) else listOf(nvidia, gemini)
+            if (s.useBackup) ordered else ordered.take(1)
+        },
         opener = { name -> fast.openByName(name) },
         config = {
             val s = settings.settings.first()
