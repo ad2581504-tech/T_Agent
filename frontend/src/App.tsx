@@ -738,7 +738,8 @@ export default function App() {
   }, [showSettings, loadAudit]);
 
   useEffect(() => {
-    feedEnd.current?.scrollIntoView({ block: 'end' });
+    // Boş ekranda başlık görünür kalsın: yalnızca sohbet varken en alta kaydır.
+    if (feed.length > 0) feedEnd.current?.scrollIntoView({ block: 'end' });
   }, [feed, viewingRun]);
 
   // ---------------------------------------------------------------- olaylar
@@ -1134,7 +1135,10 @@ export default function App() {
                     <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
                     Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin (ya da Ayarlar'dan Google
                     Gemini gibi bir yedek servisi ana servis yapın). Hızlı komutlar anahtarsız da
-                    çalışır. <Link onClick={() => setShowSettings(true)}>Anahtar ekle</Link>
+                    çalışır.{' '}
+                    <Link className="bar-link" onClick={() => setShowSettings(true)}>
+                      Anahtar ekle
+                    </Link>
                   </MessageBarBody>
                 </MessageBar>
               )}
@@ -1146,11 +1150,10 @@ export default function App() {
                     Kendi cümlelerinizle yazın. Ekrana bakıp işi adım adım yaparım, ne yaptığımı
                     mavi imleçle gösteririm ve önemli bir adımdan önce size sorarım.
                   </p>
-                  <div className="examples" role="list" aria-label="Örnek görevler">
+                  <div className="examples" role="group" aria-label="Örnek görevler">
                     {EXAMPLES.map((ex) => (
                       <button
                         key={ex}
-                        role="listitem"
                         className="example"
                         onClick={() => {
                           setGoal(ex);
@@ -1165,11 +1168,10 @@ export default function App() {
                     <p className="quick-title">
                       <Flash16Regular aria-hidden /> Bunlar internet beklemeden hemen yapılır:
                     </p>
-                    <div className="quick-list" role="list" aria-label="Hızlı komutlar">
+                    <div className="quick-list" role="group" aria-label="Hızlı komutlar">
                       {QUICK_EXAMPLES.map((ex) => (
                         <button
                           key={ex}
-                          role="listitem"
                           className="quick-chip"
                           onClick={() => {
                             setGoal(ex);

@@ -28,7 +28,7 @@ const brand: BrandVariants = {
 // Yaşlı kullanıcılar ve çocuklar için varsayılandan bir kademe büyük yazı.
 const readable: Partial<Theme> = {
   fontFamilyBase: "'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif",
-  fontSizeBase200: '13px',
+  fontSizeBase200: '14px',
   fontSizeBase300: '15px',
   fontSizeBase400: '17px',
   fontSizeBase500: '21px',

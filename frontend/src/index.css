@@ -605,7 +605,7 @@ body,
 
 kbd {
   font-family: inherit;
-  font-size: 11px;
+  font-size: 0.85em;
   padding: 1px 5px;
   border: 1px solid var(--colorNeutralStroke1);
   border-bottom-width: 2px;
@@ -826,4 +826,11 @@ kbd {
 .quick-chip:focus-visible {
   outline: 2px solid var(--colorStrokeFocus2);
   outline-offset: 2px;
+}
+
+/* Uyarı çubuğundaki bağlantı: renkli zeminde mavi bağlantı koyu temada okunmuyor (3.9:1). */
+.bar-link.fui-Link {
+  color: inherit;
+  font-weight: var(--fontWeightSemibold);
+  text-decoration: underline;
 }
