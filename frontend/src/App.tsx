@@ -629,7 +629,7 @@ export default function App() {
 
   useEffect(() => {
     feedEnd.current?.scrollIntoView({ block: 'end' });
-  }, [feed]);
+  }, [feed, viewingRun]);
 
   // ---------------------------------------------------------------- olaylar
 
@@ -1061,7 +1061,6 @@ export default function App() {
                     ))}
                 </ol>
               )}
-              <div ref={feedEnd} />
               {viewingRun && (
                 <LiveCard
                   feed={feed}
@@ -1071,6 +1070,8 @@ export default function App() {
                   onStop={stop}
                 />
               )}
+              {/* "Şu an" kartından sonra: kaydırınca son not kartın altında kalmaz. */}
+              <div ref={feedEnd} />
             </div>
           </main>
 

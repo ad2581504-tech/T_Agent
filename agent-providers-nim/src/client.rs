@@ -438,7 +438,7 @@ impl Provider for NimProvider {
                     } else {
                         None
                     },
-                    AgentError::provider("nim", format!("bağlantı: {e}")),
+                    AgentError::provider("nim", format!("bağlantı: {}", error_chain(&e))),
                 ),
             };
             let delay = delay
@@ -469,7 +469,10 @@ impl Provider for NimProvider {
                     Ok(b) => b,
                     Err(e) => {
                         let _ = tx
-                            .send(Err(AgentError::provider("nim", format!("akış: {e}"))))
+                            .send(Err(AgentError::provider(
+                                "nim",
+                                format!("akış: {}", error_chain(&e)),
+                            )))
                             .await;
                         return;
                     }
@@ -530,7 +533,7 @@ impl Provider for NimProvider {
         let resp = req
             .send()
             .await
-            .map_err(|e| AgentError::provider("nim", format!("bağlantı: {e}")))?;
+            .map_err(|e| AgentError::provider("nim", format!("bağlantı: {}", error_chain(&e))))?;
         let status = resp.status();
         if !status.is_success() {
             let text = resp.text().await.unwrap_or_default();
@@ -591,6 +594,22 @@ pub(crate) fn retry_delay(
 }
 
 /// Bir sonraki deneme, beklemesiyle birlikte toplam süre sınırına sığıyor mu?
+/// reqwest hatasını alt nedenleriyle yazar ("error sending request" tek başına
+/// bir şey söylemez; asıl neden DNS, TLS, zaman aşımı veya bağlantı reddidir).
+fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
+    let mut out = e.to_string();
+    let mut cur = e.source();
+    while let Some(src) = cur {
+        let s = src.to_string();
+        if !s.is_empty() && !out.contains(&s) {
+            out.push_str(": ");
+            out.push_str(&s);
+        }
+        cur = src.source();
+    }
+    out
+}
+
 pub(crate) fn within_retry_budget(elapsed: Duration, delay: Duration, budget: Duration) -> bool {
     elapsed + delay < budget
 }
@@ -703,6 +722,34 @@ mod tests {
             serde_json::json!(true)
         );
         assert_eq!(body["messages"][0]["role"], serde_json::json!("user"));
+    }
+
+    #[test]
+    fn error_chain_includes_underlying_cause() {
+        #[derive(Debug)]
+        struct Inner;
+        impl std::fmt::Display for Inner {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("dns error: no such host")
+            }
+        }
+        impl std::error::Error for Inner {}
+        #[derive(Debug)]
+        struct Outer(Inner);
+        impl std::fmt::Display for Outer {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                f.write_str("error sending request")
+            }
+        }
+        impl std::error::Error for Outer {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                Some(&self.0)
+            }
+        }
+        assert_eq!(
+            error_chain(&Outer(Inner)),
+            "error sending request: dns error: no such host"
+        );
     }
 
     #[test]
