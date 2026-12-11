@@ -782,7 +782,13 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             ));
         }
 
-        let result = self.run_goal_inner(&goal).await;
+        // Acil durdurma, beklemede olan model çağrısını da keser: görev
+        // geleceği bırakılır (HTTP isteği iptal olur), adımlar arası kontrolü
+        // beklemeden döner.
+        let result = tokio::select! {
+            r = self.run_goal_inner(&goal) => r,
+            _ = self.wait_for_kill() => Err(AgentError::Killed),
+        };
 
         // Sonuç ne olursa olsun: imleci söndür, adımı temizle, durumu kapat.
         self.set_step(None);
@@ -808,6 +814,13 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
         }
         self.running.store(false, Ordering::SeqCst);
         result
+    }
+
+    /// Kill switch tetiklenene kadar bekler (100 ms aralıkla yoklar).
+    async fn wait_for_kill(&self) {
+        while !self.kill.is_active() {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
     }
 
     async fn run_goal_inner(&self, goal: &str) -> Result<String> {
@@ -1621,6 +1634,10 @@ mod tests {
             if text == "!503" {
                 return Err(AgentError::provider("scripted", "HTTP 503 Overloaded"));
             }
+            if text == "!hang" {
+                // Yanıt vermeyen servis.
+                futures::future::pending::<()>().await;
+            }
             let chunks: Vec<Result<ProviderChunk>> = vec![
                 Ok(ProviderChunk::Delta { text }),
                 Ok(ProviderChunk::Usage {
@@ -2181,5 +2198,23 @@ mod tests {
         rt.run_goal("x".into()).await.unwrap();
         let actions = executor.actions.lock().unwrap().clone();
         assert!(matches!(&actions[0], Action::OpenApp { app } if app == "calculator"));
+    }
+
+    #[tokio::test]
+    async fn kill_interrupts_a_hanging_model_call() {
+        let (rt, provider, _e, _o) = runtime(vec!["!hang"]);
+        let rt = Arc::new(rt);
+        let rt2 = Arc::clone(&rt);
+        let task = tokio::spawn(async move { rt2.run_goal("x".into()).await });
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(!task.is_finished(), "model çağrısı askıda olmalı");
+        rt.trigger_kill("test");
+        let res = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .expect("durdurma askıdaki çağrıyı kesmeli")
+            .unwrap();
+        assert!(matches!(res, Err(AgentError::Killed)));
+        assert_eq!(rt.state_snapshot().state, AgentState::Killed);
+        drop(provider);
     }
 }

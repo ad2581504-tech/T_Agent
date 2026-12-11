@@ -5,6 +5,11 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### Canlı test düzeltmeleri (2026-12-11 akşam)
+- **Durdur artık hemen durdurur:** NVIDIA yanıt vermezken basılan Durdur, beklemedeki model çağrısını da keser (önceden çağrı bitene kadar, dakikalarca, "Başlıyorum" kartı ekranda kalıyordu)
+- NVIDIA yeniden denemelerine toplam 150 sn sınır: servis yanıt vermediğinde kullanıcı 6-8 dakika sessizce beklemez, sade bir hata görür
+- "Şu an" kartı 45 sn'den uzun sessizlikte NVIDIA'nın yavaş olduğunu ve durdurup sonra denenebileceğini söyler
+
 ### Arayüz
 - Fluent UI 2 arayüzü yeni ayarlarla birleştirildi (doğrulama, tıklama ince ayarı, Set-of-Marks, model seçiciler)
 - Görev sürerken akışın altında **"şu an" kartı**: o an yapılan adım büyük yazıyla, geçen süre, tamamlanan adım sayısı ve hemen yanında büyük Durdur düğmesi

@@ -432,6 +432,8 @@ export default function App() {
 
   const busy = BUSY.includes(snap.state) || starting;
   const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
+  // Son ajan olayının zamanı: uzun sessizlikte "şu an" kartı açıklama gösterir.
+  const [lastEventAt, setLastEventAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!busy) return;
@@ -490,6 +492,7 @@ export default function App() {
     let disposed = false;
     void listen<AgentEvent>('agent-event', (event) => {
       const ev = event.payload;
+      if (ev.kind !== 'usage') setLastEventAt(Date.now());
       switch (ev.kind) {
         case 'state':
           setSnap((prev) => ({
@@ -606,6 +609,7 @@ export default function App() {
     }
     runChatId.current = chatId;
     setRunStartedAt(Date.now());
+    setLastEventAt(Date.now());
     setNow(Date.now());
     push({ kind: 'goal', text });
     setStarting(true);
@@ -880,6 +884,7 @@ export default function App() {
                   feed={feed}
                   state={snap.state}
                   elapsedMs={runStartedAt ? now - runStartedAt : 0}
+                  quietMs={lastEventAt ? now - lastEventAt : 0}
                   onStop={stop}
                 />
               )}
@@ -1194,6 +1199,7 @@ function LiveCard(props: {
   feed: FeedItem[];
   state: AgentState;
   elapsedMs: number;
+  quietMs: number;
   onStop: () => void;
 }) {
   // Son görevin adımları (son "goal" öğesinden sonrası).
@@ -1231,6 +1237,12 @@ function LiveCard(props: {
             </>
           )}
         </div>
+        {props.quietMs > 45_000 && (props.state === 'planning' || props.state === 'observing') && (
+          <div className="live-slow">
+            NVIDIA servisi bu sefer yavaş yanıt veriyor; beklemeye devam ediyorum. Uzun sürerse
+            durdurup birkaç dakika sonra tekrar deneyebilirsiniz.
+          </div>
+        )}
       </div>
       <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
         <Button className="stop live-stop" size="large" icon={<Stop24Filled />} onClick={props.onStop}>

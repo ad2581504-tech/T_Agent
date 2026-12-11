@@ -31,6 +31,10 @@ pub struct NimConfig {
     pub read_timeout: Duration,
     /// Geçici hatalarda (429, 5xx, bağlantı) en fazla yeniden deneme sayısı.
     pub max_retries: u32,
+    /// Yeniden denemelerin toplam süre sınırı (ilk istekten itibaren). Servis
+    /// uzun süre yanıt vermiyorsa kullanıcı dakikalarca sessiz beklemesin;
+    /// sınır dolunca son hata döner.
+    pub retry_budget: Duration,
     /// KVKK: isteğe bağlı veri tutma kapalı (istemci tarafında saklama yok).
     pub data_retention: bool,
     /// Model eğitimi için veri kullanımı kapalı.
@@ -49,6 +53,7 @@ impl Default for NimConfig {
             // 1+2+4+8+16+30 sn: NIM "Overloaded" (503) kuyruğu genellikle
             // bir dakika içinde boşalır.
             max_retries: 6,
+            retry_budget: Duration::from_secs(150),
             data_retention: false,
             no_training: true,
         }
@@ -341,6 +346,7 @@ impl Provider for NimProvider {
         debug!(model = %request.model, "NIM chat/stream isteği");
 
         let mut attempt = 0u32;
+        let started = std::time::Instant::now();
         let resp = loop {
             let sent = self
                 .http
@@ -373,6 +379,8 @@ impl Provider for NimProvider {
                     AgentError::provider("nim", format!("bağlantı: {e}")),
                 ),
             };
+            let delay = delay
+                .filter(|d| within_retry_budget(started.elapsed(), *d, self.config.retry_budget));
             match delay {
                 Some(d) if attempt < self.config.max_retries => {
                     tracing::warn!(
@@ -519,6 +527,11 @@ pub(crate) fn retry_delay(
     Some(retry_after.unwrap_or(backoff).min(MAX_RETRY_DELAY))
 }
 
+/// Bir sonraki deneme, beklemesiyle birlikte toplam süre sınırına sığıyor mu?
+pub(crate) fn within_retry_budget(elapsed: Duration, delay: Duration, budget: Duration) -> bool {
+    elapsed + delay < budget
+}
+
 /// `Retry-After` başlığı (saniye cinsinden; HTTP tarih biçimi desteklenmez).
 fn parse_retry_after(v: &str) -> Option<Duration> {
     v.trim().parse::<u64>().ok().map(Duration::from_secs)
@@ -627,6 +640,22 @@ mod tests {
             serde_json::json!(true)
         );
         assert_eq!(body["messages"][0]["role"], serde_json::json!("user"));
+    }
+
+    #[test]
+    fn retry_budget_stops_long_waits() {
+        let budget = Duration::from_secs(150);
+        assert!(within_retry_budget(
+            Duration::from_secs(10),
+            Duration::from_secs(4),
+            budget
+        ));
+        // Bağlantı başına 60 sn zaman aşımı + bekleme: iki-üç denemeden sonra durur.
+        assert!(!within_retry_budget(
+            Duration::from_secs(130),
+            Duration::from_secs(30),
+            budget
+        ));
     }
 
     #[test]

@@ -435,6 +435,12 @@ body,
   flex-shrink: 0;
 }
 
+.live-slow {
+  margin-top: 6px;
+  font-size: var(--fontSizeBase200);
+  color: var(--colorNeutralForeground1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-icon,
   .ic-running {
