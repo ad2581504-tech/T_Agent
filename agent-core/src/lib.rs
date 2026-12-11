@@ -34,6 +34,7 @@ pub mod risk;
 pub mod runtime;
 pub mod screen_parser;
 pub mod secrets;
+pub mod som;
 pub mod terminology;
 pub mod types;
 pub mod verifier;

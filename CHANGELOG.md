@@ -5,6 +5,9 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### Set-of-Marks (yol haritası O3, deneysel)
+- Ayarlar'dan açılırsa, modele giden ekran görüntüsünde öğe listesindeki etkileşimli öğeler renkli çerçeve ve numarayla işaretlenir (`12` → `el-12`). Planlayıcıya numarayla öğe seçmesi söylenir; böylece koordinat tahmini yerine öğe kimliği kullanılır. Etiketler tam çözünürlükte çizilir ve küçültme oranına göre büyütülür; varsayılan olarak kapalı
+
 ### Konumlandırma (yol haritası O2/O5, deneysel)
 - **Tıklama ince ayarı:** Ayarlar'dan açılırsa, öğe kimliği verilmemiş tıklamalarda (`click`, `double_click`, `right_click`) adımın amacı ve ekran görüntüsü küçük bir görsel modele (varsayılan `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`) gönderilir ve dönen nokta planlayıcının tahmini yerine kullanılır. Model hedefi bulamazsa, ekran dışı bir nokta verirse veya servis hata dönerse planlayıcının noktası korunur; her sonuç denetim kaydına `ground.result` olarak yazılır
 - Konumlandırıcı çıktısı esnek ayrıştırılır: `{x,y}`, `point`, `coordinate`, `bbox`/`box`, 0–1 normalize koordinatlar
