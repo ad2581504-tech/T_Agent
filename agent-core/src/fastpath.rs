@@ -189,6 +189,42 @@ pub const KEY_COMMANDS: &[KeyCommand] = &[
         "Açık pencereler gösterildi.",
     ),
     (
+        "zoom:in",
+        &["ekran", "ekranı biraz", "yazılar", "yazı"],
+        &["büyüt", "büyütür", "büyütebilir", "yakınlaştır", "yakınlaştırır"],
+        &["win", "="],
+        1,
+        "Ekranı büyüt (Büyüteç)",
+        "Büyüteç ile ekran büyütüldü. Daha çok büyütmek için tekrar söyleyin; kapatmak için \"büyüteci kapat\" deyin.",
+    ),
+    (
+        "zoom:out",
+        &["ekran", "ekranı biraz", "yazılar", "yazı"],
+        &["küçült", "küçültür", "küçültebilir", "uzaklaştır", "uzaklaştırır"],
+        &["win", "-"],
+        1,
+        "Ekranı küçült (Büyüteç)",
+        "Büyüteç uzaklaştırıldı.",
+    ),
+    (
+        "zoom:off",
+        &["büyüteç", "büyüteci"],
+        &["kapat", "kapatır", "kapatabilir"],
+        &["win", "esc"],
+        1,
+        "Büyüteci kapat",
+        "Büyüteç kapatıldı.",
+    ),
+    (
+        "emoji",
+        &["emoji paneli", "emojiler", "emoji"],
+        &["göster", "gösterir", "aç"],
+        &["win", "."],
+        1,
+        "Emoji panelini aç",
+        "Emoji paneli açıldı: istediğiniz emojiye tıklayın.",
+    ),
+    (
         "media:next",
         &["sonraki şarkı", "sonraki parça", "sonraki video"],
         &["geç", "geçer", "aç", "çal"],
@@ -362,6 +398,14 @@ fn split(goal: &str) -> Option<(String, String)> {
 
 /// Görev bir hızlı komutsa onu döndürür; değilse `None` (görev modele gider).
 pub fn match_goal(goal: &str) -> Option<FastCommand> {
+    match_goal_at(goal, chrono::Local::now().naive_local())
+}
+
+/// [`match_goal`], verilen yerel saatle (testler için).
+pub fn match_goal_at(goal: &str, now: chrono::NaiveDateTime) -> Option<FastCommand> {
+    if let Some(cmd) = match_info(goal, now) {
+        return Some(cmd);
+    }
     if let Some(cmd) = match_notepad_typing(goal).or_else(|| match_calculation(goal)) {
         return Some(cmd);
     }
@@ -403,6 +447,92 @@ pub fn match_goal(goal: &str) -> Option<FastCommand> {
     }
 
     resolve_app(&object).map(open_command)
+}
+
+// -- saat ve tarih soruları ---------------------------------------------------
+
+const TIME_QUESTIONS: &[&str] = &[
+    "saat kaç",
+    "saat kac",
+    "saat kaç oldu",
+    "saat kaçı gösteriyor",
+    "saat ne",
+];
+
+const DATE_QUESTIONS: &[&str] = &[
+    "bugün günlerden ne",
+    "bugün hangi gün",
+    "bugün ne günü",
+    "bugün ayın kaçı",
+    "bugünün tarihi ne",
+    "bugünün tarihi",
+    "tarih ne",
+    "bugün tarih ne",
+    "hangi gündeyiz",
+    "bugün ne",
+];
+
+const DAYS_TR: [&str; 7] = [
+    "Pazartesi",
+    "Salı",
+    "Çarşamba",
+    "Perşembe",
+    "Cuma",
+    "Cumartesi",
+    "Pazar",
+];
+
+const MONTHS_TR: [&str; 12] = [
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
+    "Kasım", "Aralık",
+];
+
+/// "Saat kaç?", "bugün günlerden ne?" gibi sorular bilgisayarın saatinden
+/// yanıtlanır: ekranda hiçbir şey yapılmaz, modele sorulmaz.
+fn match_info(goal: &str, now: chrono::NaiveDateTime) -> Option<FastCommand> {
+    use chrono::{Datelike, Timelike};
+    let norm = normalize(goal);
+    let words: Vec<&str> = norm
+        .split(' ')
+        .filter(|w| {
+            !FILLER.contains(w)
+                && ![
+                    "acaba", "söyle", "söyler", "misin", "mısın", "şu", "an", "şimdi",
+                ]
+                .contains(w)
+        })
+        .collect();
+    let q = words.join(" ");
+    let time = TIME_QUESTIONS.contains(&q.as_str());
+    let date = DATE_QUESTIONS.contains(&q.as_str());
+    if !time && !date {
+        return None;
+    }
+    let date_text = format!(
+        "{} {} {}, {}",
+        now.day(),
+        MONTHS_TR[now.month0() as usize],
+        now.year(),
+        DAYS_TR[now.weekday().num_days_from_monday() as usize]
+    );
+    let (id, summary) = if time {
+        (
+            "info:time",
+            format!(
+                "Saat {:02}:{:02}. Bugün {date_text}.",
+                now.hour(),
+                now.minute()
+            ),
+        )
+    } else {
+        ("info:date", format!("Bugün {date_text}."))
+    };
+    Some(FastCommand {
+        id: id.to_string(),
+        steps: Vec::new(),
+        summary,
+        verify_any: Vec::new(),
+    })
 }
 
 // -- metin yazma ve hesaplama ------------------------------------------------
@@ -1011,6 +1141,49 @@ mod tests {
         assert_eq!(format_tr(643), "643");
         assert_eq!(format_tr(6000), "6.000");
         assert_eq!(format_tr(-1234567), "-1.234.567");
+    }
+
+    #[test]
+    fn time_and_date_questions_are_answered_from_the_clock() {
+        let now = chrono::NaiveDate::from_ymd_opt(2026, 12, 12)
+            .unwrap()
+            .and_hms_opt(9, 5, 0)
+            .unwrap();
+        let t = match_goal_at("Saat kaç?", now).unwrap();
+        assert_eq!(t.id, "info:time");
+        assert!(t.steps.is_empty());
+        assert_eq!(t.summary, "Saat 09:05. Bugün 12 Aralık 2026, Cumartesi.");
+        for q in ["şu an saat kaç", "Saat kaç acaba?", "saat kaç oldu?"] {
+            assert_eq!(match_goal_at(q, now).unwrap().id, "info:time", "{q}");
+        }
+        for q in [
+            "Bugün günlerden ne?",
+            "bugünün tarihi ne",
+            "BUGÜN AYIN KAÇI",
+        ] {
+            let d = match_goal_at(q, now).unwrap();
+            assert_eq!(d.id, "info:date", "{q}");
+            assert_eq!(d.summary, "Bugün 12 Aralık 2026, Cumartesi.");
+        }
+        // Saatle ilgili başka istekler modele gider.
+        for q in [
+            "saati değiştir",
+            "alarm kur saat 7",
+            "saat kaçta toplantım var",
+        ] {
+            assert!(match_goal_at(q, now).is_none(), "{q}");
+        }
+    }
+
+    #[test]
+    fn magnifier_and_emoji_shortcuts() {
+        assert_eq!(id("Ekranı büyüt").as_deref(), Some("zoom:in"));
+        assert_eq!(id("yazıları büyütür müsün").as_deref(), Some("zoom:in"));
+        assert_eq!(id("ekranı küçült").as_deref(), Some("zoom:out"));
+        assert_eq!(id("büyüteci kapat").as_deref(), Some("zoom:off"));
+        assert_eq!(id("emoji panelini aç").as_deref(), Some("emoji"));
+        // Büyüteç uygulamasını açmak hâlâ uygulama komutudur.
+        assert_eq!(id("büyüteci aç").as_deref(), Some("open:magnifier"));
     }
 
     #[test]

@@ -1031,19 +1031,19 @@ tıklayıp tekrar deneyin.",
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
-        self.budget.check()?;
-
         // Basit, önceden tanımlı komutlar modele sorulmadan uygulanır: API
-        // anahtarı, ekran görüntüsü ve NVIDIA erişimi gerekmez.
+        // anahtarı, ekran görüntüsü ve NVIDIA erişimi gerekmez. Jeton
+        // harcamadıkları için bütçe dolsa da çalışırlar.
         if self.settings().fast_path {
             if let Some(cmd) = crate::fastpath::match_goal(goal) {
                 return self.run_fast_command(goal, cmd).await;
             }
         }
+        self.budget.check()?;
         if !self.provider.has_api_key() {
             return Err(AgentError::provider(
                 self.provider.name(),
-                "API anahtarı yok — Ayarlar bölümünden NVIDIA NIM anahtarınızı girin",
+                "API anahtarı yok — Ayarlar bölümünden NVIDIA veya Google Gemini anahtarınızı girin (hızlı komutlar anahtarsız da çalışır)",
             ));
         }
 
@@ -2424,6 +2424,15 @@ mod tests {
         assert!(provider.requests.lock().unwrap().is_empty());
         let actions = executor.actions.lock().unwrap().clone();
         assert!(matches!(&actions[..], [Action::OpenApp { app }] if app == "notepad"));
+    }
+
+    #[tokio::test]
+    async fn fast_path_answers_the_time_without_touching_the_screen() {
+        let (rt, provider, executor, _o) = runtime(vec![]);
+        let summary = rt.run_goal("Saat kaç?".into()).await.unwrap();
+        assert!(summary.starts_with("Saat "), "{summary}");
+        assert!(provider.requests.lock().unwrap().is_empty());
+        assert!(executor.actions.lock().unwrap().is_empty());
     }
 
     #[tokio::test]

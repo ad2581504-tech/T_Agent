@@ -527,8 +527,8 @@ const QUICK_EXAMPLES = [
   'Ekran görüntüsü al',
   "WhatsApp'ı aç",
   'İndirilenler klasörünü aç',
-  'Parlaklık ayarlarını aç',
-  'Masaüstünü göster',
+  'Ekranı büyüt',
+  'Saat kaç?',
 ];
 
 // ---------------------------------------------------------------------------
