@@ -44,6 +44,9 @@ interface DeviceController {
     val notReadyReasonTr: String
         get() = "Bu görev için erişilebilirlik hizmeti gerekli. Ayarlar'dan T-Agent Yardımcı hizmetini açın."
 
+    /** Ajanın kendi uygulamasının paket adı (uygulama açma denetimi için); bilinmiyorsa `null`. */
+    val ownPackageName: String? get() = null
+
     /** Ekranı okur; hizmet yoksa `null`. */
     suspend fun observe(includeScreenshot: Boolean): ScreenObservation?
 

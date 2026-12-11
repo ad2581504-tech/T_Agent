@@ -109,6 +109,7 @@ class AgentRuntime(
         var note: String? = null
         var parseFailures = 0
         var rejections = 0
+        var failedOpens = 0
 
         for (turn in 1..maxTurns) {
             checkStop()
@@ -213,7 +214,30 @@ class AgentRuntime(
             emit(AgentEvent.StateChanged(AgentState.Acting))
             emit(AgentEvent.StepStarted(StepInfo(step, action, thought.ifBlank { action.describeTr() }, risk)))
             val outcome = when (action) {
-                is Action.OpenApp -> opener.open(action.app).let { ActionOutcome(it.success, it.detailTr) }
+                is Action.OpenApp -> {
+                    val opened = opener.open(action.app)
+                    val own = device.ownPackageName
+                    if (opened.success && own != null) {
+                        // Telefon (ör. Xiaomi'de "arka planda açılır pencere" izni kapalıyken) açmayı sessizce
+                        // engelleyebilir: ekranda hâlâ T-Agent varsa açılmamış sayılır.
+                        // Açılış animasyonu sürebilir: en çok 3 sn, T-Agent ekrandan gidene kadar bekle.
+                        var waited = 0L
+                        var front = device.observe(includeScreenshot = false)?.packageName
+                        while (front == own && waited < OPEN_WAIT_MS) {
+                            delay(300)
+                            waited += 300
+                            front = device.observe(includeScreenshot = false)?.packageName
+                        }
+                        if (front == own) {
+                            if (++failedOpens >= 2) throw Stop(AgentState.Failed, OPEN_BLOCKED_TR)
+                            ActionOutcome(false, "Uygulama ekrana gelmedi.")
+                        } else {
+                            ActionOutcome(true, opened.detailTr)
+                        }
+                    } else {
+                        ActionOutcome(opened.success, opened.detailTr)
+                    }
+                }
                 is Action.Wait -> {
                     delay(action.ms.coerceIn(200, 5_000))
                     ActionOutcome(true)
@@ -291,6 +315,13 @@ class AgentRuntime(
     override fun resolveConsent(id: String, decision: ConsentDecision): Boolean = pending[id]?.complete(decision) ?: false
 
     companion object {
+        /** Uygulama açıldıktan sonra ekrana gelmesi için beklenecek en uzun süre. */
+        const val OPEN_WAIT_MS = 3_000L
+
+        /** Uygulama iki kez açılamadığında gösterilen neden ve çözüm. */
+        const val OPEN_BLOCKED_TR = "Uygulama açılamadı: telefon, T-Agent'ın başka bir uygulamayı açmasını engelliyor olabilir. " +
+            "Xiaomi/Redmi/POCO'da: Ayarlar > Uygulamalar > T-Agent > Diğer izinler > \"Arka planda çalışırken açılır pencereleri göster\" iznini açın."
+
         /** Görev başında hizmet hazır değilse beklenecek en uzun süre. */
         const val SERVICE_WAIT_MS = 5_000L
 

@@ -19,6 +19,8 @@ object AccessibilityDevice : DeviceController {
 
     override val isReady: Boolean get() = TAgentAccessibilityService.instance != null
 
+    override val ownPackageName: String? get() = appContext?.packageName
+
     override val notReadyReasonTr: String
         get() {
             val enabled = appContext?.let { TAgentAccessibilityService.isEnabledInSettings(it) } ?: false

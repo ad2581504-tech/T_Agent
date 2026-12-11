@@ -13,7 +13,8 @@ import tr.tubitak.tagent.core.model.RiskLevel
 
 class AgentRuntimeTest {
 
-    private class FakeDevice(var obs: ScreenObservation, var ready: Boolean = true) : DeviceController {
+    private class FakeDevice(var obs: ScreenObservation, var ready: Boolean = true, val own: String? = null) : DeviceController {
+        override val ownPackageName get() = own
         val performed = mutableListOf<Action>()
         var onPerform: (Action) -> Unit = {}
         var onObserve: () -> Unit = {}
@@ -208,5 +209,38 @@ class AgentRuntimeTest {
         val done = events.filterIsInstance<AgentEvent.Finished>().single()
         assertThat(done.state).isEqualTo(AgentState.Failed)
         assertThat(done.result.summaryTr).contains("Beklenmeyen")
+    }
+
+    @Test
+    fun `blocked app opening stops with a clear hint`() = runTest {
+        val home = chat.copy(packageName = "tr.tubitak.tagent", appLabel = "T-Agent", elements = emptyList())
+        val device = FakeDevice(home, own = "tr.tubitak.tagent")
+        val model = ScriptedModel(
+            """{"thought":"","action":{"type":"open_app","app":"WhatsApp"}}""",
+            """{"thought":"","action":{"type":"open_app","app":"WhatsApp"}}""",
+        )
+        val events = runtime(device, model).start("WhatsApp'ta son sohbeti göster").toList()
+        val done = events.filterIsInstance<AgentEvent.Finished>().single()
+        assertThat(done.state).isEqualTo(AgentState.Failed)
+        assertThat(done.result.summaryTr).contains("Arka planda")
+    }
+
+    @Test
+    fun `app opening counts as done when the app comes to the screen`() = runTest {
+        val home = chat.copy(packageName = "tr.tubitak.tagent", appLabel = "T-Agent", elements = emptyList())
+        val device = FakeDevice(home, own = "tr.tubitak.tagent")
+        val model = ScriptedModel(
+            """{"thought":"","action":{"type":"open_app","app":"WhatsApp"}}""",
+            """{"thought":"","action":{"type":"fail","reason":"deneme"}}""",
+        )
+        val opened = mutableListOf<String>()
+        val rt = AgentRuntime(
+            device = device, model = model,
+            opener = { name -> opened += name; device.obs = chat; FastOutcome(true) },
+            config = { RuntimeConfig("planner", "verifier") }, settleMs = 0, consentTimeoutMs = 5_000, clock = { 0L },
+        )
+        val events = rt.start("WhatsApp'ta son sohbeti göster").toList()
+        assertThat(opened).containsExactly("WhatsApp")
+        assertThat(events.filterIsInstance<AgentEvent.StepFinished>().first().status).isEqualTo(tr.tubitak.tagent.core.model.StepStatus.Succeeded)
     }
 }
