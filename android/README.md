@@ -30,6 +30,16 @@ cd android
 Android SDK olmayan bir ortamda yalnızca saf Kotlin modüllerini derlemek için `-PjvmOnly`
 kullanılabilir (kök `build.gradle.kts` dosyasındaki Android eklentileri yine de indirilir).
 
+## Telefona kurulum
+
+APK, Releases sayfasından indirilir (Android 8.0 ve üstü). Google Play Protect, Play dışından gelen ve
+erişilebilirlik hizmeti isteyen uygulamaları "cihazınızı korumak için engellendi" uyarısıyla durdurabilir.
+APK bozuk değildir; kurulum için ya Play Store → Play Protect → ⚙ → "Uygulamaları Play Protect ile tara"
+seçeneği **geçici olarak** kapatılıp kurulumdan sonra tekrar açılır, ya da bilgisayardan
+`adb install T-Agent-<sürüm>.apk` ile kurulur. Erişilebilirlik hizmetini açmadan önce Android 13 ve
+üstünde Ayarlar → Uygulamalar → T-Agent → ⋮ → "Kısıtlanmış ayarlara izin ver" seçilmelidir.
+Ayrıntılı adımlar her sürümün notlarında yer alır.
+
 ## Sürümler
 
 Her faz `gradle.properties` içindeki `tagentVersion` artırılarak yayımlanır: main dalına gelen ilk başarılı derlemede GitHub Actions `android-v<sürüm>` adıyla APK'yı ve ekran görüntülerini
