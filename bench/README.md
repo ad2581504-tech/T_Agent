@@ -1,7 +1,7 @@
 # TR-WinBench
 
 Türkçe Windows 11 arayüzünde bilgisayar kullanım ajanlarını ölçmek için
-58 görevlik değerlendirme seti. Her görevin **otomatik doğrulayıcısı** vardır:
+61 görevlik değerlendirme seti. Her görevin **otomatik doğrulayıcısı** vardır:
 ajanın "Tamamlandı" demesi başarı sayılmaz, yalnızca dosya sistemi ve
 uygulama pencereleri (UI Automation) kontrol edilir. Böylece **yanlış başarı**
 (ajan bitti dedi ama iş yapılmadı) da ölçülür.
@@ -57,7 +57,7 @@ tr-winbench run --allow-kill --category quick --repeat 3 --out hizli
 tr-winbench run --allow-kill --category quick --repeat 3 --out hizli --fast-path off
 ```
 
-`quick` kategorisindeki 7 görev ("Not Defteri'ni aç", "Ekran ayarlarını aç",
+`quick` kategorisindeki 10 görev ("Not Defteri'ni aç", "Ekran ayarlarını aç",
 "Görev yöneticisini aç" …) hızlı komutların karşılığıdır. İki çalıştırma aynı
 `--out` klasörüne yazılırsa `summary.md` ikisini ayrı satırda gösterir
 (model adının yanında "hızlı komut kapalı"); süre, token ve başarı oranı

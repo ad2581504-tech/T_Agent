@@ -1460,6 +1460,69 @@
         }
       ],
       "timeout_s": 120
+    },
+    {
+      "id": "q-08",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Not Defteri'ne 'Merhaba TÜBİTAK' yaz",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Notepad"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "Notepad",
+          "any_of": [
+            "Merhaba TÜBİTAK"
+          ]
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-09",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "Hesap makinesinde 128 x 46 hesapla",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "CalculatorApp"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "CalculatorApp",
+          "any_of": [
+            "5.888",
+            "5888"
+          ]
+        }
+      ],
+      "timeout_s": 120
+    },
+    {
+      "id": "q-10",
+      "category": "quick",
+      "difficulty": "kolay",
+      "goal": "İndirilenler klasörünü aç",
+      "setup": [],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "explorer",
+          "any_of": [
+            "İndirilenler",
+            "Downloads"
+          ]
+        }
+      ],
+      "timeout_s": 120
     }
   ]
 }

@@ -1187,6 +1187,23 @@ mod tests {
     }
 
     #[test]
+    fn every_quick_bench_task_is_a_fast_command() {
+        let suite: serde_json::Value =
+            serde_json::from_str(include_str!("../../bench/tr-winbench.json")).unwrap();
+        let quick: Vec<&str> = suite["tasks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|t| t["category"] == "quick")
+            .map(|t| t["goal"].as_str().unwrap())
+            .collect();
+        assert!(quick.len() >= 10);
+        for goal in quick {
+            assert!(match_goal(goal).is_some(), "{goal}");
+        }
+    }
+
+    #[test]
     fn every_settings_page_resolves() {
         for (name, page) in SETTINGS_PAGES {
             assert!(

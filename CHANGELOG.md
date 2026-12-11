@@ -3,6 +3,23 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.3.3] - 2026-12-12
+
+### Hızlı komutlar
+- "Saat kaç?", "bugün günlerden ne?" bilgisayar saatinden yanıtlanır (eylem yok)
+- Büyüteç: "ekranı büyüt/küçült", "büyüteci kapat"; "emoji panelini aç"
+- Hızlı komutlar bütçe sınırından etkilenmez
+
+### Yedekli sağlayıcı
+- Ulaşılamayan servis (bağlantı hatası) için kalan modeller atlanıp doğrudan diğer servise geçilir; servis 3 dk sona bırakılır
+- NIM istemcisi bağlantı hatalarını yalnızca bir kez yeniden dener
+
+### Arayüz
+- Erişilebilirlik: açıklama yazıları 14 px, uyarı bağlantısı kontrastı, düğme rolleri, boş ekran kaydırması
+
+### TR-WinBench
+- `quick` kategorisi 10 göreve çıktı (toplam 61); her `quick` görevinin hızlı komut olduğu test ediliyor
+
 ## [0.3.2] - 2026-12-12
 
 ### Hızlı yazma ve hesaplama
