@@ -1547,6 +1547,7 @@ fn action_key(action: &Action) -> Option<String> {
         Action::RightClick { x, y } => format!("rclick:{}:{}", cell(*x), cell(*y)),
         Action::TypeText { text, .. } => format!("type:{text}"),
         Action::PressKeys { keys } => format!("keys:{}", keys.join("+").to_lowercase()),
+        Action::OpenApp { app } => format!("open:{}", app.trim().to_lowercase()),
         Action::Scroll { x, y, dx, dy } => {
             format!("scroll:{}:{}:{dx}:{dy}", cell(*x), cell(*y))
         }
@@ -2167,5 +2168,17 @@ mod tests {
         let text = requests[0].messages[1].text();
         assert!(text.contains("işaretlidir"), "{text}");
         assert!(text.contains("\"el-1\"") || text.contains("el-1"));
+    }
+
+    #[tokio::test]
+    async fn open_app_is_executed_as_its_own_action() {
+        let (rt, _p, executor, _o) = runtime(vec![
+            r#"{"steps":[{"intent":"Hesap Makinesi'ni aç","action":{"type":"open_app","app":"calculator"}}]}"#,
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.run_goal("x".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        assert!(matches!(&actions[0], Action::OpenApp { app } if app == "calculator"));
     }
 }
