@@ -10,6 +10,7 @@ NVIDIA NIM API (`moonshotai/kimi-k3.1-pro`) üzerinden. TÜBİTAK
 | Crate | Sorumluluk |
 |-------|------------|
 | `agent-core` | Arayüzden bağımsız çalışma zamanı: planlayıcı, izinler, denetim kaydı, guard modeli, risk/bütçe, tipler |
+| `agent-bench` | TR-WinBench: 51 Türkçe Windows görevi, otomatik doğrulayıcılar ve `tr-winbench` çalıştırıcısı (bkz. [bench/README.md](bench/README.md)) |
 | `agent-providers-nim` | NVIDIA NIM SSE streaming istemcisi |
 | `agent-windows` | DXGI/GDI ekran yakalama, UIA ayrıştırma, girdi enjeksiyonu, overlay, Credential Manager saklayıcı |
 | `src-tauri` | Tauri 2 masaüstü kabuğu, IPC komutları, durum yönetimi |
@@ -18,8 +19,12 @@ NVIDIA NIM API (`moonshotai/kimi-k3.1-pro`) üzerinden. TÜBİTAK
 ## Güvenlik & Gizlilik (KVKK)
 
 - **Default-deny:** Tüm yetenekler (ekran, API, fare, klavye, overlay) varsayılan olarak kapalıdır.
-- **PII maskeleme:** TCKN, IBAN, kredi kartı, e-posta, telefon ve API anahtarları API'ye gitmeden ve denetim kaydına yazılmadan önce maskelenir.
-- **Prompt injection:** `GuardModel` yerel desen taramasıyla ekran metnini tarar; engellenen içerik API'ye çıkmaz.
+- **PII maskeleme:** TCKN, IBAN, kredi kartı, e-posta, telefon ve API anahtarları, modele giden **öğe listesinde** (ad, değer, metin dökümü) ve denetim kaydında maskelenir. Ekran görüntüsünde parola alanları karartılır; görüntüdeki diğer metinler maskelenmez (görüntü yine de API'ye gider).
+- **Prompt injection:** `GuardModel` yerel desen taramasıyla ekran metnini tarar. Eşleşme olursa içerik API'ye gitmeden önce kullanıcıya sorulur; reddedilirse görev durur. Düğme/menü adlarındaki eşleşmeler yalnızca uyarıdır. Yalnızca görüntüde olan metin (UIA'da olmayan) taranmaz.
+- **Sonuç doğrulama:** Model `done` dediğinde ekran yeniden yakalanır ve ayrı bir model çağrısı sonucun gerçekten ekranda olup olmadığını kontrol eder; kanıt yoksa görev sürer, tekrar tekrar doğrulanamazsa "başarısız" biter.
+- **Tıklama ince ayarı (deneysel, varsayılan kapalı):** Öğe kimliği olmayan tıklamalarda hedef, küçük bir görsel modelle (Nemotron 3 Nano Omni) ekran görüntüsü üzerinde yeniden bulunur. Model hedefi bulamazsa planlayıcının noktası kullanılır.
+- **Set-of-Marks (deneysel, varsayılan kapalı):** Ekran görüntüsünde tıklanabilir öğeler numaralı kutularla işaretlenir; model hedefi koordinat tahmin etmek yerine numarasıyla seçer.
+- **Doğrudan uygulama açma:** Sık kullanılan uygulamalar ve Ayarlar sayfaları, Başlat menüsünde arama yerine sabit bir izin listesi üzerinden doğrudan açılır.
 - **API anahtarı:** Windows Credential Manager (keyring) ile saklanır; asla repoya commitlenmez (`.env` git'ten hariç tutulur).
 - **Kill switch:** `Ctrl+Alt+Shift+K` (uygulama odakta olmasa da çalışır) veya arayüzdeki "Durdur" düğmesi.
 

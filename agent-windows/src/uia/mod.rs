@@ -112,6 +112,161 @@ fn map_control_type(ct: ControlType, class_name: &str) -> ElementRole {
     }
 }
 
+/// Değeri okunacak roller (metin kutusu, belge, açılır kutu).
+fn has_readable_value(role: ElementRole) -> bool {
+    matches!(
+        role,
+        ElementRole::Edit | ElementRole::Document | ElementRole::ComboBox
+    )
+}
+
+/// Öğenin metin içeriğini okur: önce `ValuePattern`, olmazsa `TextPattern`
+/// belge aralığı. Okunamazsa `None` (öğe metin tutmuyor veya desen yok).
+///
+/// Sonuç doğrulaması için kullanılır: Not Defteri'ne yazılan metin, form
+/// alanındaki değer vb. Modele gitmeden önce maskelenir.
+pub fn read_element_text(el: &UIElement, max_chars: i32) -> Option<String> {
+    if let Ok(vp) = el.get_pattern::<uiautomation::patterns::UIValuePattern>() {
+        if let Ok(v) = vp.get_value() {
+            return Some(v);
+        }
+    }
+    if let Ok(tp) = el.get_pattern::<uiautomation::patterns::UITextPattern>() {
+        if let Ok(range) = tp.get_document_range() {
+            if let Ok(t) = range.get_text(max_chars) {
+                return Some(t);
+            }
+        }
+    }
+    None
+}
+
+/// Klavye odağındaki öğenin özeti (yazma doğrulaması için). COM nesnesi
+/// tutmaz; `await` noktaları arasında güvenle taşınabilir.
+#[derive(Debug, Clone)]
+pub struct FocusInfo {
+    /// İnsan-okur rol + ad, ör. `Edit "Metin düzenleyici"`.
+    pub label: String,
+    /// Metin içeriği (okunabiliyorsa).
+    pub text: Option<String>,
+    pub is_password: bool,
+}
+
+fn automation() -> Option<UIAutomation> {
+    UIAutomation::new()
+        .or_else(|_| UIAutomation::new_direct())
+        .map_err(|e| tracing::warn!("UIAutomation başlatılamadı: {e}"))
+        .ok()
+}
+
+/// Odaktaki öğeyi ve (varsa) metnini okur.
+pub fn focused_info() -> Option<FocusInfo> {
+    let el = automation()?.get_focused_element().ok()?;
+    let ct = el.get_control_type().unwrap_or(ControlType::Custom);
+    let name = sanitize(&el.get_name().unwrap_or_default());
+    let short: String = name.chars().take(40).collect();
+    let is_password = el.is_password().unwrap_or(false);
+    let text = if is_password {
+        None
+    } else {
+        read_element_text(&el, 100_000)
+    };
+    Some(FocusInfo {
+        label: format!("{ct:?} \"{short}\""),
+        text,
+        is_password,
+    })
+}
+
+/// Odaktaki (parola olmayan, yazılabilir) öğeye `ValuePattern.SetValue` ile
+/// değer atar ve sonra okunan metni döndürür. Desteklenmiyorsa `None`.
+pub fn set_focused_value(value: &str) -> Option<String> {
+    let el = automation()?.get_focused_element().ok()?;
+    if el.is_password().unwrap_or(true) {
+        return None;
+    }
+    let vp = el
+        .get_pattern::<uiautomation::patterns::UIValuePattern>()
+        .ok()?;
+    if vp.is_readonly().unwrap_or(true) {
+        return None;
+    }
+    vp.set_value(value).ok()?;
+    read_element_text(&el, 100_000)
+}
+
+/// Bir sürecin (`Notepad`, `CalculatorApp`, `msedge` …) üst düzey
+/// pencerelerindeki öğe adlarını ve metin değerlerini toplar. Değerlendirme
+/// (TR-WinBench) doğrulayıcıları için; **maskelenmez** ve modele gitmez.
+/// Pencere yoksa boş liste döner.
+pub fn process_texts(process: &str) -> Result<Vec<String>> {
+    let automation =
+        automation().ok_or_else(|| AgentError::Parse("UIAutomation başlatılamadı".into()))?;
+    let root = automation
+        .get_root_element()
+        .map_err(|e| AgentError::Parse(format!("kök eleman: {e}")))?;
+    let walker = automation
+        .create_tree_walker()
+        .map_err(|e| AgentError::Parse(format!("ağaç yürücüsü: {e}")))?;
+    let want = process.trim_end_matches(".exe").to_lowercase();
+    let mut names: HashMap<u32, String> = HashMap::new();
+    let mut out = Vec::new();
+
+    let mut top = walker.get_first_child(&root).ok();
+    while let Some(win) = top {
+        let pid = win.get_process_id().unwrap_or(0);
+        let name = names
+            .entry(pid)
+            .or_insert_with(|| process_name(pid).to_lowercase())
+            .clone();
+        if name == want {
+            let mut stack = vec![(win.clone(), 0usize)];
+            while let Some((el, depth)) = stack.pop() {
+                if out.len() >= 2_000 {
+                    break;
+                }
+                if let Ok(n) = el.get_name() {
+                    let n = n.trim().to_string();
+                    if !n.is_empty() {
+                        out.push(n);
+                    }
+                }
+                let ct = el.get_control_type().unwrap_or(ControlType::Custom);
+                if matches!(
+                    ct,
+                    ControlType::Edit | ControlType::Document | ControlType::ComboBox
+                ) && !el.is_password().unwrap_or(false)
+                {
+                    if let Some(t) = read_element_text(&el, 100_000) {
+                        if !t.trim().is_empty() {
+                            out.push(t);
+                        }
+                    }
+                }
+                if depth < 25 {
+                    if let Ok(first) = walker.get_first_child(&el) {
+                        let mut cur = first;
+                        let mut n = 0;
+                        loop {
+                            stack.push((cur.clone(), depth + 1));
+                            n += 1;
+                            if n >= MAX_SIBLINGS {
+                                break;
+                            }
+                            match walker.get_next_sibling(&cur) {
+                                Ok(next) => cur = next,
+                                Err(_) => break,
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        top = walker.get_next_sibling(&win).ok();
+    }
+    Ok(out)
+}
+
 /// Sürecin (uygulamanın) dosya adı; alınamazsa boş dize.
 #[cfg(windows)]
 fn process_name(pid: u32) -> String {
@@ -189,13 +344,22 @@ impl UiAParser {
         let pid = el.get_process_id().unwrap_or(0);
         let role = map_control_type(ct, &class_name);
         let confidence = if name.is_empty() { 0.55 } else { 0.95 };
+        // Metin kutusu/belge içeriği: modelin ve doğrulayıcının sonucu
+        // görebilmesi için (parola alanları hiç okunmaz).
+        let text = if !is_password && has_readable_value(role) {
+            read_element_text(el, 2_000)
+                .map(|t| mask_text(&t))
+                .unwrap_or_default()
+        } else {
+            String::new()
+        };
         let element = ScreenElement {
             id: format!("el-{}", *counter),
             bbox: BBox::new(left as f64, top as f64, w as f64, h as f64),
             role,
             caption: mask_text(&name),
             confidence,
-            text: String::new(),
+            text,
             is_password,
             automation_id,
             class_name,

@@ -3,6 +3,46 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [Yayımlanmadı]
+
+### Doğrudan API kısayolu (yol haritası O4)
+- Yeni `open_app` eylemi: Not Defteri, Hesap Makinesi, Dosya Gezgini, Edge, Paint, Ayarlar, Word ve Excel, Başlat menüsü taklidi yerine `ShellExecuteW` ile doğrudan açılır; Ayarlar sayfaları `settings:<sayfa>` ile (ör. `settings:nightlight`). Model yalnızca bir anahtar verir, çalıştırılan hedef her zaman sabit izin listesinden gelir (rastgele yol, komut satırı veya URL çalıştırılamaz). Klavye izni kapsamındadır
+- Sistem istemi `sys-prompt/1.2.0`
+
+### Set-of-Marks (yol haritası O3, deneysel)
+- Ayarlar'dan açılırsa, modele giden ekran görüntüsünde öğe listesindeki etkileşimli öğeler renkli çerçeve ve numarayla işaretlenir (`12` → `el-12`). Planlayıcıya numarayla öğe seçmesi söylenir; böylece koordinat tahmini yerine öğe kimliği kullanılır. Etiketler tam çözünürlükte çizilir ve küçültme oranına göre büyütülür; varsayılan olarak kapalı
+
+### Konumlandırma (yol haritası O2/O5, deneysel)
+- **Tıklama ince ayarı:** Ayarlar'dan açılırsa, öğe kimliği verilmemiş tıklamalarda (`click`, `double_click`, `right_click`) adımın amacı ve ekran görüntüsü küçük bir görsel modele (varsayılan `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning`) gönderilir ve dönen nokta planlayıcının tahmini yerine kullanılır. Model hedefi bulamazsa, ekran dışı bir nokta verirse veya servis hata dönerse planlayıcının noktası korunur; her sonuç denetim kaydına `ground.result` olarak yazılır
+- Konumlandırıcı çıktısı esnek ayrıştırılır: `{x,y}`, `point`, `coordinate`, `bbox`/`box`, 0–1 normalize koordinatlar
+- Nano Omni, doğrulayıcı model önerileri arasına eklendi; varsayılan olarak kapalı
+
+### Değerlendirme (TR-WinBench)
+- Yeni `agent-bench` crate'i ve `tr-winbench` çalıştırıcısı: 51 Türkçe Windows görevi (Not Defteri, dosya işlemleri, Hesap Makinesi, Ayarlar, Edge, çok uygulamalı, güvenlik), her biri otomatik doğrulayıcılı
+- Başarı oranı, **yanlış başarı** (ajan bitti dedi ama iş yapılmadı), tur, süre, token ve maliyet ölçülür; `results.jsonl` + `summary.md` (model/kategori tabloları)
+- Dosya işlemleri `Belgeler\TR-WinBench` kum havuzuyla sınırlı; uygulama kapatma yalnızca `--allow-kill` ile
+- MSI iş akışı `TR-WinBench` adlı ikinci bir artifact (tr-winbench.exe + görev dosyası) üretir
+
+### Güvenilirlik (canlı test bulguları B9-B15)
+- **Sonuç doğrulama:** `done` geldiğinde ekran yeniden yakalanır ve ayrı bir doğrulayıcı çağrısı (`{"verified","evidence","missing"}`) sonucu kontrol eder. Kanıt yoksa ret gerekçesi modele iletilir ve döngü sürer; 3. doğrulanamayan `done`da görev başarısız biter. Ayarlar'dan kapatılabilir, ayrı doğrulayıcı model seçilebilir
+- **Sağlam JSON ayrıştırma:** art arda gelen JSON nesneleri (`{…}{…}`), ayrı `thought`/`steps` nesneleri, tek adım veya çıplak eylem çıktıları çözülür; çözülemezse model hatası bildirilerek bir kez daha sorulur
+- **Klavye girdisi:** tuşlar tarama kodu ve genişletilmiş tuş bayrağıyla `SendInput` üzerinden gönderilir (UWP yalnızca yedek); tıklamanın ardından yazmadan önce 250 ms beklenir ve tıklanan pencere ön planda değilse öne alınır; yazmadan önce/sonra odaktaki alanın metni okunur, metin ulaşmadıysa adım **başarısız** döner (boş alanlarda UI Automation ile yazma yedeği)
+- Metin kutusu/belge değerleri (Not Defteri içeriği vb.) öğe listesinde `value` olarak modele gider
+- **Tekrar algılama:** eylemlerden sonra öğe listesi değişmediyse modele bildirilir; aynı eylem 2 kez etkisiz kaldıysa bir daha uygulanmaz
+- **API yeniden deneme:** 429/5xx ve bağlantı hatalarında üstel geri çekilme (1, 2, 4, 8 sn, `Retry-After`'a uyar); akışta 60 sn veri gelmezse istek kesilir
+- Çözümlenemeyen plan çağrılarının token'ları da bütçeye yazılır
+
+### Güvenlik ve gizlilik
+- Guard eşleşmesi görevi doğrudan durdurmak yerine kullanıcıya sorar (onay → aynı desen görev boyunca tekrar sorulmaz)
+- Düğme/menü adlarındaki eşleşmeler yalnızca uyarı; "Tümünü sil" ve "developer mode" uyarıya indirildi
+- Atlatma denemeleri yakalanır: `1gn0re`, sıfır genişlikli karakterler, "önceki komutları unut", "ignore the earlier rules"
+- Modele giden öğe listesi (ad, değer, metin dökümü) her zaman PII maskelemesinden geçer; parola alanları ekran görüntüsünde karartılır
+
+### Değişenler
+- Varsayılan model `moonshotai/kimi-k3.1-pro` (bilgisayar kullanımında daha güçlü); Ayarlar'da model önerileri
+- Yapay zekâ imleci yenilendi: yumuşak gölgeli daha büyük ok, hafif kavisli ve yumuşak hızlanıp yavaşlayan hareket, basma efekti + iki halkalı tıklama dalgası, gölgeli etiket hapı, yazarken "Yazıyor •••" göstergesi, yuvarlak köşeli hedef vurgusu ve ekran kenarında yumuşak parıltı
+- `cargo run -p agent-windows --example overlay_preview` imleç animasyonunu Windows olmadan PNG kareleri olarak üretir
+
 ## [0.2.0] — 2026-12 — Çalışan ajan döngüsü, yapay zekâ imleci, sade arayüz
 
 ### Değişenler

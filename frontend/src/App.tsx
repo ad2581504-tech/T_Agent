@@ -98,6 +98,11 @@ interface RuntimeSettings {
   guard_model: string;
   terminology_enabled: boolean;
   thinking: boolean;
+  verify_completion: boolean;
+  verifier_model: string;
+  grounding_enabled: boolean;
+  grounder_model: string;
+  set_of_marks: boolean;
 }
 
 interface BudgetStatus {
@@ -114,6 +119,7 @@ type Action =
   | { type: 'press_keys'; keys: string[] }
   | { type: 'scroll'; x: number; y: number; dx: number; dy: number }
   | { type: 'wait'; ms: number }
+  | { type: 'open_app'; app: string }
   | { type: 'done'; summary: string }
   | { type: 'fail'; reason: string };
 
@@ -148,6 +154,13 @@ type AgentEvent =
   | { kind: 'consent_resolved'; request_id: string; approved: boolean }
   | { kind: 'usage'; model: string; cost_usd: number }
   | { kind: 'guard_alert'; message: string; matched: string[] }
+  | {
+      kind: 'guard_consent_request';
+      request_id: string;
+      message: string;
+      matched: string[];
+      screenshot_png_b64?: string | null;
+    }
   | { kind: 'log'; level: string; message: string }
   | { kind: 'done'; summary: string }
   | { kind: 'error'; message: string };
@@ -211,7 +224,47 @@ const MODELS: { value: string; label: string }[] = [
   { value: 'moonshotai/kimi-k3', label: 'Kimi K3' },
   { value: 'qwen/qwen3.5-397b-a17b', label: 'Qwen3.5 397B' },
   { value: 'nvidia/nemotron-3.5-super-vl-120b-a12b', label: 'Nemotron 3.5 Super VL (hızlı)' },
+  {
+    value: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
+    label: 'Nemotron 3 Nano Omni (küçük; doğrulayıcı/konumlandırıcı)',
+  },
 ];
+
+/** Serbest yazılabilen model seçici (doğrulayıcı/konumlandırıcı için). */
+function ModelField(props: {
+  label: string;
+  hint: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  onCommit: (v: string) => void;
+}) {
+  return (
+    <Field label={props.label} hint={props.hint}>
+      <Combobox
+        freeform
+        clearable
+        placeholder={props.placeholder}
+        value={MODELS.find((m) => m.value === props.value)?.label ?? props.value}
+        selectedOptions={props.value ? [props.value] : []}
+        onChange={(e) => props.onChange(e.target.value)}
+        onBlur={(e) =>
+          props.onCommit(MODELS.find((m) => m.label === e.target.value)?.value ?? e.target.value)
+        }
+        onOptionSelect={(_, d) => props.onCommit(d.optionValue ?? '')}
+      >
+        {MODELS.map((m) => (
+          <Option key={m.value} value={m.value} text={m.label}>
+            <div className="model-opt">
+              <span>{m.label}</span>
+              <Caption1 className="mono">{m.value}</Caption1>
+            </div>
+          </Option>
+        ))}
+      </Combobox>
+    </Field>
+  );
+}
 
 function usePrefersDark(): boolean {
   const query = '(prefers-color-scheme: dark)';
@@ -472,6 +525,19 @@ export default function App() {
           break;
         case 'guard_alert':
           push({ kind: 'note', text: ev.message });
+          break;
+        case 'guard_consent_request':
+          setConsents((prev) => [
+            ...prev,
+            {
+              requestId: ev.request_id,
+              title: 'Ekranda şüpheli talimat bulundu. Devam edilsin mi?',
+              body: [ev.message, `Eşleşen desenler: ${ev.matched.join(', ')}`].join('\n'),
+              risk: 'high',
+              screenshot: ev.screenshot_png_b64,
+              allowAlways: false,
+            },
+          ]);
           break;
         case 'done':
           push({ kind: 'result', ok: true, text: ev.summary });
@@ -911,6 +977,44 @@ export default function App() {
                 onChange={(_, d) => void saveSettings({ ...settings, thinking: d.checked })}
                 label="Düşünme modu: daha isabetli, daha yavaş"
               />
+              <Switch
+                className="switch"
+                checked={settings.verify_completion}
+                onChange={(_, d) => void saveSettings({ ...settings, verify_completion: d.checked })}
+                label="Bitti demeden önce sonucu ekranda doğrula (önerilen)"
+              />
+              {settings.verify_completion && (
+                <ModelField
+                  label="Doğrulayıcı model"
+                  hint="Boş bırakılırsa doğrulama ana modelle yapılır."
+                  placeholder="Ana model"
+                  value={settings.verifier_model}
+                  onChange={(v) => setSettings({ ...settings, verifier_model: v })}
+                  onCommit={(v) => void saveSettings({ ...settings, verifier_model: v })}
+                />
+              )}
+              <Switch
+                className="switch"
+                checked={settings.grounding_enabled}
+                onChange={(_, d) => void saveSettings({ ...settings, grounding_enabled: d.checked })}
+                label="Tıklama noktasını küçük bir modelle ince ayarla (deneysel)"
+              />
+              {settings.grounding_enabled && (
+                <ModelField
+                  label="Konumlandırıcı model"
+                  hint="Yalnızca öğe kimliği olmayan tıklamalarda kullanılır; model bulamazsa planlayıcının noktası kullanılır."
+                  placeholder="Konumlandırıcı model"
+                  value={settings.grounder_model}
+                  onChange={(v) => setSettings({ ...settings, grounder_model: v })}
+                  onCommit={(v) => void saveSettings({ ...settings, grounder_model: v })}
+                />
+              )}
+              <Switch
+                className="switch"
+                checked={settings.set_of_marks}
+                onChange={(_, d) => void saveSettings({ ...settings, set_of_marks: d.checked })}
+                label="Ekran görüntüsündeki öğeleri numaralandır (Set-of-Marks, deneysel)"
+              />
             </section>
           )}
 
@@ -1121,6 +1225,8 @@ function describeAction(action: Action): string {
       return `Kaydır (${action.dy > 0 ? 'aşağı' : 'yukarı'})`;
     case 'wait':
       return `${action.ms} ms bekle`;
+    case 'open_app':
+      return `Uygulamayı aç: ${action.app}`;
     case 'done':
       return `Bitti: ${action.summary}`;
     case 'fail':

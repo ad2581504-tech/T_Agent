@@ -25,6 +25,12 @@ pub struct NimConfig {
     pub api_key: String,
     pub model: String,
     pub timeout: Duration,
+    /// Akışta iki veri parçası arasında beklenecek en uzun süre. Toplam
+    /// zaman aşımından bağımsızdır: uzun ama akan yanıtlar kesilmez, takılan
+    /// bağlantı ise erkenden bırakılıp yeniden denenir.
+    pub read_timeout: Duration,
+    /// Geçici hatalarda (429, 5xx, bağlantı) en fazla yeniden deneme sayısı.
+    pub max_retries: u32,
     /// KVKK: isteğe bağlı veri tutma kapalı (istemci tarafında saklama yok).
     pub data_retention: bool,
     /// Model eğitimi için veri kullanımı kapalı.
@@ -39,6 +45,10 @@ impl Default for NimConfig {
             model: DEFAULT_MODEL.to_string(),
             // Görsel + düşünme modunda yanıtlar uzun sürebilir.
             timeout: Duration::from_secs(300),
+            read_timeout: Duration::from_secs(60),
+            // 1+2+4+8+16+30 sn: NIM "Overloaded" (503) kuyruğu genellikle
+            // bir dakika içinde boşalır.
+            max_retries: 6,
             data_retention: false,
             no_training: true,
         }
@@ -152,6 +162,7 @@ impl NimProvider {
     pub fn new(config: NimConfig) -> Result<Self> {
         let http = reqwest::Client::builder()
             .timeout(config.timeout)
+            .read_timeout(config.read_timeout)
             .connect_timeout(Duration::from_secs(15))
             .user_agent(concat!("agent-core-nim/", env!("CARGO_PKG_VERSION")))
             .build()
@@ -329,20 +340,52 @@ impl Provider for NimProvider {
         let body = self.build_body(&request, true);
         debug!(model = %request.model, "NIM chat/stream isteği");
 
-        let resp = self
-            .http
-            .post(self.url("chat/completions"))
-            .bearer_auth(&key)
-            .json(&body)
-            .send()
-            .await
-            .map_err(|e| AgentError::provider("nim", format!("bağlantı: {e}")))?;
-
-        let status = resp.status();
-        if !status.is_success() {
-            let text = resp.text().await.unwrap_or_default();
-            return Err(Self::map_status(status, &text));
-        }
+        let mut attempt = 0u32;
+        let resp = loop {
+            let sent = self
+                .http
+                .post(self.url("chat/completions"))
+                .bearer_auth(&key)
+                .json(&body)
+                .send()
+                .await;
+            let (delay, err) = match sent {
+                Ok(resp) if resp.status().is_success() => break resp,
+                Ok(resp) => {
+                    let status = resp.status();
+                    let retry_after = resp
+                        .headers()
+                        .get(reqwest::header::RETRY_AFTER)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(parse_retry_after);
+                    let text = resp.text().await.unwrap_or_default();
+                    (
+                        retry_delay(Some(status.as_u16()), retry_after, attempt),
+                        Self::map_status(status, &text),
+                    )
+                }
+                Err(e) => (
+                    if e.is_connect() || e.is_timeout() || e.is_request() {
+                        retry_delay(None, None, attempt)
+                    } else {
+                        None
+                    },
+                    AgentError::provider("nim", format!("bağlantı: {e}")),
+                ),
+            };
+            match delay {
+                Some(d) if attempt < self.config.max_retries => {
+                    tracing::warn!(
+                        attempt,
+                        delay_ms = d.as_millis() as u64,
+                        "NIM geçici hata, yeniden denenecek: {err}"
+                    );
+                    tokio::time::sleep(d).await;
+                    attempt += 1;
+                }
+                _ => return Err(err),
+            }
+        };
 
         // SSE ayrıştırmasını ayrı görevde çalıştırıp kanala akıt.
         let (tx, rx) = tokio::sync::mpsc::channel::<Result<ProviderChunk>>(64);
@@ -451,6 +494,36 @@ impl Provider for NimProvider {
     }
 }
 
+/// Yeniden deneme beklemesi üst sınırı.
+const MAX_RETRY_DELAY: Duration = Duration::from_secs(30);
+
+/// Geçici hata için bekleme süresi; kalıcı hatalarda `None`.
+///
+/// - 429 / 500 / 502 / 503 / 504 ve bağlantı hataları (`status = None`)
+///   yeniden denenir; 4xx (anahtar, istek hatası) denenmez.
+/// - `Retry-After` varsa ona uyulur (en fazla 30 sn), yoksa üstel geri
+///   çekilme: 1, 2, 4, 8 … sn.
+pub(crate) fn retry_delay(
+    status: Option<u16>,
+    retry_after: Option<Duration>,
+    attempt: u32,
+) -> Option<Duration> {
+    let transient = match status {
+        None => true,
+        Some(code) => matches!(code, 429 | 500 | 502 | 503 | 504),
+    };
+    if !transient {
+        return None;
+    }
+    let backoff = Duration::from_secs(1u64 << attempt.min(5));
+    Some(retry_after.unwrap_or(backoff).min(MAX_RETRY_DELAY))
+}
+
+/// `Retry-After` başlığı (saniye cinsinden; HTTP tarih biçimi desteklenmez).
+fn parse_retry_after(v: &str) -> Option<Duration> {
+    v.trim().parse::<u64>().ok().map(Duration::from_secs)
+}
+
 /// Bir SSE `data:` satırını parçalara çevirir.
 fn parse_sse_data(data: &str) -> Result<Vec<ProviderChunk>> {
     let chunk: SseChunk = serde_json::from_str(data)
@@ -481,6 +554,35 @@ fn parse_sse_data(data: &str) -> Result<Vec<ProviderChunk>> {
 mod tests {
     use super::*;
     use agent_core::provider::ChatMessage;
+
+    #[test]
+    fn retry_policy() {
+        // Geçici hatalar: üstel geri çekilme.
+        assert_eq!(
+            retry_delay(Some(429), None, 0),
+            Some(Duration::from_secs(1))
+        );
+        assert_eq!(
+            retry_delay(Some(503), None, 1),
+            Some(Duration::from_secs(2))
+        );
+        assert_eq!(retry_delay(None, None, 3), Some(Duration::from_secs(8)));
+        // Retry-After başlığına uyulur ama üst sınır vardır.
+        assert_eq!(
+            retry_delay(Some(429), Some(Duration::from_secs(5)), 0),
+            Some(Duration::from_secs(5))
+        );
+        assert_eq!(
+            retry_delay(Some(429), Some(Duration::from_secs(600)), 0),
+            Some(MAX_RETRY_DELAY)
+        );
+        // Kalıcı hatalar denenmez.
+        assert_eq!(retry_delay(Some(401), None, 0), None);
+        assert_eq!(retry_delay(Some(400), None, 0), None);
+        assert_eq!(retry_delay(Some(404), None, 0), None);
+        assert_eq!(parse_retry_after(" 7 "), Some(Duration::from_secs(7)));
+        assert_eq!(parse_retry_after("Wed, 21 Oct 2026 07:28:00 GMT"), None);
+    }
 
     #[test]
     fn parses_delta_chunk() {

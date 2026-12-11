@@ -292,6 +292,10 @@ pub enum Action {
     Wait {
         ms: u64,
     },
+    /// İzin listesindeki bir uygulamayı doğrudan aç (`apps::resolve`).
+    OpenApp {
+        app: String,
+    },
     Done {
         summary: String,
     },
@@ -309,7 +313,11 @@ impl Action {
             | Action::RightClick { .. }
             | Action::MoveMouse { .. }
             | Action::Scroll { .. } => Some(Capability::Mouse),
-            Action::TypeText { .. } | Action::PressKeys { .. } => Some(Capability::Keyboard),
+            // Uygulama açmak, Win tuşu + arama ile aynı işi gördüğü için
+            // klavye izni kapsamındadır.
+            Action::TypeText { .. } | Action::PressKeys { .. } | Action::OpenApp { .. } => {
+                Some(Capability::Keyboard)
+            }
             Action::Wait { .. } | Action::Done { .. } | Action::Fail { .. } => None,
         }
     }
@@ -341,6 +349,10 @@ impl Action {
                 format!("({x:.0}, {y:.0}) konumunda kaydır (dx={dx}, dy={dy})")
             }
             Action::Wait { ms } => format!("{ms} ms bekle"),
+            Action::OpenApp { app } => match crate::apps::resolve(app) {
+                Some(t) => format!("Uygulamayı aç: {}", t.label),
+                None => format!("Uygulamayı aç: {app} (izin listesinde yok)"),
+            },
             Action::Done { summary } => format!("Görev tamamlandı: {summary}"),
             Action::Fail { reason } => format!("Görev başarısız: {reason}"),
         }
@@ -531,6 +543,14 @@ pub enum AgentEvent {
     GuardAlert {
         message: String,
         matched: Vec<String>,
+    },
+    /// Guard deseni eşleşti: görev durdurulmadan önce kullanıcıya sorulur.
+    /// Yanıt `resolve_consent` ile gelir (onay → devam, ret → görev durur).
+    GuardConsentRequest {
+        request_id: String,
+        message: String,
+        matched: Vec<String>,
+        screenshot_png_b64: Option<String>,
     },
     Log {
         level: String,

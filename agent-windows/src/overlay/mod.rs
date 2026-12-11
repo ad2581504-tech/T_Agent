@@ -28,12 +28,55 @@ const TICK_US: u64 = 8_000;
 /// İmleç animasyonu yakınsama eşiği (piksel).
 #[allow(dead_code)]
 const CURSOR_EPS: f64 = 0.5;
-/// İmleç animasyon katsayısı (her 8 ms'de kalan mesafenin oranı).
-/// 0.12 ≈ 300 ms'de yumuşak bir süzülme (ease-out).
-#[allow(dead_code)]
-const CURSOR_LERP: f64 = 0.12;
+/// Hareket süresi sınırları (ms). Süre mesafeyle birlikte uzar.
+const MOVE_MIN_MS: f64 = 280.0;
+const MOVE_MAX_MS: f64 = 750.0;
+/// Hareket yolunun eğriliği (mesafenin oranı) ve üst sınırı (px).
+const CURVE_RATIO: f64 = 0.18;
+const CURVE_MAX: f64 = 90.0;
 /// Tıklama dalgası süresi (ms).
-pub const RIPPLE_MS: u128 = 450;
+pub const RIPPLE_MS: u128 = 520;
+
+/// Mesafeye göre hareket süresi (ms).
+fn move_duration_ms(dist: f64) -> f64 {
+    (MOVE_MIN_MS + dist * 0.35).clamp(MOVE_MIN_MS, MOVE_MAX_MS)
+}
+
+/// Yumuşak başlayıp yumuşak biten eğri (ease-in-out cubic).
+fn ease_in_out(t: f64) -> f64 {
+    if t < 0.5 {
+        4.0 * t * t * t
+    } else {
+        1.0 - (-2.0 * t + 2.0).powi(3) / 2.0
+    }
+}
+
+/// Başlangıçtan hedefe hafif kavisli (ikinci derece Bezier) yol üzerindeki nokta.
+fn curved_point(from: (f64, f64), to: (f64, f64), t: f64) -> (f64, f64) {
+    let (dx, dy) = (to.0 - from.0, to.1 - from.1);
+    let dist = (dx * dx + dy * dy).sqrt();
+    if dist < 1.0 {
+        return to;
+    }
+    // Kontrol noktası: orta noktadan yola dik yönde kaydırılır (insan eli gibi).
+    let bend = (dist * CURVE_RATIO).min(CURVE_MAX);
+    let (nx, ny) = (-dy / dist, dx / dist);
+    let ctrl = (from.0 + dx * 0.5 + nx * bend, from.1 + dy * 0.5 + ny * bend);
+    let u = 1.0 - t;
+    (
+        u * u * from.0 + 2.0 * u * t * ctrl.0 + t * t * to.0,
+        u * u * from.1 + 2.0 * u * t * ctrl.1 + t * t * to.1,
+    )
+}
+
+/// Süren bir imleç hareketi.
+#[derive(Debug, Clone, Copy)]
+pub struct CursorMove {
+    pub from: (f64, f64),
+    pub to: (f64, f64),
+    pub start: Instant,
+    pub duration_ms: f64,
+}
 
 /// Overlay'in paylaşılan durumu (trait çağrıları ↔ render iş parçacığı).
 #[derive(Debug, Clone)]
@@ -45,8 +88,12 @@ pub struct OverlayState {
     pub cursor_style: CursorStyle,
     pub highlight: Option<(BBox, HighlightStyle)>,
     pub tooltip: Option<(String, f64, f64)>,
+    /// Süren hareket (kavisli, ease-in-out).
+    pub movement: Option<CursorMove>,
     /// Son tıklama anı (dalga animasyonu için).
     pub click_at: Option<Instant>,
+    /// Yazma göstergesinin başladığı an (üç nokta animasyonu).
+    pub typing_since: Option<Instant>,
     /// Görünürlük (sönümleme tamamlanınca `false` olur).
     pub visible: bool,
     /// Sönümleme başlangıcı.
@@ -59,15 +106,16 @@ pub struct OverlayState {
 
 impl OverlayState {
     /// Başlangıç durumu (gizli).
-    #[allow(dead_code)]
-    fn initial() -> Self {
+    pub fn initial() -> Self {
         Self {
             cursor: None,
             cursor_pos: (0.0, 0.0),
             cursor_style: CursorStyle::Idle,
             highlight: None,
             tooltip: None,
+            movement: None,
             click_at: None,
+            typing_since: None,
             visible: false,
             fade_start: None,
             alpha: 255,
@@ -75,32 +123,67 @@ impl OverlayState {
         }
     }
 
+    /// İmleci yeni hedefe kavisli bir yolla götürmeye başlar.
+    pub fn start_move(&mut self, to: (f64, f64), now: Instant) {
+        let from = self.cursor_pos;
+        let dist = ((to.0 - from.0).powi(2) + (to.1 - from.1).powi(2)).sqrt();
+        self.cursor = Some(to);
+        self.movement = if dist > CURSOR_EPS {
+            Some(CursorMove {
+                from,
+                to,
+                start: now,
+                duration_ms: move_duration_ms(dist),
+            })
+        } else {
+            self.cursor_pos = to;
+            None
+        };
+        self.dirty = true;
+    }
+
     /// Animasyonları ilerletir; değişiklik varsa `dirty` işaretlenir.
     #[allow(dead_code)]
     fn advance(&mut self) {
-        // İmleç yakınsaması.
-        if let Some((tx, ty)) = self.cursor {
-            let (cx, cy) = self.cursor_pos;
-            let dx = tx - cx;
-            let dy = ty - cy;
-            if dx.abs() > CURSOR_EPS || dy.abs() > CURSOR_EPS {
-                self.cursor_pos = (cx + dx * CURSOR_LERP, cy + dy * CURSOR_LERP);
-                self.dirty = true;
-            } else if self.cursor_pos != (tx, ty) {
-                self.cursor_pos = (tx, ty);
-                self.dirty = true;
+        self.advance_at(Instant::now());
+    }
+
+    /// `now` anına göre animasyonları ilerletir (test ve önizleme için).
+    pub fn advance_at(&mut self, now: Instant) {
+        // Hedef doğrudan değiştiyse (hareket başlatılmadan) yine kavisli git.
+        if let Some(target) = self.cursor {
+            let moving_to = self.movement.map(|m| m.to);
+            if moving_to != Some(target) && self.cursor_pos != target {
+                self.start_move(target, now);
             }
+        }
+        if let Some(m) = self.movement {
+            let elapsed = now.saturating_duration_since(m.start).as_secs_f64() * 1000.0;
+            let t = (elapsed / m.duration_ms).clamp(0.0, 1.0);
+            self.cursor_pos = if t >= 1.0 {
+                m.to
+            } else {
+                curved_point(m.from, m.to, ease_in_out(t))
+            };
+            if t >= 1.0 {
+                self.movement = None;
+            }
+            self.dirty = true;
+        }
+        // Yazma göstergesi: noktalar sürekli canlandırılır.
+        if self.typing_since.is_some() && self.visible {
+            self.dirty = true;
         }
         // Tıklama dalgası: süre boyunca her karede yeniden çiz.
         if let Some(at) = self.click_at {
-            if at.elapsed().as_millis() >= RIPPLE_MS {
+            if now.saturating_duration_since(at).as_millis() >= RIPPLE_MS {
                 self.click_at = None;
             }
             self.dirty = true;
         }
         // Sönümleme (255 → 0 doğrusal).
         if let Some(start) = self.fade_start {
-            let elapsed = start.elapsed().as_millis();
+            let elapsed = now.saturating_duration_since(start).as_millis();
             let linear = if elapsed >= FADE_MS {
                 0u8
             } else {
@@ -117,6 +200,8 @@ impl OverlayState {
                 self.highlight = None;
                 self.tooltip = None;
                 self.click_at = None;
+                self.typing_since = None;
+                self.movement = None;
                 self.dirty = true;
             }
         }
@@ -163,8 +248,9 @@ impl OverlayRenderer for WindowsOverlay {
         if s.cursor.is_none() || !s.visible {
             // İlk görünüş: gerçek imlecin olduğu yerden süzülmeye başla.
             s.cursor_pos = window::real_cursor_pos().unwrap_or((x, y));
+            s.movement = None;
         }
-        s.cursor = Some((x, y));
+        s.start_move((x, y), Instant::now());
         s.fade_start = None;
         s.visible = true;
         s.alpha = 255;
@@ -176,6 +262,13 @@ impl OverlayRenderer for WindowsOverlay {
         let mut s = lock_state(&self.state)?;
         if style == CursorStyle::Clicking {
             s.click_at = Some(Instant::now());
+        }
+        if style == CursorStyle::Typing {
+            if s.typing_since.is_none() {
+                s.typing_since = Some(Instant::now());
+            }
+        } else if s.typing_since.take().is_some() {
+            s.dirty = true;
         }
         if s.cursor_style != style {
             s.cursor_style = style;
@@ -259,18 +352,32 @@ mod tests {
     }
 
     #[test]
-    fn cursor_converges_and_stops_dirty() {
+    fn cursor_moves_on_a_curve_and_stops_dirty() {
         let mut state = OverlayState::initial();
-        state.cursor = Some((100.0, 100.0));
-        state.cursor_pos = (0.0, 0.0);
-        for _ in 0..60 {
-            state.advance();
-        }
-        assert!((state.cursor_pos.0 - 100.0).abs() <= CURSOR_EPS);
-        assert!((state.cursor_pos.1 - 100.0).abs() <= CURSOR_EPS);
+        let t0 = Instant::now();
+        state.start_move((400.0, 0.0), t0);
+        let dur = state.movement.unwrap().duration_ms;
+        // Yolun ortasında imleç düz çizginin dışında (kavis).
+        state.advance_at(t0 + Duration::from_millis((dur / 2.0) as u64));
+        assert!(state.cursor_pos.1.abs() > 10.0, "yol kavisli olmalı");
+        assert!(state.cursor_pos.0 > 100.0 && state.cursor_pos.0 < 300.0);
+        // Süre bitince tam hedefte.
+        state.advance_at(t0 + Duration::from_millis(dur as u64 + 20));
+        assert_eq!(state.cursor_pos, (400.0, 0.0));
+        assert!(state.movement.is_none());
         state.dirty = false;
-        state.advance();
-        assert!(!state.dirty, "yakınsadıktan sonra dirty kalmamalı");
+        state.advance_at(t0 + Duration::from_millis(dur as u64 + 40));
+        assert!(!state.dirty, "hedefe vardıktan sonra dirty kalmamalı");
+    }
+
+    #[test]
+    fn easing_is_smooth_at_both_ends() {
+        assert_eq!(ease_in_out(0.0), 0.0);
+        assert_eq!(ease_in_out(1.0), 1.0);
+        assert!(ease_in_out(0.1) < 0.1);
+        assert!(ease_in_out(0.9) > 0.9);
+        assert!(move_duration_ms(5.0) >= MOVE_MIN_MS);
+        assert!(move_duration_ms(5000.0) <= MOVE_MAX_MS);
     }
 
     #[test]
@@ -283,6 +390,16 @@ mod tests {
         state.dirty = false;
         state.advance();
         assert!(state.dirty, "dalga sürerken yeniden çizilmeli");
+    }
+
+    #[test]
+    fn typing_indicator_keeps_redrawing() {
+        let mut state = OverlayState::initial();
+        state.visible = true;
+        state.typing_since = Some(Instant::now());
+        state.dirty = false;
+        state.advance();
+        assert!(state.dirty, "yazma noktaları canlandırılmalı");
     }
 
     #[test]
