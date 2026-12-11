@@ -146,6 +146,10 @@ class FastPathTest {
         assertThat(action("Bugün hava nasıl?")).isEqualTo(FastAction.WebSearch("hava durumu"))
         assertThat(action("yarın hava nasıl olacak")).isEqualTo(FastAction.WebSearch("yarın hava durumu"))
         assertThat(action("hava kirliliği nedir")).isNull()
+        assertThat(action("Nöbetçi eczane nerede?")).isEqualTo(FastAction.WebSearch("nöbetçi eczane"))
+        assertThat(action("Kadıköy nöbetçi eczaneleri göster")).isEqualTo(FastAction.WebSearch("kadıköy nöbetçi eczane"))
+        assertThat(action("akşam ezanı ne zaman")).isEqualTo(FastAction.WebSearch("namaz vakitleri"))
+        assertThat(action("namaz vakitlerini göster")).isEqualTo(FastAction.WebSearch("namaz vakitleri"))
         assertThat(action("hava durumu yarın")).isEqualTo(FastAction.WebSearch("yarın hava durumu"))
     }
 

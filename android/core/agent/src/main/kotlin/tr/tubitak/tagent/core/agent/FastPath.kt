@@ -343,6 +343,19 @@ object FastPath {
             return FastCommand("search", FastAction.WebSearch(q), "İnternette \"$q\" ara", "Hava durumu için arama açıldı.")
         }
 
+        // Yaşlı kullanıcıların sık sorduğu bilgiler: internette aranır.
+        if (words.size in 1..5 && words.none { it in setOf("ve", "sonra") } && raw.none { it in Q }) {
+            val eczane = words.any { it.startsWith("eczane") } && words.any { it.startsWith("nöbetçi") }
+            val namaz = words.any { w -> listOf("namaz", "ezan", "iftar", "sahur", "imsak").any { w.startsWith(it) } }
+            if (eczane) {
+                // Şehir/ilçe adı söylendiyse korunur: "Kadıköy nöbetçi eczane nerede" → "kadıköy nöbetçi eczane".
+                val q = words.filterNot { it in setOf("nerede", "hangisi", "hangi", "göster", "bul", "ara", "listele", "açık", "en", "yakın") }
+                    .joinToString(" ").replace(Regex("eczane\\p{L}*"), "eczane").replace(Regex("nöbetçi\\p{L}*"), "nöbetçi")
+                return FastCommand("search", FastAction.WebSearch(q), "İnternette \"$q\" ara", "Nöbetçi eczaneler için arama açıldı.")
+            }
+            if (namaz) return FastCommand("search", FastAction.WebSearch("namaz vakitleri"), "İnternette \"namaz vakitleri\" ara", "Namaz vakitleri için arama açıldı.")
+        }
+
         val quoted = QUOTED.find(raw)
         val text: String
         val rest: List<String>
