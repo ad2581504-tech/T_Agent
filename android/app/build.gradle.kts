@@ -9,7 +9,12 @@ val tagentVersionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").map {
 
 android {
     namespace = "tr.tubitak.tagent.app"
-    compileSdk = 37
+    // Compose 1.13 (BOM 2026.12) API 37.1 ile derlenmeyi gerektiriyor.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "tr.tubitak.tagent"
