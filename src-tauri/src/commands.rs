@@ -116,10 +116,38 @@ pub fn agent_set_settings(
     if settings.model.trim().is_empty() {
         return Err("Model adı boş olamaz".to_string());
     }
-    state.runtime.set_settings(RuntimeSettings {
+    let backup_base_url = settings.backup_base_url.trim().to_string();
+    if !backup_base_url.is_empty()
+        && !(backup_base_url.starts_with("https://")
+            || backup_base_url.starts_with("http://localhost")
+            || backup_base_url.starts_with("http://127.0.0.1"))
+    {
+        return Err(
+            "Yedek servis adresi https:// ile (yerel servisler için http://localhost) başlamalı"
+                .to_string(),
+        );
+    }
+    let settings = RuntimeSettings {
         model: settings.model.trim().to_string(),
+        fallback_models: settings
+            .fallback_models
+            .iter()
+            .map(|m| m.trim().to_string())
+            .filter(|m| !m.is_empty())
+            .collect(),
+        backup_base_url,
+        backup_model: settings.backup_model.trim().to_string(),
         ..settings
-    });
+    };
+    state.backup.set_base_url(&settings.backup_base_url);
+    state
+        .failover
+        .configure(crate::state::failover_config(&settings));
+    // Kaydedilemese de ayar bu oturumda geçerlidir; hata yalnızca loglanır.
+    if let Err(e) = crate::state::save_settings(&state.settings_path, &settings) {
+        tracing::warn!("ayarlar kaydedilemedi: {e}");
+    }
+    state.runtime.set_settings(settings);
     Ok(())
 }
 
@@ -138,14 +166,39 @@ pub fn agent_set_api_key(state: State<'_, AppState>, key: String) -> CommandResu
         .set("nim_api_key", &key)
         .map_err(|e| AgentError::Other(e.to_string()).to_string())?;
     // Yeni anahtar yeniden başlatmadan hemen kullanılır.
-    state.provider.set_api_key(&key);
+    state.nim.set_api_key(&key);
     Ok(())
 }
 
 /// Anahtar ayarlı mı? (keyring veya `.env` içindeki `NIM_API_KEY`).
 #[tauri::command]
 pub fn agent_api_key_present(state: State<'_, AppState>) -> bool {
-    state.provider.has_api_key()
+    state.nim.has_api_key()
+}
+
+/// Yedek servis anahtarı (boş: anahtarı siler; yerel servisler anahtarsız çalışır).
+#[tauri::command]
+pub fn agent_set_backup_key(state: State<'_, AppState>, key: String) -> CommandResult<()> {
+    let key = key.trim().to_string();
+    let stored = if key.is_empty() {
+        state.secure_store.delete("backup_api_key")
+    } else {
+        state.secure_store.set("backup_api_key", &key)
+    };
+    stored.map_err(|e| AgentError::Other(e.to_string()).to_string())?;
+    state.backup.set_api_key(&key);
+    Ok(())
+}
+
+/// Yedek servis için kayıtlı anahtar var mı?
+#[tauri::command]
+pub fn agent_backup_key_present(state: State<'_, AppState>) -> bool {
+    state
+        .secure_store
+        .get("backup_api_key")
+        .ok()
+        .flatten()
+        .is_some_and(|k| !k.trim().is_empty())
 }
 
 // ---------------------------------------------------------------------------
@@ -159,11 +212,7 @@ pub fn agent_audit(state: State<'_, AppState>, limit: usize) -> Vec<AuditEntry> 
 
 #[tauri::command]
 pub async fn agent_models(state: State<'_, AppState>) -> CommandResult<Vec<ModelInfo>> {
-    state
-        .provider
-        .list_models()
-        .await
-        .map_err(|e| e.to_string())
+    state.nim.list_models().await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]

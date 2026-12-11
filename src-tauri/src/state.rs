@@ -4,17 +4,18 @@
 use agent_core::audit::AuditLog;
 use agent_core::budget::Budget;
 use agent_core::error::Result;
+use agent_core::failover::{FailoverConfig, FailoverProvider};
 use agent_core::permission::PermissionManager;
 use agent_core::provider::Provider;
 use agent_core::risk::RiskClassifier;
-use agent_core::runtime::{AgentRuntime, RuntimeDeps};
+use agent_core::runtime::{AgentRuntime, RuntimeDeps, RuntimeSettings};
 use agent_core::secrets::SecureStore;
 use agent_core::types::AgentEvent;
 use agent_providers_nim::{NimConfig, NimProvider};
 use agent_windows::{
     create_capture, create_executor, create_overlay, create_parser, create_secure_store,
 };
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 use tokio::sync::mpsc;
@@ -23,7 +24,16 @@ use tokio::sync::mpsc;
 pub struct AppState {
     pub runtime: Arc<AgentRuntime>,
     pub event_tx: mpsc::UnboundedSender<AgentEvent>,
+    /// Çalışma zamanının kullandığı yedekli sağlayıcı (NIM + yedek modeller
+    /// + isteğe bağlı yedek servis).
     pub provider: Arc<dyn Provider>,
+    pub failover: Arc<FailoverProvider>,
+    /// Birincil NVIDIA NIM istemcisi (anahtar ve model listesi buradan).
+    pub nim: Arc<NimProvider>,
+    /// Yedek OpenAI uyumlu servis istemcisi.
+    pub backup: Arc<NimProvider>,
+    /// Ayarların kalıcı tutulduğu dosya (`settings.json`).
+    pub settings_path: PathBuf,
     pub secure_store: Arc<dyn SecureStore>,
     pub audit: Arc<AuditLog>,
     pub permissions: Arc<PermissionManager>,
@@ -68,7 +78,30 @@ impl AppState {
         // Örnek (yer tutucu) anahtar asla kullanılmaz.
         config.api_key = api_key;
         // Anahtar yoksa da uygulama açılır; ilk istekte anlaşılır hata döner.
-        let provider: Arc<dyn Provider> = Arc::new(NimProvider::new(config)?);
+        let nim = Arc::new(NimProvider::new(config)?);
+
+        // Ayarlar settings.json'dan yüklenir (yoksa / bozuksa varsayılanlar).
+        let settings_path = app_dir.join("settings.json");
+        let settings = load_settings(&settings_path);
+
+        // Yedek servis (OpenRouter, Groq, Ollama, LM Studio …): anahtar
+        // keyring'de, adres ayarlarda.
+        let backup_key = secure_store
+            .get("backup_api_key")
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let backup = Arc::new(NimProvider::openai_compatible(
+            &settings.backup_base_url,
+            &backup_key,
+        )?);
+
+        let failover = Arc::new(FailoverProvider::new(
+            Arc::clone(&nim) as Arc<dyn Provider>,
+            Some(Arc::clone(&backup) as Arc<dyn Provider>),
+        ));
+        failover.configure(failover_config(&settings));
+        let provider: Arc<dyn Provider> = Arc::clone(&failover) as Arc<dyn Provider>;
 
         // Platform katmanı: yakalama, ayrıştırıcı, overlay, yürütücü.
         let capture = create_capture()?;
@@ -94,6 +127,16 @@ impl AppState {
             events: event_tx.clone(),
         };
         let runtime = Arc::new(AgentRuntime::new(deps));
+        runtime.set_settings(settings);
+
+        // Model değişince kullanıcıya adım listesinde kısa bir not düşülür.
+        let notify_tx = event_tx.clone();
+        failover.set_notifier(Arc::new(move |message: &str| {
+            let _ = notify_tx.send(AgentEvent::Log {
+                level: "info".into(),
+                message: message.to_string(),
+            });
+        }));
 
         // Global kill switch: Ctrl+Alt+Shift+K (uygulama odakta olmasa da).
         let hotkey_runtime = Arc::clone(&runtime);
@@ -106,6 +149,10 @@ impl AppState {
                 runtime,
                 event_tx,
                 provider,
+                failover,
+                nim,
+                backup,
+                settings_path,
                 secure_store,
                 audit,
                 permissions,
@@ -114,4 +161,30 @@ impl AppState {
             event_rx,
         ))
     }
+}
+
+/// Ayarlardan yedekleme yapılandırması.
+pub fn failover_config(settings: &RuntimeSettings) -> FailoverConfig {
+    FailoverConfig {
+        fallback_models: settings.fallback_models.clone(),
+        backup_enabled: settings.backup_enabled && !settings.backup_base_url.trim().is_empty(),
+        backup_model: settings.backup_model.trim().to_string(),
+    }
+}
+
+/// `settings.json` okunur; yoksa veya okunamazsa varsayılanlar kullanılır.
+pub fn load_settings(path: &Path) -> RuntimeSettings {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<RuntimeSettings>(&text).ok())
+        .filter(|s| !s.model.trim().is_empty())
+        .unwrap_or_default()
+}
+
+/// Ayarlar diske yazılır (önce geçici dosyaya, sonra yerine taşınır).
+pub fn save_settings(path: &Path, settings: &RuntimeSettings) -> std::io::Result<()> {
+    let text = serde_json::to_string_pretty(settings).map_err(std::io::Error::other)?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, path)
 }

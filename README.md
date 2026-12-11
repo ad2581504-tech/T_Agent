@@ -41,9 +41,15 @@ yaptığını yazan bir etiket, tıklamalarda bir dalga ve ekran kenarında ince
 mavi bir çerçeve görünür. İmleç tüm sistem üzerinde (her uygulamada)
 çalışır, fare tıklamalarını engellemez ve ekran görüntülerine girmez.
 
-**Model:** Varsayılan `moonshotai/kimi-k3.1-pro` (NVIDIA NIM, görsel girdi). Daha hızlı alternatifler: `qwen/qwen3.5-397b-a17b`, `nvidia/nemotron-3.5-super-vl-120b-a12b`.
+**Model:** Varsayılan `nvidia/nemotron-3.5-super-vl-120b-a12b` (NVIDIA NIM, görsel girdi). Alternatifler: `moonshotai/kimi-k3.1-pro`, `qwen/qwen3.5-397b-a17b`.
 Ekran görüntüsünü okuyabilen bir model gerekir; `NIM_MODEL` veya Ayarlar'dan
-değiştirilebilir.
+değiştirilebilir. Ayarlar `settings.json`'da kalıcı tutulur.
+
+**NVIDIA yanıt vermezse:** Seçili model meşgulse (429/503, zaman aşımı)
+görev, Ayarlar'da işaretli yedek NIM modelleriyle sırayla sürer. İsteğe bağlı
+olarak OpenAI uyumlu bir yedek servis tanımlanabilir: OpenRouter, Groq ya da
+bu bilgisayarda çalışan Ollama (`http://localhost:11434/v1`) / LM Studio
+(`http://localhost:1234/v1`).
 
 ## Gereksinimler
 

@@ -37,6 +37,8 @@ fn main() {
             src_tauri::commands::agent_set_settings,
             src_tauri::commands::agent_set_api_key,
             src_tauri::commands::agent_api_key_present,
+            src_tauri::commands::agent_set_backup_key,
+            src_tauri::commands::agent_backup_key_present,
             src_tauri::commands::agent_audit,
             src_tauri::commands::agent_models,
             src_tauri::commands::agent_budget_status,

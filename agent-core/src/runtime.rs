@@ -113,6 +113,28 @@ pub struct RuntimeSettings {
     /// çerçeve çiz; model koordinat yerine numara (element_id) seçer.
     #[serde(default)]
     pub set_of_marks: bool,
+    /// Seçili model geçici olarak yanıt vermezse sırayla denenecek modeller.
+    #[serde(default = "default_fallback_models")]
+    pub fallback_models: Vec<String>,
+    /// NVIDIA tamamen yanıt vermezse yedek OpenAI uyumlu servis kullanılsın mı?
+    #[serde(default)]
+    pub backup_enabled: bool,
+    /// Yedek servisin adresi (ör. https://openrouter.ai/api/v1,
+    /// http://localhost:11434/v1).
+    #[serde(default)]
+    pub backup_base_url: String,
+    /// Yedek serviste kullanılacak görsel model.
+    #[serde(default)]
+    pub backup_model: String,
+}
+
+/// NIM'de görsel, ücretsiz ve birbirinden bağımsız yük alan modeller.
+pub fn default_fallback_models() -> Vec<String> {
+    vec![
+        "nvidia/nemotron-3.5-super-vl-120b-a12b".to_string(),
+        "moonshotai/kimi-k3.1-pro".to_string(),
+        "qwen/qwen3.5-397b-a17b".to_string(),
+    ]
 }
 
 fn default_grounder_model() -> String {
@@ -124,7 +146,9 @@ fn default_true() -> bool {
 }
 
 /// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir).
-pub const DEFAULT_VISION_MODEL: &str = "moonshotai/kimi-k3.1-pro";
+/// Canlı testlerde en hızlı ve en az "Overloaded" dönen model; Kimi ve Qwen
+/// yedek listesinde.
+pub const DEFAULT_VISION_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 impl Default for RuntimeSettings {
     fn default() -> Self {
@@ -139,6 +163,10 @@ impl Default for RuntimeSettings {
             grounding_enabled: false,
             grounder_model: default_grounder_model(),
             set_of_marks: false,
+            fallback_models: default_fallback_models(),
+            backup_enabled: false,
+            backup_base_url: String::new(),
+            backup_model: String::new(),
         }
     }
 }

@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { useCallback, useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import {
   Badge,
   Button,
   Caption1,
+  Checkbox,
   Combobox,
+  Dropdown,
   Dialog,
   DialogActions,
   DialogBody,
@@ -27,7 +29,7 @@ import {
   Spinner,
   Switch,
   Tooltip,
-} from '@fluentui/react-components';
+} from "@fluentui/react-components";
 import {
   ArrowClockwise16Regular,
   CheckmarkCircle20Filled,
@@ -48,27 +50,38 @@ import {
   Settings20Regular,
   Stop24Filled,
   SubtractCircle20Regular,
-} from '@fluentui/react-icons';
-import { darkTheme, lightTheme } from './theme';
+} from "@fluentui/react-icons";
+import { darkTheme, lightTheme } from "./theme";
 
 // ---------------------------------------------------------------------------
 // Rust tipleri (serde: snake_case) ile birebir eşleşen tipler
 // ---------------------------------------------------------------------------
 
 type AgentState =
-  | 'idle'
-  | 'planning'
-  | 'executing'
-  | 'observing'
-  | 'awaiting_consent'
-  | 'completed'
-  | 'failed'
-  | 'killed';
+  | "idle"
+  | "planning"
+  | "executing"
+  | "observing"
+  | "awaiting_consent"
+  | "completed"
+  | "failed"
+  | "killed";
 
-type Capability = 'screen_capture' | 'api_access' | 'mouse' | 'keyboard' | 'overlay';
-type RiskLevel = 'low' | 'medium' | 'high';
-type StepStatus = 'pending' | 'running' | 'done' | 'failed' | 'blocked' | 'skipped';
-type ConsentDecision = 'approve' | 'reject' | 'approve_always';
+type Capability =
+  | "screen_capture"
+  | "api_access"
+  | "mouse"
+  | "keyboard"
+  | "overlay";
+type RiskLevel = "low" | "medium" | "high";
+type StepStatus =
+  | "pending"
+  | "running"
+  | "done"
+  | "failed"
+  | "blocked"
+  | "skipped";
+type ConsentDecision = "approve" | "reject" | "approve_always";
 
 interface Grant {
   capability: Capability;
@@ -103,6 +116,10 @@ interface RuntimeSettings {
   grounding_enabled: boolean;
   grounder_model: string;
   set_of_marks: boolean;
+  fallback_models: string[];
+  backup_enabled: boolean;
+  backup_base_url: string;
+  backup_model: string;
 }
 
 interface BudgetStatus {
@@ -111,17 +128,23 @@ interface BudgetStatus {
 }
 
 type Action =
-  | { type: 'click'; x: number; y: number; button?: string; element_id?: string | null }
-  | { type: 'double_click'; x: number; y: number; element_id?: string | null }
-  | { type: 'right_click'; x: number; y: number }
-  | { type: 'move_mouse'; x: number; y: number }
-  | { type: 'type_text'; text: string; element_id?: string | null }
-  | { type: 'press_keys'; keys: string[] }
-  | { type: 'scroll'; x: number; y: number; dx: number; dy: number }
-  | { type: 'wait'; ms: number }
-  | { type: 'open_app'; app: string }
-  | { type: 'done'; summary: string }
-  | { type: 'fail'; reason: string };
+  | {
+      type: "click";
+      x: number;
+      y: number;
+      button?: string;
+      element_id?: string | null;
+    }
+  | { type: "double_click"; x: number; y: number; element_id?: string | null }
+  | { type: "right_click"; x: number; y: number }
+  | { type: "move_mouse"; x: number; y: number }
+  | { type: "type_text"; text: string; element_id?: string | null }
+  | { type: "press_keys"; keys: string[] }
+  | { type: "scroll"; x: number; y: number; dx: number; dy: number }
+  | { type: "wait"; ms: number }
+  | { type: "open_app"; app: string }
+  | { type: "done"; summary: string }
+  | { type: "fail"; reason: string };
 
 interface Plan {
   goal: string;
@@ -130,13 +153,13 @@ interface Plan {
 }
 
 type AgentEvent =
-  | { kind: 'state'; state: AgentState }
-  | { kind: 'stream'; text: string }
-  | { kind: 'plan'; plan: Plan }
-  | { kind: 'step_start'; step_id: number; intent: string }
-  | { kind: 'step_end'; step_id: number; status: StepStatus; detail: string }
+  | { kind: "state"; state: AgentState }
+  | { kind: "stream"; text: string }
+  | { kind: "plan"; plan: Plan }
+  | { kind: "step_start"; step_id: number; intent: string }
+  | { kind: "step_end"; step_id: number; status: StepStatus; detail: string }
   | {
-      kind: 'action_request';
+      kind: "action_request";
       request_id: string;
       action: Action;
       risk: RiskLevel;
@@ -145,49 +168,55 @@ type AgentEvent =
       app?: string | null;
     }
   | {
-      kind: 'permission_request';
+      kind: "permission_request";
       request_id: string;
       capability: Capability;
       reason: string;
       risk: RiskLevel;
     }
-  | { kind: 'consent_resolved'; request_id: string; approved: boolean }
-  | { kind: 'usage'; model: string; cost_usd: number }
-  | { kind: 'guard_alert'; message: string; matched: string[] }
+  | { kind: "consent_resolved"; request_id: string; approved: boolean }
+  | { kind: "usage"; model: string; cost_usd: number }
+  | { kind: "guard_alert"; message: string; matched: string[] }
   | {
-      kind: 'guard_consent_request';
+      kind: "guard_consent_request";
       request_id: string;
       message: string;
       matched: string[];
       screenshot_png_b64?: string | null;
     }
-  | { kind: 'log'; level: string; message: string }
-  | { kind: 'done'; summary: string }
-  | { kind: 'error'; message: string };
+  | { kind: "log"; level: string; message: string }
+  | { kind: "done"; summary: string }
+  | { kind: "error"; message: string };
 
 // ---------------------------------------------------------------------------
 // Etiketler
 // ---------------------------------------------------------------------------
 
-const CAPABILITIES: Capability[] = ['api_access', 'screen_capture', 'mouse', 'keyboard', 'overlay'];
+const CAPABILITIES: Capability[] = [
+  "api_access",
+  "screen_capture",
+  "mouse",
+  "keyboard",
+  "overlay",
+];
 
 const CAP_LABELS: Record<Capability, string> = {
-  screen_capture: 'Ekranı görme',
-  api_access: 'NVIDIA NIM API',
-  mouse: 'Fare kontrolü',
-  keyboard: 'Klavye kontrolü',
-  overlay: 'Yapay zekâ imleci',
+  screen_capture: "Ekranı görme",
+  api_access: "NVIDIA NIM API",
+  mouse: "Fare kontrolü",
+  keyboard: "Klavye kontrolü",
+  overlay: "Yapay zekâ imleci",
 };
 
 const STATE_LABELS: Record<AgentState, string> = {
-  idle: 'Hazır',
-  planning: 'Düşünüyor',
-  executing: 'Çalışıyor',
-  observing: 'Ekrana bakıyor',
-  awaiting_consent: 'Onay bekliyor',
-  completed: 'Tamamlandı',
-  failed: 'Başarısız',
-  killed: 'Durduruldu',
+  idle: "Hazır",
+  planning: "Düşünüyor",
+  executing: "Çalışıyor",
+  observing: "Ekrana bakıyor",
+  awaiting_consent: "Onay bekliyor",
+  completed: "Tamamlandı",
+  failed: "Başarısız",
+  killed: "Durduruldu",
 };
 
 const CAP_ICONS: Record<Capability, JSX.Element> = {
@@ -199,38 +228,72 @@ const CAP_ICONS: Record<Capability, JSX.Element> = {
 };
 
 const CAP_HINTS: Record<Capability, string> = {
-  api_access: 'Ekran görüntüsünü modele gönderir',
-  screen_capture: 'Ne yapacağına karar vermek için ekrana bakar',
-  mouse: 'Sizin yerinize tıklar ve kaydırır',
-  keyboard: 'Sizin yerinize yazar ve tuşlara basar',
-  overlay: 'Ne yaptığını ekranda mavi imleçle gösterir',
+  api_access: "Ekran görüntüsünü modele gönderir",
+  screen_capture: "Ne yapacağına karar vermek için ekrana bakar",
+  mouse: "Sizin yerinize tıklar ve kaydırır",
+  keyboard: "Sizin yerinize yazar ve tuşlara basar",
+  overlay: "Ne yaptığını ekranda mavi imleçle gösterir",
 };
 
-type BadgeColor = 'informative' | 'brand' | 'warning' | 'success' | 'danger';
+type BadgeColor = "informative" | "brand" | "warning" | "success" | "danger";
 
 const STATE_COLORS: Record<AgentState, BadgeColor> = {
-  idle: 'informative',
-  planning: 'brand',
-  executing: 'brand',
-  observing: 'brand',
-  awaiting_consent: 'warning',
-  completed: 'success',
-  failed: 'danger',
-  killed: 'danger',
+  idle: "informative",
+  planning: "brand",
+  executing: "brand",
+  observing: "brand",
+  awaiting_consent: "warning",
+  completed: "success",
+  failed: "danger",
+  killed: "danger",
 };
 
 const MODELS: { value: string; label: string }[] = [
-  { value: 'moonshotai/kimi-k3.1-pro', label: 'Kimi K3.1 Pro (önerilen)' },
-  { value: 'moonshotai/kimi-k3', label: 'Kimi K3' },
-  { value: 'qwen/qwen3.5-397b-a17b', label: 'Qwen3.5 397B' },
-  { value: 'nvidia/nemotron-3.5-super-vl-120b-a12b', label: 'Nemotron 3.5 Super VL (hızlı)' },
+  { value: "moonshotai/kimi-k3.1-pro", label: "Kimi K3.1 Pro" },
+  { value: "moonshotai/kimi-k3", label: "Kimi K3" },
+  { value: "qwen/qwen3.5-397b-a17b", label: "Qwen3.5 397B" },
   {
-    value: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
-    label: 'Nemotron 3 Nano Omni (küçük; doğrulayıcı/konumlandırıcı)',
+    value: "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    label: "Nemotron 3.5 Super VL (önerilen, hızlı)",
+  },
+  {
+    value: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+    label: "Nemotron 3 Nano Omni (küçük; doğrulayıcı/konumlandırıcı)",
   },
 ];
 
 /** Serbest yazılabilen model seçici (doğrulayıcı/konumlandırıcı için). */
+// Yedek servis için hazır adresler (hepsi OpenAI uyumlu).
+const BACKUP_PRESETS = [
+  {
+    value: "https://openrouter.ai/api/v1",
+    label: "OpenRouter",
+    hint: 'openrouter.ai adresinden anahtar alınır. Ücretsiz görsel modeller ":free" ile biter.',
+    needsKey: true,
+  },
+  {
+    value: "https://api.groq.com/openai/v1",
+    label: "Groq",
+    hint: "console.groq.com adresinden ücretsiz anahtar alınır.",
+    needsKey: true,
+  },
+  {
+    value: "http://localhost:11434/v1",
+    label: "Ollama (bu bilgisayarda)",
+    hint: "İnternet gerekmez, anahtar gerekmez. Önce Ollama ile görsel bir model indirin (ör. qwen2.5vl).",
+    needsKey: false,
+  },
+  {
+    value: "http://localhost:1234/v1",
+    label: "LM Studio (bu bilgisayarda)",
+    hint: "İnternet gerekmez, anahtar gerekmez. LM Studio'da sunucuyu başlatıp görsel bir model yükleyin.",
+    needsKey: false,
+  },
+];
+
+// Yedek model olarak seçilebilecek NVIDIA modelleri (görsel olanlar).
+const FALLBACK_CHOICES = MODELS.filter((m) => !m.value.includes("nano-omni"));
+
 function ModelField(props: {
   label: string;
   hint: string;
@@ -245,13 +308,18 @@ function ModelField(props: {
         freeform
         clearable
         placeholder={props.placeholder}
-        value={MODELS.find((m) => m.value === props.value)?.label ?? props.value}
+        value={
+          MODELS.find((m) => m.value === props.value)?.label ?? props.value
+        }
         selectedOptions={props.value ? [props.value] : []}
         onChange={(e) => props.onChange(e.target.value)}
         onBlur={(e) =>
-          props.onCommit(MODELS.find((m) => m.label === e.target.value)?.value ?? e.target.value)
+          props.onCommit(
+            MODELS.find((m) => m.label === e.target.value)?.value ??
+              e.target.value,
+          )
         }
-        onOptionSelect={(_, d) => props.onCommit(d.optionValue ?? '')}
+        onOptionSelect={(_, d) => props.onCommit(d.optionValue ?? "")}
       >
         {MODELS.map((m) => (
           <Option key={m.value} value={m.value} text={m.label}>
@@ -266,25 +334,123 @@ function ModelField(props: {
   );
 }
 
+function BackupFields(props: {
+  settings: RuntimeSettings;
+  hasKey: boolean;
+  keyInput: string;
+  onKeyInput: (v: string) => void;
+  onSaveKey: () => void;
+  onChange: (next: RuntimeSettings) => void;
+  onCommit: (next: RuntimeSettings) => void;
+}) {
+  const { settings } = props;
+  const url = settings.backup_base_url.trim().replace(/\/+$/, "");
+  const preset = BACKUP_PRESETS.find((p) => p.value === url);
+  return (
+    <div className="backup">
+      <Field
+        label="Servis"
+        hint={preset?.hint ?? "OpenAI uyumlu herhangi bir servisin adresi."}
+      >
+        <Dropdown
+          placeholder="Servis seçin"
+          value={preset?.label ?? (url ? "Diğer" : "")}
+          selectedOptions={preset ? [preset.value] : url ? ["other"] : []}
+          onOptionSelect={(_, d) => {
+            if (d.optionValue && d.optionValue !== "other") {
+              props.onCommit({ ...settings, backup_base_url: d.optionValue });
+            } else if (d.optionValue === "other" && preset) {
+              props.onChange({ ...settings, backup_base_url: "" });
+            }
+          }}
+        >
+          {BACKUP_PRESETS.map((p) => (
+            <Option key={p.value} value={p.value}>
+              {p.label}
+            </Option>
+          ))}
+          <Option value="other">Diğer</Option>
+        </Dropdown>
+      </Field>
+      {!preset && (
+        <Field label="Adres">
+          <Input
+            placeholder="https://…/v1"
+            value={settings.backup_base_url}
+            onChange={(_, d) =>
+              props.onChange({ ...settings, backup_base_url: d.value })
+            }
+            onBlur={() => props.onCommit(settings)}
+          />
+        </Field>
+      )}
+      <Field
+        label="Model"
+        hint="Servisin model listesinden ekran görüntüsü okuyabilen (görsel) bir model yazın."
+      >
+        <Input
+          className="mono"
+          placeholder={url.includes("11434") ? "qwen2.5vl:7b" : "model adı"}
+          value={settings.backup_model}
+          onChange={(_, d) =>
+            props.onChange({ ...settings, backup_model: d.value })
+          }
+          onBlur={() => props.onCommit(settings)}
+        />
+      </Field>
+      {preset?.needsKey !== false && (
+        <Field
+          label={
+            props.hasKey
+              ? "Anahtar kayıtlı. Değiştirmek için yenisini girin."
+              : "Anahtar"
+          }
+          hint="Windows Kimlik Bilgisi Yöneticisi'nde saklanır."
+        >
+          <div className="row">
+            <Input
+              className="grow"
+              type="password"
+              value={props.keyInput}
+              onChange={(_, d) => props.onKeyInput(d.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") props.onSaveKey();
+              }}
+            />
+            <Button onClick={props.onSaveKey} disabled={!props.keyInput.trim()}>
+              Kaydet
+            </Button>
+          </div>
+        </Field>
+      )}
+    </div>
+  );
+}
+
 function usePrefersDark(): boolean {
-  const query = '(prefers-color-scheme: dark)';
+  const query = "(prefers-color-scheme: dark)";
   const [dark, setDark] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
     const on = (e: MediaQueryListEvent) => setDark(e.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
   }, []);
   return dark;
 }
 
 const RISK_LABELS: Record<RiskLevel, string> = {
-  low: 'Düşük risk',
-  medium: 'Orta risk',
-  high: 'Yüksek risk',
+  low: "Düşük risk",
+  medium: "Orta risk",
+  high: "Yüksek risk",
 };
 
-const BUSY: AgentState[] = ['planning', 'executing', 'observing', 'awaiting_consent'];
+const BUSY: AgentState[] = [
+  "planning",
+  "executing",
+  "observing",
+  "awaiting_consent",
+];
 
 const EXAMPLES = [
   'Not Defteri\'ni aç ve "Merhaba" yaz',
@@ -297,18 +463,31 @@ const EXAMPLES = [
 // ---------------------------------------------------------------------------
 
 type FeedItem =
-  | { id: number; kind: 'goal'; text: string }
-  | { id: number; kind: 'thought'; text: string }
-  | { id: number; kind: 'step'; stepId: number; text: string; status: StepStatus; detail?: string }
-  | { id: number; kind: 'result'; ok: boolean; text: string }
-  | { id: number; kind: 'note'; text: string };
+  | { id: number; kind: "goal"; text: string }
+  | { id: number; kind: "thought"; text: string }
+  | {
+      id: number;
+      kind: "step";
+      stepId: number;
+      text: string;
+      status: StepStatus;
+      detail?: string;
+    }
+  | { id: number; kind: "result"; ok: boolean; text: string }
+  | { id: number; kind: "note"; text: string };
 
 type NewFeedItem =
-  | { kind: 'goal'; text: string }
-  | { kind: 'thought'; text: string }
-  | { kind: 'step'; stepId: number; text: string; status: StepStatus; detail?: string }
-  | { kind: 'result'; ok: boolean; text: string }
-  | { kind: 'note'; text: string };
+  | { kind: "goal"; text: string }
+  | { kind: "thought"; text: string }
+  | {
+      kind: "step";
+      stepId: number;
+      text: string;
+      status: StepStatus;
+      detail?: string;
+    }
+  | { kind: "result"; ok: boolean; text: string }
+  | { kind: "note"; text: string };
 
 interface Consent {
   requestId: string;
@@ -326,7 +505,7 @@ interface Chat {
   feed: FeedItem[];
 }
 
-const CHATS_KEY = 't_agent.chats.v1';
+const CHATS_KEY = "t_agent.chats.v1";
 const MAX_CHATS = 60;
 
 // Sohbetler yalnızca bu bilgisayarda (WebView localStorage) saklanır.
@@ -338,7 +517,9 @@ function loadChats(): Chat[] {
     return chats.map((c) => ({
       ...c,
       feed: c.feed.map((it) =>
-        it.kind === 'step' && it.status === 'running' ? { ...it, status: 'skipped' } : it,
+        it.kind === "step" && it.status === "running"
+          ? { ...it, status: "skipped" }
+          : it,
       ),
     }));
   } catch {
@@ -353,39 +534,44 @@ function newChatId(): string {
 function dayLabel(ts: number): string {
   const d = new Date(ts);
   const today = new Date();
-  const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const startOf = (x: Date) =>
+    new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((startOf(today) - startOf(d)) / 86_400_000);
-  if (diff === 0) return 'Bugün';
-  if (diff === 1) return 'Dün';
-  if (diff < 7) return 'Bu hafta';
-  return d.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' });
+  if (diff === 0) return "Bugün";
+  if (diff === 1) return "Dün";
+  if (diff < 7) return "Bu hafta";
+  return d.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
 }
 
 let nextId = Date.now();
 
 export default function App() {
   const [snap, setSnap] = useState<AgentStateSnapshot>({
-    state: 'idle',
-    goal: '',
+    state: "idle",
+    goal: "",
     kill_active: false,
   });
   const [chats, setChats] = useState<Chat[]>(loadChats);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 760);
+  const [sidebarOpen, setSidebarOpen] = useState(
+    () => window.innerWidth >= 760,
+  );
   // Olaylar, görevin başlatıldığı sohbete yazılır (kullanıcı başka sohbete geçse bile).
   const runChatId = useRef<string | null>(null);
-  const [goal, setGoal] = useState('');
+  const [goal, setGoal] = useState("");
   const [starting, setStarting] = useState(false);
   const [consents, setConsents] = useState<Consent[]>([]);
   const [showSettings, setShowSettings] = useState(false);
 
   const [grants, setGrants] = useState<Grant[]>([]);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
-  const [keyInput, setKeyInput] = useState('');
+  const [keyInput, setKeyInput] = useState("");
+  const [backupKeyInput, setBackupKeyInput] = useState("");
+  const [hasBackupKey, setHasBackupKey] = useState(false);
   const [settings, setSettings] = useState<RuntimeSettings | null>(null);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState("");
 
   const feedEnd = useRef<HTMLDivElement>(null);
   const goalInput = useRef<HTMLTextAreaElement>(null);
@@ -395,12 +581,15 @@ export default function App() {
     const target = runChatId.current;
     if (!target) return;
     setChats((prev) =>
-      prev.map((c) => (c.id === target ? { ...c, feed: fn(c.feed), updatedAt: Date.now() } : c)),
+      prev.map((c) =>
+        c.id === target ? { ...c, feed: fn(c.feed), updatedAt: Date.now() } : c,
+      ),
     );
   }, []);
 
   const push = useCallback(
-    (item: NewFeedItem) => setFeed((prev) => [...prev, { ...item, id: nextId++ }]),
+    (item: NewFeedItem) =>
+      setFeed((prev) => [...prev, { ...item, id: nextId++ }]),
     [setFeed],
   );
 
@@ -411,7 +600,7 @@ export default function App() {
         let end = prev.length;
         while (end > 0) {
           const it = prev[end - 1];
-          if (it.kind === 'note' && it.text.trim().endsWith('…')) end--;
+          if (it.kind === "note" && it.text.trim().endsWith("…")) end--;
           else break;
         }
         return [...prev.slice(0, end), { ...item, id: nextId++ }];
@@ -421,7 +610,10 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(CHATS_KEY, JSON.stringify(chats.slice(0, MAX_CHATS)));
+      localStorage.setItem(
+        CHATS_KEY,
+        JSON.stringify(chats.slice(0, MAX_CHATS)),
+      );
     } catch (e) {
       console.error(e);
     }
@@ -446,16 +638,18 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [s, g, k, st, b] = await Promise.all([
-        invoke<AgentStateSnapshot>('agent_state'),
-        invoke<Grant[]>('agent_permissions'),
-        invoke<boolean>('agent_api_key_present'),
-        invoke<RuntimeSettings>('agent_settings'),
-        invoke<BudgetStatus>('agent_budget_status'),
+      const [s, g, k, st, b, bk] = await Promise.all([
+        invoke<AgentStateSnapshot>("agent_state"),
+        invoke<Grant[]>("agent_permissions"),
+        invoke<boolean>("agent_api_key_present"),
+        invoke<RuntimeSettings>("agent_settings"),
+        invoke<BudgetStatus>("agent_budget_status"),
+        invoke<boolean>("agent_backup_key_present").catch(() => false),
       ]);
       setSnap(s);
       setGrants(g);
       setHasKey(k);
+      setHasBackupKey(bk);
       setSettings((prev) => prev ?? st);
       setBudget(b);
     } catch (e) {
@@ -465,7 +659,7 @@ export default function App() {
 
   const loadAudit = useCallback(async () => {
     try {
-      setAudit(await invoke<AuditEntry[]>('agent_audit', { limit: 100 }));
+      setAudit(await invoke<AuditEntry[]>("agent_audit", { limit: 100 }));
     } catch (e) {
       console.error(e);
     }
@@ -482,7 +676,7 @@ export default function App() {
   }, [showSettings, loadAudit]);
 
   useEffect(() => {
-    feedEnd.current?.scrollIntoView({ block: 'end' });
+    feedEnd.current?.scrollIntoView({ block: "end" });
   }, [feed]);
 
   // ---------------------------------------------------------------- olaylar
@@ -490,29 +684,34 @@ export default function App() {
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     let disposed = false;
-    void listen<AgentEvent>('agent-event', (event) => {
+    void listen<AgentEvent>("agent-event", (event) => {
       const ev = event.payload;
-      if (ev.kind !== 'usage') setLastEventAt(Date.now());
+      if (ev.kind !== "usage") setLastEventAt(Date.now());
       switch (ev.kind) {
-        case 'state':
+        case "state":
           setSnap((prev) => ({
             ...prev,
             state: ev.state,
-            kill_active: ev.state === 'killed' ? true : prev.kill_active,
+            kill_active: ev.state === "killed" ? true : prev.kill_active,
           }));
           break;
-        case 'plan':
-          if (ev.plan.thought) push({ kind: 'thought', text: ev.plan.thought });
+        case "plan":
+          if (ev.plan.thought) push({ kind: "thought", text: ev.plan.thought });
           break;
-        case 'step_start':
-          push({ kind: 'step', stepId: ev.step_id, text: ev.intent, status: 'running' });
+        case "step_start":
+          push({
+            kind: "step",
+            stepId: ev.step_id,
+            text: ev.intent,
+            status: "running",
+          });
           break;
-        case 'step_end':
+        case "step_end":
           setFeed((prev) => {
             const next = [...prev];
             for (let i = next.length - 1; i >= 0; i--) {
               const it = next[i];
-              if (it.kind === 'step' && it.stepId === ev.step_id) {
+              if (it.kind === "step" && it.stepId === ev.step_id) {
                 next[i] = { ...it, status: ev.status, detail: ev.detail };
                 break;
               }
@@ -520,20 +719,20 @@ export default function App() {
             return next;
           });
           break;
-        case 'action_request':
+        case "action_request":
           setConsents((prev) => [
             ...prev,
             {
               requestId: ev.request_id,
-              title: 'Bu eyleme izin veriyor musunuz?',
-              body: [describeAction(ev.action), ...ev.reasons].join('\n'),
+              title: "Bu eyleme izin veriyor musunuz?",
+              body: [describeAction(ev.action), ...ev.reasons].join("\n"),
               risk: ev.risk,
               screenshot: ev.screenshot_png_b64,
               allowAlways: !!ev.app,
             },
           ]);
           break;
-        case 'permission_request':
+        case "permission_request":
           setConsents((prev) => [
             ...prev,
             {
@@ -545,34 +744,39 @@ export default function App() {
             },
           ]);
           break;
-        case 'consent_resolved':
-          setConsents((prev) => prev.filter((c) => c.requestId !== ev.request_id));
+        case "consent_resolved":
+          setConsents((prev) =>
+            prev.filter((c) => c.requestId !== ev.request_id),
+          );
           void refresh();
           break;
-        case 'guard_alert':
-          push({ kind: 'note', text: ev.message });
+        case "guard_alert":
+          push({ kind: "note", text: ev.message });
           break;
-        case 'guard_consent_request':
+        case "guard_consent_request":
           setConsents((prev) => [
             ...prev,
             {
               requestId: ev.request_id,
-              title: 'Ekranda şüpheli talimat bulundu. Devam edilsin mi?',
-              body: [ev.message, `Eşleşen desenler: ${ev.matched.join(', ')}`].join('\n'),
-              risk: 'high',
+              title: "Ekranda şüpheli talimat bulundu. Devam edilsin mi?",
+              body: [
+                ev.message,
+                `Eşleşen desenler: ${ev.matched.join(", ")}`,
+              ].join("\n"),
+              risk: "high",
               screenshot: ev.screenshot_png_b64,
               allowAlways: false,
             },
           ]);
           break;
-        case 'done':
-          finishWith({ kind: 'result', ok: true, text: ev.summary });
+        case "done":
+          finishWith({ kind: "result", ok: true, text: ev.summary });
           break;
-        case 'error':
-          finishWith({ kind: 'result', ok: false, text: ev.message });
+        case "error":
+          finishWith({ kind: "result", ok: false, text: ev.message });
           break;
-        case 'log':
-          if (ev.level !== 'debug') push({ kind: 'note', text: ev.message });
+        case "log":
+          if (ev.level !== "debug") push({ kind: "note", text: ev.message });
           break;
         default:
           break;
@@ -592,11 +796,16 @@ export default function App() {
   const start = async () => {
     const text = goal.trim();
     if (!text || busy) return;
-    setGoal('');
+    setGoal("");
     let chatId = activeId;
     if (!chatId || !chats.some((c) => c.id === chatId)) {
       chatId = newChatId();
-      const chat: Chat = { id: chatId, title: text, updatedAt: Date.now(), feed: [] };
+      const chat: Chat = {
+        id: chatId,
+        title: text,
+        updatedAt: Date.now(),
+        feed: [],
+      };
       setChats((prev) => [chat, ...prev]);
       setActiveId(chatId);
     } else {
@@ -611,17 +820,20 @@ export default function App() {
     setRunStartedAt(Date.now());
     setLastEventAt(Date.now());
     setNow(Date.now());
-    push({ kind: 'goal', text });
+    push({ kind: "goal", text });
     setStarting(true);
     try {
-      await invoke<string>('agent_start_goal', { goal: text });
+      await invoke<string>("agent_start_goal", { goal: text });
     } catch (e) {
       // Görev hataları "error" olayıyla akışa zaten düşer. Komut başlamadan
       // reddedildiyse (ör. başka görev çalışıyor) sonucu burada göster.
       setFeed((prev) => {
         const last = prev[prev.length - 1];
-        if (last && last.kind === 'result') return prev;
-        return [...prev, { id: nextId++, kind: 'result', ok: false, text: String(e) }];
+        if (last && last.kind === "result") return prev;
+        return [
+          ...prev,
+          { id: nextId++, kind: "result", ok: false, text: String(e) },
+        ];
       });
     } finally {
       setStarting(false);
@@ -631,14 +843,14 @@ export default function App() {
 
   const stop = async () => {
     try {
-      await invoke('agent_trigger_kill', { source: 'ui' });
+      await invoke("agent_trigger_kill", { source: "ui" });
     } finally {
       void refresh();
     }
   };
 
   const resume = async () => {
-    await invoke('agent_reset_kill');
+    await invoke("agent_reset_kill");
     setSnap((prev) => ({ ...prev, kill_active: false }));
     void refresh();
   };
@@ -646,9 +858,12 @@ export default function App() {
   const decide = async (c: Consent, decision: ConsentDecision) => {
     setConsents((prev) => prev.filter((x) => x.requestId !== c.requestId));
     try {
-      await invoke('agent_resolve_consent', { requestId: c.requestId, decision });
+      await invoke("agent_resolve_consent", {
+        requestId: c.requestId,
+        decision,
+      });
     } catch (e) {
-      push({ kind: 'note', text: `Onay iletilemedi: ${String(e)}` });
+      push({ kind: "note", text: `Onay iletilemedi: ${String(e)}` });
     }
   };
 
@@ -656,19 +871,45 @@ export default function App() {
     const key = keyInput.trim();
     if (!key) return;
     try {
-      await invoke('agent_set_api_key', { key });
-      setKeyInput('');
+      await invoke("agent_set_api_key", { key });
+      setKeyInput("");
       setHasKey(true);
-      setNotice('API anahtarı kaydedildi.');
+      setNotice("API anahtarı kaydedildi.");
     } catch (e) {
       setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
     }
   };
 
+  const saveBackupKey = async () => {
+    const key = backupKeyInput.trim();
+    if (!key) return;
+    try {
+      await invoke("agent_set_backup_key", { key });
+      setBackupKeyInput("");
+      setHasBackupKey(true);
+      setNotice("Yedek servis anahtarı kaydedildi.");
+    } catch (e) {
+      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
+    }
+  };
+
+  const toggleFallback = (model: string, on: boolean) => {
+    if (!settings) return;
+    const rest = settings.fallback_models.filter((m) => m !== model);
+    // Sıra her zaman listedeki sırayla aynıdır; listede olmayan özel modeller sonda kalır.
+    const known = FALLBACK_CHOICES.map((m) => m.value).filter((v) =>
+      v === model ? on : rest.includes(v),
+    );
+    const custom = rest.filter(
+      (m) => !FALLBACK_CHOICES.some((c) => c.value === m),
+    );
+    void saveSettings({ ...settings, fallback_models: [...known, ...custom] });
+  };
+
   const saveSettings = async (next: RuntimeSettings) => {
     setSettings(next);
     try {
-      await invoke('agent_set_settings', { settings: next });
+      await invoke("agent_set_settings", { settings: next });
     } catch (e) {
       setNotice(`Ayar kaydedilemedi: ${String(e)}`);
     }
@@ -676,7 +917,7 @@ export default function App() {
 
   const togglePermission = async (cap: Capability, enabled: boolean) => {
     try {
-      const g = await invoke<Grant>('agent_set_permission', {
+      const g = await invoke<Grant>("agent_set_permission", {
         capability: cap,
         enabled,
         remember: true,
@@ -689,7 +930,7 @@ export default function App() {
 
   const newChat = () => {
     setActiveId(null);
-    setGoal('');
+    setGoal("");
     if (window.innerWidth < 760) setSidebarOpen(false);
     goalInput.current?.focus();
   };
@@ -709,7 +950,7 @@ export default function App() {
   useEffect(() => {
     const el = goalInput.current;
     if (!el) return;
-    el.style.height = 'auto';
+    el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
   }, [goal]);
 
@@ -720,7 +961,7 @@ export default function App() {
 
   return (
     <FluentProvider theme={dark ? darkTheme : lightTheme}>
-      <div className={`app ${sidebarOpen ? 'with-sidebar' : ''}`}>
+      <div className={`app ${sidebarOpen ? "with-sidebar" : ""}`}>
         <nav className="sidebar" aria-label="Sohbetler" hidden={!sidebarOpen}>
           <div className="sidebar-top">
             <div className="brand">
@@ -746,23 +987,30 @@ export default function App() {
 
           <div className="chat-list">
             {chats.length === 0 && (
-              <p className="chat-empty">Önceki sohbetleriniz burada görünecek.</p>
+              <p className="chat-empty">
+                Önceki sohbetleriniz burada görünecek.
+              </p>
             )}
             {chats.map((c, i) => {
               const label = dayLabel(c.updatedAt);
-              const showLabel = i === 0 || dayLabel(chats[i - 1].updatedAt) !== label;
+              const showLabel =
+                i === 0 || dayLabel(chats[i - 1].updatedAt) !== label;
               const running = busy && runChatId.current === c.id;
               return (
                 <div key={c.id}>
                   {showLabel && <div className="chat-group">{label}</div>}
-                  <div className={`chat-item ${c.id === activeId ? 'active' : ''}`}>
+                  <div
+                    className={`chat-item ${c.id === activeId ? "active" : ""}`}
+                  >
                     <button
                       className="chat-open"
-                      aria-current={c.id === activeId ? 'page' : undefined}
+                      aria-current={c.id === activeId ? "page" : undefined}
                       onClick={() => openChat(c.id)}
                       title={c.title}
                     >
-                      {running && <Spinner size="extra-tiny" className="chat-spin" />}
+                      {running && (
+                        <Spinner size="extra-tiny" className="chat-spin" />
+                      )}
                       <span className="chat-title">{c.title}</span>
                     </button>
                     {!running && (
@@ -791,7 +1039,9 @@ export default function App() {
             Ayarlar
           </Button>
         </nav>
-        {sidebarOpen && <div className="scrim" onClick={() => setSidebarOpen(false)} />}
+        {sidebarOpen && (
+          <div className="scrim" onClick={() => setSidebarOpen(false)} />
+        )}
 
         <div className="main">
           <header className="topbar">
@@ -805,7 +1055,11 @@ export default function App() {
                   />
                 </Tooltip>
                 <Tooltip content="Yeni sohbet" relationship="label">
-                  <Button appearance="subtle" icon={<Compose20Regular />} onClick={newChat} />
+                  <Button
+                    appearance="subtle"
+                    icon={<Compose20Regular />}
+                    onClick={newChat}
+                  />
                 </Tooltip>
               </>
             )}
@@ -814,13 +1068,16 @@ export default function App() {
               appearance="tint"
               size="large"
               shape="rounded"
-              color={STATE_COLORS[snap.state] ?? 'informative'}
+              color={STATE_COLORS[snap.state] ?? "informative"}
               aria-live="polite"
             >
               {STATE_LABELS[snap.state] ?? snap.state}
             </Badge>
             {busy && !viewingRun && (
-              <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
+              <Tooltip
+                content="Kısayol: Ctrl+Alt+Shift+K"
+                relationship="description"
+              >
                 <Button className="stop" icon={<Stop24Filled />} onClick={stop}>
                   Durdur
                 </Button>
@@ -839,8 +1096,10 @@ export default function App() {
                 <MessageBar intent="warning" className="banner">
                   <MessageBarBody>
                     <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
-                    Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin.{' '}
-                    <Link onClick={() => setShowSettings(true)}>Anahtar ekle</Link>
+                    Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin.{" "}
+                    <Link onClick={() => setShowSettings(true)}>
+                      Anahtar ekle
+                    </Link>
                   </MessageBarBody>
                 </MessageBar>
               )}
@@ -849,10 +1108,15 @@ export default function App() {
                 <div className="empty">
                   <h1 className="ask">Bilgisayarda ne yapmamı istersiniz?</h1>
                   <p className="lede">
-                    Kendi cümlelerinizle yazın. Ekrana bakıp işi adım adım yaparım, ne yaptığımı
-                    mavi imleçle gösteririm ve önemli bir adımdan önce size sorarım.
+                    Kendi cümlelerinizle yazın. Ekrana bakıp işi adım adım
+                    yaparım, ne yaptığımı mavi imleçle gösteririm ve önemli bir
+                    adımdan önce size sorarım.
                   </p>
-                  <div className="examples" role="list" aria-label="Örnek görevler">
+                  <div
+                    className="examples"
+                    role="list"
+                    aria-label="Örnek görevler"
+                  >
                     {EXAMPLES.map((ex) => (
                       <button
                         key={ex}
@@ -872,7 +1136,14 @@ export default function App() {
                 <ol className="items">
                   {feed
                     // Çalışan adım, alttaki "şu an" kartında büyük gösterilir.
-                    .filter((it) => !(viewingRun && it.kind === 'step' && it.status === 'running'))
+                    .filter(
+                      (it) =>
+                        !(
+                          viewingRun &&
+                          it.kind === "step" &&
+                          it.status === "running"
+                        ),
+                    )
                     .map((it) => (
                       <FeedRow key={it.id} item={it} />
                     ))}
@@ -893,16 +1164,16 @@ export default function App() {
 
           <footer className="composer">
             <div className="column">
-              <div className={`pill ${busy ? 'disabled' : ''}`}>
+              <div className={`pill ${busy ? "disabled" : ""}`}>
                 <textarea
                   ref={goalInput}
                   rows={1}
                   aria-label="Görev"
-                  placeholder={busy ? 'Görev sürüyor…' : 'Bir görev yazın'}
+                  placeholder={busy ? "Görev sürüyor…" : "Bir görev yazın"}
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
+                    if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
                       void start();
                     }
@@ -921,7 +1192,8 @@ export default function App() {
                 </Tooltip>
               </div>
               <p className="composer-hint">
-                Önemli adımlardan önce size sorarım. Acil durdurma: Ctrl+Alt+Shift+K
+                Önemli adımlardan önce size sorarım. Acil durdurma:
+                Ctrl+Alt+Shift+K
               </p>
             </div>
           </footer>
@@ -950,7 +1222,9 @@ export default function App() {
         </DrawerHeader>
         <DrawerBody className="settings">
           {notice && (
-            <MessageBar intent={notice.includes('kaydedildi') ? 'success' : 'error'}>
+            <MessageBar
+              intent={notice.includes("kaydedildi") ? "success" : "error"}
+            >
               <MessageBarBody>{notice}</MessageBarBody>
             </MessageBar>
           )}
@@ -959,7 +1233,9 @@ export default function App() {
             <h2>API anahtarı</h2>
             <Field
               label={
-                hasKey ? 'Anahtar kayıtlı. Değiştirmek için yenisini girin.' : 'NVIDIA NIM anahtarı'
+                hasKey
+                  ? "Anahtar kayıtlı. Değiştirmek için yenisini girin."
+                  : "NVIDIA NIM anahtarı"
               }
               hint="build.nvidia.com adresinden ücretsiz alınır. Windows Kimlik Bilgisi Yöneticisi'nde saklanır."
             >
@@ -971,7 +1247,7 @@ export default function App() {
                   value={keyInput}
                   onChange={(_, d) => setKeyInput(d.value)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') void saveKey();
+                    if (e.key === "Enter") void saveKey();
                   }}
                 />
                 <Button onClick={saveKey} disabled={!keyInput.trim()}>
@@ -990,15 +1266,20 @@ export default function App() {
                   aria-label="Model"
                   value={modelLabel(settings.model) ?? settings.model}
                   selectedOptions={[settings.model]}
-                  onChange={(e) => setSettings({ ...settings, model: e.target.value })}
+                  onChange={(e) =>
+                    setSettings({ ...settings, model: e.target.value })
+                  }
                   onBlur={(e) => {
                     // Kutu model kimliğini değil etiketini gösterir; etiket yazıldıysa kimliğe çevir.
                     const typed = e.target.value;
-                    const model = MODELS.find((m) => m.label === typed)?.value ?? settings.model;
+                    const model =
+                      MODELS.find((m) => m.label === typed)?.value ??
+                      settings.model;
                     void saveSettings({ ...settings, model });
                   }}
                   onOptionSelect={(_, d) => {
-                    if (d.optionValue) void saveSettings({ ...settings, model: d.optionValue });
+                    if (d.optionValue)
+                      void saveSettings({ ...settings, model: d.optionValue });
                   }}
                 >
                   {MODELS.map((m) => (
@@ -1014,13 +1295,20 @@ export default function App() {
               <Switch
                 className="switch"
                 checked={settings.thinking}
-                onChange={(_, d) => void saveSettings({ ...settings, thinking: d.checked })}
+                onChange={(_, d) =>
+                  void saveSettings({ ...settings, thinking: d.checked })
+                }
                 label="Düşünme modu: daha isabetli, daha yavaş"
               />
               <Switch
                 className="switch"
                 checked={settings.verify_completion}
-                onChange={(_, d) => void saveSettings({ ...settings, verify_completion: d.checked })}
+                onChange={(_, d) =>
+                  void saveSettings({
+                    ...settings,
+                    verify_completion: d.checked,
+                  })
+                }
                 label="Bitti demeden önce sonucu ekranda doğrula (önerilen)"
               />
               {settings.verify_completion && (
@@ -1029,14 +1317,23 @@ export default function App() {
                   hint="Boş bırakılırsa doğrulama ana modelle yapılır."
                   placeholder="Ana model"
                   value={settings.verifier_model}
-                  onChange={(v) => setSettings({ ...settings, verifier_model: v })}
-                  onCommit={(v) => void saveSettings({ ...settings, verifier_model: v })}
+                  onChange={(v) =>
+                    setSettings({ ...settings, verifier_model: v })
+                  }
+                  onCommit={(v) =>
+                    void saveSettings({ ...settings, verifier_model: v })
+                  }
                 />
               )}
               <Switch
                 className="switch"
                 checked={settings.grounding_enabled}
-                onChange={(_, d) => void saveSettings({ ...settings, grounding_enabled: d.checked })}
+                onChange={(_, d) =>
+                  void saveSettings({
+                    ...settings,
+                    grounding_enabled: d.checked,
+                  })
+                }
                 label="Tıklama noktasını küçük bir modelle ince ayarla (deneysel)"
               />
               {settings.grounding_enabled && (
@@ -1045,22 +1342,73 @@ export default function App() {
                   hint="Yalnızca öğe kimliği olmayan tıklamalarda kullanılır; model bulamazsa planlayıcının noktası kullanılır."
                   placeholder="Konumlandırıcı model"
                   value={settings.grounder_model}
-                  onChange={(v) => setSettings({ ...settings, grounder_model: v })}
-                  onCommit={(v) => void saveSettings({ ...settings, grounder_model: v })}
+                  onChange={(v) =>
+                    setSettings({ ...settings, grounder_model: v })
+                  }
+                  onCommit={(v) =>
+                    void saveSettings({ ...settings, grounder_model: v })
+                  }
                 />
               )}
               <Switch
                 className="switch"
                 checked={settings.set_of_marks}
-                onChange={(_, d) => void saveSettings({ ...settings, set_of_marks: d.checked })}
+                onChange={(_, d) =>
+                  void saveSettings({ ...settings, set_of_marks: d.checked })
+                }
                 label="Ekran görüntüsündeki öğeleri numaralandır (Set-of-Marks, deneysel)"
               />
             </section>
           )}
 
+          {settings && (
+            <section>
+              <h2>NVIDIA yanıt vermezse</h2>
+              <p className="hint">
+                Seçili model meşgulse veya yanıt vermezse görev durmaz; aşağıda
+                işaretli modellerle sırayla devam edilir.
+              </p>
+              <div className="fallbacks">
+                {FALLBACK_CHOICES.filter((m) => m.value !== settings.model).map(
+                  (m) => (
+                    <Checkbox
+                      key={m.value}
+                      checked={settings.fallback_models.includes(m.value)}
+                      onChange={(_, d) =>
+                        toggleFallback(m.value, d.checked === true)
+                      }
+                      label={m.label}
+                    />
+                  ),
+                )}
+              </div>
+              <Switch
+                className="switch"
+                checked={settings.backup_enabled}
+                onChange={(_, d) =>
+                  void saveSettings({ ...settings, backup_enabled: d.checked })
+                }
+                label="NVIDIA tamamen yanıt vermezse yedek servisi kullan"
+              />
+              {settings.backup_enabled && (
+                <BackupFields
+                  settings={settings}
+                  hasKey={hasBackupKey}
+                  keyInput={backupKeyInput}
+                  onKeyInput={setBackupKeyInput}
+                  onSaveKey={saveBackupKey}
+                  onChange={(next) => setSettings(next)}
+                  onCommit={(next) => void saveSettings(next)}
+                />
+              )}
+            </section>
+          )}
+
           <section>
             <h2>İzinler</h2>
-            <p className="hint">Kapalı olan izinler görev sırasında size sorulur.</p>
+            <p className="hint">
+              Kapalı olan izinler görev sırasında size sorulur.
+            </p>
             <ul className="perms">
               {CAPABILITIES.map((cap) => {
                 const g = grants.find((x) => x.capability === cap);
@@ -1089,16 +1437,16 @@ export default function App() {
             <p className="usage">
               {budget ? (
                 <>
-                  <strong>{budget.daily_tokens.toLocaleString('tr-TR')}</strong> token,{' '}
-                  <strong>${budget.daily_spent_usd.toFixed(4)}</strong>
+                  <strong>{budget.daily_tokens.toLocaleString("tr-TR")}</strong>{" "}
+                  token, <strong>${budget.daily_spent_usd.toFixed(4)}</strong>
                 </>
               ) : (
-                '…'
+                "…"
               )}
             </p>
             <p className="hint">
-              Acil durdurma her yerde çalışır: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+
-              <kbd>K</kbd>
+              Acil durdurma her yerde çalışır: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+
+              <kbd>Shift</kbd>+<kbd>K</kbd>
             </p>
           </section>
 
@@ -1119,12 +1467,16 @@ export default function App() {
               {[...audit].reverse().map((e, i) => (
                 <li key={`${e.ts_ms}-${i}`}>
                   <span className="audit-time">
-                    {new Date(e.ts_ms).toLocaleTimeString('tr-TR')}
+                    {new Date(e.ts_ms).toLocaleTimeString("tr-TR")}
                   </span>
                   <span className="audit-main">
-                    <span className="mono">{e.event}</span>{' '}
-                    <span className={`outcome outcome-${e.outcome}`}>{e.outcome}</span>
-                    {e.detail && <span className="hint audit-detail">{e.detail}</span>}
+                    <span className="mono">{e.event}</span>{" "}
+                    <span className={`outcome outcome-${e.outcome}`}>
+                      {e.outcome}
+                    </span>
+                    {e.detail && (
+                      <span className="hint audit-detail">{e.detail}</span>
+                    )}
                   </span>
                 </li>
               ))}
@@ -1143,11 +1495,11 @@ export default function App() {
                   appearance="tint"
                   shape="rounded"
                   color={
-                    consent.risk === 'high'
-                      ? 'danger'
-                      : consent.risk === 'medium'
-                        ? 'warning'
-                        : 'informative'
+                    consent.risk === "high"
+                      ? "danger"
+                      : consent.risk === "medium"
+                        ? "warning"
+                        : "informative"
                   }
                 >
                   {RISK_LABELS[consent.risk]}
@@ -1162,18 +1514,21 @@ export default function App() {
                 )}
               </DialogContent>
               <DialogActions fluid className="consent-actions">
-                <Button size="large" onClick={() => decide(consent, 'reject')}>
+                <Button size="large" onClick={() => decide(consent, "reject")}>
                   Reddet
                 </Button>
                 {consent.allowAlways && (
-                  <Button size="large" onClick={() => decide(consent, 'approve_always')}>
+                  <Button
+                    size="large"
+                    onClick={() => decide(consent, "approve_always")}
+                  >
                     Her zaman izin ver
                   </Button>
                 )}
                 <Button
                   size="large"
                   appearance="primary"
-                  onClick={() => decide(consent, 'approve')}
+                  onClick={() => decide(consent, "approve")}
                 >
                   İzin ver
                 </Button>
@@ -1190,7 +1545,7 @@ function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(total / 60);
   const sec = total % 60;
-  return m > 0 ? `${m} dk ${sec.toString().padStart(2, '0')} sn` : `${sec} sn`;
+  return m > 0 ? `${m} dk ${sec.toString().padStart(2, "0")} sn` : `${sec} sn`;
 }
 
 /** Görev sürerken ekranın altında duran "şu an" kartı: ne yapıldığı, ne
@@ -1205,20 +1560,20 @@ function LiveCard(props: {
   // Son görevin adımları (son "goal" öğesinden sonrası).
   let from = 0;
   props.feed.forEach((it, i) => {
-    if (it.kind === 'goal') from = i;
+    if (it.kind === "goal") from = i;
   });
-  const steps = props.feed.slice(from).filter((it) => it.kind === 'step');
-  const running = [...steps].reverse().find((it) => it.status === 'running');
-  const doneCount = steps.filter((it) => it.status === 'done').length;
+  const steps = props.feed.slice(from).filter((it) => it.kind === "step");
+  const running = [...steps].reverse().find((it) => it.status === "running");
+  const doneCount = steps.filter((it) => it.status === "done").length;
   const headline =
     running?.text ??
-    (props.state === 'planning'
-      ? 'Sıradaki adımı düşünüyorum'
-      : props.state === 'observing'
-        ? 'Ekrana bakıyorum'
-        : props.state === 'awaiting_consent'
-          ? 'Onayınızı bekliyorum'
-          : 'Başlıyorum');
+    (props.state === "planning"
+      ? "Sıradaki adımı düşünüyorum"
+      : props.state === "observing"
+        ? "Ekrana bakıyorum"
+        : props.state === "awaiting_consent"
+          ? "Onayınızı bekliyorum"
+          : "Başlıyorum");
   return (
     <section className="live" aria-live="polite" aria-label="Şu an yapılan">
       <span className="live-icon" aria-hidden>
@@ -1237,15 +1592,22 @@ function LiveCard(props: {
             </>
           )}
         </div>
-        {props.quietMs > 45_000 && (props.state === 'planning' || props.state === 'observing') && (
-          <div className="live-slow">
-            NVIDIA servisi bu sefer yavaş yanıt veriyor; beklemeye devam ediyorum. Uzun sürerse
-            durdurup birkaç dakika sonra tekrar deneyebilirsiniz.
-          </div>
-        )}
+        {props.quietMs > 45_000 &&
+          (props.state === "planning" || props.state === "observing") && (
+            <div className="live-slow">
+              NVIDIA servisi bu sefer yavaş yanıt veriyor; beklemeye devam
+              ediyorum. Uzun sürerse durdurup birkaç dakika sonra tekrar
+              deneyebilirsiniz.
+            </div>
+          )}
       </div>
       <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
-        <Button className="stop live-stop" size="large" icon={<Stop24Filled />} onClick={props.onStop}>
+        <Button
+          className="stop live-stop"
+          size="large"
+          icon={<Stop24Filled />}
+          onClick={props.onStop}
+        >
           Durdur
         </Button>
       </Tooltip>
@@ -1258,30 +1620,52 @@ function LiveCard(props: {
 function explainError(text: string): { summary: string; detail?: string } {
   const t = text.toLowerCase();
   const say = (summary: string) => ({ summary, detail: text });
-  if (t.includes('429') || t.includes('too many requests') || t.includes('istek limiti'))
-    return say(
-      'NVIDIA servisi kısa sürede çok fazla istek aldığı için şu an yanıt vermiyor. Birkaç dakika bekleyip görevi tekrar başlatın.',
-    );
   if (
-    t.includes('503') ||
-    t.includes('502') ||
-    t.includes('504') ||
-    t.includes('overloaded') ||
-    t.includes('service unavailable') ||
-    t.includes('temporarily unavailable')
+    t.includes("429") ||
+    t.includes("too many requests") ||
+    t.includes("istek limiti")
   )
     return say(
-      'NVIDIA servisi şu an geçici olarak hizmet veremiyor. Bu bilgisayarınızdan kaynaklanmıyor; birkaç dakika sonra tekrar deneyin ya da Ayarlar\'dan başka bir model seçin.',
+      "NVIDIA servisi kısa sürede çok fazla istek aldığı için şu an yanıt vermiyor. Birkaç dakika bekleyip görevi tekrar başlatın.",
     );
-  if (t.includes('401') || t.includes('403') || t.includes('unauthorized') || t.includes('api anahtar'))
-    return say('NVIDIA API anahtarı kabul edilmedi. Ayarlar\'dan anahtarı kontrol edin.');
-  if (t.includes('timed out') || t.includes('timeout') || t.includes('zaman aşımı') || t.includes('bağlan'))
-    return say('NVIDIA servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+  if (
+    t.includes("503") ||
+    t.includes("502") ||
+    t.includes("504") ||
+    t.includes("overloaded") ||
+    t.includes("service unavailable") ||
+    t.includes("temporarily unavailable")
+  )
+    return say(
+      "NVIDIA servisi şu an geçici olarak hizmet veremiyor. Bu bilgisayarınızdan kaynaklanmıyor; birkaç dakika sonra tekrar deneyin ya da Ayarlar'dan başka bir model seçin.",
+    );
+  if (
+    t.includes("401") ||
+    t.includes("403") ||
+    t.includes("unauthorized") ||
+    t.includes("api anahtar")
+  )
+    return say(
+      "NVIDIA API anahtarı kabul edilmedi. Ayarlar'dan anahtarı kontrol edin.",
+    );
+  if (
+    t.includes("timed out") ||
+    t.includes("timeout") ||
+    t.includes("zaman aşımı") ||
+    t.includes("bağlan")
+  )
+    return say(
+      "NVIDIA servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    );
   return { summary: text };
 }
 
 /** Sonuç metnindeki doğrulama kanıtını ve uyarıyı ayırır. */
-function splitResult(text: string): { summary: string; evidence?: string; warning?: string } {
+function splitResult(text: string): {
+  summary: string;
+  evidence?: string;
+  warning?: string;
+} {
   const verified = text.match(/^(.*?)\s*\(Doğrulandı:\s*([\s\S]*)\)\s*$/);
   if (verified) return { summary: verified[1], evidence: verified[2] };
   const warned = text.match(/^(.*?)\s*\(UYARI:\s*([\s\S]*)\)\s*$/);
@@ -1291,13 +1675,13 @@ function splitResult(text: string): { summary: string; evidence?: string; warnin
 
 function StepIcon({ status }: { status: StepStatus }) {
   switch (status) {
-    case 'done':
+    case "done":
       return <CheckmarkCircle20Filled className="ic-done" />;
-    case 'running':
+    case "running":
       return <Cursor20Filled className="ic-running" />;
-    case 'pending':
+    case "pending":
       return <Circle20Regular className="ic-muted" />;
-    case 'skipped':
+    case "skipped":
       return <SubtractCircle20Regular className="ic-muted" />;
     default:
       return <DismissCircle20Filled className="ic-failed" />;
@@ -1305,22 +1689,23 @@ function StepIcon({ status }: { status: StepStatus }) {
 }
 
 const STEP_SR: Record<StepStatus, string> = {
-  pending: 'Bekliyor',
-  running: 'Yapılıyor',
-  done: 'Tamamlandı',
-  failed: 'Başarısız',
-  blocked: 'Engellendi',
-  skipped: 'Atlandı',
+  pending: "Bekliyor",
+  running: "Yapılıyor",
+  done: "Tamamlandı",
+  failed: "Başarısız",
+  blocked: "Engellendi",
+  skipped: "Atlandı",
 };
 
 function FeedRow({ item }: { item: FeedItem }) {
   switch (item.kind) {
-    case 'goal':
+    case "goal":
       return <li className="item goal">{item.text}</li>;
-    case 'thought':
+    case "thought":
       return <li className="item thought">{item.text}</li>;
-    case 'step': {
-      const showDetail = item.detail && item.status !== 'done' && item.status !== 'running';
+    case "step": {
+      const showDetail =
+        item.detail && item.status !== "done" && item.status !== "running";
       return (
         <li className={`item step step-${item.status}`}>
           <span className="mark">
@@ -1334,12 +1719,19 @@ function FeedRow({ item }: { item: FeedItem }) {
         </li>
       );
     }
-    case 'result': {
-      const r: { summary: string; evidence?: string; warning?: string; detail?: string } = item.ok
-        ? splitResult(item.text)
-        : explainError(item.text);
-      const intent = !item.ok ? 'error' : r.warning ? 'warning' : 'success';
-      const title = !item.ok ? 'Yapamadım' : r.warning ? 'Bitti, ama ekrandan kontrol edin' : 'Bitti';
+    case "result": {
+      const r: {
+        summary: string;
+        evidence?: string;
+        warning?: string;
+        detail?: string;
+      } = item.ok ? splitResult(item.text) : explainError(item.text);
+      const intent = !item.ok ? "error" : r.warning ? "warning" : "success";
+      const title = !item.ok
+        ? "Yapamadım"
+        : r.warning
+          ? "Bitti, ama ekrandan kontrol edin"
+          : "Bitti";
       return (
         <li className="item result">
           <MessageBar intent={intent} layout="multiline">
@@ -1347,43 +1739,47 @@ function FeedRow({ item }: { item: FeedItem }) {
               <MessageBarTitle>{title}</MessageBarTitle>
               <span className="result-summary">{r.summary}</span>
               {r.evidence && (
-                <span className="result-extra">Ekranda doğruladım: {r.evidence}</span>
+                <span className="result-extra">
+                  Ekranda doğruladım: {r.evidence}
+                </span>
               )}
               {r.warning && <span className="result-extra">{r.warning}</span>}
-              {r.detail && <span className="result-extra mono">Ayrıntı: {r.detail}</span>}
+              {r.detail && (
+                <span className="result-extra mono">Ayrıntı: {r.detail}</span>
+              )}
             </MessageBarBody>
           </MessageBar>
         </li>
       );
     }
-    case 'note':
+    case "note":
       return <li className="item note">{item.text}</li>;
   }
 }
 
 function describeAction(action: Action): string {
   switch (action.type) {
-    case 'click':
+    case "click":
       return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna tıkla`;
-    case 'double_click':
+    case "double_click":
       return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna çift tıkla`;
-    case 'right_click':
+    case "right_click":
       return `(${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna sağ tıkla`;
-    case 'move_mouse':
+    case "move_mouse":
       return `İmleci (${action.x.toFixed(0)}, ${action.y.toFixed(0)}) konumuna taşı`;
-    case 'type_text':
-      return `Yaz: "${action.text.slice(0, 80)}${action.text.length > 80 ? '…' : ''}"`;
-    case 'press_keys':
-      return `Tuşlar: ${action.keys.join(' + ')}`;
-    case 'scroll':
-      return `Kaydır (${action.dy > 0 ? 'aşağı' : 'yukarı'})`;
-    case 'wait':
+    case "type_text":
+      return `Yaz: "${action.text.slice(0, 80)}${action.text.length > 80 ? "…" : ""}"`;
+    case "press_keys":
+      return `Tuşlar: ${action.keys.join(" + ")}`;
+    case "scroll":
+      return `Kaydır (${action.dy > 0 ? "aşağı" : "yukarı"})`;
+    case "wait":
       return `${action.ms} ms bekle`;
-    case 'open_app':
+    case "open_app":
       return `Uygulamayı aç: ${action.app}`;
-    case 'done':
+    case "done":
       return `Bitti: ${action.summary}`;
-    case 'fail':
+    case "fail":
       return `Yapılamadı: ${action.reason}`;
   }
 }

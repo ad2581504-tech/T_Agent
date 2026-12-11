@@ -5,6 +5,13 @@ dokümante edilir.
 
 ## [Yayımlanmadı]
 
+### NVIDIA kesintilerine dayanıklılık
+- **Yedek modellere otomatik geçiş:** seçili model 429 / 5xx / zaman aşımı / bağlantı hatası verirse görev durmaz; Ayarlar → "NVIDIA yanıt vermezse" bölümünde işaretli modellerle (varsayılan Nemotron 3.5 Super VL, Kimi K3.1 Pro, Qwen3.5 397B) sırayla devam edilir ve adım listesine "… ile devam ediliyor" notu düşer. Geçersiz anahtar gibi kalıcı hatalar yedeğe geçirilmez
+- **Yedek servis (isteğe bağlı):** NVIDIA tamamen yanıt vermezse OpenAI uyumlu başka bir servis kullanılabilir: OpenRouter, Groq veya bu bilgisayarda çalışan Ollama / LM Studio (anahtarsız, internetsiz). Anahtar Windows Kimlik Bilgisi Yöneticisi'nde saklanır; NIM'e özgü istek alanları bu servislere gönderilmez
+- Aynı modelde bekleme kısaldı (en fazla 4 deneme, 45 sn); sonra sıradaki modele geçilir
+- **Ayarlar artık kalıcı:** model ve diğer ayarlar `settings.json`'a yazılır, uygulama yeniden açılınca korunur (önceden her açılışta varsayılan modele dönülüyordu)
+- Varsayılan model Nemotron 3.5 Super VL (canlı testlerde en hızlı ve en kararlı)
+
 ### Canlı test düzeltmeleri (2026-12-11 akşam)
 - **Durdur artık hemen durdurur:** NVIDIA yanıt vermezken basılan Durdur, beklemedeki model çağrısını da keser (önceden çağrı bitene kadar, dakikalarca, "Başlıyorum" kartı ekranda kalıyordu)
 - NVIDIA yeniden denemelerine toplam 150 sn sınır: servis yanıt vermediğinde kullanıcı 6-8 dakika sessizce beklemez, sade bir hata görür

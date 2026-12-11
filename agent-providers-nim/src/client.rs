@@ -39,6 +39,12 @@ pub struct NimConfig {
     pub data_retention: bool,
     /// Model eğitimi için veri kullanımı kapalı.
     pub no_training: bool,
+    /// NIM'e özgü gövde alanları (`chat_template_kwargs`, `reasoning_effort`)
+    /// gönderilsin mi? Başka OpenAI uyumlu servisler (OpenRouter, Groq,
+    /// Ollama…) bunları tanımayabilir.
+    pub nim_extensions: bool,
+    /// Anahtar zorunlu mu? Yerel servisler (Ollama, LM Studio) anahtarsız çalışır.
+    pub require_key: bool,
 }
 
 impl Default for NimConfig {
@@ -50,12 +56,15 @@ impl Default for NimConfig {
             // Görsel + düşünme modunda yanıtlar uzun sürebilir.
             timeout: Duration::from_secs(300),
             read_timeout: Duration::from_secs(60),
-            // 1+2+4+8+16+30 sn: NIM "Overloaded" (503) kuyruğu genellikle
-            // bir dakika içinde boşalır.
-            max_retries: 6,
-            retry_budget: Duration::from_secs(150),
+            // 1+2+4+8 sn: kısa kesintileri aynı modelde bekler; servis daha
+            // uzun süre yanıt vermezse yedek modele geçilir (agent-core
+            // `FailoverProvider`), kullanıcı dakikalarca beklemez.
+            max_retries: 4,
+            retry_budget: Duration::from_secs(45),
             data_retention: false,
             no_training: true,
+            nim_extensions: true,
+            require_key: true,
         }
     }
 }
@@ -159,6 +168,8 @@ pub struct NimProvider {
     config: NimConfig,
     /// Çalışma anında değiştirilebilir anahtar (Ayarlar → API anahtarı).
     api_key: RwLock<String>,
+    /// Çalışma anında değiştirilebilir adres (yedek servis ayarı).
+    base_url: RwLock<String>,
 }
 
 impl NimProvider {
@@ -173,11 +184,52 @@ impl NimProvider {
             .build()
             .map_err(|e| AgentError::provider("nim", e.to_string()))?;
         let api_key = RwLock::new(config.api_key.trim().to_string());
+        let base_url = RwLock::new(config.base_url.trim().to_string());
         Ok(Self {
             http,
             config,
             api_key,
+            base_url,
         })
+    }
+
+    /// Genel OpenAI uyumlu servis (OpenRouter, Groq, Ollama, LM Studio…).
+    /// NIM'e özgü alanlar gönderilmez; anahtar boş olabilir.
+    pub fn openai_compatible(base_url: &str, api_key: &str) -> Result<Self> {
+        Self::new(NimConfig {
+            base_url: base_url.trim().to_string(),
+            api_key: api_key.trim().to_string(),
+            nim_extensions: false,
+            require_key: false,
+            ..NimConfig::default()
+        })
+    }
+
+    /// Adresi değiştirir (ör. Ayarlar → Yedek servis).
+    pub fn set_base_url(&self, url: &str) {
+        if let Ok(mut u) = self.base_url.write() {
+            *u = url.trim().to_string();
+        }
+    }
+
+    pub fn base_url(&self) -> String {
+        self.base_url
+            .read()
+            .map(|u| u.clone())
+            .unwrap_or_else(|_| self.config.base_url.clone())
+    }
+
+    /// İstek için Bearer anahtarı: anahtar zorunluysa ve yoksa hata,
+    /// zorunlu değilse ve boşsa `None` (başlık gönderilmez).
+    fn auth(&self) -> Result<Option<String>> {
+        let key = self.api_key.read().map(|k| k.clone()).unwrap_or_default();
+        if key.is_empty() {
+            if self.config.require_key {
+                return self.key().map(Some);
+            }
+            return Ok(None);
+        }
+        Ok(Some(key))
     }
 
     fn key(&self) -> Result<String> {
@@ -196,7 +248,8 @@ impl NimProvider {
     }
 
     fn url(&self, path: &str) -> String {
-        let base = self.config.base_url.trim_end_matches('/');
+        let base = self.base_url();
+        let base = base.trim_end_matches('/');
         format!("{base}/{path}")
     }
 
@@ -239,12 +292,16 @@ impl NimProvider {
         );
         map.insert("temperature".into(), serde_json::json!(request.temperature));
         map.insert("stream".into(), serde_json::json!(stream));
-        let family = ModelFamily::of(&request.model);
+        let family = if self.config.nim_extensions {
+            ModelFamily::of(&request.model)
+        } else {
+            ModelFamily::Generic
+        };
         if let Some(max) = request.max_tokens {
             // Her zaman düşünen modellerde düşünme jetonları da max_tokens'a sayılır.
             let max = match family {
                 ModelFamily::Kimi => max.max(KIMI_MIN_MAX_TOKENS),
-                ModelFamily::Other => max,
+                ModelFamily::Other | ModelFamily::Generic => max,
             };
             map.insert("max_tokens".into(), serde_json::json!(max));
         }
@@ -268,6 +325,11 @@ impl NimProvider {
                         "chat_template_kwargs".into(),
                         serde_json::json!({ "enable_thinking": thinking }),
                     );
+                }
+            }
+            ModelFamily::Generic => {
+                if let Some(top_p) = request.top_p {
+                    map.insert("top_p".into(), serde_json::json!(top_p));
                 }
             }
         }
@@ -306,6 +368,8 @@ enum ModelFamily {
     Kimi,
     /// Nemotron, Qwen vb.: `top_p` ve `chat_template_kwargs.enable_thinking`.
     Other,
+    /// NIM dışı OpenAI uyumlu servis: yalnızca standart alanlar.
+    Generic,
 }
 
 impl ModelFamily {
@@ -341,20 +405,18 @@ impl Provider for NimProvider {
 
     #[instrument(skip_all, fields(model = %request.model))]
     async fn chat_stream(&self, request: ChatRequest) -> Result<ProviderStream> {
-        let key = self.key()?;
+        let key = self.auth()?;
         let body = self.build_body(&request, true);
         debug!(model = %request.model, "NIM chat/stream isteği");
 
         let mut attempt = 0u32;
         let started = std::time::Instant::now();
         let resp = loop {
-            let sent = self
-                .http
-                .post(self.url("chat/completions"))
-                .bearer_auth(&key)
-                .json(&body)
-                .send()
-                .await;
+            let mut req = self.http.post(self.url("chat/completions"));
+            if let Some(key) = &key {
+                req = req.bearer_auth(key);
+            }
+            let sent = req.json(&body).send().await;
             let (delay, err) = match sent {
                 Ok(resp) if resp.status().is_success() => break resp,
                 Ok(resp) => {
@@ -460,11 +522,12 @@ impl Provider for NimProvider {
     }
 
     async fn list_models(&self) -> Result<Vec<ModelInfo>> {
-        let key = self.key()?;
-        let resp = self
-            .http
-            .get(self.url("models"))
-            .bearer_auth(&key)
+        let key = self.auth()?;
+        let mut req = self.http.get(self.url("models"));
+        if let Some(key) = &key {
+            req = req.bearer_auth(key);
+        }
+        let resp = req
             .send()
             .await
             .map_err(|e| AgentError::provider("nim", format!("bağlantı: {e}")))?;
@@ -494,7 +557,7 @@ impl Provider for NimProvider {
     }
 
     fn has_api_key(&self) -> bool {
-        self.api_key.read().map(|k| !k.is_empty()).unwrap_or(false)
+        !self.config.require_key || self.api_key.read().map(|k| !k.is_empty()).unwrap_or(false)
     }
 
     fn estimate_cost_usd(&self, model: &str, usage: &TokenUsage) -> f64 {
@@ -694,6 +757,32 @@ mod tests {
         assert!(body.get("chat_template_kwargs").is_none());
         assert_eq!(body["reasoning_effort"], serde_json::json!("low"));
         assert_eq!(body["max_tokens"], serde_json::json!(8192));
+    }
+
+    #[test]
+    fn generic_endpoint_sends_only_standard_fields_and_needs_no_key() {
+        let provider = NimProvider::openai_compatible("http://localhost:11434/v1/", "").unwrap();
+        assert!(provider.has_api_key());
+        assert_eq!(provider.auth().unwrap(), None);
+        assert_eq!(
+            provider.url("chat/completions"),
+            "http://localhost:11434/v1/chat/completions"
+        );
+        let req = ChatRequest::new("moonshotai/kimi-k3.1-pro", vec![ChatMessage::user("selam")])
+            .with_top_p(0.9)
+            .with_thinking(false)
+            .with_max_tokens(512);
+        let body = provider.build_body(&req, true);
+        assert!(body.get("chat_template_kwargs").is_none());
+        assert!(body.get("reasoning_effort").is_none());
+        assert_eq!(body["max_tokens"], serde_json::json!(512));
+        provider.set_base_url("https://openrouter.ai/api/v1");
+        provider.set_api_key("sk-or-test");
+        assert_eq!(provider.auth().unwrap().as_deref(), Some("sk-or-test"));
+        assert_eq!(
+            provider.url("models"),
+            "https://openrouter.ai/api/v1/models"
+        );
     }
 
     #[test]
