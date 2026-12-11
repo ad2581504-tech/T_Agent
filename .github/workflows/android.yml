@@ -142,6 +142,11 @@ jobs:
         with:
           name: dist
           path: dist
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+          path: src
+      - run: cp -r src/.github/scripts scripts
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -166,33 +171,11 @@ jobs:
             sleep 10
             adb shell dumpsys accessibility | grep -i -E "tagent|Bound services|Crashed|Binding" | head -40
             adb logcat -d | grep -i -E "tagent|AccessibilityManagerService|AccessibilityServiceConnection" | tail -60
-            adb shell pidof tr.tubitak.tagent || (echo "::error::Erişilebilirlik hizmeti açılınca uygulama çöktü"; adb logcat -d -s AndroidRuntime:E | tail -80; exit 1)
+            adb wait-for-device; adb shell pidof tr.tubitak.tagent || (echo "::error::Erişilebilirlik hizmeti açılınca uygulama çöktü"; adb logcat -d -s AndroidRuntime:E | tail -80; exit 1)
             adb logcat -d -s AndroidRuntime:E | grep -i -A30 "tagent" | head -80
             adb logcat -d -s TAgent:V | tail -20
             adb logcat -d -s TAgent:V | grep -q "hizmet bağlandı" || (echo "::error::Erişilebilirlik hizmeti bağlanmadı"; adb logcat -d | grep -i -E "accessib|tagent|FATAL" | tail -80; exit 1)
-            echo "== Senaryo 1: hazır komut başka uygulamayı açar, ekran paneli görünür =="
-            adb shell "am start -n tr.tubitak.tagent/tr.tubitak.tagent.app.MainActivity -a tr.tubitak.tagent.COMMAND --es command 'Alarmları göster'"
-            sleep 8
-            adb shell pidof tr.tubitak.tagent || (echo "::error::Hazır komut/panel sırasında uygulama çöktü"; adb logcat -d -s AndroidRuntime:E | tail -80; exit 1)
-            adb shell dumpsys accessibility | grep -E "Bound services|Crashed services" | head -4
-            echo "== Senaryo 2: telefon uygulama sürecini öldürür (HyperOS benzeri) =="
-            adb root >/dev/null 2>&1 || true; sleep 3; adb wait-for-device
-            OLD=$(adb shell pidof tr.tubitak.tagent | tr -d '\r')
-            adb shell kill -9 $OLD || adb shell am kill tr.tubitak.tagent || true
-            sleep 20
-            echo "eski pid $OLD, yeni pid: $(adb shell pidof tr.tubitak.tagent | tr -d '\r')"
-            adb shell dumpsys accessibility | grep -E "Bound services|Crashed services|Binding services" | head -6
-            N=$(adb logcat -d -s TAgent:V | grep -c "hizmet bağlandı" || true)
-            echo "hizmet bağlandı sayısı: $N"
-            [ "$N" -ge 2 ] && echo "Süreç öldürülünce sistem hizmeti yeniden bağladı." || echo "::warning::API ${{ matrix.api }}: süreç öldürülünce hizmet yeniden bağlanmadı"
-            echo "== Senaryo 3: aynı APK üstüne güncelleme =="
-            adb install -r dist/*.apk
-            sleep 20
-            adb shell dumpsys accessibility | grep -E "Bound services|Crashed services|Binding services" | head -6
-            M=$(adb logcat -d -s TAgent:V | grep -c "hizmet bağlandı" || true)
-            echo "hizmet bağlandı sayısı: $M"
-            [ "$M" -gt "$N" ] && echo "Güncellemeden sonra hizmet yeniden bağlandı." || echo "::warning::API ${{ matrix.api }}: güncellemeden sonra hizmet yeniden bağlanmadı"
-            adb logcat -d -s TAgent:V | tail -30
+            bash scripts/android-a11y-scenarios.sh ${{ matrix.api }}
 
   release:
     needs: [ build, install-test ]

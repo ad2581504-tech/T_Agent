@@ -32,6 +32,8 @@ import tr.tubitak.tagent.core.safety.AppAllowlist
 class AndroidFastActionExecutor(
     context: Context,
     private val installed: InstalledApps = InstalledApps(context),
+    /** Telefonun genel düğmesine bas (AccessibilityService.GLOBAL_ACTION_*); hizmet bağlı değilse `null`. */
+    private val globalAction: (Int) -> Boolean? = { null },
 ) : FastActionExecutor {
     private val context = context.applicationContext
 
@@ -70,6 +72,9 @@ class AndroidFastActionExecutor(
         is FastAction.TellTime -> tellTime(action.date)
         is FastAction.Ringer -> ringer(action.vibrate)
         is FastAction.Panel -> panel(action.feature, action.on)
+        is FastAction.NewNote -> newNote(action.text)
+        is FastAction.WebSearch -> webSearch(action.query)
+        is FastAction.Global -> global(action.kind)
         FastAction.Camera -> launch(
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
             missing = "Bu cihazda kamera uygulaması bulunamadı.",
@@ -153,9 +158,64 @@ class AndroidFastActionExecutor(
                 add(Intent(Settings.ACTION_DATA_ROAMING_SETTINGS))
                 add(Intent(Settings.ACTION_WIRELESS_SETTINGS))
             }
+            FastPath.Feature.Brightness -> listOf(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            FastPath.Feature.DarkMode -> listOf(Intent(DARK_THEME_SETTINGS), Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            FastPath.Feature.DoNotDisturb -> listOf(Intent(ZEN_MODE_SETTINGS), Intent(Settings.ACTION_SOUND_SETTINGS))
+            FastPath.Feature.Hotspot -> listOf(Intent(TETHER_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        }
+        if (feature == FastPath.Feature.Brightness) {
+            val dir = if (on) "sağa" else "sola"
+            return launchFirst(intents, note = "Parlaklık kaydırıcısını $dir çekin.")
         }
         val verb = if (on) "açmak" else "kapatmak"
         return launchFirst(intents, note = "${feature.labelTr} özelliğini $verb için anahtarına dokunun.")
+    }
+
+    /**
+     * Not uygulamasını yazıyla açar (paylaş Intent'i). Bilinen not uygulamalarından biri kuruluysa
+     * doğrudan o açılır; yoksa telefon hangi uygulamayla açılacağını sorar. Yazı panoya da kopyalanır.
+     */
+    private fun newNote(text: String): FastOutcome {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        runCatching {
+            context.getSystemService(android.content.ClipboardManager::class.java)
+                ?.setPrimaryClip(android.content.ClipData.newPlainText("T-Agent not", text))
+        }
+        val pm = context.packageManager
+        val pkg = NOTE_APPS.firstOrNull { p -> pm.queryIntentActivities(Intent(send).setPackage(p), 0).isNotEmpty() }
+        val outcome = if (pkg != null) {
+            launch(Intent(send).setPackage(pkg), missing = "Not uygulaması açılamadı.")
+        } else {
+            launch(Intent.createChooser(send, "Notu hangi uygulamaya yazayım?"), missing = "Telefonda not uygulaması bulunamadı.")
+        }
+        val tail = if (pkg != null) "Kaydetmek için not uygulamasında geri tuşuna veya ✓ işaretine basın." else "Listeden not uygulamanızı seçin."
+        return if (outcome.success) outcome.copy(detailTr = "$tail Yazı panoya da kopyalandı.") else outcome
+    }
+
+    private fun webSearch(query: String): FastOutcome {
+        val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, query)
+        val outcome = launch(search, missing = "")
+        if (outcome.success) return outcome
+        val url = Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))
+        return launch(Intent(Intent.ACTION_VIEW, url), missing = "Telefonda internet tarayıcısı bulunamadı.")
+    }
+
+    private fun global(kind: FastPath.GlobalKind): FastOutcome {
+        val code = when (kind) {
+            FastPath.GlobalKind.Notifications -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
+            FastPath.GlobalKind.QuickSettings -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
+            FastPath.GlobalKind.Lock -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                    return FastOutcome(false, detailTr = "Ekranı kilitlemek için Android 9 veya üstü gerekir. Yan tuşa basabilirsiniz.")
+                }
+                android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN
+            }
+        }
+        return when (globalAction(code)) {
+            true -> FastOutcome(true, verified = false)
+            false -> FastOutcome(false, detailTr = "${kind.labelTr} açılamadı.")
+            null -> FastOutcome(false, detailTr = "Bunun için T-Agent Yardımcı hizmeti çalışıyor olmalı (ana ekrandaki karta bakın).")
+        }
     }
 
     private fun torch(on: Boolean): FastOutcome {
@@ -242,5 +302,14 @@ class AndroidFastActionExecutor(
     private companion object {
         /** Android 13+ "Ekran boyutu ve metin" sayfası; yoksa Ekran ayarlarına düşülür. */
         const val TEXT_READING_SETTINGS = "android.settings.TEXT_READING_SETTINGS"
+        const val DARK_THEME_SETTINGS = "android.settings.DARK_THEME_SETTINGS"
+        const val ZEN_MODE_SETTINGS = "android.settings.ZEN_MODE_SETTINGS"
+        const val TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
+
+        /** Bilinen not uygulamaları (Google Keep, Xiaomi Notlar, Samsung Notes, OPPO/realme, Huawei). */
+        val NOTE_APPS = listOf(
+            "com.google.android.keep", "com.miui.notes", "com.samsung.android.app.notes",
+            "com.coloros.note", "com.oneplus.note", "com.huawei.notepad",
+        )
     }
 }

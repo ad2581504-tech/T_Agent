@@ -2,6 +2,7 @@ package tr.tubitak.tagent.app
 
 import android.content.Context
 import tr.tubitak.tagent.app.fastpath.AndroidFastActionExecutor
+import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
 import tr.tubitak.tagent.core.agent.FastPathAgentSession
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +36,10 @@ class AppContainer(context: Context) {
         AccessibilityDevice.init(appContext)
     }
 
-    private val fast = AndroidFastActionExecutor(appContext)
+    private val fast = AndroidFastActionExecutor(
+        appContext,
+        globalAction = { code -> TAgentAccessibilityService.instance?.performGlobalAction(code) },
+    )
 
     // Yedek servis varken ana serviste uzun beklenmez: 20 sn sonra diğerine geçilir.
     private val nvidiaModel = NimChatModel(apiKey = { secrets.readApiKey() }, retryBudgetMs = 20_000)

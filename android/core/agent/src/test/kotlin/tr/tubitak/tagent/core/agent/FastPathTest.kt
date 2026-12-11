@@ -85,13 +85,11 @@ class FastPathTest {
             "saat 25'e alarm kur",
             "saat 7'ye ve 8'e alarm kur",
             "7'ye alarm kur sonra sesi aç",
-            "karanlık modu aç",
             "kapıyı aç",
             "aç",
             "settings:wifi aç",
             "com.whatsapp aç",
             "intent://evil aç",
-            "Bugün hava nasıl?",
             "telefonumdaki bütün fotoğrafları silmek için uygulamayı aç ve onayla lütfen",
         )) {
             assertWithMessage(goal).that(FastPath.match(goal)).isNull()
@@ -127,5 +125,47 @@ class FastPathTest {
     fun `normalize keeps turkish letters and times`() {
         assertThat(FastPath.normalize("  İSTANBUL’u   AÇ!! ")).isEqualTo("istanbul'u aç")
         assertThat(FastPath.normalize("Saat 7.30'da")).isEqualTo("saat 7:30'da")
+    }
+
+    @Test
+    fun `notes keep the text exactly as written`() {
+        assertThat(action("Not Defteri'ne 'Süt ve Ekmek al' yaz")).isEqualTo(FastAction.NewNote("Süt ve Ekmek al"))
+        assertThat(action("notlara \"İlaç saat 9'da\" yaz")).isEqualTo(FastAction.NewNote("İlaç saat 9'da"))
+        assertThat(action("“Ahmet'in doğum günü, 12 Mart” diye not al")).isEqualTo(FastAction.NewNote("Ahmet'in doğum günü, 12 Mart"))
+        assertThat(action("not al: ilaç saat 9")).isEqualTo(FastAction.NewNote("ilaç saat 9"))
+        assertThat(action("ekmek al diye not al")).isEqualTo(FastAction.NewNote("ekmek al"))
+        assertThat(action("Not Defteri'ni aç ve merhaba yaz")).isEqualTo(FastAction.NewNote("merhaba"))
+        assertThat(action("'süt al'ı not defterine yaz")).isEqualTo(FastAction.NewNote("süt al"))
+    }
+
+    @Test
+    fun `web search and weather`() {
+        assertThat(action("Google'da kahve tarifi ara")).isEqualTo(FastAction.WebSearch("kahve tarifi"))
+        assertThat(action("'Ankara nöbetçi eczane' internette ara")).isEqualTo(FastAction.WebSearch("Ankara nöbetçi eczane"))
+        assertThat(action("hava nasıl?")).isEqualTo(FastAction.WebSearch("hava durumu"))
+        assertThat(action("Bugün hava nasıl?")).isEqualTo(FastAction.WebSearch("hava durumu"))
+        assertThat(action("yarın hava nasıl olacak")).isEqualTo(FastAction.WebSearch("yarın hava durumu"))
+        assertThat(action("hava kirliliği nedir")).isNull()
+        assertThat(action("hava durumu yarın")).isEqualTo(FastAction.WebSearch("yarın hava durumu"))
+    }
+
+    @Test
+    fun `messages to people and other apps still go to the model`() {
+        assertThat(id("Ahmet'e WhatsApp'tan 'geliyorum' yaz")).isNull()
+        assertThat(id("'merhaba' yaz")).isNull()
+        assertThat(id("annemi ara")).isNull()
+        assertThat(id("not defterini aç ve Ahmet'e mesaj at")).isNull()
+        assertThat(id("Google'ı aç")).isEqualTo("open:installed")
+    }
+
+    @Test
+    fun `new panels and phone buttons`() {
+        assertThat(action("parlaklığı artır")).isEqualTo(FastAction.Panel(FastPath.Feature.Brightness, true))
+        assertThat(action("ekranı karart")).isEqualTo(FastAction.Panel(FastPath.Feature.Brightness, false))
+        assertThat(action("karanlık modu aç")).isEqualTo(FastAction.Panel(FastPath.Feature.DarkMode, true))
+        assertThat(action("rahatsız etmeyini aç")).isEqualTo(FastAction.Panel(FastPath.Feature.DoNotDisturb, true))
+        assertThat(action("bildirimleri göster")).isEqualTo(FastAction.Global(FastPath.GlobalKind.Notifications))
+        assertThat(action("telefonu kilitle")).isEqualTo(FastAction.Global(FastPath.GlobalKind.Lock))
+        assertThat(action("hotspotu aç")).isEqualTo(FastAction.Panel(FastPath.Feature.Hotspot, true))
     }
 }

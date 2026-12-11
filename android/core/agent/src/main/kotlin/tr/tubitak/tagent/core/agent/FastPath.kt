@@ -62,9 +62,23 @@ object FastPath {
          * (Bluetooth, konum, uçak modu, mobil veri); kullanıcı tek dokunuşla açar/kapatır.
          */
         data class Panel(val feature: Feature, val on: Boolean) : FastAction
+
+        /** Yeni not: not uygulaması verilen yazıyla açılır ("Not Defteri'ne 'süt al' yaz", "not al: ilaç saat 9"). */
+        data class NewNote(val text: String) : FastAction
+
+        /** İnternette ara ("Google'da hava durumu ara", "hava nasıl"). */
+        data class WebSearch(val query: String) : FastAction
+
+        /** Telefonun genel düğmeleri (bildirimler, hızlı ayarlar, ekranı kilitle); yardımcı hizmet gerekir. */
+        data class Global(val kind: GlobalKind) : FastAction
     }
 
-    enum class Feature(val labelTr: String) { Bluetooth("Bluetooth"), Location("Konum"), Airplane("Uçak modu"), MobileData("Mobil veri") }
+    enum class Feature(val labelTr: String) {
+        Bluetooth("Bluetooth"), Location("Konum"), Airplane("Uçak modu"), MobileData("Mobil veri"),
+        Brightness("Ekran parlaklığı"), DarkMode("Karanlık mod"), DoNotDisturb("Rahatsız Etmeyin"), Hotspot("Erişim noktası"),
+    }
+
+    enum class GlobalKind(val labelTr: String) { Notifications("Bildirimler"), QuickSettings("Hızlı ayarlar"), Lock("Ekran kilidi") }
 
     enum class VolumeChange { Up, Down, Mute }
 
@@ -136,6 +150,34 @@ object FastPath {
         SimpleCommand("data:on", listOf("mobil veri", "hücresel veri", "veri"), ON_VERBS, FastAction.Panel(Feature.MobileData, true), "Mobil veriyi aç", "İnternet paneli açıldı."),
         SimpleCommand("data:off", listOf("mobil veri", "hücresel veri", "veri"), OFF_VERBS, FastAction.Panel(Feature.MobileData, false), "Mobil veriyi kapat", "İnternet paneli açıldı."),
         SimpleCommand(
+            "brightness:up", listOf("parlaklık", "parlaklığ", "ekran parlaklığ", "ekran ışığ", "ekranın ışığ", "ekran"),
+            listOf("artır", "arttır", "artırır", "yükselt", "aç", "açar", "aydınlat"),
+            FastAction.Panel(Feature.Brightness, true), "Parlaklık ayarını aç", "Parlaklık ayarı açıldı.",
+        ),
+        SimpleCommand(
+            "brightness:down", listOf("parlaklık", "parlaklığ", "ekran parlaklığ", "ekran ışığ", "ekranın ışığ", "ekran"),
+            listOf("azalt", "azaltır", "düşür", "kıs", "kısar", "karart"),
+            FastAction.Panel(Feature.Brightness, false), "Parlaklık ayarını aç", "Parlaklık ayarı açıldı.",
+        ),
+        SimpleCommand("dark:on", listOf("karanlık mod", "karanlık tema", "gece modu", "koyu tema", "koyu mod"), ON_VERBS + listOf("geç", "al"),
+            FastAction.Panel(Feature.DarkMode, true), "Karanlık modu aç", "Karanlık mod ayarı açıldı."),
+        SimpleCommand("dark:off", listOf("karanlık mod", "karanlık tema", "gece modu", "koyu tema", "koyu mod"), OFF_VERBS,
+            FastAction.Panel(Feature.DarkMode, false), "Karanlık modu kapat", "Karanlık mod ayarı açıldı."),
+        SimpleCommand("dnd:on", listOf("rahatsız etmeyin", "rahatsız etme", "rahatsız etmeyin modu"), ON_VERBS + listOf("al", "geç"),
+            FastAction.Panel(Feature.DoNotDisturb, true), "Rahatsız Etmeyin'i aç", "Rahatsız Etmeyin ayarı açıldı."),
+        SimpleCommand("dnd:off", listOf("rahatsız etmeyin", "rahatsız etme", "rahatsız etmeyin modu"), OFF_VERBS,
+            FastAction.Panel(Feature.DoNotDisturb, false), "Rahatsız Etmeyin'i kapat", "Rahatsız Etmeyin ayarı açıldı."),
+        SimpleCommand("hotspot:on", listOf("erişim noktası", "hotspot", "internet paylaşımı", "mobil erişim noktası"), ON_VERBS,
+            FastAction.Panel(Feature.Hotspot, true), "Erişim noktasını aç", "Erişim noktası ayarı açıldı."),
+        SimpleCommand("hotspot:off", listOf("erişim noktası", "hotspot", "internet paylaşımı", "mobil erişim noktası"), OFF_VERBS,
+            FastAction.Panel(Feature.Hotspot, false), "Erişim noktasını kapat", "Erişim noktası ayarı açıldı."),
+        SimpleCommand("global:notifications", listOf("bildirim", "bildirimler", "bildirimlerim", "bildirim paneli"), OPEN_VERBS + listOf("indir"),
+            FastAction.Global(GlobalKind.Notifications), "Bildirimleri göster", "Bildirimler açıldı."),
+        SimpleCommand("global:quick", listOf("hızlı ayarlar", "kontrol merkezi", "hızlı ayar"), OPEN_VERBS,
+            FastAction.Global(GlobalKind.QuickSettings), "Hızlı ayarları aç", "Hızlı ayarlar açıldı."),
+        SimpleCommand("global:lock", listOf("telefon", "ekran", "telefonu", "ekranı"), listOf("kilitle", "kilitler", "kilitleyebilir"),
+            FastAction.Global(GlobalKind.Lock), "Ekranı kilitle", "Ekran kilitlendi."),
+        SimpleCommand(
             "camera:photo", listOf("fotoğraf", "resim", "selfie", "özçekim"),
             listOf("çek", "çeker", "çekebilir", "çeksene"),
             FastAction.Camera, "Kamerayı aç", "Kamera açıldı.",
@@ -173,6 +215,8 @@ object FastPath {
 
     /** Görev bir hazır komutsa onu döndürür; değilse `null` (görev modele gider). */
     fun match(goal: String): FastCommand? {
+        // Yazı içeren komutlar (not, internette arama) uzun ve noktalamalı olabilir: önce onlara bakılır.
+        parseText(goal)?.let { return it }
         // Uzun metinler, birden fazla cümle veya virgüllü istekler hiçbir zaman hazır komut değildir.
         if (goal.length > 60 || '\n' in goal || ',' in goal) return null
         // Paket adı, adres veya Intent ("com.x aç", "intent://…") hiçbir zaman hazır komut değildir.
@@ -264,6 +308,101 @@ object FastPath {
         }
         return null
     }
+
+    // ---- Yazı içeren komutlar ----
+
+    /** Tırnak işaretleri: düz, kıvrık ve Türkçe klavyedeki biçimler. */
+    private const val Q = "\"'“”‘’«»„"
+
+    /**
+     * Tırnak içindeki yazı. Açılış tırnağından önce boşluk olmalı (Türkçe kesme işareti "Defteri'ne"
+     * açılış sayılmasın); kapanıştan sonra en çok 4 harflik ek gelebilir ("'süt al'ı yaz").
+     */
+    private val QUOTED = Regex("(?:^|\\s)[$Q](.+)[$Q]\\p{L}{0,4}(?=\\s|$|[.!?])")
+
+    private val NOTE_TARGET = Regex("^(?:google )?(?:not defter|notlar|not|nota|notum|notlarım|keep|ajanda)\\p{L}*$")
+    private val WRITE_VERBS = setOf("yaz", "yazar", "yazın", "yazabilir", "yazsana", "ekle", "ekler", "kaydet", "kaydeder", "not")
+    private val NOTE_VERBS = setOf("al", "alır", "alabilir", "alın", "et", "eder", "yaz", "düş", "tut")
+    private val SEARCH_TARGET = Regex("^(?:google|internet|web|tarayıcı|chrome)\\p{L}*$")
+    private val SEARCH_VERBS = setOf("ara", "arar", "arat", "aratır", "arayabilir", "arasana", "bul", "bulur", "sorgula")
+    private const val MAX_TEXT = 500
+
+    /**
+     * "Not Defteri'ne 'süt al' yaz", "not al: ilaç saat 9'da", "ekmek al diye not al",
+     * "Google'da hava durumu ara", "'Ankara hava durumu'nu internette ara", "hava nasıl".
+     * Yazının kendisi olduğu gibi (büyük/küçük harf korunarak) kullanılır.
+     */
+    private fun parseText(goal: String): FastCommand? {
+        val raw = goal.trim().trimEnd('.', '!', '?', ' ')
+        if (raw.isEmpty() || raw.length > MAX_TEXT + 60) return null
+        val words = normalize(raw).split(' ').filter { it.isNotEmpty() && it !in FILLER }.toMutableList()
+        while (words.isNotEmpty() && words.last() in QUESTION) words.removeAt(words.lastIndex)
+        val weatherWords = setOf("nasıl", "durumu", "durumunu", "bugün", "yarın", "göster", "söyle", "ne", "olacak", "kaç", "derece")
+        if (words.size in 2..4 && "hava" in words && words.filter { it != "hava" }.all { it in weatherWords }) {
+            val q = if ("yarın" in words) "yarın hava durumu" else "hava durumu"
+            return FastCommand("search", FastAction.WebSearch(q), "İnternette \"$q\" ara", "Hava durumu için arama açıldı.")
+        }
+
+        val quoted = QUOTED.find(raw)
+        val text: String
+        val rest: List<String>
+        if (quoted != null) {
+            text = quoted.groupValues[1].trim()
+            rest = normalize(raw.replaceRange(quoted.range, " ")).split(' ').filter { it.isNotEmpty() && it !in FILLER }
+        } else {
+            return parseUnquoted(raw, words)
+        }
+        if (text.isEmpty() || text.length > MAX_TEXT || rest.isEmpty() || rest.size > 5) return null
+        val verb = rest.last()
+        val targets = rest.dropLast(1).filter { it !in setOf("diye", "olarak", "yeni", "bir") }
+        val noteTarget = targets.isNotEmpty() && targets.joinToString(" ").replace("'", "").let { t ->
+            NOTE_TARGET.matches(t) || t.split(' ').all { NOTE_TARGET.matches(it) || it == "defteri" || it.startsWith("defter") }
+        }
+        return when {
+            verb in WRITE_VERBS && noteTarget -> note(text)
+            // "'süt al' diye not al", "'süt al' not al"
+            verb in NOTE_VERBS && targets.lastOrNull()?.let { it == "not" || it == "notu" } == true &&
+                targets.dropLast(1).all { it == "diye" || NOTE_TARGET.matches(it.replace("'", "")) } -> note(text)
+            verb in SEARCH_VERBS && targets.all { SEARCH_TARGET.matches(it.replace("'", "")) } && targets.isNotEmpty() -> search(text)
+            else -> null
+        }
+    }
+
+    /** Tırnaksız biçimler: "not al: …", "… diye not al", "Google'da … ara". */
+    private fun parseUnquoted(raw: String, words: List<String>): FastCommand? {
+        val tokens = raw.split(Regex("\\s+"))
+        if (tokens.size < 3) return null
+        val lower = tokens.map { normalize(it).trim(':') }
+        // "not al: ilaç saat 9", "not et süt al", "yeni not ekmek al"
+        if ((lower[0] == "not" && lower[1] in NOTE_VERBS) || (lower[0] == "yeni" && lower[1] == "not")) {
+            val text = tokens.drop(2).joinToString(" ").trimStart(':', ' ')
+            return text.takeIf { it.isNotBlank() && it.length <= MAX_TEXT }?.let { note(it) }
+        }
+        // "Not Defteri'ni aç ve merhaba yaz" (Windows sürümündeki örnekle aynı)
+        val ve = lower.indexOf("ve")
+        if (ve >= 2 && lower[ve - 1] in OPEN_VERBS && lower.last() in WRITE_VERBS && lower.size - ve >= 3) {
+            val target = lower.subList(0, ve - 1).joinToString(" ").replace("'", "")
+            if (target.split(' ').all { NOTE_TARGET.matches(it) || it.startsWith("defter") }) {
+                val text = tokens.subList(ve + 1, tokens.size - 1).joinToString(" ")
+                return text.takeIf { it.isNotBlank() && it.length <= MAX_TEXT }?.let { note(it) }
+            }
+        }
+        // "ekmek al diye not al"
+        val diye = lower.indexOf("diye")
+        if (diye > 0 && lower.size - diye in 3..3 && lower[diye + 1] == "not" && lower.last() in NOTE_VERBS) {
+            return note(tokens.take(diye).joinToString(" ")).takeIf { tokens.take(diye).joinToString(" ").length <= MAX_TEXT }
+        }
+        // "Google'da hava durumu ara", "internette kahve tarifi ara"
+        if (lower.size <= 12 && SEARCH_TARGET.matches(lower[0].replace("'", "")) && lower.last() in SEARCH_VERBS) {
+            val text = tokens.subList(1, tokens.size - 1).joinToString(" ")
+            return text.takeIf { it.isNotBlank() && words.size >= 3 }?.let { search(it) }
+        }
+        return null
+    }
+
+    private fun note(text: String) = FastCommand("note", FastAction.NewNote(text), "Not al: $text", "Not uygulaması yazınızla açıldı.")
+
+    private fun search(text: String) = FastCommand("search", FastAction.WebSearch(text), "İnternette \"$text\" ara", "\"$text\" için arama açıldı.")
 
     private val QUESTION_WORDS = setOf("kaç", "kaçı", "kaçta", "ne", "nedir", "durumu", "yüzde", "yüzdesi", "kadar", "göster", "söyle")
 
