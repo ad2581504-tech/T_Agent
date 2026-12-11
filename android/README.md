@@ -17,7 +17,7 @@ Plan ve gerekçeler: proje planı belgesi (Android geçiş planı).
 
 ## Derleme
 
-JDK 17+ ve Android SDK (API 36) gerekir.
+JDK 17+ ve Android SDK (derleme API 37, hedef API 36) gerekir.
 
 ```bash
 cd android

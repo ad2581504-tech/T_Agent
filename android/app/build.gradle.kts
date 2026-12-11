@@ -9,7 +9,7 @@ val tagentVersionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").map {
 
 android {
     namespace = "tr.tubitak.tagent.app"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "tr.tubitak.tagent"
