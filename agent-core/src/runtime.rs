@@ -29,7 +29,9 @@ use crate::permission::PermissionManager;
 use crate::planner::{Observation, PlannerOptions, TaskPlanner};
 use crate::provider::{ChatMessage, ChatRequest, Provider};
 use crate::risk::RiskClassifier;
-use crate::screen_parser::{build_observation_payload, ScreenCapture, ScreenParser};
+use crate::screen_parser::{
+    build_observation_payload, observed_elements, ScreenCapture, ScreenParser,
+};
 use crate::types::*;
 use crate::verifier::{CompletionVerifier, Verification};
 
@@ -107,6 +109,10 @@ pub struct RuntimeSettings {
     /// Konumlandırıcı model (varsayılan Nemotron 3 Nano Omni).
     #[serde(default = "default_grounder_model")]
     pub grounder_model: String,
+    /// Set-of-Marks: ekran görüntüsünde etkileşimli öğelere numaralı
+    /// çerçeve çiz; model koordinat yerine numara (element_id) seçer.
+    #[serde(default)]
+    pub set_of_marks: bool,
 }
 
 fn default_grounder_model() -> String {
@@ -132,6 +138,7 @@ impl Default for RuntimeSettings {
             verifier_model: String::new(),
             grounding_enabled: false,
             grounder_model: default_grounder_model(),
+            set_of_marks: false,
         }
     }
 }
@@ -247,6 +254,8 @@ struct TurnObservation {
     image: Option<ModelImage>,
     /// Guard deseni eşleştiyse (görev henüz durdurulmadı; kullanıcıya sorulacak).
     guard_hits: Vec<String>,
+    /// Görüntüye Set-of-Marks numaraları çizildi mi?
+    marked: bool,
 }
 
 impl TurnObservation {
@@ -549,6 +558,17 @@ impl AgentRuntime {
             tracing::debug!(redacted, "parola alanları görüntüde karartıldı");
         }
 
+        // Set-of-Marks: model, gördüğü numarayla öğe listesindeki kimliği
+        // eşleştirir. Çizim tam çözünürlükte, küçültmeden önce yapılır.
+        let marked = self.settings().set_of_marks && {
+            let marks: Vec<_> = observed_elements(&parsed, self.config.observation_element_limit)
+                .into_iter()
+                .filter(|e| crate::som::is_markable(e))
+                .collect();
+            let scale = crate::som::label_scale(frame.width, self.config.screenshot_max_width);
+            crate::som::draw_marks(&mut frame, &marks, scale) > 0
+        };
+
         // Aynı kare küçültülüp kodlanır; ekran ikinci kez yakalanmaz.
         let png = cap
             .encode_png(&frame, self.config.screenshot_max_width)
@@ -588,6 +608,7 @@ impl AgentRuntime {
             } else {
                 Vec::new()
             },
+            marked,
         })
     }
 
@@ -1097,6 +1118,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let planner = TaskPlanner::new(Arc::clone(&self.provider), settings.model.clone())
             .with_options(PlannerOptions {
                 thinking: settings.thinking,
+                marked_screenshot: obs.marked,
                 ..PlannerOptions::default()
             });
         let elements_json = build_observation_payload(
@@ -1618,7 +1640,7 @@ mod tests {
     impl ScreenCapture for FakeCapture {
         fn capture(&mut self) -> Result<CapturedFrame> {
             Ok(CapturedFrame {
-                rgba: vec![0; 4],
+                rgba: vec![0; 2000 * 1000 * 4],
                 width: 2000,
                 height: 1000,
                 monitor: 0,
@@ -2118,5 +2140,32 @@ mod tests {
             Action::Click { x, y, .. } => assert_eq!((*x, *y), (1100.0, 430.0)),
             other => panic!("beklenmeyen eylem: {other:?}"),
         }
+    }
+
+    #[tokio::test]
+    async fn set_of_marks_draws_ids_and_tells_planner() {
+        let replies = || {
+            vec![
+                r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+                r#"{"verified":true}"#,
+            ]
+        };
+        // Kapalıyken planlayıcıya numara notu gitmez.
+        let (rt, provider, _e, _o) = runtime(replies());
+        rt.run_goal("x".into()).await.unwrap();
+        assert!(!provider.requests.lock().unwrap()[0].messages[1]
+            .text()
+            .contains("işaretlidir"));
+
+        let (rt, provider, _e, _o) = runtime(replies());
+        rt.set_settings(RuntimeSettings {
+            set_of_marks: true,
+            ..rt.settings()
+        });
+        rt.run_goal("x".into()).await.unwrap();
+        let requests = provider.requests.lock().unwrap();
+        let text = requests[0].messages[1].text();
+        assert!(text.contains("işaretlidir"), "{text}");
+        assert!(text.contains("\"el-1\"") || text.contains("el-1"));
     }
 }

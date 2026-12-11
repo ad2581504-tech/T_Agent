@@ -71,10 +71,10 @@ fn clip_value(v: &str) -> String {
 }
 
 /// Modelin tıklayabileceği öğeler önce gelir; adsız kaplar en sona kalır.
-fn element_priority(e: &crate::types::ScreenElement) -> u8 {
+/// Tıklanabilir/yazılabilir bir rol mü?
+pub fn is_interactive(e: &crate::types::ScreenElement) -> bool {
     use crate::types::ElementRole::*;
-    let named = !e.caption.trim().is_empty();
-    let interactive = matches!(
+    matches!(
         e.role,
         Button
             | Edit
@@ -88,7 +88,12 @@ fn element_priority(e: &crate::types::ScreenElement) -> u8 {
             | TreeItem
             | DataItem
             | Slider
-    );
+    )
+}
+
+fn element_priority(e: &crate::types::ScreenElement) -> u8 {
+    let named = !e.caption.trim().is_empty();
+    let interactive = is_interactive(e);
     match (interactive, named) {
         (true, true) => 0,
         (false, true) => 1,
@@ -108,6 +113,23 @@ fn element_priority(e: &crate::types::ScreenElement) -> u8 {
 /// şartı). Koordinatlar `scale` ile görüntü uzayına çevrilir
 /// (`görüntü_px = ekran_px * scale`), böylece model ekran görüntüsünde
 /// gördüğü konumla aynı sayıları kullanır.
+/// Modele gidecek öğeler, öncelik sırasıyla (öğe listesi ve Set-of-Marks
+/// aynı kümeyi kullanır).
+pub fn observed_elements(
+    result: &ScreenParseResult,
+    max_elements: usize,
+) -> Vec<&crate::types::ScreenElement> {
+    let mut ranked: Vec<&crate::types::ScreenElement> = result
+        .elements
+        .iter()
+        .filter(|e| e.bbox.w > 1.0 && e.bbox.h > 1.0)
+        .collect();
+    // Kararlı sıralama: aynı öncelikte ağaç sırası korunur.
+    ranked.sort_by_key(|e| element_priority(e));
+    ranked.truncate(max_elements);
+    ranked
+}
+
 pub fn build_observation_payload(
     result: &ScreenParseResult,
     max_elements: usize,
@@ -126,16 +148,8 @@ pub fn build_observation_payload(
     } else {
         1.0
     };
-    let mut ranked: Vec<&crate::types::ScreenElement> = result
-        .elements
-        .iter()
-        .filter(|e| e.bbox.w > 1.0 && e.bbox.h > 1.0)
-        .collect();
-    // Kararlı sıralama: aynı öncelikte ağaç sırası korunur.
-    ranked.sort_by_key(|e| element_priority(e));
-    let elements = ranked
+    let elements = observed_elements(result, max_elements)
         .into_iter()
-        .take(max_elements)
         .map(|e| {
             let (cx, cy) = e.center();
             CompactElement {
