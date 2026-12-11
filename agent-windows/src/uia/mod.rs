@@ -382,6 +382,41 @@ fn foreground_window() -> Option<isize> {
     }
 }
 
+/// Ön plandaki pencerenin süreç adı (küçük harf, uzantısız). Mağaza
+/// uygulamalarında (Hesap Makinesi …) üst pencere `ApplicationFrameHost`'a
+/// aittir; asıl uygulama onun çocuk penceresindedir.
+pub fn foreground_process_name() -> Option<String> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, GetForegroundWindow, GetWindowThreadProcessId,
+    };
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_invalid() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut pid));
+        let name = process_name(pid);
+        if !name.eq_ignore_ascii_case("ApplicationFrameHost") {
+            return (!name.is_empty()).then(|| name.to_lowercase());
+        }
+        let mut child = FindWindowExW(Some(hwnd), None, PCWSTR::null(), PCWSTR::null()).ok();
+        while let Some(c) = child.filter(|c| !c.is_invalid()) {
+            let mut cpid = 0u32;
+            GetWindowThreadProcessId(c, Some(&mut cpid));
+            if cpid != 0 && cpid != pid {
+                let n = process_name(cpid);
+                if !n.is_empty() {
+                    return Some(n.to_lowercase());
+                }
+            }
+            child = FindWindowExW(Some(hwnd), Some(c), PCWSTR::null(), PCWSTR::null()).ok();
+        }
+        Some(name.to_lowercase())
+    }
+}
+
 fn handle_of(el: &UIElement) -> Option<isize> {
     el.get_native_window_handle().ok().map(|h| {
         let raw: isize = h.into();

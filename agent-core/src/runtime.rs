@@ -908,9 +908,31 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
         self.set_state(AgentState::Executing);
 
         let obs = TurnObservation::empty();
+        let mut notes: Vec<String> = Vec::new();
         for (step, fast) in plan.steps.iter_mut().zip(&cmd.steps) {
+            if let Some(app) = fast.require_foreground {
+                if !self.wait_for_foreground(app).await {
+                    step.status = StepStatus::Blocked;
+                    self.emit(AgentEvent::StepEnd {
+                        step_id: step.id,
+                        status: step.status,
+                        detail: "Uygulama öne gelmedi; yazı başka pencereye gitmesin diye durdum."
+                            .into(),
+                    });
+                    return Err(AgentError::Action(format!(
+                        "{} yapılamadı: uygulama penceresi öne gelmedi. Pencereye bir kez \
+tıklayıp tekrar deneyin.",
+                        step.intent
+                    )));
+                }
+            }
             match self.execute_step(step, &obs).await? {
-                StepResult::Ok(_) | StepResult::Done(_) => {}
+                StepResult::Ok(detail) => {
+                    if matches!(step.action, Action::TypeText { .. }) {
+                        notes.push(detail);
+                    }
+                }
+                StepResult::Done(_) => {}
                 StepResult::Failed(detail) => {
                     return Err(AgentError::Action(format!(
                         "{} yapılamadı: {detail}",
@@ -930,7 +952,72 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
                 }
             }
         }
+        // Sonuç ekranda doğrulanır (yerel UI Automation; modele bir şey gitmez).
+        if !cmd.verify_any.is_empty() {
+            return Ok(match self.screen_shows(&cmd.verify_any).await {
+                Some(true) => format!(
+                    "{} (Doğrulandı: sonuç ekranda {} olarak görülüyor; hızlı komut, modele sorulmadı.)",
+                    cmd.summary, cmd.verify_any[0]
+                ),
+                _ => format!(
+                    "{} (UYARI: sonuç ekranda doğrulanamadı, lütfen kontrol edin; hızlı komut.)",
+                    cmd.summary
+                ),
+            });
+        }
+        // Yazma adımı: yürütücü metni odaktaki alanda okuyup doğruladıysa.
+        if let Some(note) = notes.last() {
+            return Ok(if note.contains("UYARI") {
+                format!(
+                    "{} (UYARI: metnin ulaştığı doğrulanamadı, ekrandan kontrol edin; hızlı komut.)",
+                    cmd.summary
+                )
+            } else {
+                format!(
+                    "{} (Doğrulandı: metin uygulamada görüldü; hızlı komut, modele sorulmadı.)",
+                    cmd.summary
+                )
+            });
+        }
         Ok(format!("{} (Hızlı komut; modele sorulmadı.)", cmd.summary))
+    }
+
+    /// Ön plan uygulaması beklenen olana dönene kadar (en fazla ~5 sn) bekler.
+    async fn wait_for_foreground(&self, app: &str) -> bool {
+        for _ in 0..25 {
+            if self.kill.is_active() {
+                return false;
+            }
+            if self
+                .executor
+                .foreground_app()
+                .is_some_and(|fg| fg.eq_ignore_ascii_case(app))
+            {
+                return true;
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        false
+    }
+
+    /// Ekran metinlerinde beklenen değer görülüyor mu? Ekran izni yoksa `None`.
+    async fn screen_shows(&self, expected: &[String]) -> Option<bool> {
+        if !self.permissions.is_granted(Capability::ScreenCapture) {
+            return None;
+        }
+        for attempt in 0..3 {
+            tokio::time::sleep(Duration::from_millis(if attempt == 0 { 400 } else { 700 })).await;
+            let obs = self.observe_blocking().ok()?;
+            let mut texts: Vec<&str> = vec![obs.parsed.text_dump.as_str()];
+            for e in &obs.parsed.elements {
+                texts.push(e.caption.as_str());
+                texts.push(e.text.as_str());
+            }
+            if crate::fastpath::screen_shows(&texts, expected) {
+                return Some(true);
+            }
+        }
+        Some(false)
     }
 
     /// Kill switch tetiklenene kadar bekler (100 ms aralıkla yoklar).
@@ -1857,6 +1944,7 @@ mod tests {
     #[derive(Default)]
     struct RecordingExecutor {
         actions: Mutex<Vec<Action>>,
+        foreground: Mutex<Option<String>>,
     }
     #[async_trait]
     impl ActionExecutor for RecordingExecutor {
@@ -1868,6 +1956,9 @@ mod tests {
             })
         }
         fn set_kill_switch(&self, _active: bool) {}
+        fn foreground_app(&self) -> Option<String> {
+            self.foreground.lock().unwrap().clone()
+        }
     }
 
     #[derive(Default)]
@@ -2376,6 +2467,66 @@ mod tests {
         assert!(rt.run_goal("Hesap makinesini aç".into()).await.is_err());
         assert!(provider.requests.lock().unwrap().is_empty());
         assert!(executor.actions.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn fast_typing_waits_for_the_app_and_never_types_elsewhere() {
+        let (rt, provider, executor, _o) = runtime(vec![]);
+        // Ön planda başka bir uygulama var: metin yazılmaz.
+        *executor.foreground.lock().unwrap() = Some("chrome".into());
+        let rt = rt.with_config(RuntimeConfig {
+            settle: Duration::from_millis(0),
+            cursor_glide: Duration::from_millis(0),
+            focus_settle: Duration::from_millis(0),
+            ..RuntimeConfig::default()
+        });
+        let err = rt
+            .run_goal("Not Defteri'ne \"merhaba\" yaz".into())
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("öne gelmedi"), "{err}");
+        let actions = executor.actions.lock().unwrap().clone();
+        assert!(matches!(&actions[..], [Action::OpenApp { .. }]));
+        assert!(provider.requests.lock().unwrap().is_empty());
+
+        // Not Defteri öndeyse metin yazılır.
+        executor.actions.lock().unwrap().clear();
+        *executor.foreground.lock().unwrap() = Some("Notepad".into());
+        let summary = rt
+            .run_goal("Not Defteri'ne \"merhaba\" yaz".into())
+            .await
+            .unwrap();
+        assert!(summary.contains("Doğrulandı"), "{summary}");
+        let actions = executor.actions.lock().unwrap().clone();
+        assert!(matches!(&actions[1], Action::TypeText { text, .. } if text == "merhaba"));
+    }
+
+    #[tokio::test]
+    async fn fast_calculation_is_verified_on_screen() {
+        let (rt, provider, executor, _o, _rx) = runtime_with(
+            vec![],
+            FakeParser::with_values(&["Görüntülenen değer 5.888"]),
+        );
+        *executor.foreground.lock().unwrap() = Some("CalculatorApp".into());
+        let summary = rt
+            .run_goal("Hesap Makinesi'nde 128 * 46 hesapla".into())
+            .await
+            .unwrap();
+        assert!(
+            summary.starts_with("128 × 46 = 5.888 (Doğrulandı"),
+            "{summary}"
+        );
+        assert!(provider.requests.lock().unwrap().is_empty());
+
+        // Ekranda başka bir değer: başarı iddia edilmez, uyarı verilir.
+        let (rt, _p, executor, _o, _rx) =
+            runtime_with(vec![], FakeParser::with_values(&["Görüntülenen değer 0"]));
+        *executor.foreground.lock().unwrap() = Some("calculatorapp".into());
+        let summary = rt
+            .run_goal("Hesap Makinesi'nde 128 * 46 hesapla".into())
+            .await
+            .unwrap();
+        assert!(summary.contains("UYARI"), "{summary}");
     }
 
     #[tokio::test]

@@ -26,6 +26,10 @@ pub struct FastStep {
     pub action: Action,
     /// Eylem kaç kez uygulanacak (ör. ses tuşu her basışta %2 değiştirir).
     pub repeat: u8,
+    /// Bu adımdan önce ön plandaki uygulama bu olmalı (süreç adı, küçük
+    /// harf, ör. `notepad`). Yazı başka pencereye gitmesin diye: uygulama
+    /// öne gelmezse adım uygulanmaz.
+    pub require_foreground: Option<&'static str>,
 }
 
 /// Eşleşen hızlı komut.
@@ -36,6 +40,9 @@ pub struct FastCommand {
     pub steps: Vec<FastStep>,
     /// Başarıda gösterilecek özet.
     pub summary: String,
+    /// Bitince ekranda (UI Automation metinlerinde) aranacak metinler; biri
+    /// görülürse sonuç "doğrulandı" sayılır. Boşsa ekran okunmaz.
+    pub verify_any: Vec<String>,
 }
 
 /// "Aç" fiilinin kabul edilen biçimleri.
@@ -355,6 +362,9 @@ fn split(goal: &str) -> Option<(String, String)> {
 
 /// Görev bir hızlı komutsa onu döndürür; değilse `None` (görev modele gider).
 pub fn match_goal(goal: &str) -> Option<FastCommand> {
+    if let Some(cmd) = match_notepad_typing(goal).or_else(|| match_calculation(goal)) {
+        return Some(cmd);
+    }
     // Uzun metinler (ör. birden fazla cümle) hiçbir zaman hızlı komut değildir.
     if goal.chars().count() > 60 || goal.contains(['\n', ',']) {
         return None;
@@ -372,8 +382,10 @@ pub fn match_goal(goal: &str) -> Option<FastCommand> {
                         keys: keys.iter().map(|k| (*k).to_string()).collect(),
                     },
                     repeat: *repeat,
+                    require_foreground: None,
                 }],
                 summary: (*summary).to_string(),
+                verify_any: Vec::new(),
             });
         }
     }
@@ -393,6 +405,384 @@ pub fn match_goal(goal: &str) -> Option<FastCommand> {
     resolve_app(&object).map(open_command)
 }
 
+// -- metin yazma ve hesaplama ------------------------------------------------
+
+/// Karakter sayısını koruyarak Türkçe küçük harfe çevirir (dilimleme için).
+fn lower_1to1(text: &str) -> Vec<char> {
+    text.chars()
+        .map(|c| match c {
+            'I' => 'ı',
+            'İ' => 'i',
+            '’' | '‘' | '`' | '´' => '\'',
+            c => c.to_lowercase().next().unwrap_or(c),
+        })
+        .collect()
+}
+
+fn starts_with(hay: &[char], needle: &str) -> bool {
+    let n: Vec<char> = needle.chars().collect();
+    hay.len() >= n.len() && hay[..n.len()] == n[..]
+}
+
+fn ends_with(hay: &[char], needle: &str) -> bool {
+    let n: Vec<char> = needle.chars().collect();
+    hay.len() >= n.len() && hay[hay.len() - n.len()..] == n[..]
+}
+
+/// Baştaki "lütfen", sondaki nokta/ünlem/soru ve "lütfen" atılır; (başlangıç,
+/// bitiş) karakter aralığı döner.
+fn trim_politeness(lower: &[char]) -> (usize, usize) {
+    let mut start = 0;
+    let mut end = lower.len();
+    let ws = |c: char| c.is_whitespace();
+    while start < end && ws(lower[start]) {
+        start += 1;
+    }
+    for p in ["lütfen ", "lutfen "] {
+        if starts_with(&lower[start..end], p) {
+            start += p.chars().count();
+        }
+    }
+    loop {
+        while end > start && (ws(lower[end - 1]) || matches!(lower[end - 1], '.' | '!' | '?')) {
+            end -= 1;
+        }
+        let mut changed = false;
+        for p in [" lütfen", " lutfen"] {
+            if ends_with(&lower[start..end], p) {
+                end -= p.chars().count();
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    (start, end)
+}
+
+/// Tırnak içindeyse tırnakları atar; sondaki "diye"yi de.
+fn unquote(text: &str) -> String {
+    let mut t = text.trim();
+    if let Some(rest) = t.strip_suffix(" diye") {
+        t = rest.trim_end();
+    }
+    for (open, close) in [('"', '"'), ('“', '”'), ('\'', '\''), ('‘', '’'), ('«', '»')] {
+        if t.chars().count() >= 2 && t.starts_with(open) && t.ends_with(close) {
+            let inner: String = t.chars().skip(1).take(t.chars().count() - 2).collect();
+            return inner;
+        }
+    }
+    t.to_string()
+}
+
+/// "Not Defteri'ne "Merhaba" yaz", "Not Defteri'ni aç ve merhaba yaz" …
+fn match_notepad_typing(goal: &str) -> Option<FastCommand> {
+    let original: Vec<char> = goal.chars().collect();
+    let lower = lower_1to1(goal);
+    let (start, mut end) = trim_politeness(&lower);
+    let mut found_tail = false;
+    for tail in [
+        " yazar mısın",
+        " yazabilir misin",
+        " yazar mısınız",
+        " yazabilir misiniz",
+        " yazsana",
+        " yazın",
+        " yaz",
+    ] {
+        if ends_with(&lower[start..end], tail) {
+            end -= tail.chars().count();
+            found_tail = true;
+            break;
+        }
+    }
+    if !found_tail {
+        return None;
+    }
+    let body = &lower[start..end];
+    let mut prefixes: Vec<String> = Vec::new();
+    for name in ["not defteri", "notepad"] {
+        let (dat, acc): (&[&str], &[&str]) = if name == "notepad" {
+            (&["'e", "e"], &["'i", "i"])
+        } else {
+            (&["'ne", "ne"], &["'ni", "ni"])
+        };
+        for d in dat {
+            prefixes.push(format!("{name}{d} "));
+        }
+        for a in acc {
+            for conn in [" aç ve ", " açıp ", " aç, ", " aç ve sonra ", " açın ve "] {
+                prefixes.push(format!("{name}{a}{conn}"));
+            }
+        }
+    }
+    // En uzun önek önce ("… aç ve sonra" > "… aç ve").
+    prefixes.sort_by_key(|p| std::cmp::Reverse(p.chars().count()));
+    let prefix = prefixes.iter().find(|p| starts_with(body, p))?;
+    let text_start = start + prefix.chars().count();
+    let raw: String = original[text_start..end].iter().collect();
+    let text = unquote(&raw);
+    // Tırnaksız metinde başka bir iş de isteniyor olabilir ("selam yaz ve
+    // kaydet"): o zaman modele bırakılır. Tırnak içindeki metin olduğu gibi yazılır.
+    if text == raw.trim() {
+        let l: String = lower_1to1(&text).into_iter().collect();
+        let l = format!(" {l} ");
+        if [" ve ", " sonra ", " yaz ", " kaydet", " sil ", " kapat"]
+            .iter()
+            .any(|w| l.contains(w))
+        {
+            return None;
+        }
+    }
+    let n = text.chars().count();
+    if text.trim().is_empty() || n > 500 {
+        return None;
+    }
+    let preview: String = text.chars().take(60).collect();
+    let preview = if n > 60 {
+        format!("{preview}…")
+    } else {
+        preview
+    };
+    Some(FastCommand {
+        id: "type:notepad".into(),
+        steps: vec![
+            FastStep {
+                intent: "Not Defteri uygulamasını aç".into(),
+                action: Action::OpenApp {
+                    app: "notepad".into(),
+                },
+                repeat: 1,
+                require_foreground: None,
+            },
+            FastStep {
+                intent: format!("“{preview}” yaz"),
+                action: Action::TypeText {
+                    text,
+                    element_id: None,
+                },
+                repeat: 1,
+                require_foreground: Some("notepad"),
+            },
+        ],
+        summary: format!("Not Defteri'ne yazıldı: “{preview}”"),
+        verify_any: Vec::new(),
+    })
+}
+
+/// "Hesap Makinesi'nde 128 * 46 hesapla": tam sayılarla dört işlem.
+fn match_calculation(goal: &str) -> Option<FastCommand> {
+    let original: Vec<char> = goal.chars().collect();
+    let lower = lower_1to1(goal);
+    let (start, end) = trim_politeness(&lower);
+    let body: String = lower[start..end].iter().collect();
+    let mut expr: Option<String> = None;
+    for name in [
+        "hesap makinesinde ",
+        "hesap makinesi'nde ",
+        "hesap makinesiyle ",
+        "hesap makinesi ile ",
+    ] {
+        for verb in [" hesapla", " hesaplar mısın", " hesaplayabilir misin"] {
+            if let Some(mid) = body.strip_prefix(name).and_then(|r| r.strip_suffix(verb)) {
+                expr = Some(mid.to_string());
+            }
+            // "128 * 46 işlemini hesap makinesinde hesapla"
+            let tail = format!(" {}{}", name.trim_end(), verb);
+            if let Some(mid) = body.strip_suffix(tail.as_str()) {
+                let mid = mid
+                    .strip_suffix(" işlemini")
+                    .or_else(|| mid.strip_suffix("'ı"))
+                    .unwrap_or(mid);
+                expr = Some(mid.to_string());
+            }
+        }
+    }
+    let _ = original;
+    let expr = expr?;
+    let (typed, display) = normalize_expression(&expr)?;
+    let value = eval_expression(&typed)?;
+    let shown = format_tr(value);
+    Some(FastCommand {
+        id: "calc".into(),
+        steps: vec![
+            FastStep {
+                intent: "Hesap Makinesi uygulamasını aç".into(),
+                action: Action::OpenApp {
+                    app: "calculator".into(),
+                },
+                repeat: 1,
+                require_foreground: None,
+            },
+            FastStep {
+                intent: "Önceki hesabı temizle".into(),
+                action: Action::PressKeys {
+                    keys: vec!["esc".into()],
+                },
+                repeat: 1,
+                require_foreground: Some("calculatorapp"),
+            },
+            FastStep {
+                intent: format!("{display} işlemini yaz"),
+                action: Action::TypeText {
+                    text: format!("{typed}="),
+                    element_id: None,
+                },
+                repeat: 1,
+                require_foreground: Some("calculatorapp"),
+            },
+        ],
+        summary: format!("{display} = {shown}"),
+        verify_any: if shown == value.to_string() {
+            vec![shown]
+        } else {
+            vec![shown, value.to_string()]
+        },
+    })
+}
+
+/// İfadeyi hesap makinesine yazılacak biçime çevirir: yalnızca rakam,
+/// `+ - * /` ve parantez. (yazılacak, gösterilecek) döner.
+fn normalize_expression(expr: &str) -> Option<(String, String)> {
+    let mut typed = String::new();
+    let mut display = String::new();
+    let mut has_op = false;
+    let mut has_digit = false;
+    for c in expr.chars() {
+        let (t, d) = match c {
+            '0'..='9' => {
+                has_digit = true;
+                (c, c)
+            }
+            '+' => ('+', '+'),
+            '-' | '−' => ('-', '−'),
+            '*' | 'x' | '×' => ('*', '×'),
+            '/' | '÷' | ':' => ('/', '÷'),
+            '(' | ')' => (c, c),
+            ' ' | '.' => {
+                // Binlik ayırıcı nokta (1.000) atılır; boşluk yok sayılır.
+                continue;
+            }
+            _ => return None,
+        };
+        if matches!(t, '+' | '-' | '*' | '/') {
+            has_op = true;
+            display.push(' ');
+            display.push(d);
+            display.push(' ');
+        } else {
+            display.push(d);
+        }
+        typed.push(t);
+    }
+    (has_op && has_digit && typed.len() <= 60).then(|| (typed, display.trim().to_string()))
+}
+
+/// Tam sayı aritmetiği; bölme tam çıkmazsa `None` (modele bırakılır).
+fn eval_expression(expr: &str) -> Option<i128> {
+    struct P<'a> {
+        s: &'a [u8],
+        i: usize,
+    }
+    impl P<'_> {
+        fn peek(&self) -> Option<u8> {
+            self.s.get(self.i).copied()
+        }
+        fn expr(&mut self) -> Option<i128> {
+            let mut v = self.term()?;
+            while let Some(op) = self.peek().filter(|c| *c == b'+' || *c == b'-') {
+                self.i += 1;
+                let r = self.term()?;
+                v = if op == b'+' {
+                    v.checked_add(r)?
+                } else {
+                    v.checked_sub(r)?
+                };
+            }
+            Some(v)
+        }
+        fn term(&mut self) -> Option<i128> {
+            let mut v = self.atom()?;
+            while let Some(op) = self.peek().filter(|c| *c == b'*' || *c == b'/') {
+                self.i += 1;
+                let r = self.atom()?;
+                v = if op == b'*' {
+                    v.checked_mul(r)?
+                } else {
+                    if r == 0 || v % r != 0 {
+                        return None;
+                    }
+                    v / r
+                };
+            }
+            Some(v)
+        }
+        fn atom(&mut self) -> Option<i128> {
+            match self.peek()? {
+                b'(' => {
+                    self.i += 1;
+                    let v = self.expr()?;
+                    (self.peek()? == b')').then(|| self.i += 1)?;
+                    Some(v)
+                }
+                b'-' => {
+                    self.i += 1;
+                    self.atom()?.checked_neg()
+                }
+                b'0'..=b'9' => {
+                    let st = self.i;
+                    while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                        self.i += 1;
+                    }
+                    std::str::from_utf8(&self.s[st..self.i]).ok()?.parse().ok()
+                }
+                _ => None,
+            }
+        }
+    }
+    let mut p = P {
+        s: expr.as_bytes(),
+        i: 0,
+    };
+    let v = p.expr()?;
+    (p.i == expr.len()).then_some(v)
+}
+
+/// Ekran metinlerinde (öğe adları ve değerleri) beklenen değerlerden biri
+/// ayrı bir sözcük olarak geçiyor mu? "Görüntülenen değer 5.888" → evet;
+/// "15.888" veya "5.8889" → hayır.
+pub fn screen_shows(texts: &[&str], expected: &[String]) -> bool {
+    texts.iter().any(|t| {
+        t.split(|c: char| c.is_whitespace() || c == ':' || c == '=')
+            .map(|w| w.trim_matches(|c: char| matches!(c, ',' | '"' | '“' | '”' | '(' | ')')))
+            .map(|w| {
+                w.chars()
+                    .filter(|c| !matches!(c, '\u{202a}'..='\u{202e}'))
+                    .map(|c| if c == '−' { '-' } else { c })
+                    .collect::<String>()
+            })
+            .any(|w| expected.contains(&w))
+    })
+}
+
+/// Türkçe binlik ayırıcıyla yazar: 5888 → "5.888", -1234567 → "-1.234.567".
+pub fn format_tr(v: i128) -> String {
+    let digits = v.unsigned_abs().to_string();
+    let mut out = String::new();
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    if v < 0 {
+        format!("-{out}")
+    } else {
+        out
+    }
+}
+
 fn open_command(target: apps::AppTarget) -> FastCommand {
     FastCommand {
         id: format!("open:{}", target.key),
@@ -402,8 +792,10 @@ fn open_command(target: apps::AppTarget) -> FastCommand {
                 app: target.key.clone(),
             },
             repeat: 1,
+            require_foreground: None,
         }],
         summary: format!("{} açıldı.", target.label),
+        verify_any: Vec::new(),
     }
 }
 
@@ -507,9 +899,8 @@ mod tests {
     #[test]
     fn anything_else_goes_to_the_model() {
         for goal in [
-            "Not Defteri'ni aç ve merhaba yaz",
-            "not defterini aç, merhaba yaz",
-            "hesap makinesinde 2+2 hesapla",
+            "Not Defteri'ni aç ve merhaba yaz ve kaydet",
+            "not defterine selam yaz ve sonra kaydet",
             "masaüstündeki rapor dosyasını aç",
             "e-postamı aç",
             "spotify'ı aç",
@@ -522,6 +913,104 @@ mod tests {
         ] {
             assert_eq!(match_goal(goal), None, "{goal}");
         }
+    }
+
+    #[test]
+    fn notepad_typing_keeps_the_original_text() {
+        let typed = |goal: &str| {
+            match_goal(goal).and_then(|c| {
+                (c.id == "type:notepad").then(|| match &c.steps[1].action {
+                    Action::TypeText { text, .. } => text.clone(),
+                    _ => unreachable!(),
+                })
+            })
+        };
+        assert_eq!(
+            typed("Not Defteri'ne \"Merhaba Dünya\" yaz").as_deref(),
+            Some("Merhaba Dünya")
+        );
+        assert_eq!(
+            typed("not defterine Bugün hava güzel yaz").as_deref(),
+            Some("Bugün hava güzel")
+        );
+        assert_eq!(
+            typed("Not Defteri'ni aç ve “TÜBİTAK 2204-A” yaz lütfen.").as_deref(),
+            Some("TÜBİTAK 2204-A")
+        );
+        assert_eq!(
+            typed("not defterini açıp Şişli, Üsküdar yaz").as_deref(),
+            Some("Şişli, Üsküdar")
+        );
+        assert_eq!(typed("Notepad'e 'abc' diye yaz").as_deref(), Some("abc"));
+        assert_eq!(
+            typed("not defterine merhaba yazar mısın?").as_deref(),
+            Some("merhaba")
+        );
+        let cmd = match_goal("Not Defteri'ne selam yaz").unwrap();
+        assert_eq!(cmd.steps[1].require_foreground, Some("notepad"));
+        // Not Defteri dışında veya belirsiz istekler modele gider.
+        assert_eq!(match_goal("Word'e merhaba yaz"), None);
+        assert_eq!(match_goal("merhaba yaz"), None);
+        assert_eq!(match_goal("Not Defteri'ne yaz"), None);
+        assert_eq!(match_goal("Not Defteri'ne merhaba yaz ve kaydet"), None);
+    }
+
+    #[test]
+    fn calculations_are_typed_and_checked_on_screen() {
+        let cmd = match_goal("Hesap Makinesi'nde 128 * 46 hesapla").unwrap();
+        assert_eq!(cmd.id, "calc");
+        assert_eq!(cmd.summary, "128 × 46 = 5.888");
+        assert_eq!(
+            cmd.verify_any,
+            vec!["5.888".to_string(), "5888".to_string()]
+        );
+        assert!(matches!(&cmd.steps[2].action, Action::TypeText { text, .. } if text == "128*46="));
+        assert_eq!(
+            match_goal("hesap makinesinde 987 + 654 hesapla")
+                .unwrap()
+                .summary,
+            "987 + 654 = 1.641"
+        );
+        assert_eq!(
+            match_goal("Hesap makinesinde 1000 - 357 hesapla")
+                .unwrap()
+                .summary,
+            "1000 − 357 = 643"
+        );
+        assert_eq!(
+            match_goal("hesap makinesinde (2+3)x4 hesapla")
+                .unwrap()
+                .summary,
+            "(2 + 3) × 4 = 20"
+        );
+        assert_eq!(
+            match_goal("125 × 48 işlemini hesap makinesinde hesapla")
+                .unwrap()
+                .summary,
+            "125 × 48 = 6.000"
+        );
+        // Kesirli sonuç, harf veya işlem yoksa modele gider.
+        assert_eq!(match_goal("hesap makinesinde 10 / 3 hesapla"), None);
+        assert_eq!(match_goal("hesap makinesinde karekök 2 hesapla"), None);
+        assert_eq!(match_goal("hesap makinesinde 42 hesapla"), None);
+        assert_eq!(match_goal("hesap makinesinde 5 / 0 hesapla"), None);
+    }
+
+    #[test]
+    fn screen_check_matches_whole_numbers_only() {
+        let exp = vec!["5.888".to_string(), "5888".to_string()];
+        assert!(screen_shows(&["Görüntülenen değer 5.888"], &exp));
+        assert!(screen_shows(&["Display is 5888"], &exp));
+        assert!(!screen_shows(&["Görüntülenen değer 15.888"], &exp));
+        assert!(!screen_shows(&["128 × 46 ="], &exp));
+    }
+
+    #[test]
+    fn turkish_number_format() {
+        assert_eq!(format_tr(0), "0");
+        assert_eq!(format_tr(643), "643");
+        assert_eq!(format_tr(6000), "6.000");
+        assert_eq!(format_tr(-1234567), "-1.234.567");
     }
 
     #[test]

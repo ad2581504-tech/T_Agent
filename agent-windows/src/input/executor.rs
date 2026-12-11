@@ -447,6 +447,10 @@ mod uwp {
 
 #[async_trait::async_trait]
 impl ActionExecutor for WindowsExecutor {
+    fn foreground_app(&self) -> Option<String> {
+        uia::foreground_process_name()
+    }
+
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
         self.check_kill()?;
         match action {
