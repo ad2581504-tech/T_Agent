@@ -123,6 +123,9 @@ fun TAgentNavHost(container: AppContainer) {
                     onOpenAutostart = { context.openAutostartSettings() },
                     onOpenBattery = { context.openBatterySettings() },
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
+                    onCopyDiagnostics = {
+                        buildDiagnostics(context, a11yEnabled, connected, force = true)?.let { context.copyToClipboard(it) }
+                    },
                     onOpenSetup = {
                         nav.navigate(Routes.ONBOARDING) { popUpTo(Routes.HOME) { inclusive = true } }
                     },
@@ -175,13 +178,16 @@ fun TAgentNavHost(container: AppContainer) {
     }
 }
 
-/** Hizmet durumu ve son çökme kaydı; sorun yoksa `null` (bölüm gizlenir). */
-private fun buildDiagnostics(context: android.content.Context, enabled: Boolean, connected: Boolean): String? {
+/** Hizmet durumu, hizmet günlüğü, son kapanma nedenleri ve son çökme kaydı; sorun yoksa `null` (bölüm gizlenir). */
+internal fun buildDiagnostics(context: android.content.Context, enabled: Boolean, connected: Boolean, force: Boolean = false): String? {
     val crash = tr.tubitak.tagent.app.CrashLog.read(context)
     val serviceError = TAgentAccessibilityService.lastError
     val broken = enabled && !connected
-    if (crash == null && serviceError == null && !broken) return null
+    if (!force && crash == null && serviceError == null && !broken) return null
+    val health = tr.tubitak.tagent.platform.accessibility.ServiceHealth
+    val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
     return buildString {
+        append("T-Agent ").append(version.orEmpty()).append('\n')
         append("Yardımcı hizmet: ").append(
             when {
                 connected -> "çalışıyor"
@@ -189,9 +195,16 @@ private fun buildDiagnostics(context: android.content.Context, enabled: Boolean,
                 else -> "kapalı"
             },
         ).append('\n')
+        append("Sistem hizmeti bağlı görüyor mu: ").append(if (runCatching { health.boundBySystem(context) }.getOrDefault(false)) "evet" else "hayır").append('\n')
+        append("Uygulama süreci: pid ").append(android.os.Process.myPid()).append('\n')
         append("Telefon: ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
-            .append(" · Android ").append(android.os.Build.VERSION.RELEASE).append('\n')
+            .append(" · Android ").append(android.os.Build.VERSION.RELEASE)
+            .append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n")
         serviceError?.let { append("Hizmet hatası: ").append(it).append('\n') }
+        health.recentExits(context).takeIf { it.isNotEmpty() }?.let {
+            append("\nSon kapanmalar:\n").append(it.joinToString("\n")).append('\n')
+        }
+        health.log(context)?.let { append("\nHizmet günlüğü:\n").append(it.lines().takeLast(15).joinToString("\n")).append('\n') }
         crash?.let { append("\nSon çökme:\n").append(it) }
     }
 }

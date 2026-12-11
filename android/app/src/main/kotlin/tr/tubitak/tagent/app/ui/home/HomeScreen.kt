@@ -61,6 +61,7 @@ data class HomeActions(
     val onOpenAutostart: () -> Unit = {},
     val onOpenBattery: () -> Unit = {},
     val onOpenAccessibilitySettings: () -> Unit = {},
+    val onCopyDiagnostics: () -> Unit = {},
 )
 
 /**
@@ -214,6 +215,10 @@ private fun ServiceBrokenCard(actions: HomeActions) {
             }
             FilledTonalButton(onClick = actions.onOpenAccessibilitySettings, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                 Text(stringResource(R.string.broken_accessibility), style = MaterialTheme.typography.labelLarge)
+            }
+            Text(stringResource(R.string.broken_diag_hint), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = actions.onCopyDiagnostics, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.broken_copy_diag), style = MaterialTheme.typography.labelLarge)
             }
         }
     }

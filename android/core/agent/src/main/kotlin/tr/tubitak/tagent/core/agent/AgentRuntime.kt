@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -80,13 +81,27 @@ class AgentRuntime(
         } catch (e: ModelException) {
             emit(AgentEvent.StateChanged(AgentState.Failed))
             emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, e.messageTr, null, steps[0], clock() - started)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Beklenmeyen bir hata (ör. telefonun erişilebilirlik ağacı okunurken) uygulamayı ve onunla birlikte
+            // yardımcı hizmeti çökertmesin: görev "başarısız" olarak biter, hizmet çalışmaya devam eder.
+            emit(AgentEvent.StateChanged(AgentState.Failed))
+            emit(
+                AgentEvent.Finished(
+                    AgentState.Failed,
+                    TaskResult(false, "Beklenmeyen bir sorun oldu, görev durduruldu (${e::class.simpleName}). Lütfen yeniden deneyin.", null, steps[0], clock() - started),
+                ),
+            )
         }
     }
 
     /** Döngü; başarıyla biterse sonuç olaylarını kendisi yayar. [steps] atılan adım sayısını tutar. */
     private suspend fun FlowCollector<AgentEvent>.loop(goal: String, started: Long, steps: IntArray) {
         if (!device.isReady) {
-            throw Stop(AgentState.Failed, device.notReadyReasonTr)
+            // Uygulama süreci yeni başladıysa sistem hizmeti birkaç saniye içinde bağlar: hemen vazgeçme.
+            withTimeoutOrNull(SERVICE_WAIT_MS) { while (!device.isReady) delay(200) }
+            if (!device.isReady) throw Stop(AgentState.Failed, device.notReadyReasonTr)
         }
         val cfg = config()
         val history = mutableListOf<String>()
@@ -276,6 +291,9 @@ class AgentRuntime(
     override fun resolveConsent(id: String, decision: ConsentDecision): Boolean = pending[id]?.complete(decision) ?: false
 
     companion object {
+        /** Görev başında hizmet hazır değilse beklenecek en uzun süre. */
+        const val SERVICE_WAIT_MS = 5_000L
+
         /** `{"thought":"…","action":{…}}` ya da yalnızca eylem nesnesi. Sayı olarak gelen `element_id` dizgeye çevrilir. */
         fun parseDecision(raw: String): Pair<String, Action>? {
             for (obj in JsonExtract.objects(raw)) {

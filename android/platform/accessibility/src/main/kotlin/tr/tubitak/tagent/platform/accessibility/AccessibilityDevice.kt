@@ -34,11 +34,30 @@ object AccessibilityDevice : DeviceController {
     override suspend fun observe(includeScreenshot: Boolean): ScreenObservation? {
         val service = TAgentAccessibilityService.instance ?: return null
         // Düğüm ağacı okuma çok sayıda süreçler arası çağrı yapar: ana iş parçacığını (arayüzü) bekletmesin.
-        return withContext(Dispatchers.Default) { service.reader.observe(includeScreenshot) }
+        return withContext(Dispatchers.Default) {
+            try {
+                service.reader.observe(includeScreenshot)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Telefonun erişilebilirlik ağacı okunurken hata: bu adımda ekran okunamadı say.
+                android.util.Log.w("TAgent", "ekran okunamadı", e)
+                null
+            }
+        }
     }
 
     override suspend fun perform(action: Action): ActionOutcome {
         val service = TAgentAccessibilityService.instance ?: return ActionOutcome(false, "Erişilebilirlik hizmeti kapalı.")
-        return withContext(Dispatchers.Default) { service.performer.perform(action) }
+        return withContext(Dispatchers.Default) {
+            try {
+                service.performer.perform(action)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("TAgent", "eylem uygulanamadı", e)
+                ActionOutcome(false, "Eylem uygulanamadı (${e::class.simpleName}).")
+            }
+        }
     }
 }

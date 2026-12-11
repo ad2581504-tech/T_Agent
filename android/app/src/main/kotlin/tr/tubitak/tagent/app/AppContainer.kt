@@ -46,7 +46,10 @@ class AppContainer(context: Context) {
         providerName = "Google Gemini",
         nimExtensions = false,
     )
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val appScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.Main.immediate +
+            kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.e("TAgent", "arka plan hatası", e) },
+    )
 
     private val runtime = AgentRuntime(
         device = AccessibilityDevice,

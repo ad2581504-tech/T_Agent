@@ -68,4 +68,8 @@ fun Context.openBatterySettings() = openAppInfo()
 fun Context.copyToClipboard(text: String) {
     val clipboard = getSystemService(android.content.ClipboardManager::class.java) ?: return
     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("T-Agent", text))
+    // Android 13+ kopyalamayı kendisi gösterir; eski sürümlerde kısa bir bildirim verelim.
+    if (android.os.Build.VERSION.SDK_INT < 33) {
+        android.widget.Toast.makeText(this, "Kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
+    }
 }

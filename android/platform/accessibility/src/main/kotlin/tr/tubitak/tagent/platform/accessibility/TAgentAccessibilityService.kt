@@ -27,6 +27,11 @@ class TAgentAccessibilityService : AccessibilityService() {
     internal val performer by lazy { ActionPerformer(this, reader) }
     val overlay by lazy { AgentOverlay(this) }
 
+    override fun onCreate() {
+        super.onCreate()
+        ServiceHealth.record(this, "hizmet oluşturuldu")
+    }
+
     override fun onServiceConnected() {
         // Bağlanırken hiçbir hata hizmeti düşürmesin: sistem çöken hizmeti "düzgün çalışmıyor"
         // diye işaretler ve kullanıcı kapatıp açana kadar yeniden bağlamaz.
@@ -36,8 +41,10 @@ class TAgentAccessibilityService : AccessibilityService() {
             connectedState.value = true
             lastErrorRef = null
             Log.i(TAG, "hizmet bağlandı")
+            ServiceHealth.record(this, "hizmet bağlandı")
         } catch (t: Throwable) {
             lastErrorRef = t.toString()
+            ServiceHealth.record(this, "bağlanırken hata: $t")
             Log.e(TAG, "hizmet bağlanırken hata", t)
         }
     }
@@ -47,11 +54,13 @@ class TAgentAccessibilityService : AccessibilityService() {
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: Intent?): Boolean {
+        ServiceHealth.record(this, "sistem hizmeti ayırdı")
         disconnect()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        ServiceHealth.record(this, "hizmet kapandı")
         disconnect()
         super.onDestroy()
     }

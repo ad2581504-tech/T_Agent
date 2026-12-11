@@ -31,7 +31,22 @@ class AgentController(private val session: AgentSession, private val scope: Coro
         if (g.isEmpty() || _state.value.state.isRunning) return
         _state.value = AgentUiState(goal = g, state = tr.tubitak.tagent.core.model.AgentState.Planning)
         run = scope.launch {
-            session.start(g).collect { event -> _state.update { it.reduce(event) } }
+            try {
+                session.start(g).collect { event -> _state.update { it.reduce(event) } }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Son güvenlik ağı: görevdeki bir hata uygulamayı (ve yardımcı hizmeti) asla çökertmesin.
+                android.util.Log.e("TAgent", "görev hatası", e)
+                val msg = "Beklenmeyen bir sorun oldu, görev durduruldu. Lütfen yeniden deneyin."
+                _state.update {
+                    it.copy(
+                        state = tr.tubitak.tagent.core.model.AgentState.Failed,
+                        consent = null,
+                        result = tr.tubitak.tagent.core.model.TaskResult(false, msg, null, it.steps.size, 0),
+                    )
+                }
+            }
         }
     }
 

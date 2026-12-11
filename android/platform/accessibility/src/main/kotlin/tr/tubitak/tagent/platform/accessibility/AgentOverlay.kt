@@ -39,7 +39,15 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
     private val wm get() = service.getSystemService(WindowManager::class.java)
     private var root: LinearLayout? = null
 
-    fun show(state: OverlayState) = main.post { render(state) }
+    fun show(state: OverlayState) = main.post {
+        // Panel açılamazsa (ör. bazı telefonlar pencereyi reddederse) yalnızca panel gösterilmez;
+        // hata ana iş parçacığında yükselip uygulamayı ve hizmeti çökertmesin.
+        runCatching { render(state) }.onFailure {
+            android.util.Log.e("TAgent", "panel açılamadı", it)
+            ServiceHealth.record(service, "panel açılamadı: $it")
+            root = null
+        }
+    }
 
     fun hide() = main.post {
         root?.let { runCatching { wm.removeView(it) } }

@@ -13,11 +13,15 @@ import tr.tubitak.tagent.core.model.RiskLevel
 
 class AgentRuntimeTest {
 
-    private class FakeDevice(var obs: ScreenObservation, val ready: Boolean = true) : DeviceController {
+    private class FakeDevice(var obs: ScreenObservation, var ready: Boolean = true) : DeviceController {
         val performed = mutableListOf<Action>()
         var onPerform: (Action) -> Unit = {}
+        var onObserve: () -> Unit = {}
         override val isReady get() = ready
-        override suspend fun observe(includeScreenshot: Boolean) = obs
+        override suspend fun observe(includeScreenshot: Boolean): ScreenObservation {
+            onObserve()
+            return obs
+        }
         override suspend fun perform(action: Action): ActionOutcome {
             performed += action
             onPerform(action)
@@ -182,5 +186,27 @@ class AgentRuntimeTest {
         assertThat(NimChatModel.parseContent("""{"choices":[{"message":{"content":"tamam"}}]}""")).isEqualTo("tamam")
         assertThat(NimChatModel.errorFor(401, "").messageTr).contains("anahtar")
         assertThat(NimChatModel.errorFor(503, "").retryable).isTrue()
+    }
+
+    @Test
+    fun `waits for the service to connect instead of failing at once`() = runTest {
+        val device = FakeDevice(chat, ready = false)
+        launch {
+            kotlinx.coroutines.delay(1_500)
+            device.ready = true
+        }
+        val model = ScriptedModel("""{"thought":"","action":{"type":"fail","reason":"deneme"}}""")
+        val events = runtime(device, model).start("WhatsApp'ta bir şey yap").toList()
+        assertThat(model.prompts).hasSize(1)
+        assertThat(events.filterIsInstance<AgentEvent.Finished>().single().result.summaryTr).doesNotContain("erişilebilirlik")
+    }
+
+    @Test
+    fun `unexpected device error ends the task instead of crashing`() = runTest {
+        val device = FakeDevice(chat).apply { onObserve = { throw IllegalStateException("düğüm geçersiz") } }
+        val events = runtime(device, ScriptedModel()).start("WhatsApp'ta bir şey yap").toList()
+        val done = events.filterIsInstance<AgentEvent.Finished>().single()
+        assertThat(done.state).isEqualTo(AgentState.Failed)
+        assertThat(done.result.summaryTr).contains("Beklenmeyen")
     }
 }
