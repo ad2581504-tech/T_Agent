@@ -15,6 +15,8 @@ dokümante edilir.
 ### NVIDIA kesintilerine dayanıklılık
 - **Yedek modellere otomatik geçiş:** seçili model 429 / 5xx / zaman aşımı / bağlantı hatası verirse görev durmaz; Ayarlar → "NVIDIA yanıt vermezse" bölümünde işaretli modellerle (varsayılan Nemotron 3.5 Super VL, Kimi K3.1 Pro, Qwen3.5 397B) sırayla devam edilir ve adım listesine "… ile devam ediliyor" notu düşer. Geçersiz anahtar gibi kalıcı hatalar yedeğe geçirilmez
 - **Yedek servis (isteğe bağlı):** NVIDIA tamamen yanıt vermezse OpenAI uyumlu başka bir servis kullanılabilir: OpenRouter, Groq veya bu bilgisayarda çalışan Ollama / LM Studio (anahtarsız, internetsiz). Anahtar Windows Kimlik Bilgisi Yöneticisi'nde saklanır; NIM'e özgü istek alanları bu servislere gönderilmez
+- **Google Gemini hazır seçenek:** Ayarlar → yedek servis → "Google Gemini" (OpenAI uyumlu uç, varsayılan model `gemini-3.8-flash`); anahtar aistudio.google.com/apikey adresinden ücretsiz alınır. "Bu servisi ana servis yap" ile Gemini birincil olur, NVIDIA yedeğe geçer; NVIDIA anahtarı olmadan da görev başlar
+- Bağlantı hatalarında asıl neden (DNS, TLS, zaman aşımı, bağlantı reddi) gösterilir; HTTPS denetimi yapan antivirüsler için Windows sertifika deposuna da güvenilir
 - Aynı modelde bekleme kısaldı (en fazla 4 deneme, 45 sn); sonra sıradaki modele geçilir
 - **Ayarlar artık kalıcı:** model ve diğer ayarlar `settings.json`'a yazılır, uygulama yeniden açılınca korunur (önceden her açılışta varsayılan modele dönülüyordu)
 - Varsayılan model Nemotron 3.5 Super VL (canlı testlerde en hızlı ve en kararlı)

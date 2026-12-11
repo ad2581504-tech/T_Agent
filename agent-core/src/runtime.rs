@@ -130,6 +130,9 @@ pub struct RuntimeSettings {
     /// Yedek serviste kullanılacak görsel model.
     #[serde(default)]
     pub backup_model: String,
+    /// Yedek servisi ana servis yap (ör. Google Gemini); NVIDIA yedek olur.
+    #[serde(default)]
+    pub backup_first: bool,
 }
 
 /// NIM'de görsel, ücretsiz ve birbirinden bağımsız yük alan modeller.
@@ -172,6 +175,7 @@ impl Default for RuntimeSettings {
             backup_enabled: false,
             backup_base_url: String::new(),
             backup_model: String::new(),
+            backup_first: false,
         }
     }
 }
@@ -750,7 +754,7 @@ devam edebilirsiniz."
         if !self
             .ensure_capability(
                 Capability::ApiAccess,
-                "Yanıt üretmek için NVIDIA NIM API'sine gönderilir.",
+                "Yanıt üretmek için yapay zekâ servisine (NVIDIA NIM veya Ayarlar'daki yedek servis) gönderilir.",
             )
             .await?
         {
@@ -965,7 +969,7 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
         if !self
             .ensure_capability(
                 Capability::ApiAccess,
-                "Görev metni ve ekran görüntüsü NVIDIA NIM API'sine gönderilecek.",
+                "Görev metni ve ekran görüntüsü yapay zekâ servisine (NVIDIA NIM veya Ayarlar'daki yedek servis) gönderilecek.",
             )
             .await?
         {

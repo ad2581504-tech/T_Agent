@@ -169,6 +169,7 @@ pub fn failover_config(settings: &RuntimeSettings) -> FailoverConfig {
         fallback_models: settings.fallback_models.clone(),
         backup_enabled: settings.backup_enabled && !settings.backup_base_url.trim().is_empty(),
         backup_model: settings.backup_model.trim().to_string(),
+        prefer_backup: settings.backup_first,
     }
 }
 

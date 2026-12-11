@@ -185,7 +185,7 @@ impl Capability {
                 "Ekranınızdaki içerik yapay zekâ API'sine gönderilebilir (PII maskeleme uygulanır)."
             }
             Capability::ApiAccess => {
-                "Görev metni ve ekran verisi NVIDIA NIM API'sine aktarılabilir."
+                "Görev metni ve ekran verisi yapay zekâ servisine (NVIDIA NIM veya Ayarlar'daki yedek servis) aktarılabilir."
             }
             Capability::Mouse => "Fare imleci program tarafından hareket ettirilebilir.",
             Capability::Keyboard => {

@@ -48,9 +48,10 @@ değiştirilebilir. Ayarlar `settings.json`'da kalıcı tutulur.
 
 **NVIDIA yanıt vermezse:** Seçili model meşgulse (429/503, zaman aşımı)
 görev, Ayarlar'da işaretli yedek NIM modelleriyle sırayla sürer. İsteğe bağlı
-olarak OpenAI uyumlu bir yedek servis tanımlanabilir: OpenRouter, Groq ya da
+olarak OpenAI uyumlu bir yedek servis tanımlanabilir: Google Gemini, OpenRouter, Groq ya da
 bu bilgisayarda çalışan Ollama (`http://localhost:11434/v1`) / LM Studio
-(`http://localhost:1234/v1`).
+(`http://localhost:1234/v1`). Yedek servis istenirse ana servis yapılabilir
+(NVIDIA yedeğe geçer).
 
 ## Gereksinimler
 

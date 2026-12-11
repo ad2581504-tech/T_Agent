@@ -110,6 +110,7 @@ interface RuntimeSettings {
   backup_enabled: boolean;
   backup_base_url: string;
   backup_model: string;
+  backup_first: boolean;
 }
 
 interface BudgetStatus {
@@ -250,28 +251,39 @@ const MODELS: { value: string; label: string }[] = [
 // Yedek servis için hazır adresler (hepsi OpenAI uyumlu).
 const BACKUP_PRESETS = [
   {
+    value: 'https://generativelanguage.googleapis.com/v1beta/openai',
+    label: 'Google Gemini',
+    hint: 'Ücretsiz anahtar: aistudio.google.com/apikey adresinde Google hesabınızla "Create API key". Ücretsiz kullanımın günlük sınırı vardır.',
+    needsKey: true,
+    defaultModel: 'gemini-3.8-flash',
+  },
+  {
     value: 'https://openrouter.ai/api/v1',
     label: 'OpenRouter',
     hint: 'openrouter.ai adresinden anahtar alınır. Ücretsiz görsel modeller ":free" ile biter.',
     needsKey: true,
+    defaultModel: '',
   },
   {
     value: 'https://api.groq.com/openai/v1',
     label: 'Groq',
     hint: 'console.groq.com adresinden ücretsiz anahtar alınır.',
     needsKey: true,
+    defaultModel: '',
   },
   {
     value: 'http://localhost:11434/v1',
     label: 'Ollama (bu bilgisayarda)',
     hint: 'İnternet gerekmez, anahtar gerekmez. Önce Ollama ile görsel bir model indirin (ör. qwen2.5vl).',
     needsKey: false,
+    defaultModel: 'qwen2.5vl:7b',
   },
   {
     value: 'http://localhost:1234/v1',
     label: 'LM Studio (bu bilgisayarda)',
     hint: "İnternet gerekmez, anahtar gerekmez. LM Studio'da sunucuyu başlatıp görsel bir model yükleyin.",
     needsKey: false,
+    defaultModel: '',
   },
 ];
 
@@ -334,7 +346,16 @@ function BackupFields(props: {
           selectedOptions={preset ? [preset.value] : url ? ['other'] : []}
           onOptionSelect={(_, d) => {
             if (d.optionValue && d.optionValue !== 'other') {
-              props.onCommit({ ...settings, backup_base_url: d.optionValue });
+              const next = BACKUP_PRESETS.find((p) => p.value === d.optionValue);
+              // Model boşsa ya da başka bir hazır servisin modeliyse, seçilen servisin önerdiği modeli yaz.
+              const keepModel =
+                settings.backup_model.trim() &&
+                !BACKUP_PRESETS.some((p) => p.defaultModel === settings.backup_model.trim());
+              props.onCommit({
+                ...settings,
+                backup_base_url: d.optionValue,
+                backup_model: keepModel ? settings.backup_model : (next?.defaultModel ?? ''),
+              });
             } else if (d.optionValue === 'other' && preset) {
               props.onChange({ ...settings, backup_base_url: '' });
             }
@@ -364,12 +385,17 @@ function BackupFields(props: {
       >
         <Input
           className="mono"
-          placeholder={url.includes('11434') ? 'qwen2.5vl:7b' : 'model adı'}
+          placeholder={preset?.defaultModel || 'model adı'}
           value={settings.backup_model}
           onChange={(_, d) => props.onChange({ ...settings, backup_model: d.value })}
           onBlur={() => props.onCommit(settings)}
         />
       </Field>
+      <Switch
+        checked={settings.backup_first}
+        onChange={(_, d) => props.onCommit({ ...settings, backup_first: d.checked })}
+        label="Bu servisi ana servis yap (NVIDIA yalnızca yedek olur)"
+      />
       {preset?.needsKey !== false && (
         <Field
           label={props.hasKey ? 'Anahtar kayıtlı. Değiştirmek için yenisini girin.' : 'Anahtar'}
@@ -1279,7 +1305,7 @@ export default function App() {
                 className="switch"
                 checked={settings.backup_enabled}
                 onChange={(_, d) => void saveSettings({ ...settings, backup_enabled: d.checked })}
-                label="NVIDIA tamamen yanıt vermezse yedek servisi kullan"
+                label="Yedek servisi kullan (Google Gemini, OpenRouter, Groq, Ollama…)"
               />
               {settings.backup_enabled && (
                 <BackupFields

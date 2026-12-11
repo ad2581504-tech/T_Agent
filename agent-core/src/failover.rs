@@ -25,6 +25,9 @@ pub struct FailoverConfig {
     pub backup_enabled: bool,
     /// Yedek serviste kullanılacak model.
     pub backup_model: String,
+    /// Yedek servis ana servis olsun (ör. Google Gemini); NVIDIA modelleri
+    /// ondan sonra denenir.
+    pub prefer_backup: bool,
 }
 
 /// Model değiştiğinde kullanıcıya gösterilecek kısa not için geri çağırma.
@@ -72,19 +75,32 @@ impl FailoverProvider {
     /// Denenecek (sağlayıcı, model) sırası.
     fn plan(&self, requested: &str) -> Vec<(Arc<dyn Provider>, String, bool)> {
         let config = self.config.read().map(|c| c.clone()).unwrap_or_default();
-        let mut out: Vec<(Arc<dyn Provider>, String, bool)> =
-            vec![(Arc::clone(&self.primary), requested.to_string(), false)];
-        for m in config.fallback_models {
-            let m = m.trim().to_string();
-            if !m.is_empty() && !out.iter().any(|(_, x, _)| *x == m) {
-                out.push((Arc::clone(&self.primary), m, false));
-            }
-        }
-        if let Some(backup) = &self.backup {
+        let backup = self.backup.as_ref().and_then(|b| {
             let model = config.backup_model.trim().to_string();
-            if config.backup_enabled && !model.is_empty() && backup.has_api_key() {
-                out.push((Arc::clone(backup), model, true));
+            (config.backup_enabled && !model.is_empty() && b.has_api_key())
+                .then(|| (Arc::clone(b), model, true))
+        });
+        let mut out: Vec<(Arc<dyn Provider>, String, bool)> = Vec::new();
+        if config.prefer_backup {
+            out.extend(backup.clone());
+        }
+        // Anahtarı olmayan birincil servis denenmez (yalnızca yedek kullanılıyorsa).
+        if self.primary.has_api_key() || out.is_empty() && backup.is_none() {
+            let mut models = vec![requested.to_string()];
+            for m in &config.fallback_models {
+                let m = m.trim().to_string();
+                if !m.is_empty() && !models.contains(&m) {
+                    models.push(m);
+                }
             }
+            out.extend(
+                models
+                    .into_iter()
+                    .map(|m| (Arc::clone(&self.primary), m, false)),
+            );
+        }
+        if !config.prefer_backup {
+            out.extend(backup);
         }
         out
     }
@@ -131,6 +147,8 @@ impl Provider for FailoverProvider {
             if i > 0 {
                 self.notify(&if is_backup {
                     format!("NVIDIA yanıt vermiyor; yedek servis ({model}) ile devam ediliyor.")
+                } else if i == 1 && self.config.read().is_ok_and(|c| c.prefer_backup) {
+                    format!("Ana servis yanıt vermiyor; NVIDIA ({model}) ile devam ediliyor.")
                 } else {
                     format!("Model yanıt vermiyor; {model} ile devam ediliyor.")
                 });
@@ -165,8 +183,10 @@ impl Provider for FailoverProvider {
         self.primary.set_api_key(key);
     }
 
+    /// Birincil serviste anahtar varsa ya da kullanılabilir bir yedek servis
+    /// ayarlıysa görev başlayabilir.
     fn has_api_key(&self) -> bool {
-        self.primary.has_api_key()
+        self.primary.has_api_key() || self.plan("").iter().any(|(_, _, is_backup)| *is_backup)
     }
 }
 
@@ -236,6 +256,7 @@ mod tests {
             fallback_models: vec!["b".into(), "a".into()],
             backup_enabled: true,
             backup_model: "local-vl".into(),
+            prefer_backup: false,
         });
         let notes = Arc::new(Mutex::new(Vec::<String>::new()));
         let n2 = Arc::clone(&notes);
@@ -276,6 +297,36 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn preferred_backup_goes_first_and_works_without_nvidia_key() {
+        let primary = Arc::new(Fake {
+            failing: vec![],
+            calls: Mutex::new(vec![]),
+            key: false,
+        });
+        let backup = fake(vec![]);
+        let fp = FailoverProvider::new(primary.clone(), Some(backup.clone()));
+        let config = FailoverConfig {
+            fallback_models: vec!["b".into()],
+            backup_enabled: true,
+            backup_model: "gemini".into(),
+            prefer_backup: true,
+        };
+        fp.configure(config.clone());
+        assert!(fp.has_api_key());
+        assert!(fp.chat(req("a")).await.is_ok());
+        assert_eq!(*backup.calls.lock().unwrap(), vec!["gemini"]);
+        assert!(primary.calls.lock().unwrap().is_empty());
+
+        // Yedek düşerse NVIDIA modelleri sırayla denenir.
+        let primary = fake(vec![]);
+        let backup = fake(vec![("gemini", "HTTP 503")]);
+        let fp = FailoverProvider::new(primary.clone(), Some(backup));
+        fp.configure(config);
+        assert!(fp.chat(req("a")).await.is_ok());
+        assert_eq!(*primary.calls.lock().unwrap(), vec!["a"]);
+    }
+
+    #[tokio::test]
     async fn backup_without_key_or_disabled_is_skipped() {
         let primary = fake(vec![("a", "HTTP 503")]);
         let backup = Arc::new(Fake {
@@ -288,6 +339,7 @@ mod tests {
             fallback_models: vec![],
             backup_enabled: true,
             backup_model: "m".into(),
+            prefer_backup: false,
         });
         assert!(fp.chat(req("a")).await.is_err());
         assert!(backup.calls.lock().unwrap().is_empty());
