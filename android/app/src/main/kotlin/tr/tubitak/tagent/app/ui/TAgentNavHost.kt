@@ -124,6 +124,11 @@ fun TAgentNavHost(container: AppContainer) {
                     vm.onStart()
                 }
             }
+            // Onay sorusu gelince (ayar açıksa) sesli sor: ajan başka uygulamadayken de duyulur.
+            val consent = state.consent
+            LaunchedEffect(consent?.id) {
+                if (consent != null && loaded.speakResults) container.speaker.speak(speakable(consent.questionTr))
+            }
             // Sonuç gelince (ayar açıksa) sesli oku.
             val result = state.result
             LaunchedEffect(result) {
