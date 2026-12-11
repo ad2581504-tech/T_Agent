@@ -191,6 +191,24 @@ pub fn agent_set_backup_key(state: State<'_, AppState>, key: String) -> CommandR
     Ok(())
 }
 
+/// Bağlantı testi: DNS → TCP → anahtar → küçük model isteği. `target`:
+/// `"nim"` (NVIDIA, seçili model) veya `"backup"` (yedek servis).
+#[tauri::command]
+pub async fn agent_test_connection(
+    state: State<'_, AppState>,
+    target: String,
+) -> CommandResult<agent_providers_nim::Diagnosis> {
+    let settings = state.runtime.settings();
+    let (provider, model) = match target.as_str() {
+        "backup" => (std::sync::Arc::clone(&state.backup), settings.backup_model),
+        _ => (std::sync::Arc::clone(&state.nim), settings.model),
+    };
+    if model.trim().is_empty() {
+        return Err("Önce bir model adı girin.".into());
+    }
+    Ok(provider.diagnose(model.trim()).await)
+}
+
 /// Yedek servis için kayıtlı anahtar var mı?
 #[tauri::command]
 pub fn agent_backup_key_present(state: State<'_, AppState>) -> bool {

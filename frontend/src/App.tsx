@@ -325,6 +325,78 @@ function ModelField(props: {
   );
 }
 
+interface DiagStep {
+  name: string;
+  ok: boolean;
+  ms: number;
+  summary: string;
+  detail: string;
+}
+
+interface Diagnosis {
+  base_url: string;
+  model: string;
+  steps: DiagStep[];
+  ok: boolean;
+  verdict: string;
+}
+
+/** "Bağlantıyı test et": hangi adımda takıldığını sade dille gösterir. */
+function ConnectionTest(props: { target: 'nim' | 'backup' }) {
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<Diagnosis | null>(null);
+  const [error, setError] = useState('');
+  const run = async () => {
+    setRunning(true);
+    setError('');
+    setResult(null);
+    try {
+      setResult(await invoke<Diagnosis>('agent_test_connection', { target: props.target }));
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setRunning(false);
+    }
+  };
+  return (
+    <div className="diag">
+      <Button onClick={run} disabled={running} icon={running ? <Spinner size="tiny" /> : undefined}>
+        {running ? 'Test ediliyor…' : 'Bağlantıyı test et'}
+      </Button>
+      {error && (
+        <MessageBar intent="error">
+          <MessageBarBody>{error}</MessageBarBody>
+        </MessageBar>
+      )}
+      {result && (
+        <>
+          <MessageBar intent={result.ok ? 'success' : 'warning'}>
+            <MessageBarBody>{result.verdict}</MessageBarBody>
+          </MessageBar>
+          <ol className="diag-steps">
+            {result.steps.map((st) => (
+              <li key={st.name} className={st.ok ? 'ok' : 'bad'}>
+                <span className="diag-icon" aria-hidden>
+                  {st.ok ? <CheckmarkCircle20Filled /> : <DismissCircle20Filled />}
+                </span>
+                <span className="diag-text">
+                  <span>
+                    {st.name}: {st.summary}{' '}
+                    <Caption1 className="hint">
+                      {(st.ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn
+                    </Caption1>
+                  </span>
+                  {st.detail && <Caption1 className="mono diag-detail">{st.detail}</Caption1>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+    </div>
+  );
+}
+
 function BackupFields(props: {
   settings: RuntimeSettings;
   hasKey: boolean;
@@ -417,6 +489,7 @@ function BackupFields(props: {
           </div>
         </Field>
       )}
+      <ConnectionTest target="backup" />
     </div>
   );
 }
@@ -1189,6 +1262,7 @@ export default function App() {
                 </Button>
               </div>
             </Field>
+            {hasKey && <ConnectionTest target="nim" />}
           </section>
 
           {settings && (
@@ -1555,7 +1629,7 @@ function explainError(text: string): { summary: string; detail?: string } {
     t.includes('bağlan')
   )
     return say(
-      'NVIDIA servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+      'Yapay zekâ servisine bağlanılamadı. Nedenini görmek için Ayarlar\'da "Bağlantıyı test et" düğmesine basın; NVIDIA yanıt vermiyorsa yedek servis (ör. Google Gemini) açılabilir.',
     );
   return { summary: text };
 }

@@ -5,13 +5,15 @@
 //! yapılandırmada sabittir; isteğe bağlı başlık olarak da iletilir.
 
 mod client;
+mod diagnose;
 mod pricing;
 
 pub use client::{NimConfig, NimProvider};
+pub use diagnose::{DiagStep, Diagnosis};
 pub use pricing::price_for;
 
 /// Varsayılan uç adresi.
 pub const DEFAULT_BASE_URL: &str = "https://integrate.api.nvidia.com/v1";
 
-/// Varsayılan model: Kimi K3.1 Pro (görsel girdi alır, bilgisayar kullanımında güçlü).
+/// Varsayılan model: Nemotron 3.5 Super VL (görsel girdi alır; canlı testlerde en hızlısı).
 pub const DEFAULT_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";

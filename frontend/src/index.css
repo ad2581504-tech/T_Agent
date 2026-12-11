@@ -745,3 +745,48 @@ kbd {
   padding-left: 12px;
   border-left: 3px solid var(--colorNeutralStroke2);
 }
+
+/* Bağlantı testi */
+.settings .diag {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+}
+.settings .diag > .fui-MessageBar {
+  align-self: stretch;
+}
+.diag-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-self: stretch;
+}
+.diag-steps li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.diag-steps li.ok .diag-icon {
+  color: var(--colorPaletteGreenForeground1);
+}
+.diag-steps li.bad .diag-icon {
+  color: var(--colorPaletteRedForeground1);
+}
+.diag-icon {
+  display: inline-flex;
+  padding-top: 2px;
+}
+.diag-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.diag-detail {
+  overflow-wrap: anywhere;
+  color: var(--colorNeutralForeground3);
+}

@@ -164,7 +164,7 @@ struct ModelEntry {
 
 /// NVIDIA NIM sağlayıcısı.
 pub struct NimProvider {
-    http: reqwest::Client,
+    pub(crate) http: reqwest::Client,
     config: NimConfig,
     /// Çalışma anında değiştirilebilir anahtar (Ayarlar → API anahtarı).
     api_key: RwLock<String>,
@@ -221,7 +221,7 @@ impl NimProvider {
 
     /// İstek için Bearer anahtarı: anahtar zorunluysa ve yoksa hata,
     /// zorunlu değilse ve boşsa `None` (başlık gönderilmez).
-    fn auth(&self) -> Result<Option<String>> {
+    pub(crate) fn auth(&self) -> Result<Option<String>> {
         let key = self.api_key.read().map(|k| k.clone()).unwrap_or_default();
         if key.is_empty() {
             if self.config.require_key {
@@ -247,7 +247,7 @@ impl NimProvider {
         &self.config
     }
 
-    fn url(&self, path: &str) -> String {
+    pub(crate) fn url(&self, path: &str) -> String {
         let base = self.base_url();
         let base = base.trim_end_matches('/');
         format!("{base}/{path}")
@@ -596,7 +596,7 @@ pub(crate) fn retry_delay(
 /// Bir sonraki deneme, beklemesiyle birlikte toplam süre sınırına sığıyor mu?
 /// reqwest hatasını alt nedenleriyle yazar ("error sending request" tek başına
 /// bir şey söylemez; asıl neden DNS, TLS, zaman aşımı veya bağlantı reddidir).
-fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
+pub(crate) fn error_chain(e: &(dyn std::error::Error + 'static)) -> String {
     let mut out = e.to_string();
     let mut cur = e.source();
     while let Some(src) = cur {
