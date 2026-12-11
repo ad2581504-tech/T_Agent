@@ -10,6 +10,7 @@ NVIDIA NIM API (`moonshotai/kimi-k3.1-pro`) üzerinden. TÜBİTAK
 | Crate | Sorumluluk |
 |-------|------------|
 | `agent-core` | Arayüzden bağımsız çalışma zamanı: planlayıcı, izinler, denetim kaydı, guard modeli, risk/bütçe, tipler |
+| `agent-bench` | TR-WinBench: 51 Türkçe Windows görevi, otomatik doğrulayıcılar ve `tr-winbench` çalıştırıcısı (bkz. [bench/README.md](bench/README.md)) |
 | `agent-providers-nim` | NVIDIA NIM SSE streaming istemcisi |
 | `agent-windows` | DXGI/GDI ekran yakalama, UIA ayrıştırma, girdi enjeksiyonu, overlay, Credential Manager saklayıcı |
 | `src-tauri` | Tauri 2 masaüstü kabuğu, IPC komutları, durum yönetimi |

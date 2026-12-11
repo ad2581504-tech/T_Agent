@@ -195,6 +195,78 @@ pub fn set_focused_value(value: &str) -> Option<String> {
     read_element_text(&el, 100_000)
 }
 
+/// Bir sürecin (`Notepad`, `CalculatorApp`, `msedge` …) üst düzey
+/// pencerelerindeki öğe adlarını ve metin değerlerini toplar. Değerlendirme
+/// (TR-WinBench) doğrulayıcıları için; **maskelenmez** ve modele gitmez.
+/// Pencere yoksa boş liste döner.
+pub fn process_texts(process: &str) -> Result<Vec<String>> {
+    let automation =
+        automation().ok_or_else(|| AgentError::Parse("UIAutomation başlatılamadı".into()))?;
+    let root = automation
+        .get_root_element()
+        .map_err(|e| AgentError::Parse(format!("kök eleman: {e}")))?;
+    let walker = automation
+        .create_tree_walker()
+        .map_err(|e| AgentError::Parse(format!("ağaç yürücüsü: {e}")))?;
+    let want = process.trim_end_matches(".exe").to_lowercase();
+    let mut names: HashMap<u32, String> = HashMap::new();
+    let mut out = Vec::new();
+
+    let mut top = walker.get_first_child(&root).ok();
+    while let Some(win) = top {
+        let pid = win.get_process_id().unwrap_or(0);
+        let name = names
+            .entry(pid)
+            .or_insert_with(|| process_name(pid).to_lowercase())
+            .clone();
+        if name == want {
+            let mut stack = vec![(win.clone(), 0usize)];
+            while let Some((el, depth)) = stack.pop() {
+                if out.len() >= 2_000 {
+                    break;
+                }
+                if let Ok(n) = el.get_name() {
+                    let n = n.trim().to_string();
+                    if !n.is_empty() {
+                        out.push(n);
+                    }
+                }
+                let ct = el.get_control_type().unwrap_or(ControlType::Custom);
+                if matches!(
+                    ct,
+                    ControlType::Edit | ControlType::Document | ControlType::ComboBox
+                ) && !el.is_password().unwrap_or(false)
+                {
+                    if let Some(t) = read_element_text(&el, 100_000) {
+                        if !t.trim().is_empty() {
+                            out.push(t);
+                        }
+                    }
+                }
+                if depth < 25 {
+                    if let Ok(first) = walker.get_first_child(&el) {
+                        let mut cur = first;
+                        let mut n = 0;
+                        loop {
+                            stack.push((cur.clone(), depth + 1));
+                            n += 1;
+                            if n >= MAX_SIBLINGS {
+                                break;
+                            }
+                            match walker.get_next_sibling(&cur) {
+                                Ok(next) => cur = next,
+                                Err(_) => break,
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        top = walker.get_next_sibling(&win).ok();
+    }
+    Ok(out)
+}
+
 /// Sürecin (uygulamanın) dosya adı; alınamazsa boş dize.
 #[cfg(windows)]
 fn process_name(pid: u32) -> String {
