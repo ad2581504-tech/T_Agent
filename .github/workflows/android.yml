@@ -105,6 +105,20 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "dist/T-Agent-${{ steps.version.outputs.name }}.apk"
           (cd app/build/outputs/roborazzi && zip -qr "$GITHUB_WORKSPACE/android/dist/ekran-goruntuleri-${{ steps.version.outputs.name }}.zip" .)
 
+      # Çalışma dallarında (claude/**) ekran görüntüleri yalnızca TASLAK bir sürüme
+      # konur: herkese açık değildir, onaydan önce görüntüleri incelemek içindir.
+      - name: Önizleme (taslak sürüm)
+        if: success() && startsWith(github.ref, 'refs/heads/claude/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete onizleme-android --yes >/dev/null 2>&1 || true
+          gh release create onizleme-android dist/ekran-goruntuleri-*.zip \
+            --draft --target "$GITHUB_SHA" \
+            --title "Önizleme (Android, yayımlanmadı)" \
+            --notes "Çalışma dalından ekran görüntüleri: $GITHUB_REF_NAME @ $GITHUB_SHA"
+
       - uses: actions/upload-artifact@v5
         if: always()
         with:

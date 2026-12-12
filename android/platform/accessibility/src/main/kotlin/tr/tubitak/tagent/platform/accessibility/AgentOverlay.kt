@@ -63,18 +63,18 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
         val view = root ?: create().also { root = it }
         view.removeAllViews()
         view.addView(text(state.status, 17f, bold = state.question == null))
-        val back = Color.parseColor("#3A4A5C")
+        val back = Color.parseColor("#3A4A66")
         val row = LinearLayout(service).apply { orientation = LinearLayout.HORIZONTAL }
         if (state.question != null && state.consentId != null) {
             view.addView(text(state.question, 19f, bold = true))
             state.detail?.let { view.addView(text(it, 15f, bold = false)) }
             row.addView(button("Hayır", Color.parseColor("#B3261E")) { onConsent(state.consentId, false) }, weighted())
-            row.addView(button("Evet, yap", Color.parseColor("#1E6B34")) { onConsent(state.consentId, true) }, weighted())
+            row.addView(button("Evet, yap", Color.parseColor("#1A7343")) { onConsent(state.consentId, true) }, weighted())
             view.addView(row)
             view.addView(button("Uygulamaya dön", back) { onOpenApp() }, full())
         } else if (state.finished) {
             row.addView(button("Kapat", back) { hide() }, weighted())
-            row.addView(button("Uygulamaya dön", Color.parseColor("#1B4FB0")) { hide(); onOpenApp() }, weighted())
+            row.addView(button("Uygulamaya dön", Color.parseColor("#315ECB")) { hide(); onOpenApp() }, weighted())
             view.addView(row)
         } else {
             row.addView(button("Uygulamaya dön", back) { onOpenApp() }, weighted())
@@ -97,7 +97,7 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
             setPadding(dp(16), dp(12), dp(16), dp(12))
             background = GradientDrawable().apply {
                 cornerRadius = dp(20).toFloat()
-                setColor(Color.parseColor("#F21B1F24"))
+                setColor(Color.parseColor("#F215213B"))
             }
             elevation = dp(8).toFloat()
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -133,7 +133,7 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
         minHeight = dp(56)
         background = GradientDrawable().apply {
-            cornerRadius = dp(28).toFloat()
+            cornerRadius = dp(14).toFloat()
             setColor(color)
         }
         setOnClickListener { onClick() }

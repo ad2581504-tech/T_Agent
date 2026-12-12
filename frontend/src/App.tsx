@@ -43,9 +43,9 @@ import {
   Dismiss24Regular,
   DismissCircle20Filled,
   Eye20Regular,
-  Flash16Regular,
+  Flash20Filled,
+  Add20Regular,
   Keyboard20Regular,
-  ArrowUp24Filled,
   Compose20Regular,
   Delete16Regular,
   Navigation24Regular,
@@ -568,7 +568,7 @@ const BUSY: AgentState[] = ['planning', 'executing', 'observing', 'awaiting_cons
 
 const EXAMPLES = [
   'Not Defteri\'ni aç ve "Merhaba" yaz',
-  "Hesap Makinesi'nde 128 * 46 hesapla",
+  "Hesap Makinesi'nde 128 çarpı 46 hesapla",
   "Chrome'u aç ve yarının hava durumuna bak",
 ];
 
@@ -1119,14 +1119,14 @@ export default function App() {
 
   return (
     <FluentProvider theme={dark ? darkTheme : lightTheme}>
-      <div className={`app ${sidebarOpen ? 'with-sidebar' : ''}`}>
-        <nav className="sidebar" aria-label="Sohbetler" hidden={!sidebarOpen}>
+      <div className={`app ${dark ? 'dark' : 'light'} ${sidebarOpen ? 'with-sidebar' : ''}`}>
+        <nav className="sidebar" aria-label="Görevler" hidden={!sidebarOpen}>
           <div className="sidebar-top">
             <div className="brand">
               <img src="/favicon.svg" alt="" width={26} height={26} />
               <span className="brand-name">T-Agent</span>
             </div>
-            <Tooltip content="Kenar çubuğunu kapat" relationship="label">
+            <Tooltip content="Görev listesini gizle" relationship="label">
               <Button
                 appearance="subtle"
                 icon={<Navigation24Regular />}
@@ -1136,16 +1136,16 @@ export default function App() {
           </div>
           <Button
             className="new-chat"
-            appearance="subtle"
-            icon={<Compose20Regular />}
+            appearance="primary"
+            icon={<Add20Regular />}
             onClick={newChat}
           >
-            Yeni sohbet
+            Yeni görev
           </Button>
 
           <div className="chat-list">
             {chats.length === 0 && (
-              <p className="chat-empty">Önceki sohbetleriniz burada görünecek.</p>
+              <p className="chat-empty">Verdiğiniz görevler burada listelenir.</p>
             )}
             {chats.map((c, i) => {
               const label = dayLabel(c.updatedAt);
@@ -1165,7 +1165,7 @@ export default function App() {
                       <span className="chat-title">{c.title}</span>
                     </button>
                     {!running && (
-                      <Tooltip content="Sohbeti sil" relationship="label">
+                      <Tooltip content="Bu görevi listeden sil" relationship="label">
                         <Button
                           className="chat-delete"
                           size="small"
@@ -1196,14 +1196,14 @@ export default function App() {
           <header className="topbar">
             {!sidebarOpen && (
               <>
-                <Tooltip content="Sohbetleri göster" relationship="label">
+                <Tooltip content="Görev listesini göster" relationship="label">
                   <Button
                     appearance="subtle"
                     icon={<Navigation24Regular />}
                     onClick={() => setSidebarOpen(true)}
                   />
                 </Tooltip>
-                <Tooltip content="Yeni sohbet" relationship="label">
+                <Tooltip content="Yeni görev" relationship="label">
                   <Button appearance="subtle" icon={<Compose20Regular />} onClick={newChat} />
                 </Tooltip>
               </>
@@ -1252,8 +1252,8 @@ export default function App() {
                 <div className="empty">
                   <h1 className="ask">Bilgisayarda ne yapmamı istersiniz?</h1>
                   <p className="lede">
-                    Kendi cümlelerinizle yazın. Ekrana bakıp işi adım adım yaparım, ne yaptığımı
-                    mavi imleçle gösteririm ve önemli bir adımdan önce size sorarım.
+                    Kendi cümlelerinizle yazın. İşi ekranda adım adım yaparım, ne yaptığımı mavi
+                    imleçle gösteririm. Önemli bir adımdan önce size sorarım.
                   </p>
                   <div className="examples" role="group" aria-label="Örnek görevler">
                     {EXAMPLES.map((ex) => (
@@ -1271,7 +1271,7 @@ export default function App() {
                   </div>
                   <div className="quick">
                     <p className="quick-title">
-                      <Flash16Regular aria-hidden /> Bunlar internet beklemeden hemen yapılır:
+                      <Flash20Filled aria-hidden /> Hazır komutlar, internet beklemeden hemen yapılır:
                     </p>
                     <div className="quick-list" role="group" aria-label="Hızlı komutlar">
                       {QUICK_EXAMPLES.map((ex) => (
@@ -1320,7 +1320,7 @@ export default function App() {
                   ref={goalInput}
                   rows={1}
                   aria-label="Görev"
-                  placeholder={busy ? 'Görev sürüyor…' : 'Bir görev yazın'}
+                  placeholder={busy ? 'Görev sürüyor…' : "Ne yapayım? Örneğin: Not Defteri'ni aç"}
                   value={goal}
                   onChange={(e) => setGoal(e.target.value)}
                   onKeyDown={(e) => {
@@ -1331,15 +1331,17 @@ export default function App() {
                   }}
                   disabled={busy}
                 />
-                <Tooltip content="Başlat (Enter)" relationship="label">
+                <Tooltip content="Enter tuşu da başlatır" relationship="description">
                   <Button
                     className="send"
                     appearance="primary"
-                    shape="circular"
-                    icon={<ArrowUp24Filled />}
+                    size="large"
+                    icon={<Play24Filled />}
                     onClick={start}
                     disabled={busy || !goal.trim()}
-                  />
+                  >
+                    Başlat
+                  </Button>
                 </Tooltip>
               </div>
               <p className="composer-hint">

@@ -216,7 +216,7 @@ private fun EmergencyButton(onRun: (String) -> Unit) {
     }
 }
 
-/** Gemini tarzı karşılama: büyük, sade başlık. */
+/** Karşılama: kobalt, kalın, büyük başlık; altında soru. */
 @Composable
 private fun Greeting() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -248,7 +248,7 @@ private fun QuickCommands(onRun: (String) -> Unit) {
     var selected by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.quick_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
@@ -276,7 +276,11 @@ private fun QuickCommands(onRun: (String) -> Unit) {
             commands.forEach { text ->
                 FilledTonalButton(
                     onClick = { onRun(text) },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    ),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
                     modifier = Modifier.weight(1f).heightIn(min = 60.dp),
                 ) {
@@ -386,7 +390,13 @@ private fun TaskInput(state: AgentUiState, actions: HomeActions, next: Boolean =
         },
         textStyle = MaterialTheme.typography.bodyLarge,
         minLines = 2,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        ),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Go),
         keyboardActions = KeyboardActions(onGo = { if (state.canStart) actions.onStart() }),
         trailingIcon = {

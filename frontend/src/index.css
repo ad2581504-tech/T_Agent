@@ -1,8 +1,43 @@
 /*
- * Fluent UI 2 (Microsoft) üzerine ince bir katman. Renkler ve yazı boyutları
- * FluentProvider'ın tanımladığı CSS değişkenlerinden gelir (bkz. theme.ts).
- * Tek vurgu rengi mavi; gradyan yok.
+ * T-Agent tasarım sistemi "İznik" (docs/design-system.md), Fluent UI 2 üzerine.
+ * Kobalt mavi ana renk, turkuaz yalnızca hazır komutlar ve odak halkası için.
+ * Genel renkler ve yazı boyutları FluentProvider'dan gelir (theme.ts); burada
+ * yalnızca Fluent'te karşılığı olmayan birkaç renk tanımlı. Gradyan yok.
  */
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('./assets/fonts/AtkinsonHyperlegibleNext.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+.app.light {
+  --tg-paper: #f5f7fb;
+  --tg-rail: #14306f;
+  --tg-rail-ink: #ffffff;
+  --tg-rail-muted: #c9d5f0;
+  --tg-rail-hover: rgba(255, 255, 255, 0.12);
+  --tg-rail-active: rgba(255, 255, 255, 0.2);
+  --tg-teal: #0b7a80;
+  --tg-teal-ink: #075a5f;
+  --tg-teal-soft: #ddf2f1;
+  --tg-cobalt-soft: #e3eaf8;
+}
+
+.app.dark {
+  --tg-paper: #0d1424;
+  --tg-rail: #0f1d45;
+  --tg-rail-ink: #ffffff;
+  --tg-rail-muted: #b6c4e6;
+  --tg-rail-hover: rgba(255, 255, 255, 0.1);
+  --tg-rail-active: rgba(255, 255, 255, 0.18);
+  --tg-teal: #5fd0cf;
+  --tg-teal-ink: #8be0df;
+  --tg-teal-soft: #11323a;
+  --tg-cobalt-soft: #1d2b52;
+}
 
 * {
   box-sizing: border-box;
@@ -18,7 +53,7 @@ body,
 .app {
   display: flex;
   height: 100vh;
-  background: var(--colorNeutralBackground1);
+  background: var(--tg-paper);
   color: var(--colorNeutralForeground1);
   font-family: var(--fontFamilyBase);
   font-size: var(--fontSizeBase300);
@@ -41,14 +76,32 @@ body,
 /* -------------------------------------------------------------- kenar çubuğu */
 
 .sidebar {
-  width: 268px;
+  width: 288px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 10px 12px;
-  background: var(--colorNeutralBackground3);
-  border-right: 1px solid var(--colorNeutralStroke2);
+  gap: 8px;
+  padding: 14px 14px 16px;
+  background: var(--tg-rail);
+  color: var(--tg-rail-ink);
+}
+
+/* Koyu kobalt şeritte Fluent düğmeleri beyaz yazılı. */
+.sidebar .fui-Button[class] {
+  color: var(--tg-rail-ink);
+}
+.sidebar .fui-Button[class]:hover,
+.sidebar .fui-Button[class]:hover:active {
+  color: var(--tg-rail-ink);
+  background: var(--tg-rail-hover);
+}
+.sidebar .fui-Button[class] .fui-Button__icon {
+  color: inherit;
+}
+.sidebar .fui-Button[class]:focus-visible,
+.sidebar .chat-open:focus-visible {
+  outline: 3px solid var(--tg-rail-ink);
+  outline-offset: 2px;
 }
 
 .sidebar[hidden] {
@@ -59,7 +112,7 @@ body,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 2px 8px 6px;
+  padding: 0 0 10px 4px;
 }
 
 .brand {
@@ -69,19 +122,39 @@ body,
 }
 
 .brand img {
-  border-radius: 7px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
 }
 
 .brand-name {
-  font-size: var(--fontSizeBase400);
-  font-weight: var(--fontWeightSemibold);
+  font-size: var(--fontSizeBase500);
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
-.new-chat.new-chat,
+/* "Yeni görev": şeritteki tek dolu düğme, beyaz zemin üzerinde kobalt yazı. */
+.sidebar .new-chat.new-chat {
+  justify-content: center;
+  width: 100%;
+  min-height: 52px;
+  border: none;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #14306f;
+  font-size: var(--fontSizeBase400);
+  font-weight: 700;
+}
+.sidebar .new-chat.new-chat:hover,
+.sidebar .new-chat.new-chat:hover:active {
+  background: #e3eaf8;
+  color: #14306f;
+}
+
 .sidebar-settings.sidebar-settings {
   justify-content: flex-start;
   width: 100%;
-  min-height: 40px;
+  min-height: 48px;
+  font-size: var(--fontSizeBase300);
   font-weight: var(--fontWeightRegular);
 }
 
@@ -93,31 +166,45 @@ body,
 }
 
 .chat-empty {
-  margin: 8px 8px;
-  font-size: var(--fontSizeBase200);
-  color: var(--colorNeutralForeground3);
+  margin: 8px 6px;
+  font-size: var(--fontSizeBase300);
+  line-height: 1.5;
+  color: var(--tg-rail-muted);
 }
 
 .chat-group {
-  padding: 14px 10px 4px;
+  padding: 14px 8px 6px;
   font-size: var(--fontSizeBase200);
-  font-weight: var(--fontWeightSemibold);
-  color: var(--colorNeutralForeground3);
+  font-weight: 700;
+  color: var(--tg-rail-muted);
 }
 
 .chat-item {
+  position: relative;
   display: flex;
   align-items: center;
-  border-radius: var(--borderRadiusLarge);
+  border-radius: 10px;
 }
 
 .chat-item:hover,
 .chat-item:focus-within {
-  background: var(--colorSubtleBackgroundHover);
+  background: var(--tg-rail-hover);
 }
 
 .chat-item.active {
-  background: var(--colorSubtleBackgroundSelected);
+  background: var(--tg-rail-active);
+}
+
+/* Açık görevin solunda turkuaz çizgi: renge ek olarak şekille de belli olur. */
+.chat-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+  border-radius: 2px;
+  background: #5fd0cf;
 }
 
 .chat-open {
@@ -126,7 +213,8 @@ body,
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 9px 4px 9px 10px;
+  min-height: 48px;
+  padding: 10px 4px 10px 14px;
   border: none;
   background: none;
   color: inherit;
@@ -136,10 +224,7 @@ body,
   border-radius: var(--borderRadiusLarge);
 }
 
-.chat-open:focus-visible {
-  outline: 2px solid var(--colorStrokeFocus2);
-  outline-offset: -2px;
-}
+
 
 .chat-title {
   overflow: hidden;
@@ -147,14 +232,14 @@ body,
   text-overflow: ellipsis;
 }
 
-.chat-delete.chat-delete {
+.sidebar .chat-delete.chat-delete {
   display: none;
   margin-right: 4px;
-  color: var(--colorNeutralForeground3);
+  color: var(--tg-rail-muted);
 }
 
-.chat-item:hover .chat-delete,
-.chat-item:focus-within .chat-delete {
+.sidebar .chat-item:hover .chat-delete,
+.sidebar .chat-item:focus-within .chat-delete {
   display: inline-flex;
 }
 
@@ -202,24 +287,25 @@ body,
 }
 
 .empty {
-  padding-top: 12vh;
+  padding-top: clamp(8px, 6vh, 96px);
+  padding-bottom: 8px;
 }
 
 .ask {
-  margin: 0 0 12px;
-  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
-  font-size: clamp(28px, 4.2vw, 40px);
-  line-height: 1.15;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  max-width: 16ch;
+  margin: 0 0 14px;
+  font-size: clamp(30px, min(4.2vw, 5.4vh), 44px);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  color: var(--colorBrandForeground1);
+  max-width: 17ch;
 }
 
 .lede {
-  margin: 0 0 28px;
-  max-width: 58ch;
+  margin: 0 0 30px;
+  max-width: 54ch;
   font-size: var(--fontSizeBase400);
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--colorNeutralForeground2);
 }
 
@@ -227,28 +313,30 @@ body,
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
 }
 
 /* Örnekler: imleç ikonlu, tıklanınca yazı alanına düşen satırlar. */
 .example {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px 10px 12px;
-  border: 1px solid var(--colorNeutralStroke1);
-  border-radius: var(--borderRadiusLarge);
+  gap: 12px;
+  min-height: 56px;
+  padding: 12px 20px 12px 16px;
+  border: 2px solid var(--colorNeutralStroke2);
+  border-radius: 12px;
   background: var(--colorNeutralBackground1);
   color: var(--colorNeutralForeground1);
   font: inherit;
+  font-size: var(--fontSizeBase400);
   text-align: left;
   cursor: pointer;
 }
 
 .example::before {
   content: '';
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
   background: var(--colorBrandForeground1);
   -webkit-mask: url('/cursor.svg') center / contain no-repeat;
@@ -256,13 +344,13 @@ body,
 }
 
 .example:hover {
-  border-color: var(--colorBrandStroke1);
-  background: var(--colorBrandBackground2);
+  border-color: var(--colorBrandForeground1);
+  background: var(--tg-cobalt-soft);
 }
 
 .example:focus-visible,
 .mark:focus-visible {
-  outline: 2px solid var(--colorStrokeFocus2);
+  outline: 3px solid var(--colorStrokeFocus2);
   outline-offset: 2px;
 }
 
@@ -279,9 +367,10 @@ body,
 /* Kullanıcının isteği: bir görevin başlığı. */
 .item.goal {
   margin: 36px 0 14px;
-  font-size: var(--fontSizeBase500);
-  line-height: var(--lineHeightBase500);
-  font-weight: var(--fontWeightSemibold);
+  font-size: var(--fontSizeBase600);
+  line-height: var(--lineHeightBase600);
+  font-weight: 700;
+  color: var(--colorBrandForeground1);
 }
 
 .item.goal:first-child {
@@ -400,11 +489,11 @@ body,
   align-items: center;
   gap: 14px;
   margin-top: 18px;
-  padding: 14px 14px 14px 18px;
-  border-radius: 14px;
-  background: var(--colorBrandBackground2);
-  border: 1px solid var(--colorBrandStroke2);
-  box-shadow: 0 -12px 16px var(--colorNeutralBackground1);
+  padding: 16px 16px 16px 20px;
+  border-radius: 16px;
+  background: var(--tg-cobalt-soft);
+  border: 2px solid var(--colorBrandForeground1);
+  box-shadow: 0 -14px 18px var(--tg-paper);
 }
 
 .live-icon {
@@ -472,20 +561,20 @@ body,
   padding: 4px 24px 10px;
 }
 
-/* ChatGPT tarzı ince, yuvarlak mesaj çubuğu; yazdıkça büyür. */
+/* Görev kutusu: kalın kenarlı, iri yazılı; yazdıkça büyür. Düğme yazılı: "Başlat". */
 .pill {
   display: flex;
   align-items: flex-end;
-  gap: 8px;
-  padding: 7px 7px 7px 20px;
-  border: 1px solid var(--colorNeutralStroke1);
-  border-radius: 28px;
+  gap: 12px;
+  padding: 10px 10px 10px 20px;
+  border: 2px solid var(--colorNeutralStroke1);
+  border-radius: 20px;
   background: var(--colorNeutralBackground1);
-  box-shadow: var(--shadow4);
 }
 
 .pill:focus-within {
-  border-color: var(--colorBrandStroke1);
+  border-color: var(--colorBrandForeground1);
+  box-shadow: 0 0 0 4px var(--tg-cobalt-soft);
 }
 
 .pill.disabled {
@@ -495,9 +584,9 @@ body,
 
 .pill textarea {
   flex: 1;
-  min-height: 24px;
-  max-height: 168px;
-  margin: 0 0 8px;
+  min-height: 28px;
+  max-height: 196px;
+  margin: 0 0 10px;
   padding: 0;
   border: none;
   outline: none;
@@ -506,24 +595,31 @@ body,
   color: inherit;
   font: inherit;
   font-size: var(--fontSizeBase400);
-  line-height: 24px;
+  line-height: 28px;
 }
 
 .pill textarea::placeholder {
   color: var(--colorNeutralForeground4);
 }
 
+.send.send:disabled {
+  background: var(--colorNeutralBackground3);
+  color: var(--colorNeutralForeground3);
+}
+
 .send.send {
-  width: 40px;
-  min-width: 40px;
-  height: 40px;
+  min-width: 128px;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: var(--fontSizeBase400);
+  font-weight: 700;
 }
 
 .composer-hint {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   text-align: center;
   font-size: var(--fontSizeBase200);
-  color: var(--colorNeutralForeground3);
+  color: var(--colorNeutralForeground2);
 }
 
 /* -------------------------------------------------------------- ayarlar */
@@ -793,38 +889,40 @@ kbd {
 
 /* Hızlı komutlar: modele sorulmadan yapılan işler, küçük yuvarlak düğmeler. */
 .quick {
-  margin-top: 22px;
+  margin-top: 32px;
 }
 .quick-title {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  color: var(--colorNeutralForeground2);
+  gap: 8px;
+  margin: 0 0 12px;
+  font-weight: 700;
+  color: var(--tg-teal-ink);
 }
 .quick-title svg {
-  color: var(--colorPaletteMarigoldForeground1);
+  color: var(--tg-teal);
 }
 .quick-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 10px;
 }
 .quick-chip {
-  padding: 6px 12px;
-  border: 1px solid var(--colorNeutralStroke2);
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 2px solid transparent;
   border-radius: 999px;
-  background: transparent;
-  color: var(--colorNeutralForeground1);
+  background: var(--tg-teal-soft);
+  color: var(--tg-teal-ink);
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
 }
 .quick-chip:hover {
-  border-color: var(--colorBrandStroke1);
-  background: var(--colorBrandBackground2);
+  border-color: var(--tg-teal);
 }
 .quick-chip:focus-visible {
-  outline: 2px solid var(--colorStrokeFocus2);
+  outline: 3px solid var(--colorStrokeFocus2);
   outline-offset: 2px;
 }
 
@@ -862,8 +960,9 @@ kbd {
 }
 .onb-step {
   margin: 0 0 10px;
-  font-size: 12px;
-  color: var(--colorNeutralForeground3, #666);
+  font-size: var(--fontSizeBase200);
+  font-weight: 700;
+  color: var(--colorBrandForeground1);
 }
 .onb-points {
   list-style: none;
