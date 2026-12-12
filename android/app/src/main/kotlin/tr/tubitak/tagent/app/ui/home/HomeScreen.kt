@@ -44,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -94,6 +95,8 @@ fun HomeScreen(
     apiKeySet: Boolean = true,
     serviceBroken: Boolean = false,
     recentGoals: List<String> = emptyList(),
+    /** Eller serbest / uyandırma sözü durumu (ör. "“Merhaba asistan” deyin"); `null` ise gösterilmez. */
+    voiceStatus: String? = null,
 ) {
     Scaffold(
         modifier = modifier,
@@ -113,7 +116,7 @@ fun HomeScreen(
             if (wide) {
                 Row(Modifier.fillMaxSize().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                        MainPane(state, accessibilityEnabled, apiKeySet, serviceBroken, actions, recentGoals)
+                        MainPane(state, accessibilityEnabled, apiKeySet, serviceBroken, actions, recentGoals, voiceStatus)
                     }
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                         StepHistory(state.steps)
@@ -121,7 +124,7 @@ fun HomeScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                    MainPane(state, accessibilityEnabled, apiKeySet, serviceBroken, actions, recentGoals)
+                    MainPane(state, accessibilityEnabled, apiKeySet, serviceBroken, actions, recentGoals, voiceStatus)
                     if (state.steps.isNotEmpty()) {
                         Spacer(Modifier.height(24.dp))
                         StepHistory(state.steps)
@@ -142,11 +145,16 @@ private fun MainPane(
     serviceBroken: Boolean,
     actions: HomeActions,
     recentGoals: List<String>,
+    voiceStatus: String?,
 ) {
+    val elder = tr.tubitak.tagent.app.ui.theme.LocalElderMode.current
     var fixing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         when {
-            state.state.isRunning -> LiveStepCard(state, onStop = actions.onStop)
+            state.state.isRunning -> {
+                LiveStepCard(state, onStop = actions.onStop)
+                if (voiceStatus != null) VoiceStatus(voiceStatus)
+            }
             else -> {
                 if (state.showResult) {
                     ResultCard(
@@ -166,16 +174,34 @@ private fun MainPane(
                         ServiceBrokenCard(actions, onFix = { fixing = true })
                     }
                 }
+                if (voiceStatus != null) VoiceStatus(voiceStatus)
                 // Görev bittikten sonra da kutu hazır: "Yeni görev"e basmadan sıradaki iş yazılabilir.
                 TaskInput(state, actions, next = state.showResult)
-                if (recentGoals.isNotEmpty()) RecentGoals(recentGoals, actions.onQuickCommand)
-                QuickCommands(actions.onQuickCommand)
+                // Yaşlı modunda daha az şey: son kullanılanlar 2, hazır komutlar tek liste, örnek görev yok.
+                if (recentGoals.isNotEmpty()) RecentGoals(if (elder) recentGoals.take(2) else recentGoals, actions.onQuickCommand)
+                QuickCommands(actions.onQuickCommand, simple = elder)
                 EmergencyButton { actions.onQuickCommand(it) }
                 if (!accessibilityEnabled && !serviceBroken) AccessibilityOffCard(actions.onOpenSetup)
                 if (!apiKeySet) ApiKeyCard(actions.onOpenApiKey)
-                if (!state.showResult) ExampleTasks(actions.onGoalChange)
+                if (!state.showResult && !elder) ExampleTasks(actions.onGoalChange)
             }
         }
+    }
+}
+
+/** Mikrofon dinlerken: ne denebileceğini söyleyen küçük şerit (ekran okuyucu da duyurur). */
+@Composable
+private fun VoiceStatus(text: String) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(R.drawable.ic_mic), contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+        Spacer(Modifier.width(10.dp))
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -244,7 +270,7 @@ private val QUICK_CATEGORIES = listOf(
 /** Tek dokunuşla çalışan hazır komutlar (modele sorulmaz), kategorilere ayrılmış. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuickCommands(onRun: (String) -> Unit) {
+private fun QuickCommands(onRun: (String) -> Unit, simple: Boolean = false) {
     var selected by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -252,8 +278,8 @@ private fun QuickCommands(onRun: (String) -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.quick_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
-        Text(stringResource(R.string.quick_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(
+        if (!simple) Text(stringResource(R.string.quick_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!simple) Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -267,7 +293,8 @@ private fun QuickCommands(onRun: (String) -> Unit) {
                 )
             }
         }
-        val commands = androidx.compose.ui.res.stringArrayResource(QUICK_CATEGORIES[selected].second).toList()
+        val all = androidx.compose.ui.res.stringArrayResource(QUICK_CATEGORIES[if (simple) 0 else selected].second).toList()
+        val commands = if (simple) all.take(6) else all
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),

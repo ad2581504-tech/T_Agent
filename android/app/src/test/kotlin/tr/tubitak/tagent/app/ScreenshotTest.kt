@@ -37,9 +37,9 @@ class ScreenshotTest {
 
     @get:Rule val compose = createComposeRule()
 
-    private fun shot(name: String, dark: Boolean = false, fontScale: Float? = null, content: @Composable () -> Unit) {
+    private fun shot(name: String, dark: Boolean = false, fontScale: Float? = null, elder: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
-            TAgentTheme(darkTheme = dark) {
+            TAgentTheme(darkTheme = dark, elder = elder) {
                 if (fontScale == null) {
                     content()
                 } else {
@@ -60,10 +60,11 @@ class ScreenshotTest {
         key: Boolean = true,
         broken: Boolean = false,
         recent: List<String> = emptyList(),
+        voice: String? = null,
     ) = @Composable {
         HomeScreen(
             state = state, accessibilityEnabled = a11y, actions = phoneActions, apiKeySet = key,
-            serviceBroken = broken, recentGoals = recent,
+            serviceBroken = broken, recentGoals = recent, voiceStatus = voice,
         )
     }
 
@@ -92,6 +93,31 @@ class ScreenshotTest {
             ),
             SettingsActions(),
         )
+    }
+
+    // 0.4.0: yaşlı modu ve sesli kullanım.
+    @Test fun elder_home() = shot("25_yasli_modu_ana_ekran", elder = true, content = home(SampleStates.idle, recent = recent))
+    @Test fun elder_running_hands_free() = shot(
+        "26_yasli_modu_eller_serbest", elder = true,
+        content = home(SampleStates.running, voice = "Durdurmak için “dur” deyin."),
+    )
+    @Test fun elder_result() = shot("27_yasli_modu_sonuc", elder = true, content = home(SampleStates.verified))
+    @Test fun home_wake_word() = shot("28_uyandirma_sozu", content = home(SampleStates.idle, voice = "“Merhaba asistan” deyince dinlemeye başlarım."))
+    @Test fun settings_voice() = shot("29_ayarlar_gorunum_ve_ses", elder = true) {
+        SettingsScreen(
+            SettingsUiState(
+                settings = tr.tubitak.tagent.data.store.AppSettings(
+                    elderMode = true, handsFree = true, wakeWord = true, privacyMode = false,
+                    voice = tr.tubitak.tagent.data.store.AppSettings.VOICE_GEMINI,
+                ),
+                hasApiKey = true, hasGeminiKey = true, accessibilityEnabled = true, micGranted = true,
+                voiceModelStatus = "Ses modeli hazır. İnternetsiz çalışır.", versionName = "0.4.0-faz3",
+            ),
+            SettingsActions(),
+        )
+    }
+    @Test fun onboarding_elder_question() = shot("30_kurulum_yazi_buyuklugu", elder = true) {
+        OnboardingScreen(OnboardingState(OnboardingPage.Welcome), OnboardingActions())
     }
 
     @Test fun home_idle() = shot("01_gorev_bos", content = home(SampleStates.idle))

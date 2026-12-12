@@ -111,56 +111,84 @@ private val DarkStatus = StatusColors(
 val LocalStatusColors = staticCompositionLocalOf { LightStatus }
 
 /*
- * Yazı tipi: Atkinson Hyperlegible Next (SIL Open Font License, bkz. third_party/OFL-AtkinsonHyperlegibleNext.txt).
- * Braille Institute'un az gören okurlar için tasarladığı aile: benzer harfler (I-l-1, O-0, b-d) birbirinden
- * kolayca ayrılır. Değişken dosya, kalınlık (wght 200–800) ekseniyle; Türkçe harflerin tamamını içerir.
+ * İki yazı tipi, iki ölçek:
+ * - Normal mod: Google Sans Flex (SIL OFL, third_party/OFL-GoogleSansFlex.txt), Gemini uygulamasındaki ölçek.
+ * - Yaşlı modu: Atkinson Hyperlegible Next (SIL OFL, third_party/OFL-AtkinsonHyperlegibleNext.txt). Braille
+ *   Institute'un az gören okurlar için tasarladığı aile: benzer harfler (I-l-1, O-0, b-d) kolayca ayrılır.
+ *   Bir kademe büyük, kalın başlıklı ölçek.
+ * İki dosya da değişken (wght eksenli); Türkçe harflerin tamamını içerir. Telefonun yazı boyutu ayarı
+ * (%200'e kadar) iki modda da aynen uygulanır.
  */
 @OptIn(ExperimentalTextApi::class)
-private fun ahn(weight: FontWeight) = Font(
-    R.font.atkinson_hyperlegible_next,
+private fun variable(res: Int, weight: FontWeight) = Font(
+    res,
     weight = weight,
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
 
-val AppFont = FontFamily(
-    ahn(FontWeight.Normal),
-    ahn(FontWeight.Medium),
-    ahn(FontWeight.SemiBold),
-    ahn(FontWeight.Bold),
-    ahn(FontWeight.ExtraBold),
-)
+private val weights = listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold)
 
-/**
- * Yazı ölçeği: gövde 18 sp, başlıklar kalın. Telefonun yazı boyutu ayarı (%200'e kadar) aynen uygulanır.
- * Windows uygulamasındaki 17/19/22/26 px ölçeğiyle aynı oranlar.
- */
-private val AppTypography = Typography().let { t ->
-    fun TextStyle.g(size: Int, line: Int, weight: FontWeight = FontWeight.Normal, tracking: Double = 0.0) =
-        copy(fontFamily = AppFont, fontSize = size.sp, lineHeight = line.sp, fontWeight = weight, letterSpacing = tracking.sp)
+val GoogleSansFlex = FontFamily(weights.map { variable(R.font.google_sans_flex, it) })
+val Atkinson = FontFamily(weights.map { variable(R.font.atkinson_hyperlegible_next, it) })
+
+private fun scale(
+    family: FontFamily,
+    sizes: List<Pair<Int, Int>>,
+    headingWeight: FontWeight,
+    titleWeight: FontWeight,
+    labelWeight: FontWeight,
+): Typography = Typography().let { t ->
+    fun TextStyle.g(i: Int, weight: FontWeight = FontWeight.Normal, tracking: Double = 0.0) =
+        copy(fontFamily = family, fontSize = sizes[i].first.sp, lineHeight = sizes[i].second.sp, fontWeight = weight, letterSpacing = tracking.sp)
     t.copy(
-        displaySmall = t.displaySmall.g(36, 44, FontWeight.ExtraBold),
-        headlineLarge = t.headlineLarge.g(34, 42, FontWeight.ExtraBold, -0.2),
-        headlineMedium = t.headlineMedium.g(28, 36, FontWeight.Bold),
-        headlineSmall = t.headlineSmall.g(24, 32, FontWeight.Bold),
-        titleLarge = t.titleLarge.g(22, 30, FontWeight.Bold),
-        titleMedium = t.titleMedium.g(19, 26, FontWeight.Bold),
-        titleSmall = t.titleSmall.g(17, 24, FontWeight.Bold),
-        bodyLarge = t.bodyLarge.g(18, 28),
-        bodyMedium = t.bodyMedium.g(17, 26),
-        bodySmall = t.bodySmall.g(15, 22),
-        labelLarge = t.labelLarge.g(17, 22, FontWeight.Bold),
-        labelMedium = t.labelMedium.g(15, 20, FontWeight.SemiBold),
-        labelSmall = t.labelSmall.g(13, 18, FontWeight.SemiBold, 0.2),
+        displaySmall = t.displaySmall.g(0, headingWeight),
+        headlineLarge = t.headlineLarge.g(1, headingWeight),
+        headlineMedium = t.headlineMedium.g(2, headingWeight),
+        headlineSmall = t.headlineSmall.g(3, headingWeight),
+        titleLarge = t.titleLarge.g(4, titleWeight),
+        titleMedium = t.titleMedium.g(5, titleWeight),
+        titleSmall = t.titleSmall.g(6, titleWeight),
+        bodyLarge = t.bodyLarge.g(7),
+        bodyMedium = t.bodyMedium.g(8),
+        bodySmall = t.bodySmall.g(9, tracking = 0.1),
+        labelLarge = t.labelLarge.g(10, labelWeight, 0.1),
+        labelMedium = t.labelMedium.g(11, labelWeight, 0.2),
+        labelSmall = t.labelSmall.g(12, labelWeight, 0.3),
     )
 }
 
+/** Normal mod: Gemini uygulamasındaki ölçek (16–17 sp gövde, orta kalınlıkta başlıklar). */
+private val GeminiTypography = scale(
+    GoogleSansFlex,
+    listOf(36 to 44, 32 to 40, 28 to 36, 24 to 32, 22 to 28, 18 to 24, 16 to 22, 17 to 26, 16 to 24, 14 to 20, 16 to 20, 14 to 18, 12 to 16),
+    headingWeight = FontWeight.Normal,
+    titleWeight = FontWeight.Medium,
+    labelWeight = FontWeight.Medium,
+)
+
+/** Yaşlı modu: 21 sp gövde, kalın başlıklar ve düğmeler. */
+private val ElderTypography = scale(
+    Atkinson,
+    listOf(40 to 48, 38 to 46, 32 to 40, 28 to 36, 26 to 34, 22 to 30, 20 to 28, 21 to 32, 20 to 30, 17 to 24, 20 to 26, 17 to 22, 15 to 20),
+    headingWeight = FontWeight.ExtraBold,
+    titleWeight = FontWeight.Bold,
+    labelWeight = FontWeight.Bold,
+)
+
+/** Yaşlı modu açık mı (ekranlar daha sade düzen seçebilsin diye). */
+val LocalElderMode = staticCompositionLocalOf { false }
+
 @Composable
-fun TAgentTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun TAgentTheme(darkTheme: Boolean = isSystemInDarkTheme(), elder: Boolean = false, content: @Composable () -> Unit) {
     val colors: ColorScheme = if (darkTheme) Dark else Light
-    androidx.compose.runtime.CompositionLocalProvider(LocalStatusColors provides if (darkTheme) DarkStatus else LightStatus) {
-        MaterialTheme(colorScheme = colors, typography = AppTypography, content = content)
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalStatusColors provides if (darkTheme) DarkStatus else LightStatus,
+        LocalElderMode provides elder,
+    ) {
+        MaterialTheme(colorScheme = colors, typography = if (elder) ElderTypography else GeminiTypography, content = content)
     }
 }
 
-/** Kısayol: `MaterialTheme.typography` dışında kullanılan ek stil. */
-val StepNumberStyle = TextStyle(fontFamily = AppFont, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+/** Adım numarası: tema yazı tipiyle. */
+val StepNumberStyle: TextStyle
+    @Composable get() = MaterialTheme.typography.labelLarge

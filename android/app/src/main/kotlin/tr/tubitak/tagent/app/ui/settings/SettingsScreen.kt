@@ -54,6 +54,13 @@ data class SettingsUiState(
     val geminiKeyDraft: String = "",
     /** Rehber izni verildi mi ("Kızımı ara"). */
     val contactsGranted: Boolean = false,
+    val hasElevenKey: Boolean = false,
+    val elevenKeyDraft: String = "",
+    /** Telefondaki ses modelinin durumu (eller serbest ve uyandırma sözü için); ekranda tek satır. */
+    val voiceModelStatus: String? = null,
+    /** Model indirilemediyse "Yeniden dene" gösterilir. */
+    val voiceModelFailed: Boolean = false,
+    val micGranted: Boolean = false,
 )
 
 data class SettingsActions(
@@ -82,6 +89,19 @@ data class SettingsActions(
     val onPasteGeminiKey: () -> Unit = {},
     val onAdvanced: (Boolean) -> Unit = {},
     val onGrantContacts: () -> Unit = {},
+    val onElderMode: (Boolean) -> Unit = {},
+    val onHandsFree: (Boolean) -> Unit = {},
+    val onWakeWord: (Boolean) -> Unit = {},
+    val onVoice: (String) -> Unit = {},
+    val onTestVoice: () -> Unit = {},
+    val onRetryVoiceModel: () -> Unit = {},
+    val onElevenKeyDraft: (String) -> Unit = {},
+    val onSaveElevenKey: () -> Unit = {},
+    val onClearElevenKey: () -> Unit = {},
+    val onPasteElevenKey: () -> Unit = {},
+    val onOpenElevenWebsite: () -> Unit = {},
+    val onElevenVoice: (String) -> Unit = {},
+    val onGeminiTts: (String) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -124,6 +144,9 @@ fun SettingsScreen(
                 }
             }
             Text(stringResource(R.string.settings_mode_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            HorizontalDivider()
+
+            VoiceAndLookSection(state, actions, advanced)
             HorizontalDivider()
 
             Section(stringResource(R.string.settings_service))
@@ -275,6 +298,94 @@ fun SettingsScreen(
             )
         }
     }
+}
+
+/** Yaşlı modu, eller serbest, uyandırma sözü ve konuşan ses. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun VoiceAndLookSection(state: SettingsUiState, actions: SettingsActions, advanced: Boolean) {
+    val s = state.settings
+    Section(stringResource(R.string.settings_look_voice))
+    SwitchRow(
+        title = stringResource(R.string.settings_elder),
+        body = stringResource(R.string.settings_elder_body),
+        checked = s.elderMode,
+        onChange = actions.onElderMode,
+    )
+    SwitchRow(
+        title = stringResource(R.string.settings_hands_free),
+        body = stringResource(R.string.settings_hands_free_body),
+        checked = s.handsFree,
+        onChange = actions.onHandsFree,
+    )
+    SwitchRow(
+        title = stringResource(R.string.settings_wake),
+        body = stringResource(R.string.settings_wake_body),
+        checked = s.wakeWord,
+        onChange = actions.onWakeWord,
+    )
+    if (s.handsFree || s.wakeWord) {
+        if (!state.micGranted) {
+            Text(stringResource(R.string.settings_mic_needed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+        }
+        state.voiceModelStatus?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (state.voiceModelFailed) BigOutlinedButton(stringResource(R.string.settings_voice_model_retry), onClick = actions.onRetryVoiceModel)
+    }
+    Text(stringResource(R.string.settings_voice), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.settings_voice_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        listOf(
+            AppSettings.VOICE_DEVICE to R.string.voice_device,
+            AppSettings.VOICE_GEMINI to R.string.voice_gemini,
+            AppSettings.VOICE_ELEVEN to R.string.voice_eleven,
+        ).forEach { (value, label) ->
+            androidx.compose.material3.FilterChip(
+                selected = s.voice == value,
+                onClick = { actions.onVoice(value) },
+                label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+    when {
+        s.voice != AppSettings.VOICE_DEVICE && s.privacyMode ->
+            Text(stringResource(R.string.voice_privacy_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        s.voice == AppSettings.VOICE_GEMINI && !state.hasGeminiKey ->
+            Text(stringResource(R.string.voice_gemini_needs_key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+    }
+    if (s.voice == AppSettings.VOICE_ELEVEN || advanced) {
+        Text(
+            stringResource(if (state.hasElevenKey) R.string.settings_eleven_saved else R.string.settings_eleven_missing),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        if (!state.hasElevenKey) {
+            TextButton(onClick = actions.onOpenElevenWebsite, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.settings_eleven_get), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+        KeyField(state.elevenKeyDraft, stringResource(R.string.settings_eleven_field), actions.onElevenKeyDraft)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = actions.onPasteElevenKey, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.key_help_paste), style = MaterialTheme.typography.labelLarge)
+            }
+            TextButton(onClick = actions.onSaveElevenKey, enabled = state.elevenKeyDraft.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.settings_save), style = MaterialTheme.typography.labelLarge)
+            }
+            if (state.hasElevenKey) {
+                TextButton(onClick = actions.onClearElevenKey, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.settings_clear_key), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+    if (advanced) {
+        ModelField(stringResource(R.string.settings_eleven_voice), s.elevenVoiceId, actions.onElevenVoice)
+        ModelField(stringResource(R.string.settings_gemini_tts), s.geminiTtsModel, actions.onGeminiTts)
+    }
+    BigOutlinedButton(stringResource(R.string.settings_test_voice), onClick = actions.onTestVoice)
 }
 
 /** Anahtarın nasıl alınacağını adım adım anlatır; siteyi ve panodan yapıştırmayı tek dokunuşa indirir. */

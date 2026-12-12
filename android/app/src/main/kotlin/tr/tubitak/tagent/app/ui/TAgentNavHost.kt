@@ -33,6 +33,9 @@ private const val NVIDIA_KEY_URL = "https://build.nvidia.com/settings/api-keys"
 /** Google AI Studio API anahtarı sayfası (Google hesabıyla ücretsiz). */
 private const val GEMINI_KEY_URL = "https://aistudio.google.com/apikey"
 
+/** ElevenLabs API anahtarı sayfası. */
+private const val ELEVEN_KEY_URL = "https://elevenlabs.io/app/settings/api-keys"
+
 private object Routes {
     const val ONBOARDING = "kurulum"
     const val HOME = "gorev"
@@ -81,6 +84,7 @@ fun TAgentNavHost(container: AppContainer) {
                 state = state,
                 actions = OnboardingActions(
                     onNext = vm::onNext,
+                    onElderMode = vm::onElderMode,
                     onCheckDisclosure = vm::onCheckDisclosure,
                     onAccept = vm::onAccept,
                     onDecline = { vm.onDecline(goHome) },
@@ -121,22 +125,22 @@ fun TAgentNavHost(container: AppContainer) {
             val voiceLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
                 androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
             ) { res ->
+                container.voice.commandFinished()
                 val spoken = res.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.trim()
                 if (!spoken.isNullOrEmpty()) {
                     vm.onGoalChange(spoken)
                     vm.onStart()
                 }
             }
-            // Onay sorusu gelince (ayar açıksa) sesli sor: ajan başka uygulamadayken de duyulur.
-            val consent = state.consent
-            LaunchedEffect(consent?.id) {
-                if (consent != null && loaded.speakResults) container.speaker.speak(speakable(consent.questionTr))
+            // Sonuç ve onay sorusu sesli okuması VoiceAssistant'ta (uygulama arka plandayken de çalışır).
+            // "Merhaba asistan" duyulunca görevi söylemek için konuşma penceresini aç.
+            LaunchedEffect(voiceAvailable) {
+                container.voice.wake.collect {
+                    if (voiceAvailable) runCatching { voiceLauncher.launch(voiceIntent) }.onFailure { container.voice.commandFinished() }
+                    else container.voice.commandFinished()
+                }
             }
-            // Sonuç gelince (ayar açıksa) sesli oku.
-            val result = state.result
-            LaunchedEffect(result) {
-                if (result != null && loaded.speakResults) container.speaker.speak(speakable(result.summaryTr))
-            }
+            val voiceStatus by container.voice.status.collectAsStateWithLifecycle()
             // Uygulama yeni açıldığında hizmetin bağlanması bir-iki saniye sürebilir: kartı hemen gösterme.
             var broken by remember { mutableStateOf(false) }
             LaunchedEffect(a11yEnabled, connected) {
@@ -167,6 +171,7 @@ fun TAgentNavHost(container: AppContainer) {
                 apiKeySet = hasKey,
                 serviceBroken = broken,
                 recentGoals = loaded.recentGoals,
+                voiceStatus = voiceStatus,
                 actions = HomeActions(
                     onGoalChange = vm::onGoalChange,
                     onStart = vm::onStart,
@@ -227,11 +232,60 @@ fun TAgentNavHost(container: AppContainer) {
                 androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
             ) { granted -> contactsGranted = granted }
             val fixSteps = remember { fixStepsFor(context) }
+            // Mikrofon: eller serbest ve uyandırma sözü için (ses telefonda işlenir).
+            var micGranted by remember { mutableStateOf(container.listener.micGranted()) }
+            var pendingMic by remember { mutableStateOf<(() -> Unit)?>(null) }
+            val micLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { granted ->
+                micGranted = granted
+                if (granted) pendingMic?.invoke()
+                pendingMic = null
+                container.voice.refresh()
+            }
+            fun withMic(enable: Boolean, apply: (Boolean) -> Unit) {
+                if (!enable) {
+                    apply(false)
+                    return
+                }
+                apply(true)
+                container.prepareVoiceModel()
+                if (!container.listener.micGranted()) {
+                    pendingMic = { container.voice.refresh() }
+                    runCatching { micLauncher.launch(android.Manifest.permission.RECORD_AUDIO) }
+                }
+            }
+            val modelState by container.listener.modelState.collectAsStateWithLifecycle()
+            val modelText = when (val m = modelState) {
+                tr.tubitak.tagent.app.speech.Listener.ModelState.Missing -> androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.settings_voice_model_missing)
+                is tr.tubitak.tagent.app.speech.Listener.ModelState.Downloading -> androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.settings_voice_model_downloading, m.percent)
+                tr.tubitak.tagent.app.speech.Listener.ModelState.Ready -> androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.settings_voice_model_ready)
+                is tr.tubitak.tagent.app.speech.Listener.ModelState.Failed -> androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.settings_voice_model_failed)
+            }
+            val sample = androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.voice_sample)
             SettingsScreen(
-                state = state.copy(contactsGranted = contactsGranted),
+                state = state.copy(
+                    contactsGranted = contactsGranted,
+                    micGranted = micGranted,
+                    voiceModelStatus = modelText,
+                    voiceModelFailed = modelState is tr.tubitak.tagent.app.speech.Listener.ModelState.Failed,
+                ),
                 diagnostics = diagnostics,
                 fixSteps = fixSteps,
                 actions = SettingsActions(
+                    onElderMode = vm::onElderMode,
+                    onHandsFree = { v -> withMic(v, vm::onHandsFree) },
+                    onWakeWord = { v -> withMic(v, vm::onWakeWord) },
+                    onVoice = vm::onVoice,
+                    onTestVoice = { container.speaker.speak(sample) },
+                    onRetryVoiceModel = { container.prepareVoiceModel() },
+                    onElevenKeyDraft = vm::onElevenKeyDraft,
+                    onSaveElevenKey = vm::onSaveElevenKey,
+                    onClearElevenKey = vm::onClearElevenKey,
+                    onPasteElevenKey = { context.clipboardText()?.let { vm.onElevenKeyDraft(it.trim()) } },
+                    onOpenElevenWebsite = { context.openWebPage(ELEVEN_KEY_URL) },
+                    onElevenVoice = vm::onElevenVoice,
+                    onGeminiTts = vm::onGeminiTts,
                     onAdvanced = vm::onAdvanced,
                     onGrantContacts = { runCatching { contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS) } },
                     onBack = { nav.popBackStack() },

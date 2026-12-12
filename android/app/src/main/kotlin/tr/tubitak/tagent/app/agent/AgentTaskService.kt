@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import tr.tubitak.tagent.app.MainActivity
 import tr.tubitak.tagent.app.R
@@ -46,7 +47,7 @@ class AgentTaskService : Service() {
                 this,
                 NOTIFICATION_ID,
                 buildNotification(this, "T-Agent görevi başlatıyor…", null),
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0,
+                serviceType(container),
             )
         }.onFailure { android.util.Log.w("TAgent", "ön plan hizmeti başlatılamadı", it) }.isSuccess
         if (!started) {
@@ -83,6 +84,19 @@ class AgentTaskService : Service() {
             }
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * Eller serbest açıksa ve mikrofon izni varsa hizmet mikrofon türüyle de çalışır: T-Agent arka plandayken
+     * (ajan başka uygulamadayken) "evet / hayır / dur" duyulabilsin. İzin yoksa yalnızca özel kullanım türü
+     * (mikrofon türünü izinsiz istemek Android 14'te hizmeti hiç başlatmaz).
+     */
+    private fun serviceType(container: tr.tubitak.tagent.app.AppContainer): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
+        val handsFree = kotlinx.coroutines.runBlocking { container.settings.settings.first().handsFree }
+        val mic = if (handsFree && container.listener.micGranted()) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
+        val special = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        return special or mic
     }
 
     override fun onDestroy() {

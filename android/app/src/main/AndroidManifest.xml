@@ -11,6 +11,11 @@
     <!-- Görev sürerken ön plan hizmeti: bazı telefonlar (Xiaomi HyperOS) arka plandaki uygulamayı dondurur. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Eller serbest ve uyandırma sözü: ses telefonda (Vosk) işlenir, kaydedilmez, hiçbir yere gönderilmez.
+         Yalnızca kullanıcı Ayarlar'da açarsa istenir. Görev başka uygulamada sürerken "evet / hayır / dur"
+         duyulabilsin diye ön plan hizmeti mikrofon türüyle de çalışabilir. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Süren görev bildirimi ve onay soruları (Android 13+ kullanıcıya sorulur). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- "Kızımı ara": rehberde isimle arama. Yalnızca kullanıcı izin verirse; isteğe bağlı. -->
@@ -89,7 +94,7 @@
         <service
             android:name=".agent.AgentTaskService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse|microphone">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Yaşlı kullanıcı için başka uygulamalarda adım adım görev yapan yardımcı; görev bitince durur." />

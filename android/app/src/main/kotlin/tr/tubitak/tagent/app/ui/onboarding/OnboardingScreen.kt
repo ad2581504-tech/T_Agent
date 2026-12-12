@@ -59,6 +59,8 @@ data class OnboardingActions(
     val xiaomi: XiaomiSetupActions? = null,
     /** "Arka planda çalışmasına izin ver" sistem penceresi; `null` ise zaten izinli, gösterilmez. */
     val onAllowBackground: (() -> Unit)? = null,
+    /** "Yazılar büyük olsun mu?" (yaşlı modu). */
+    val onElderMode: (Boolean) -> Unit = {},
 )
 
 data class XiaomiSetupActions(
@@ -90,7 +92,7 @@ fun OnboardingScreen(state: OnboardingState, actions: OnboardingActions, modifie
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             when (state.page) {
-                OnboardingPage.Welcome -> Welcome(actions)
+                OnboardingPage.Welcome -> Welcome(actions, tr.tubitak.tagent.app.ui.theme.LocalElderMode.current)
                 OnboardingPage.Disclosure -> Disclosure(state, actions)
                 OnboardingPage.Accessibility -> AccessibilitySetup(state, actions)
             }
@@ -118,12 +120,33 @@ private fun Point(text: String) {
 }
 
 @Composable
-private fun Welcome(actions: OnboardingActions) {
+private fun Welcome(actions: OnboardingActions, elder: Boolean) {
     Title(stringResource(R.string.onb_welcome_title))
     Text(stringResource(R.string.onb_welcome_body), style = MaterialTheme.typography.bodyLarge)
     Point(stringResource(R.string.onb_welcome_point1))
     Point(stringResource(R.string.onb_welcome_point2))
     Point(stringResource(R.string.onb_welcome_point3))
+    // İlk soru: yazı büyüklüğü. Anahtar değişince ekran hemen büyür, kişi farkı görür.
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            Modifier
+                .toggleable(value = elder, role = Role.Switch, onValueChange = actions.onElderMode)
+                .fillMaxWidth()
+                .heightIn(min = 72.dp)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.onb_elder_title), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.onb_elder_body), style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(Modifier.width(12.dp))
+            androidx.compose.material3.Switch(checked = elder, onCheckedChange = null)
+        }
+    }
     Spacer(Modifier.height(8.dp))
     BigButton(stringResource(R.string.action_continue), onClick = actions.onNext)
 }

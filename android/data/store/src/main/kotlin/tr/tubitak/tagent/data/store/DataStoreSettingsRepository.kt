@@ -29,6 +29,12 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val advancedSettings = booleanPreferencesKey("advanced_settings")
         val notificationsAsked = booleanPreferencesKey("notifications_asked")
         val recentGoals = stringPreferencesKey("recent_goals")
+        val elderMode = booleanPreferencesKey("elder_mode")
+        val handsFree = booleanPreferencesKey("hands_free")
+        val wakeWord = booleanPreferencesKey("wake_word")
+        val voice = stringPreferencesKey("voice")
+        val elevenVoiceId = stringPreferencesKey("eleven_voice_id")
+        val geminiTtsModel = stringPreferencesKey("gemini_tts_model")
     }
 
     private fun read(p: androidx.datastore.preferences.core.Preferences): AppSettings {
@@ -48,6 +54,12 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             advancedSettings = p[Keys.advancedSettings] ?: d.advancedSettings,
             notificationsAsked = p[Keys.notificationsAsked] ?: d.notificationsAsked,
             recentGoals = p[Keys.recentGoals]?.split(SEP)?.filter { it.isNotBlank() } ?: d.recentGoals,
+            elderMode = p[Keys.elderMode] ?: d.elderMode,
+            handsFree = p[Keys.handsFree] ?: d.handsFree,
+            wakeWord = p[Keys.wakeWord] ?: d.wakeWord,
+            voice = p[Keys.voice] ?: d.voice,
+            elevenVoiceId = p[Keys.elevenVoiceId] ?: d.elevenVoiceId,
+            geminiTtsModel = p[Keys.geminiTtsModel] ?: d.geminiTtsModel,
         )
     }
 
@@ -71,6 +83,12 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             p[Keys.advancedSettings] = next.advancedSettings
             p[Keys.notificationsAsked] = next.notificationsAsked
             p[Keys.recentGoals] = next.recentGoals.joinToString(SEP)
+            p[Keys.elderMode] = next.elderMode
+            p[Keys.handsFree] = next.handsFree
+            p[Keys.wakeWord] = next.wakeWord
+            p[Keys.voice] = next.voice
+            p[Keys.elevenVoiceId] = next.elevenVoiceId
+            p[Keys.geminiTtsModel] = next.geminiTtsModel
         }
     }
 

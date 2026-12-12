@@ -21,6 +21,10 @@ class OnboardingViewModel(private val repository: SettingsRepository) : ViewMode
         s.copy(page = next)
     }
 
+    fun onElderMode(v: Boolean) {
+        viewModelScope.launch { repository.update { it.copy(elderMode = v) } }
+    }
+
     fun onCheckDisclosure(checked: Boolean) = _state.update { it.copy(disclosureChecked = checked) }
 
     /** Onay yalnızca kutu işaretliyse kaydedilir (olumlu kullanıcı eylemi). */

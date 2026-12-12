@@ -6,6 +6,9 @@ import tr.tubitak.tagent.core.agent.FastPath
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
 import tr.tubitak.tagent.app.ui.TAgentNavHost
 import tr.tubitak.tagent.app.ui.theme.TAgentTheme
 
@@ -15,8 +18,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as TAgentApplication).container
         handleShortcut(intent)
+        container.voice // eller serbest / uyandırma sözü dinleyicisini başlat
         setContent {
-            TAgentTheme {
+            val elder by container.settings.settings
+                .map { it.elderMode }
+                .collectAsStateWithLifecycle(initialValue = false)
+            TAgentTheme(elder = elder) {
                 TAgentNavHost(container)
             }
         }

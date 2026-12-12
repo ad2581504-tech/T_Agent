@@ -19,13 +19,21 @@ class SettingsViewModel(
     private val versionName: String,
 ) : ViewModel() {
 
-    private data class Drafts(val apiKey: String = "", val geminiKey: String = "", val budget: String? = null, val a11y: Boolean = false)
+    private data class Drafts(
+        val apiKey: String = "",
+        val geminiKey: String = "",
+        val budget: String? = null,
+        val a11y: Boolean = false,
+        val elevenKey: String = "",
+    )
 
     private val drafts = MutableStateFlow(Drafts())
 
     val uiState: StateFlow<SettingsUiState> =
-        combine(repository.settings, secrets.hasApiKey, secrets.hasGeminiKey, drafts) { settings, hasKey, hasGemini, d ->
+        combine(repository.settings, secrets.hasApiKey, secrets.hasGeminiKey, secrets.hasElevenKey, drafts) { settings, hasKey, hasGemini, hasEleven, d ->
             SettingsUiState(
+                hasElevenKey = hasEleven,
+                elevenKeyDraft = d.elevenKey,
                 settings = settings,
                 hasApiKey = hasKey,
                 apiKeyDraft = d.apiKey,
@@ -79,6 +87,24 @@ class SettingsViewModel(
     }
 
     fun onRerunOnboarding() = edit { it.copy(onboardingDone = false) }
+
+    fun onElderMode(v: Boolean) = edit { it.copy(elderMode = v) }
+    fun onHandsFree(v: Boolean) = edit { it.copy(handsFree = v) }
+    fun onWakeWord(v: Boolean) = edit { it.copy(wakeWord = v) }
+    fun onVoice(v: String) = edit { it.copy(voice = v) }
+    fun onElevenVoice(v: String) = edit { it.copy(elevenVoiceId = v.trim()) }
+    fun onGeminiTts(v: String) = edit { it.copy(geminiTtsModel = v.trim()) }
+    fun onElevenKeyDraft(value: String) = drafts.update { it.copy(elevenKey = value) }
+
+    fun onSaveElevenKey() {
+        val key = drafts.value.elevenKey
+        viewModelScope.launch {
+            runCatching { secrets.saveElevenKey(key) }.onFailure { android.util.Log.w("TAgent", "anahtar kaydedilemedi", it) }
+            drafts.update { it.copy(elevenKey = "") }
+        }
+    }
+
+    fun onClearElevenKey() = viewModelScope.launch { secrets.clearElevenKey() }
 
     /** Sade (yaşlı kullanıcı) ↔ gelişmiş görünüm. */
     fun onAdvanced(v: Boolean) = edit { it.copy(advancedSettings = v) }

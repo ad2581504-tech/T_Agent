@@ -278,4 +278,36 @@
     <string name="settings_contacts_grant">İzin ver</string>
     <string name="settings_phone_setup">Telefonu hazırla (arka plan ayarları)</string>
     <string name="settings_task_log">Son görev kaydı</string>
+
+    <!-- Görünüm ve ses (0.4.0) -->
+    <string name="settings_look_voice">Görünüm ve ses</string>
+    <string name="settings_elder">Yaşlı modu</string>
+    <string name="settings_elder_body">Yazılar daha büyük ve kolay okunur, ana ekran daha sade olur.</string>
+    <string name="settings_hands_free">Eller serbest</string>
+    <string name="settings_hands_free_body">Her adımı sesli söylerim. Onay sorularına “evet” ya da “hayır” diye cevap verebilirsiniz. “Dur” derseniz dururum.</string>
+    <string name="settings_wake">Uyandırma sözü: “Merhaba asistan”</string>
+    <string name="settings_wake_body">Uygulama ekrandayken “Merhaba asistan” deyin, görevinizi söyleyin. Ses telefonda işlenir, hiçbir yere gönderilmez.</string>
+    <string name="settings_mic_needed">Bunun için mikrofon izni gerekiyor. Anahtarı yeniden açıp izin verin.</string>
+    <string name="settings_voice_model_missing">Ses modeli henüz yok. İlk açılışta bir kez indirilir (yaklaşık 35 MB).</string>
+    <string name="settings_voice_model_downloading">Ses modeli indiriliyor: yüzde %1$d</string>
+    <string name="settings_voice_model_ready">Ses modeli hazır. İnternetsiz çalışır.</string>
+    <string name="settings_voice_model_failed">Ses modeli indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.</string>
+    <string name="settings_voice_model_retry">Yeniden dene</string>
+    <string name="settings_voice">Konuşan ses</string>
+    <string name="settings_voice_body">Telefonun sesi internetsiz çalışır. Gemini ve ElevenLabs daha doğal konuşur; okunan yazı o servise gönderilir.</string>
+    <string name="voice_device">Telefonun sesi</string>
+    <string name="voice_gemini">Gemini</string>
+    <string name="voice_eleven">ElevenLabs</string>
+    <string name="voice_privacy_note">Gizlilik modu açıkken yalnızca telefonun sesi kullanılır. Doğal ses için gizlilik modunu kapatın.</string>
+    <string name="voice_gemini_needs_key">Gemini sesi için yukarıda Google Gemini anahtarı kayıtlı olmalı.</string>
+    <string name="settings_eleven_saved">ElevenLabs anahtarı kayıtlı.</string>
+    <string name="settings_eleven_missing">ElevenLabs anahtarı yok. Ücretsiz hesapla ayda yaklaşık 10 dakika konuşma yapılabilir.</string>
+    <string name="settings_eleven_get">ElevenLabs anahtarı al</string>
+    <string name="settings_eleven_field">ElevenLabs anahtarı</string>
+    <string name="settings_eleven_voice">ElevenLabs ses kimliği (voice ID)</string>
+    <string name="settings_gemini_tts">Gemini ses modeli</string>
+    <string name="settings_test_voice">Sesi dene</string>
+    <string name="voice_sample">Merhaba, ben T-Agent. Size yardım etmeye hazırım.</string>
+    <string name="onb_elder_title">Yazılar büyük olsun mu?</string>
+    <string name="onb_elder_body">Yaşlı modunda yazılar daha büyük ve kolay okunur. Sonra Ayarlar’dan değiştirebilirsiniz.</string>
 </resources>

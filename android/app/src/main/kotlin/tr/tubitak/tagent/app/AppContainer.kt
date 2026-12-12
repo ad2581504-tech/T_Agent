@@ -32,10 +32,30 @@ class AppContainer(context: Context) {
 
     val settings: SettingsRepository = DataStoreSettingsRepository(appContext)
     val secrets: SecretStore = KeystoreSecretStore(appContext)
-    val speaker = tr.tubitak.tagent.app.speech.Speaker(appContext)
-
     /** Son görevlerin adım adım kaydı (Tanılama). */
     val taskLog = TaskLog(appContext)
+
+    /** Sesli okuma: telefonun sesi ya da (ayarlarda seçilirse) Gemini / ElevenLabs. */
+    val speaker = tr.tubitak.tagent.app.speech.Speaker(
+        appContext,
+        cloud = tr.tubitak.tagent.app.speech.CloudVoice(log = { taskLog.add(it) }),
+        config = {
+            val s = settings.settings.first()
+            tr.tubitak.tagent.app.speech.VoiceConfig(
+                engine = s.voice,
+                privacy = s.privacyMode,
+                slow = s.elderMode,
+                geminiKey = if (s.voice == AppSettings.VOICE_GEMINI) secrets.readGeminiKey() else null,
+                geminiModel = s.geminiTtsModel.ifBlank { AppSettings.DEFAULT_GEMINI_TTS },
+                geminiVoice = AppSettings.GEMINI_TTS_VOICE,
+                elevenKey = if (s.voice == AppSettings.VOICE_ELEVEN) secrets.readElevenKey() else null,
+                elevenVoice = s.elevenVoiceId.ifBlank { AppSettings.DEFAULT_ELEVEN_VOICE },
+            )
+        },
+    )
+
+    /** Telefonda çalışan Türkçe konuşma tanıma (eller serbest, uyandırma sözü). */
+    val listener = tr.tubitak.tagent.app.speech.Listener(appContext, log = { taskLog.add(it) })
 
     init {
         AccessibilityDevice.init(appContext)
@@ -115,6 +135,31 @@ class AppContainer(context: Context) {
                     settings.update { st -> st.copy(recentGoals = (listOf(goal) + st.recentGoals.filterNot { it.equals(goal, ignoreCase = true) }).take(6)) }
                 }
             }
+        }
+    }
+
+    /** Eller serbest ve uyandırma sözü (ekran üstü panel ile aynı "uygulama ekranda mı" bilgisini kullanır). */
+    val voice by lazy {
+        tr.tubitak.tagent.app.speech.VoiceAssistant(
+            agent = agent,
+            settings = settings.settings,
+            appVisible = overlay.appVisible,
+            speaker = speaker,
+            listener = listener,
+            scope = appScope,
+            log = { taskLog.add(it) },
+        )
+    }
+
+    /** Ses modeli gerekiyorsa (eller serbest ya da uyandırma sözü açıksa) arka planda indir. */
+    fun prepareVoiceModel() {
+        appScope.launch { listener.ensureModel() }
+    }
+
+    init {
+        appScope.launch {
+            val s = settings.settings.first()
+            if (s.handsFree || s.wakeWord) listener.ensureModel()
         }
     }
 

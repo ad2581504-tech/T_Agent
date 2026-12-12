@@ -23,6 +23,8 @@ android {
         versionCode = tagentVersionCode
         versionName = tagentVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Konuşma tanıma kitaplığının yalnızca telefonlarda (ve CI emülatöründe) kullanılan mimarileri.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     signingConfigs {
@@ -77,6 +79,9 @@ dependencies {
     implementation(project(":platform:accessibility"))
 
     implementation(libs.androidx.core.ktx)
+    // Vosk, JNA'nın masaüstü jar'ını ister; Android'de JNA'nın aar sürümü (yerel kitaplıklarıyla) gerekir.
+    implementation(libs.vosk.android) { exclude(group = "net.java.dev.jna") }
+    implementation("net.java.dev.jna:jna:5.18.1@aar")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

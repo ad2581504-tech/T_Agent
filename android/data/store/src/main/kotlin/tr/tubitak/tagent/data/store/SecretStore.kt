@@ -29,6 +29,12 @@ interface SecretStore {
     suspend fun saveGeminiKey(key: String)
     suspend fun readGeminiKey(): String?
     suspend fun clearGeminiKey()
+
+    /** ElevenLabs anahtarı (isteğe bağlı; yalnızca "Doğal ses: ElevenLabs" seçiliyse kullanılır). */
+    val hasElevenKey: Flow<Boolean>
+    suspend fun saveElevenKey(key: String)
+    suspend fun readElevenKey(): String?
+    suspend fun clearElevenKey()
 }
 
 private val Context.secretStore by preferencesDataStore(name = "secrets")
@@ -41,9 +47,11 @@ class KeystoreSecretStore(private val context: Context) : SecretStore {
 
     private val apiKeyPref = stringPreferencesKey("nim_api_key")
     private val geminiKeyPref = stringPreferencesKey("gemini_api_key")
+    private val elevenKeyPref = stringPreferencesKey("elevenlabs_api_key")
 
     override val hasApiKey: Flow<Boolean> = context.secretStore.data.map { it[apiKeyPref] != null }
     override val hasGeminiKey: Flow<Boolean> = context.secretStore.data.map { it[geminiKeyPref] != null }
+    override val hasElevenKey: Flow<Boolean> = context.secretStore.data.map { it[elevenKeyPref] != null }
 
     override suspend fun saveApiKey(key: String) = save(apiKeyPref, key)
     override suspend fun readApiKey(): String? = read(apiKeyPref)
@@ -51,6 +59,11 @@ class KeystoreSecretStore(private val context: Context) : SecretStore {
     override suspend fun readGeminiKey(): String? = read(geminiKeyPref)
     override suspend fun clearGeminiKey() {
         context.secretStore.edit { it.remove(geminiKeyPref) }
+    }
+    override suspend fun saveElevenKey(key: String) = save(elevenKeyPref, key)
+    override suspend fun readElevenKey(): String? = read(elevenKeyPref)
+    override suspend fun clearElevenKey() {
+        context.secretStore.edit { it.remove(elevenKeyPref) }
     }
 
     private suspend fun save(pref: androidx.datastore.preferences.core.Preferences.Key<String>, key: String) {
