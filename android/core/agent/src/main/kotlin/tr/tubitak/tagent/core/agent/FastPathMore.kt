@@ -352,7 +352,7 @@ internal object FastPathMore {
 
     // ---- İsimle arama ----
 
-    private val RELATIONS = listOf(
+    internal val RELATIONS = listOf(
         "anne", "baba", "kız", "oğl", "oğul", "eş", "karı", "koca", "torun", "abla", "ağabey", "abi", "kardeş", "teyze", "hala",
         "dayı", "amca", "yenge", "enişte", "gelin", "damat", "dede", "nine", "babaanne", "anneanne", "kayınvalide", "kaynana",
         "komşu", "doktor", "hemşire", "bakıcı",

@@ -40,10 +40,18 @@ class FastPathAgentSession(
     private val fallback: AgentSession,
     private val clock: () -> Long = System::currentTimeMillis,
     private val killSwitch: KillSwitch = KillSwitch(),
+    /** Mesaj gönderme akışı; yoksa mesaj görevleri yapay zekâya gider. */
+    private val messages: MessageFlow? = null,
 ) : AgentSession {
 
     override fun start(goal: String): Flow<AgentEvent> {
         val command = FastPath.match(goal) ?: return fallback.start(goal)
+        val action = command.action
+        if (action is FastAction.SendMessage) {
+            if (messages == null) return fallback.start(goal)
+            killSwitch.reset()
+            return messages.run(action, killSwitch)
+        }
         return run(command)
     }
 
@@ -101,8 +109,10 @@ class FastPathAgentSession(
 
     override fun stop(source: String) {
         killSwitch.trigger(source)
+        messages?.stop()
         fallback.stop(source)
     }
 
-    override fun resolveConsent(id: String, decision: ConsentDecision): Boolean = fallback.resolveConsent(id, decision)
+    override fun resolveConsent(id: String, decision: ConsentDecision): Boolean =
+        messages?.resolveConsent(id, decision) == true || fallback.resolveConsent(id, decision)
 }

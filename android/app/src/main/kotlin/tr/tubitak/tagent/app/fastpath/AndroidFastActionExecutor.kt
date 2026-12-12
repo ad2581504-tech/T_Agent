@@ -87,6 +87,8 @@ class AndroidFastActionExecutor(
         is FastAction.WebSearch -> webSearch(action.query)
         is FastAction.Global -> global(action.kind)
         is FastAction.CallContact -> callContact(action)
+        // Mesajlar MessageFlow ile (onay ve ekran denetimiyle) gönderilir; buraya gelmez.
+        is FastAction.SendMessage -> FastOutcome(false, detailTr = "Mesaj gönderme burada yapılmaz.")
         is FastAction.YouTube -> youtube(action.query)
         is FastAction.Navigate -> launchFirst(
             listOf(

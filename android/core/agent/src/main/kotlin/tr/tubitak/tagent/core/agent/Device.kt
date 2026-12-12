@@ -18,6 +18,8 @@ data class UiElement(
     val top: Int = 0,
     val right: Int = 0,
     val bottom: Int = 0,
+    /** Android görünüm kimliği (ör. `com.whatsapp:id/send`); modele gönderilmez. */
+    val viewId: String? = null,
 )
 
 /** Bir turdaki ekran gözlemi. */

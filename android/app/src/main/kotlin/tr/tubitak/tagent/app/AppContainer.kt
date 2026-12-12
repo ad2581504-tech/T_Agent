@@ -80,11 +80,23 @@ class AppContainer(context: Context) {
 
     /** Uygulama boyunca tek görev denetleyicisi: önce hazır komutlar, sonra gerçek ajan. */
     val agent = AgentController(
-        FastPathAgentSession(fast, fallback = runtime),
+        FastPathAgentSession(
+            fast,
+            fallback = runtime,
+            messages = tr.tubitak.tagent.core.agent.MessageFlow(
+                port = tr.tubitak.tagent.app.fastpath.AndroidMessaging(appContext),
+                device = AccessibilityDevice,
+                log = { taskLog.add(it) },
+            ),
+        ),
         appScope,
         // Yapay zekâ görevi sürerken ön plan hizmeti: telefon T-Agent'ı arka planda dondurmasın.
         onStarted = { goal ->
-            if (tr.tubitak.tagent.core.agent.FastPath.match(goal) == null) tr.tubitak.tagent.app.agent.AgentTaskService.start(appContext)
+            val fastCmd = tr.tubitak.tagent.core.agent.FastPath.match(goal)
+            // Mesaj akışı da başka uygulamada sürer: telefon T-Agent'ı dondurmasın.
+            if (fastCmd == null || fastCmd.action is tr.tubitak.tagent.core.agent.FastPath.FastAction.SendMessage) {
+                tr.tubitak.tagent.app.agent.AgentTaskService.start(appContext)
+            }
         },
     )
 
@@ -96,7 +108,9 @@ class AppContainer(context: Context) {
                 val r = s.result ?: return@collect
                 if (r === seen) return@collect
                 seen = r
-                if (s.state == tr.tubitak.tagent.core.model.AgentState.Done && s.lastGoal.isNotBlank() && r.summaryTr.isNotBlank()) {
+                // Mesaj metinleri (kişisel) son kullanılanlara kaydedilmez.
+                val isMessage = tr.tubitak.tagent.core.agent.FastPath.match(s.lastGoal)?.action is tr.tubitak.tagent.core.agent.FastPath.FastAction.SendMessage
+                if (!isMessage && s.state == tr.tubitak.tagent.core.model.AgentState.Done && s.lastGoal.isNotBlank() && r.summaryTr.isNotBlank()) {
                     val goal = s.lastGoal.trim()
                     settings.update { st -> st.copy(recentGoals = (listOf(goal) + st.recentGoals.filterNot { it.equals(goal, ignoreCase = true) }).take(6)) }
                 }

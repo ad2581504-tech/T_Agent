@@ -35,6 +35,10 @@ Kurallar:
 - Aynı eylem iki kez işe yaramadıysa farklı bir yol dene; çıkış yoksa fail ver.
 - Bir uygulamayı açtıktan sonra "Öndeki uygulama" o uygulamaysa (adı telefon dilinde farklı olabilir, ör. Saat = Clock) uygulama AÇIKTIR: tekrar open_app verme.
 - Telefonun dili İngilizce olabilir: "Alarm", "Settings", "Send" gibi İngilizce düğme adlarını da kullan.
+- Mesaj (WhatsApp, Mesajlar/SMS): 1) open_app ile uygulamayı aç; 2) üstteki arama (büyüteç) ile kişiyi bulup sohbetine dokun;
+  3) alttaki "Mesaj" / "Message" / "Metin mesajı" yazı alanına type_text ile yaz; 4) yazı alanının sağındaki Gönder (Send, ok simgesi)
+  düğmesine dokun. Mikrofon, ataç, kamera ve emoji düğmelerine dokunma. 5) Mesaj sohbette balon olarak görünmeden done verme.
+  Kişi bulunamazsa başka bir kişiye yazma, fail ver.
 
 Yanıtın YALNIZCA tek bir JSON nesnesi olsun:
 {"thought":"<kullanıcıya gösterilecek, kısa ve sade Türkçe: şimdi ne yapıyorum>","action":{...}}

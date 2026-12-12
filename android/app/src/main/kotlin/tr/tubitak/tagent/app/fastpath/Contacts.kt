@@ -26,7 +26,39 @@ internal object Contacts {
         return null
     }
 
-    private fun load(context: Context): List<Match> {
+    /**
+     * Mesaj için: en iyi eşleşme düzeyindeki tüm kişiler (birden çok varsa kullanıcıya sorulur).
+     * Aynı kişinin birden çok numarası varsa cep telefonu (5 ile başlayan) tercih edilir.
+     */
+    fun findAll(context: Context, candidates: List<String>): List<Match> {
+        val all = runCatching { loadAll(context) }.getOrDefault(emptyList())
+        if (all.isEmpty()) return emptyList()
+        val tiers: List<(String, String) -> Boolean> = listOf(
+            { name, c -> fold(name) == c },
+            { name, c -> fold(name).split(' ').firstOrNull() == c },
+            { name, c -> c in fold(name).split(' ') },
+        )
+        for (tier in tiers) {
+            for (c in candidates.map(::fold).filter { it.isNotEmpty() }) {
+                val hits = all.filter { tier(it.name, c) }
+                if (hits.isNotEmpty()) {
+                    return hits.groupBy { it.name }.map { (_, nums) ->
+                        nums.firstOrNull { mobile(it.number) } ?: nums.first()
+                    }
+                }
+            }
+        }
+        return emptyList()
+    }
+
+    private fun mobile(number: String): Boolean {
+        val d = number.filter(Char::isDigit)
+        return d.startsWith("05") || d.startsWith("905") || d.startsWith("5") && d.length == 10
+    }
+
+    private fun load(context: Context): List<Match> = loadAll(context).distinctBy { it.name }
+
+    private fun loadAll(context: Context): List<Match> {
         val out = mutableListOf<Match>()
         context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
@@ -41,6 +73,6 @@ internal object Contacts {
                 out += Match(name, number)
             }
         }
-        return out.distinctBy { it.name }
+        return out.distinctBy { it.name + "|" + it.number.filter(Char::isDigit).takeLast(10) }
     }
 }

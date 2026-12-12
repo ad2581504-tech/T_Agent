@@ -44,9 +44,20 @@ class MainActivity : ComponentActivity() {
             ACTION_API_KEY -> container.pendingRoute.value = "ayarlar"
             // Güvenlik: başka uygulamalar da bu Intent'i gönderebilir; bu yüzden yalnızca hazır
             // komutlar (fener, alarm…) kabul edilir, yapay zekâ görevi dışarıdan başlatılamaz.
-            ACTION_COMMAND -> intent.getStringExtra(EXTRA_COMMAND)
-                ?.takeIf { FastPath.match(it) != null }
-                ?.let { container.agent.start(it) }
+            ACTION_COMMAND -> {
+                // Test kilidi (adb ile deneme): açıkken yalnızca belirtilen kişiye, belirtilen metin gönderilebilir.
+                if (intent.getBooleanExtra(EXTRA_UNLOCK, false)) tr.tubitak.tagent.core.agent.MessageGuard.lock = null
+                val lockTo = intent.getStringExtra(EXTRA_LOCK_TO)
+                val lockText = intent.getStringExtra(EXTRA_LOCK_TEXT)
+                if (!lockTo.isNullOrBlank() && !lockText.isNullOrBlank()) {
+                    tr.tubitak.tagent.core.agent.MessageGuard.lock = tr.tubitak.tagent.core.agent.MessageGuard.Lock(lockTo, lockText)
+                }
+                val command = intent.getStringExtra(EXTRA_COMMAND) ?: return
+                val match = FastPath.match(command) ?: return
+                // Mesaj komutu dışarıdan yalnızca test kilidi açıkken kabul edilir (yine de onay sorulur).
+                if (match.action is FastPath.FastAction.SendMessage && tr.tubitak.tagent.core.agent.MessageGuard.lock == null) return
+                container.agent.start(command)
+            }
         }
     }
 
@@ -54,5 +65,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_API_KEY = "tr.tubitak.tagent.API_KEY"
         const val ACTION_COMMAND = "tr.tubitak.tagent.COMMAND"
         const val EXTRA_COMMAND = "command"
+        const val EXTRA_LOCK_TO = "test_lock_to"
+        const val EXTRA_LOCK_TEXT = "test_lock_text"
+        const val EXTRA_UNLOCK = "test_unlock"
     }
 }

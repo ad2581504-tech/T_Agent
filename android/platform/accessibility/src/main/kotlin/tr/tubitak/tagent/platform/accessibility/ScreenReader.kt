@@ -90,6 +90,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
                 checked = if (node.isCheckable) node.isChecked else null,
                 selected = node.isSelected,
                 left = bounds.left, top = bounds.top, right = bounds.right, bottom = bounds.bottom,
+                viewId = node.viewIdResourceName,
             )
             nodes[id] = node
         }

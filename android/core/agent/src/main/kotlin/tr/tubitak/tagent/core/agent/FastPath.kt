@@ -80,6 +80,9 @@ object FastPath {
          */
         data class CallContact(val display: String, val candidates: List<String>, val searchIfMissing: Boolean = false) : FastAction
 
+        /** Mesaj gönder ("Aziz'e WhatsApp'tan 'geliyorum' yaz"). Göndermeden önce her zaman onay sorulur. */
+        data class SendMessage(val app: MessageApp, val display: String, val candidates: List<String>, val text: String) : FastAction
+
         /** YouTube'da ara ("YouTube'da Neşet Ertaş aç", "türkü dinle"). */
         data class YouTube(val query: String) : FastAction
 
@@ -268,6 +271,8 @@ object FastPath {
     /** Görev bir hazır komutsa onu döndürür; değilse `null` (görev modele gider). */
     fun match(goal: String): FastCommand? {
         // Yazı içeren komutlar (not, internette arama) uzun ve noktalamalı olabilir: önce onlara bakılır.
+        // Mesajlar en önce: "Aziz'e 'merhaba' yaz" bir not değil, mesajdır.
+        MessageParser.parse(goal)?.let { return it }
         parseText(goal)?.let { return it }
         FastPathMore.match(goal)?.let { return it }
         // Uzun metinler, birden fazla cümle veya virgüllü istekler hiçbir zaman hazır komut değildir.
@@ -374,7 +379,7 @@ object FastPath {
      * Tırnak içindeki yazı. Açılış tırnağından önce boşluk olmalı (Türkçe kesme işareti "Defteri'ne"
      * açılış sayılmasın); kapanıştan sonra en çok 4 harflik ek gelebilir ("'süt al'ı yaz").
      */
-    private val QUOTED = Regex("(?:^|\\s)[$Q](.+)[$Q]\\p{L}{0,4}(?=\\s|$|[.!?])")
+    internal val QUOTED = Regex("(?:^|\\s)[$Q](.+)[$Q]\\p{L}{0,4}(?=\\s|$|[.!?])")
 
     private val NOTE_TARGET = Regex("^(?:google )?(?:not defter|notlar|not|nota|notum|notlarım|keep|ajanda)\\p{L}*$")
     private val WRITE_VERBS = setOf("yaz", "yazar", "yazın", "yazabilir", "yazsana", "ekle", "ekler", "kaydet", "kaydeder", "not")
