@@ -126,6 +126,17 @@ internal object MessageParser {
         if (end == 0) return null
         val verbIdx = (0 until end).lastOrNull { work[it] in SEND_VERBS } ?: return null
 
+        // Kişiden önce yalnızca uygulama adı (ve "aç ve" / "açıp") gelebilir: "WhatsApp'ı aç ve Ahmet'e merhaba yaz".
+        val appNamed = appIdx >= 0 || smsIdx >= 0
+        val openWords = setOf("aç", "açıp", "ve", "açarak", "girip", "gir")
+        for (i in 0 until recipientStart) {
+            if (i == appIdx || i == smsIdx) continue
+            val w = work[i]
+            if (w in FastPath.FILLER || w in MESSAGE_WORDS || w == "ile" || w.isEmpty()) continue
+            if (appNamed && w in openWords) continue
+            return null
+        }
+
         if (text == null) {
             // Tırnaksız: fiil en sonda olmalı; metin, kişi/uygulama sözcüklerinden sonra ve fiilden önce.
             if (verbIdx != end - 1) return null
@@ -138,7 +149,7 @@ internal object MessageParser {
             text = tokens.subList(from, stop).joinToString(" ")
         } else {
             // Tırnaklı / iki noktalı: cümlenin geri kalanında başka bir iş olmamalı.
-            val allowed = SEND_VERBS + MESSAGE_WORDS + GLUE + FastPath.FILLER + QUESTION_TAIL + setOf("¶", "ile", "üzerinden", "da", "de")
+            val allowed = SEND_VERBS + MESSAGE_WORDS + GLUE + FastPath.FILLER + QUESTION_TAIL + setOf("¶", "ile", "üzerinden", "da", "de") + (if (appNamed) openWords else emptySet())
             for ((i, w) in work.withIndex()) {
                 if (i in recipientStart..recipientIdx || i == appIdx || i == smsIdx) continue
                 if (w.isEmpty() || w in allowed || w.startsWith("mesaj")) continue

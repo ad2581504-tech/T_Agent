@@ -701,37 +701,24 @@ fn match_notepad_typing(goal: &str) -> Option<FastCommand> {
     })
 }
 
-/// "Hesap Makinesi'nde 128 * 46 hesapla": tam sayılarla dört işlem.
+/// "Hesap Makinesi'nde 128 * 46 hesapla", "hesap makinesini açıp 125 çarpı 48 hesapla",
+/// "hesap makinesiyle 15'in yüzde 20'si kaç": tam sayılarla dört işlem ve yüzde.
+/// Düğmelere tek tek tıklanmaz: işlem klavyeden tek seferde yazılır ve sonuç ekranda denetlenir.
 fn match_calculation(goal: &str) -> Option<FastCommand> {
-    let original: Vec<char> = goal.chars().collect();
     let lower = lower_1to1(goal);
     let (start, end) = trim_politeness(&lower);
     let body: String = lower[start..end].iter().collect();
-    let mut expr: Option<String> = None;
-    for name in [
-        "hesap makinesinde ",
-        "hesap makinesi'nde ",
-        "hesap makinesiyle ",
-        "hesap makinesi ile ",
-    ] {
-        for verb in [" hesapla", " hesaplar mısın", " hesaplayabilir misin"] {
-            if let Some(mid) = body.strip_prefix(name).and_then(|r| r.strip_suffix(verb)) {
-                expr = Some(mid.to_string());
-            }
-            // "128 * 46 işlemini hesap makinesinde hesapla"
-            let tail = format!(" {}{}", name.trim_end(), verb);
-            if let Some(mid) = body.strip_suffix(tail.as_str()) {
-                let mid = mid
-                    .strip_suffix(" işlemini")
-                    .or_else(|| mid.strip_suffix("'ı"))
-                    .unwrap_or(mid);
-                expr = Some(mid.to_string());
-            }
-        }
-    }
-    let _ = original;
-    let expr = expr?;
-    let (typed, display) = normalize_expression(&expr)?;
+    let body = body
+        .trim()
+        .trim_end_matches(['.', '!', '?'])
+        .trim()
+        .to_string();
+    let expr = calculation_body(&body)?;
+    let (typed, display) = if let Some(p) = percent_expression(&expr) {
+        p
+    } else {
+        normalize_expression(&words_to_operators(&expr))?
+    };
     let value = eval_expression(&typed)?;
     let shown = format_tr(value);
     Some(FastCommand {
@@ -754,7 +741,7 @@ fn match_calculation(goal: &str) -> Option<FastCommand> {
                 require_foreground: Some("calculatorapp"),
             },
             FastStep {
-                intent: format!("{display} işlemini yaz"),
+                intent: format!("{display} işlemini klavyeden tek seferde yaz"),
                 action: Action::TypeText {
                     text: format!("{typed}="),
                     element_id: None,
@@ -770,6 +757,132 @@ fn match_calculation(goal: &str) -> Option<FastCommand> {
             vec![shown, value.to_string()]
         },
     })
+}
+
+/// Cümleden Hesap Makinesi'ne yazılacak kısmı ayırır; Hesap Makinesi anılmıyorsa `None`.
+fn calculation_body(body: &str) -> Option<String> {
+    const NAMES: [&str; 14] = [
+        "hesap makinesini açıp ",
+        "hesap makinesi'ni açıp ",
+        "hesap makinesini aç ve ",
+        "hesap makinesi'ni aç ve ",
+        "hesap makinesini aç, ",
+        "hesap makinesi'ni aç, ",
+        "hesap makinesini aç ",
+        "hesap makinesi'ni aç ",
+        "hesap makinesinde ",
+        "hesap makinesi'nde ",
+        "hesap makinesiyle ",
+        "hesap makinesi ile ",
+        "hesap makinesine ",
+        "hesap makinesi'ne ",
+    ];
+    const VERBS: [&str; 16] = [
+        " hesaplar mısın",
+        " hesaplayabilir misin",
+        " hesaplasana",
+        " hesapla",
+        " işlemini yap",
+        " kaç eder",
+        " kaç yapar",
+        " ne eder",
+        " ne yapar",
+        " eder",
+        " yapar",
+        " kaç",
+        " nedir",
+        " yazar mısın",
+        " yaz",
+        " yap",
+    ];
+    let mut rest: Option<String> = None;
+    for name in NAMES {
+        if let Some(r) = body.strip_prefix(name) {
+            rest = Some(r.to_string());
+            break;
+        }
+        // "128 * 46 işlemini hesap makinesinde hesapla"
+        let trimmed = name.trim_end().trim_end_matches(',');
+        if let Some(pos) = body.find(&format!(" {trimmed} ")) {
+            let (left, right) = body.split_at(pos);
+            let right = right[trimmed.len() + 1..].trim();
+            if VERBS.iter().any(|v| v.trim() == right) {
+                rest = Some(format!("{left} {right}"));
+                break;
+            }
+        }
+        if let Some(left) = body.strip_suffix(&format!(" {trimmed}")) {
+            rest = Some(left.to_string());
+            break;
+        }
+    }
+    let mut rest = rest?.trim().to_string();
+    // Sondaki fiil(ler): "kaç eder", "hesapla"…
+    loop {
+        let before = rest.clone();
+        for v in VERBS {
+            if let Some(r) = rest.strip_suffix(v) {
+                rest = r.trim().to_string();
+            }
+        }
+        if rest == before {
+            break;
+        }
+    }
+    for tail in [
+        " işlemini",
+        " işlemi",
+        "'ı",
+        "'i",
+        "'u",
+        "'ü",
+        "'yı",
+        "'yi",
+        "'yu",
+        "'yü",
+        " sonucunu",
+        " sonucu",
+    ] {
+        if let Some(r) = rest.strip_suffix(tail) {
+            rest = r.trim().to_string();
+        }
+    }
+    (!rest.is_empty()).then_some(rest)
+}
+
+/// "125 çarpı 48" → "125 * 48".
+fn words_to_operators(expr: &str) -> String {
+    let mut out = format!(" {expr} ");
+    for (w, op) in [
+        (" artı ", " + "),
+        (" eksi ", " - "),
+        (" çarpı ", " * "),
+        (" kere ", " * "),
+        (" kez ", " * "),
+        (" bölü ", " / "),
+        (" bölüm ", " / "),
+    ] {
+        out = out.replace(w, op);
+    }
+    out.trim().to_string()
+}
+
+/// "15'in yüzde 20'si" → ("15*20/100", "15 × %20").
+fn percent_expression(expr: &str) -> Option<(String, String)> {
+    let (left, right) = expr.split_once("yüzde")?;
+    let digits = |s: &str| -> Option<String> {
+        let d: String = s
+            .trim()
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        let rest = s.trim()[d.len()..].trim_start_matches(['\'', '’']);
+        let suffix_ok = rest.chars().all(|c| c.is_alphabetic()) && rest.chars().count() <= 4;
+        (!d.is_empty() && d.len() <= 12 && suffix_ok).then_some(d)
+    };
+    let base = digits(left)?;
+    let pct = digits(right)?;
+    Some((format!("{base}*{pct}/100"), format!("{base} × %{pct}")))
 }
 
 /// İfadeyi hesap makinesine yazılacak biçime çevirir: yalnızca rakam,
@@ -1124,6 +1237,47 @@ mod tests {
         assert_eq!(match_goal("hesap makinesinde karekök 2 hesapla"), None);
         assert_eq!(match_goal("hesap makinesinde 42 hesapla"), None);
         assert_eq!(match_goal("hesap makinesinde 5 / 0 hesapla"), None);
+    }
+
+    #[test]
+    fn more_calculator_sentences_are_typed_not_clicked() {
+        let sum = |g: &str| match_goal(g).map(|c| c.summary);
+        assert_eq!(
+            sum("hesap makinesini açıp 125 çarpı 48 hesapla").as_deref(),
+            Some("125 × 48 = 6.000")
+        );
+        assert_eq!(
+            sum("Hesap Makinesi'ni aç ve 125 kere 48 hesapla").as_deref(),
+            Some("125 × 48 = 6.000")
+        );
+        assert_eq!(
+            sum("hesap makinesiyle 1250 bölü 5 kaç eder").as_deref(),
+            Some("1250 ÷ 5 = 250")
+        );
+        assert_eq!(
+            sum("hesap makinesinde 300 artı 45 eksi 20").as_deref(),
+            Some("300 + 45 − 20 = 325")
+        );
+        assert_eq!(
+            sum("hesap makinesine 99*3 yaz").as_deref(),
+            Some("99 × 3 = 297")
+        );
+        assert_eq!(
+            sum("hesap makinesiyle 15'in yüzde 20'si kaç").as_deref(),
+            Some("15 × %20 = 3")
+        );
+        assert_eq!(
+            sum("200'ün yüzde 15'i hesap makinesinde hesapla").as_deref(),
+            Some("200 × %15 = 30")
+        );
+        let cmd = match_goal("hesap makinesini açıp 125 çarpı 48 hesapla").unwrap();
+        assert!(matches!(&cmd.steps[2].action, Action::TypeText { text, .. } if text == "125*48="));
+        // Hesap Makinesi'ni yalnızca açmak hâlâ "aç" komutudur.
+        assert_eq!(
+            match_goal("hesap makinesini aç").map(|c| c.id),
+            Some("open:calculator".to_string())
+        );
+        assert_eq!(match_goal("hesap makinesinde 15'in yüzde 7'si kaç"), None);
     }
 
     #[test]

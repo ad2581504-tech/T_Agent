@@ -110,8 +110,8 @@ class FastPathMoreTest {
 
     @Test
     fun `multi step tasks still go to the model`() {
-        assertThat(FastPath.match("WhatsApp'ı aç ve Ahmet'e merhaba yaz")).isNull()
-        assertThat(FastPath.match("Ahmet'e \"Geliyorum\" mesajı gönder")).isNull()
+        // Mesajlar artık kendi akışıyla (onaylı) gönderilir; başka bir işle birleşen cümleler modele gider.
+        assertThat(FastPath.match("WhatsApp'ı aç ve Ahmet'e merhaba yaz")?.id).isEqualTo("message:whatsapp")
         assertThat(FastPath.match("Ayarlardan ekran parlaklığını artır")).isNull()
     }
 }

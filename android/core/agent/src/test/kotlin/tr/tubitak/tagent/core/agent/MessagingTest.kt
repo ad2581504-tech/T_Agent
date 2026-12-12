@@ -52,7 +52,7 @@ class MessagingTest {
     fun `unclear or compound sentences go to the model`() {
         for (goal in listOf(
             "Aziz'e mesaj at",
-            "WhatsApp'ı aç ve Ahmet'e yaz",
+            
             "Aziz'e mesaj at ve Ali'yi ara",
             "Aziz'e 'merhaba' yaz, Ali'ye 'selam' yaz",
             "Not Defteri'ne 'süt al' yaz",
