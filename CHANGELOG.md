@@ -3,6 +3,13 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.3.6] - 2026-12-12
+
+### Arayüz
+- Yeni tasarım sistemi "İznik" (docs/design-system.md), Android ile ortak
+- Atkinson Hyperlegible Next yazı tipi, daha büyük yazı ölçeği, kobalt/turkuaz renkler
+- Kenar çubuğunda "Yeni görev"; yazılı "Başlat" düğmesi; "sohbet" yerine "görev"
+
 ## [0.3.5] - 2026-12-12
 
 ### Hesap Makinesi
