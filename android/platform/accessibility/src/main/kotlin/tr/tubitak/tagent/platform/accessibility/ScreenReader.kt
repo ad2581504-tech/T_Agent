@@ -50,18 +50,22 @@ internal class ScreenReader(private val service: AccessibilityService) {
         )
     }
 
-    /** En üstteki uygulama penceresi (açılır pencereler dahil). Erişilebilirlik panelleri ve T-Agent paneli sayılmaz. */
+    /**
+     * Ajanın okuyacağı pencere. Sıra: açık bildirim paneli gibi odaktaki sistem penceresi, sonra odaktaki uygulama,
+     * sonra içi dolu en üstteki uygulama penceresi. İçi boş pencereler atlanır: bazı telefonlarda (ör. HyperOS 3)
+     * uygulamanın üstünde görünmez, boş bir pencere durur ve ekran "boş" sanılırdı.
+     * Erişilebilirlik panelleri (T-Agent'ın kendi paneli dahil) hiç sayılmaz.
+     */
     private fun appRoot(): AccessibilityNodeInfo? {
         val windows = runCatching { service.windows }.getOrDefault(emptyList())
-        val app = windows
-            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION || it.type == AccessibilityWindowInfo.TYPE_SYSTEM }
-            .sortedByDescending { it.layer }
-            .firstNotNullOfOrNull { w ->
-                val r = w.root ?: return@firstNotNullOfOrNull null
-                // Bildirim çubuğu gibi sistem pencereleri yalnızca odaktaysa (açıksa) alınır.
-                if (w.type == AccessibilityWindowInfo.TYPE_SYSTEM && !w.isActive && !w.isFocused) null else r
-            }
-        return app ?: service.rootInActiveWindow
+        fun AccessibilityWindowInfo.contentRoot(): AccessibilityNodeInfo? =
+            runCatching { root }.getOrNull()?.takeIf { it.childCount > 0 || !it.text.isNullOrEmpty() || !it.contentDescription.isNullOrEmpty() }
+        val focused = { w: AccessibilityWindowInfo -> w.isActive || w.isFocused }
+        val apps = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        return windows.filter { it.type == AccessibilityWindowInfo.TYPE_SYSTEM && focused(it) }.firstNotNullOfOrNull { it.contentRoot() }
+            ?: apps.filter(focused).firstNotNullOfOrNull { it.contentRoot() }
+            ?: apps.sortedByDescending { it.layer }.firstNotNullOfOrNull { it.contentRoot() }
+            ?: service.rootInActiveWindow
     }
 
     private fun collect(node: AccessibilityNodeInfo, out: MutableList<UiElement>, nodes: MutableMap<Int, AccessibilityNodeInfo>, depth: Int) {

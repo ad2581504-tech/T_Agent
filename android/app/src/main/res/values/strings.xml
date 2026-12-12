@@ -19,7 +19,7 @@
     <string name="shortcut_api_key">Anahtar gir</string>
     <string name="shortcut_api_key_long">Yapay zekâ anahtarını gir</string>
     <string name="quick_title">Hazır komutlar</string>
-    <string name="quick_body">Bunlar internetsiz ve anında çalışır. Kendiniz de benzerlerini yazabilirsiniz.</string>
+    <string name="quick_body">Bunlar yapay zekâya sorulmadan, anında çalışır. Kendiniz de benzerlerini yazabilirsiniz.</string>
     <string name="quick_torch">Feneri aç</string>
     <string name="quick_alarm">Saat 7\'ye alarm kur</string>
     <string name="quick_wifi">Wi-Fi\'yi aç</string>
@@ -72,7 +72,7 @@
 
     <!-- Onay -->
     <string name="consent_title">Onayınız gerekiyor</string>
-    <string name="consent_timeout">%1$d saniye içinde yanıt vermezseniz işlem iptal edilir.</string>
+    <string name="consent_timeout">%1$d dakika içinde yanıt vermezseniz işlem iptal edilir.</string>
     <string name="consent_approve">Evet, devam et</string>
     <string name="consent_deny">Hayır, durdur</string>
 
@@ -99,7 +99,7 @@
     <string name="onb_disclosure_body">T-Agent görevinizi yapabilmek için erişilebilirlik hizmetini kullanır. Bu hizmetle:</string>
     <string name="onb_disclosure_point1">Ekranınızdaki yazıları ve düğmeleri okur. Ekran görüntüsünü yalnızca Ayarlar\'da gizlilik modunu kapatırsanız kullanır.</string>
     <string name="onb_disclosure_point2">Sizin yerinize dokunur, kaydırır ve yazı yazar.</string>
-    <string name="onb_disclosure_point3">Ekran bilgisini, kimlik numarası, telefon, e-posta, IBAN ve kart numarası gibi kişisel bilgileri gizledikten sonra yalnızca görev sırasında yapay zekâ servisine (NVIDIA) gönderir.</string>
+    <string name="onb_disclosure_point3">Ekran bilgisini, kimlik numarası, telefon, e-posta, IBAN ve kart numarası gibi kişisel bilgileri gizledikten sonra yalnızca görev sırasında yapay zekâ servisine (NVIDIA veya Google Gemini) gönderir. Hazır komutlar hiçbir şey göndermez.</string>
     <string name="onb_disclosure_point4">Bir uygulamada işlem yapmadan önce size sorar. Banka ve ödeme uygulamalarını yalnızca açar, içlerinde hiçbir işlem yapmaz. Hiçbir bilgiyi satmaz veya reklam için kullanmaz.</string>
     <string name="onb_disclosure_checkbox">Okudum, anladım. T-Agent\'ın bu bilgileri yukarıda yazdığı şekilde kullanmasını kabul ediyorum.</string>
     <string name="onb_accept">Kabul ediyorum</string>
@@ -163,4 +163,119 @@
     <string name="settings_diagnostics">Tanılama (hata bilgisi)</string>
     <string name="settings_copy_diagnostics">Hata bilgisini kopyala</string>
     <string name="settings_version">Sürüm %1$s</string>
+
+    <!-- Faz 3: ana ekran -->
+    <string name="home_next_hint">Başka ne yapayım?</string>
+    <string name="home_recent">Son kullandıklarınız</string>
+    <string name="home_emergency">Acil durum: 112\'yi tuşla</string>
+    <string name="result_retry">Tekrar dene</string>
+    <string name="result_grant_contacts">Rehber iznini ver</string>
+    <string name="quick_cat_frequent">Sık</string>
+    <string name="quick_cat_call">Arama</string>
+    <string name="quick_cat_remind">Hatırlatma</string>
+    <string name="quick_cat_info">Bilgi</string>
+    <string name="quick_cat_fun">Eğlence</string>
+    <string name="quick_cat_go">Yol</string>
+    <string name="quick_cat_phone">Telefon</string>
+    <string-array name="quick_frequent">
+        <item>Feneri aç</item>
+        <item>Saat 7\'ye alarm kur</item>
+        <item>Şarjım kaç?</item>
+        <item>Hava nasıl?</item>
+        <item>Sesi aç</item>
+        <item>Yazıları büyüt</item>
+        <item>WhatsApp\'ı aç</item>
+        <item>Parlaklığı artır</item>
+    </string-array>
+    <string-array name="quick_call">
+        <item>Kızımı ara</item>
+        <item>Annemi ara</item>
+        <item>WhatsApp\'ı aç</item>
+        <item>Mesajları aç</item>
+        <item>Rehberi aç</item>
+        <item>Ambulans çağır</item>
+    </string-array>
+    <string-array name="quick_remind">
+        <item>Her gün saat 9\'da ilacımı hatırlat</item>
+        <item>Akşam 8\'de hapımı hatırlat</item>
+        <item>Saat 7\'ye alarm kur</item>
+        <item>10 dakikalık zamanlayıcı kur</item>
+        <item>Alarmları göster</item>
+        <item>Takvimi aç</item>
+    </string-array>
+    <string-array name="quick_info">
+        <item>Saat kaç?</item>
+        <item>Bugün günlerden ne?</item>
+        <item>Dolar kaç?</item>
+        <item>Gram altın ne kadar?</item>
+        <item>Haberleri göster</item>
+        <item>Namaz vakitleri</item>
+        <item>Nöbetçi eczane nerede</item>
+        <item>125 çarpı 48</item>
+    </string-array>
+    <string-array name="quick_fun">
+        <item>YouTube\'da Neşet Ertaş aç</item>
+        <item>Barış Manço dinle</item>
+        <item>Müzik çal</item>
+        <item>Radyo aç</item>
+        <item>Kamerayı aç</item>
+        <item>Galeriyi aç</item>
+    </string-array>
+    <string-array name="quick_go">
+        <item>Neredeyim?</item>
+        <item>Eve yol tarifi</item>
+        <item>Hastaneye nasıl giderim</item>
+        <item>Haritayı aç</item>
+    </string-array>
+    <string-array name="quick_phone">
+        <item>Wi-Fi\'yi aç</item>
+        <item>Bluetooth\'u aç</item>
+        <item>Telefonu sessize al</item>
+        <item>Sesi sonuna kadar aç</item>
+        <item>Ekran görüntüsü al</item>
+        <item>Karanlık modu aç</item>
+        <item>Pil tasarrufunu aç</item>
+        <item>Bildirimleri göster</item>
+    </string-array>
+
+    <!-- Faz 3: hizmet durdu kartı ve adım adım düzeltme -->
+    <string name="broken_short_title">Yardımcı hizmet durdu</string>
+    <string name="broken_short_body">Telefon, T-Agent Yardımcı\'yı arka planda durdurmuş. Hazır komutlar yine çalışır. Yapay zekâ görevleri için birkaç ayarı birlikte düzeltelim.</string>
+    <string name="broken_fix">Adım adım düzelt</string>
+    <string name="fix_title">Telefonu hazırlayalım</string>
+    <string name="fix_step">Adım %1$d / %2$d</string>
+    <string name="fix_open">Ayarı aç</string>
+    <string name="fix_next">Yaptım, sonraki adım</string>
+    <string name="fix_done">Bitti</string>
+    <string name="fix_back">Önceki adım</string>
+    <string name="fix_close">Kapat</string>
+    <string name="fix_battery_t">Arka planda çalışmasına izin verin</string>
+    <string name="fix_battery_b">Açılan pencerede \"İzin ver\"e dokunun. Böylece telefon T-Agent\'ı görev sırasında durdurmaz.</string>
+    <string name="fix_autostart_t">Otomatik başlatmayı açın</string>
+    <string name="fix_autostart_b">Açılan listede T-Agent\'ı bulun ve anahtarını açın.</string>
+    <string name="fix_popups_t">Arka planda pencere açma iznini verin</string>
+    <string name="fix_popups_b">\"Arka planda çalışırken açılır pencereleri göster\" iznini açın. Yoksa T-Agent görev sırasında başka bir uygulamayı açamaz.</string>
+    <string name="fix_samsung_t">Uyku modundan çıkarın</string>
+    <string name="fix_samsung_b">Pil bölümünde T-Agent\'ın pil kullanımını \"Kısıtlanmamış\" yapın. \"Uyuyan uygulamalar\" listesindeyse oradan çıkarın.</string>
+    <string name="fix_oppo_t">Arka planda çalışmaya izin verin</string>
+    <string name="fix_oppo_b">Pil kullanımı bölümünde \"Arka planda çalışmaya izin ver\" ve \"Otomatik başlatma\" seçeneklerini açın.</string>
+    <string name="fix_huawei_t">Uygulama başlatmayı elle yönetin</string>
+    <string name="fix_huawei_b">Pil > Uygulama başlatma bölümünde T-Agent\'ı \"Elle yönet\" yapın ve üç anahtarı da açın.</string>
+    <string name="fix_lock_t">Son uygulamalarda kilitleyin</string>
+    <string name="fix_lock_b">Son uygulamalar ekranında T-Agent\'a basılı tutun ve kilit simgesine dokunun. Böylece kaydırınca kapanmaz. Bu adım için düğme yok, kendiniz yapın.</string>
+    <string name="fix_service_t">Yardımcıyı kapatıp yeniden açın</string>
+    <string name="fix_service_b">Erişilebilirlik ayarlarında T-Agent Yardımcı\'yı kapatıp yeniden açın.</string>
+    <string name="fix_notify_t">Bildirimlere izin verin</string>
+    <string name="fix_notify_b">Görev sürerken bildirim çubuğunda \"Durdur\" ve onay düğmeleri görünür. Ekran üstü panel açılamazsa onay buradan verilir.</string>
+
+    <!-- Faz 3: ayarlar -->
+    <string name="settings_mode_simple">Sade</string>
+    <string name="settings_mode_advanced">Gelişmiş</string>
+    <string name="settings_mode_body">Sade görünümde yalnızca gerekli ayarlar var. Modeller ve yedek servis gelişmiş görünümde.</string>
+    <string name="settings_contacts">Kişileri isimle arama</string>
+    <string name="settings_contacts_body">\"Kızımı ara\" gibi komutlar için rehbere bakmasına izin verin. Rehber hiçbir yere gönderilmez.</string>
+    <string name="settings_contacts_on">İzin verildi</string>
+    <string name="settings_contacts_grant">İzin ver</string>
+    <string name="settings_phone_setup">Telefonu hazırla (arka plan ayarları)</string>
+    <string name="settings_task_log">Son görev kaydı</string>
 </resources>

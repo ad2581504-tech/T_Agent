@@ -57,6 +57,8 @@ data class TaskResult(
     val turns: Int,
     val durationMs: Long,
     val costUsd: Double = 0.0,
+    /** Görev bir izin eksik olduğu için yapılamadıysa izin adı (ör. `"contacts"`); arayüz izin düğmesi gösterir. */
+    val needsPermission: String? = null,
 )
 
 /** Ajan çalışma zamanının yaydığı olaylar (Windows `AgentEvent` karşılığı). */

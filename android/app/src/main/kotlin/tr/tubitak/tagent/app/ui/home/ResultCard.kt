@@ -34,7 +34,14 @@ import tr.tubitak.tagent.core.model.AgentState
  * gösterilir ve kanıt yazılır; aksi halde açıkça "doğrulayamadım" denir.
  */
 @Composable
-fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = Modifier, onSpeak: (() -> Unit)? = null) {
+fun ResultCard(
+    state: AgentUiState,
+    onNewTask: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSpeak: (() -> Unit)? = null,
+    onRetry: () -> Unit = {},
+    onGrantPermission: (String) -> Unit = {},
+) {
     val result = state.result ?: return
     val verified = result.verified && state.state == AgentState.Done
     // Hazır komut uygulandı ama sonucu sistem geri okuyamadı (ör. panel açıldı): yeşil "tamamlandı" denmez.
@@ -101,7 +108,13 @@ fun ResultCard(state: AgentUiState, onNewTask: () -> Unit, modifier: Modifier = 
                     Text(stringResource(R.string.result_speak), style = MaterialTheme.typography.labelLarge)
                 }
             }
-            BigButton(stringResource(R.string.action_new_task), onClick = onNewTask)
+            val permission = result.needsPermission
+            if (permission != null) {
+                BigButton(stringResource(R.string.result_grant_contacts), onClick = { onGrantPermission(permission) })
+            } else if (!verified && !applied && state.lastGoal.isNotBlank()) {
+                BigButton(stringResource(R.string.result_retry), onClick = onRetry, icon = R.drawable.ic_refresh)
+            }
+            tr.tubitak.tagent.app.ui.components.BigOutlinedButton(stringResource(R.string.action_new_task), onClick = onNewTask)
         }
     }
 }

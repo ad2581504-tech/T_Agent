@@ -8,6 +8,16 @@
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
+    <!-- Görev sürerken ön plan hizmeti: bazı telefonlar (Xiaomi HyperOS) arka plandaki uygulamayı dondurur. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Süren görev bildirimi ve onay soruları (Android 13+ kullanıcıya sorulur). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- "Kızımı ara": rehberde isimle arama. Yalnızca kullanıcı izin verirse; isteğe bağlı. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Kurulumdaki "Arka planda çalışmasına izin ver" sistem penceresi (pil optimizasyonundan çıkarma). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <!-- Android 11+ paket görünürlüğü: yalnızca izin listesindeki paketler (AppAllowlist). -->
     <queries>
         <!-- "X'i aç": ana ekranda simgesi olan uygulamaları adıyla bulmak için (tüm paketleri görme izni gerekmez). -->
@@ -39,6 +49,13 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEARCH" />
+        </intent>
     </queries>
 
     <application
@@ -63,5 +80,17 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <service
+            android:name=".agent.AgentTaskService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Yaşlı kullanıcı için başka uygulamalarda adım adım görev yapan yardımcı; görev bitince durur." />
+        </service>
+        <receiver
+            android:name=".agent.AgentTaskService$ActionReceiver"
+            android:exported="false" />
     </application>
 </manifest>

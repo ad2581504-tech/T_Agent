@@ -14,7 +14,12 @@ import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
  * T-Agent ekranı görünmezken (ajan başka uygulamadayken) görevin durumunu ekranın üstündeki
  * panelde gösterir: şu anki adım, Durdur, Evet/Hayır onayları ve sonuç.
  */
-class OverlayBridge(private val controller: AgentController, scope: CoroutineScope) {
+class OverlayBridge(
+    private val controller: AgentController,
+    scope: CoroutineScope,
+    /** T-Agent ekranını öne getirir ("Uygulamaya dön"). */
+    private val openApp: () -> Unit = {},
+) {
 
     /** T-Agent ekranı şu an görünüyor mu (MainActivity onStart/onStop). */
     val appVisible = MutableStateFlow(false)
@@ -26,16 +31,17 @@ class OverlayBridge(private val controller: AgentController, scope: CoroutineSco
                     val overlay = TAgentAccessibilityService.instance?.overlay ?: return@collectLatest
                     overlay.onStop = { controller.stop("ekran paneli") }
                     overlay.onConsent = { id, approve -> controller.consent(id, approve) }
+                    overlay.onOpenApp = openApp
                     when {
                         visible || s.state == AgentState.Idle -> overlay.hide()
                         s.state.isRunning -> {
                             val c = s.consent
-                            val status = s.currentStep?.descriptionTr?.let { "T-Agent: $it" } ?: "T-Agent: ${s.state.labelTr}…"
+XX
                             overlay.show(OverlayState(status, c?.id, c?.questionTr, c?.detailTr))
                         }
                         s.result != null -> {
                             overlay.show(OverlayState("T-Agent: ${s.state.labelTr}. ${s.result.summaryTr}", finished = true))
-                            delay(10_000)
+                            delay(30_000)
                             overlay.hide()
                         }
                         else -> overlay.hide()

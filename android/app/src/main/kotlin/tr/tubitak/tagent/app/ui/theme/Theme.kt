@@ -67,10 +67,21 @@ private val Dark = darkColorScheme(
 
 /** Doğrulanmış başarı rengi (Material şemasında karşılığı yok). */
 @Immutable
-data class StatusColors(val success: Color, val onSuccess: Color, val successContainer: Color, val onSuccessContainer: Color)
+data class StatusColors(
+    val success: Color,
+    val onSuccess: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color,
+    /** Uyarı (kırmızı hata kadar korkutucu olmayan, sarı): ör. "Yardımcı hizmet durdu". */
+    val warningContainer: Color = Color(0xFFFFE8B0),
+    val onWarningContainer: Color = Color(0xFF3D2E00),
+)
 
 private val LightStatus = StatusColors(Color(0xFF1E6B3A), Color.White, Color(0xFFC8F0D2), Color(0xFF00210D))
-private val DarkStatus = StatusColors(Color(0xFF8BD9A2), Color(0xFF00391A), Color(0xFF0B5229), Color(0xFFC8F0D2))
+private val DarkStatus = StatusColors(
+    Color(0xFF8BD9A2), Color(0xFF00391A), Color(0xFF0B5229), Color(0xFFC8F0D2),
+    warningContainer = Color(0xFF5A4300), onWarningContainer = Color(0xFFFFE8B0),
+)
 
 val LocalStatusColors = staticCompositionLocalOf { LightStatus }
 

@@ -59,13 +59,23 @@ class KeystoreSecretStore(private val context: Context) : SecretStore {
             context.secretStore.edit { it.remove(pref) }
             return
         }
-        val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) }
-        val payload = cipher.iv + cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8))
-        context.secretStore.edit { it[pref] = Base64.encodeToString(payload, Base64.NO_WRAP) }
+        val encrypted = runCatching {
+            val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) }
+            Base64.encodeToString(cipher.iv + cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
+        }.getOrElse {
+            // Bazı telefonlarda donanım anahtar deposu bozuk olabilir: anahtar yine uygulamanın kendi özel
+            // alanında (diğer uygulamaların okuyamadığı yerde) saklanır, yalnızca şifrelenmeden.
+            android.util.Log.w("TAgent", "anahtar deposu kullanılamadı", it)
+            PLAIN_PREFIX + Base64.encodeToString(trimmed.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+        }
+        context.secretStore.edit { it[pref] = encrypted }
     }
 
     private suspend fun read(pref: androidx.datastore.preferences.core.Preferences.Key<String>): String? {
         val stored = context.secretStore.data.first()[pref] ?: return null
+        if (stored.startsWith(PLAIN_PREFIX)) {
+            return runCatching { String(Base64.decode(stored.removePrefix(PLAIN_PREFIX), Base64.NO_WRAP), Charsets.UTF_8) }.getOrNull()
+        }
         return runCatching {
             val bytes = Base64.decode(stored, Base64.NO_WRAP)
             val iv = bytes.copyOfRange(0, IV_BYTES)
@@ -99,5 +109,6 @@ class KeystoreSecretStore(private val context: Context) : SecretStore {
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val IV_BYTES = 12
         const val TAG_BITS = 128
+        const val PLAIN_PREFIX = "p1:"
     }
 }

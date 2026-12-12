@@ -57,6 +57,8 @@ data class OnboardingActions(
     val onFinish: () -> Unit = {},
     /** Yalnızca Xiaomi/Redmi/POCO'da: HyperOS'un hizmeti durdurmaması için üç ayar. `null` ise gösterilmez. */
     val xiaomi: XiaomiSetupActions? = null,
+    /** "Arka planda çalışmasına izin ver" sistem penceresi; `null` ise zaten izinli, gösterilmez. */
+    val onAllowBackground: (() -> Unit)? = null,
 )
 
 data class XiaomiSetupActions(
@@ -170,6 +172,10 @@ private fun AccessibilitySetup(state: OnboardingState, actions: OnboardingAction
     Text(stringResource(R.string.onb_a11y_step3), style = MaterialTheme.typography.bodyLarge)
     BigButton(stringResource(R.string.onb_open_a11y_settings), onClick = actions.onOpenAccessibilitySettings)
     BigOutlinedButton(stringResource(R.string.onb_open_app_info), onClick = actions.onOpenAppInfo)
+    actions.onAllowBackground?.let { allow ->
+        Text(stringResource(R.string.fix_battery_b), style = MaterialTheme.typography.bodyLarge)
+        BigOutlinedButton(stringResource(R.string.fix_battery_t), onClick = allow)
+    }
 
     actions.xiaomi?.let { XiaomiSetup(it) }
 

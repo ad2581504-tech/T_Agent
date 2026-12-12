@@ -44,7 +44,7 @@ class SettingsViewModel(
     fun onSaveApiKey() {
         val key = drafts.value.apiKey
         viewModelScope.launch {
-            secrets.saveApiKey(key)
+            runCatching { secrets.saveApiKey(key) }.onFailure { android.util.Log.w("TAgent", "anahtar kaydedilemedi", it) }
             drafts.update { it.copy(apiKey = "") } // Anahtar ekranda tutulmaz.
         }
     }
@@ -56,7 +56,7 @@ class SettingsViewModel(
     fun onSaveGeminiKey() {
         val key = drafts.value.geminiKey
         viewModelScope.launch {
-            secrets.saveGeminiKey(key)
+            runCatching { secrets.saveGeminiKey(key) }.onFailure { android.util.Log.w("TAgent", "anahtar kaydedilemedi", it) }
             drafts.update { it.copy(geminiKey = "") }
         }
     }
@@ -79,6 +79,9 @@ class SettingsViewModel(
     }
 
     fun onRerunOnboarding() = edit { it.copy(onboardingDone = false) }
+
+    /** Sade (yaşlı kullanıcı) ↔ gelişmiş görünüm. */
+    fun onAdvanced(v: Boolean) = edit { it.copy(advancedSettings = v) }
 
     private fun edit(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch { repository.update(transform) }

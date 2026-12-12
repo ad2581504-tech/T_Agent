@@ -19,6 +19,8 @@ data class AgentUiState(
     val consent: ConsentRequest? = null,
     val result: TaskResult? = null,
     val notice: String? = null,
+    /** Biten görevin metni (kutu yeni görev için boşaltılır; "Tekrar dene" bunu kullanır). */
+    val lastGoal: String = "",
 ) {
     val currentStep: StepInfo? get() = steps.lastOrNull()
     val canStart: Boolean get() = goal.isNotBlank() && !state.isRunning
@@ -36,5 +38,6 @@ fun AgentUiState.reduce(event: AgentEvent): AgentUiState = when (event) {
     is AgentEvent.ConsentResolved -> if (consent?.id == event.id) copy(consent = null) else this
     is AgentEvent.VerificationRejected -> copy(notice = event.missingTr)
     is AgentEvent.Notice -> copy(notice = event.messageTr)
-    is AgentEvent.Finished -> copy(state = event.state, result = event.result, consent = null)
+    // Görev bitince yazı kutusu boşalır: kullanıcı "Yeni görev"e basmadan hemen yeni bir şey yazabilir.
+    is AgentEvent.Finished -> copy(state = event.state, result = event.result, consent = null, lastGoal = goal, goal = "")
 }

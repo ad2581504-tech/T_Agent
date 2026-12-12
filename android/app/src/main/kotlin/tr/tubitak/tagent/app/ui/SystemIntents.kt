@@ -17,7 +17,7 @@ fun Context.openAppInfo() = launchSafely(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
 )
 
-private fun Context.launchSafely(intent: Intent) {
+internal fun Context.launchSafely(intent: Intent) {
     try {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     } catch (_: ActivityNotFoundException) {
@@ -99,3 +99,46 @@ fun Context.copyToClipboard(text: String) {
         android.widget.Toast.makeText(this, "Kopyalandı", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
+
+/** Pil optimizasyonundan çıkarılmış mı (arka planda serbestçe çalışabilir mi). */
+fun Context.isIgnoringBatteryOptimizations(): Boolean =
+    getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
+
+/**
+ * "T-Agent arka planda çalışsın mı?" sistem penceresi: tek dokunuşla pil optimizasyonundan çıkarır.
+ * Pencere açılamazsa pil optimizasyonu listesi, o da yoksa uygulama bilgileri açılır.
+ */
+@android.annotation.SuppressLint("BatteryLife")
+fun Context.requestIgnoreBatteryOptimizations() {
+    val candidates = listOf(
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+    )
+    for (intent in candidates) {
+        try {
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: Exception) {
+            // Sıradakini dene.
+        }
+    }
+    openAppInfo()
+}
+
+/** Telefon markası ailesi: arka plan ayarlarının yeri markaya göre değişir. */
+enum class PhoneBrand { Xiaomi, Samsung, Oppo, Vivo, Huawei, Other }
+
+val phoneBrand: PhoneBrand
+    get() = when (android.os.Build.MANUFACTURER.lowercase(java.util.Locale.ROOT)) {
+        "xiaomi", "redmi", "poco" -> PhoneBrand.Xiaomi
+        "samsung" -> PhoneBrand.Samsung
+        "oppo", "realme", "oneplus" -> PhoneBrand.Oppo
+        "vivo", "iqoo" -> PhoneBrand.Vivo
+        "huawei", "honor" -> PhoneBrand.Huawei
+        else -> PhoneBrand.Other
+    }
+
+/** Uygulama bildirim ayarları (Android 8+): bildirim izni kapalıysa buradan açılır. */
+fun Context.openNotificationSettings() = launchSafely(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+)

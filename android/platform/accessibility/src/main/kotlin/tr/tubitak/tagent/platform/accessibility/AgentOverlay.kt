@@ -35,6 +35,9 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
     var onStop: () -> Unit = {}
     var onConsent: (id: String, approve: Boolean) -> Unit = { _, _ -> }
 
+    /** "Uygulamaya dön": T-Agent ekranını öne getirir. */
+    var onOpenApp: () -> Unit = {}
+
     private val main = Handler(Looper.getMainLooper())
     private val wm get() = service.getSystemService(WindowManager::class.java)
     private var root: LinearLayout? = null
@@ -60,18 +63,28 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
         val view = root ?: create().also { root = it }
         view.removeAllViews()
         view.addView(text(state.status, 17f, bold = state.question == null))
+        val back = Color.parseColor("#3A4A5C")
+        val row = LinearLayout(service).apply { orientation = LinearLayout.HORIZONTAL }
         if (state.question != null && state.consentId != null) {
             view.addView(text(state.question, 19f, bold = true))
             state.detail?.let { view.addView(text(it, 15f, bold = false)) }
-            val row = LinearLayout(service).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(button("Hayır", Color.parseColor("#B3261E")) { onConsent(state.consentId, false) }, weighted())
             row.addView(button("Evet, yap", Color.parseColor("#1E6B34")) { onConsent(state.consentId, true) }, weighted())
             view.addView(row)
+            view.addView(button("Uygulamaya dön", back) { onOpenApp() }, full())
         } else if (state.finished) {
-            view.addView(button("Kapat", Color.parseColor("#3A4A5C")) { hide() })
+            row.addView(button("Kapat", back) { hide() }, weighted())
+            row.addView(button("Uygulamaya dön", Color.parseColor("#1B4FB0")) { hide(); onOpenApp() }, weighted())
+            view.addView(row)
         } else {
-            view.addView(button("Durdur", Color.parseColor("#B3261E")) { onStop() })
+            row.addView(button("Uygulamaya dön", back) { onOpenApp() }, weighted())
+            row.addView(button("Durdur", Color.parseColor("#B3261E")) { onStop() }, weighted())
+            view.addView(row)
         }
+    }
+
+    private fun full() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+        setMargins(dp(4), dp(8), dp(4), 0)
     }
 
     private fun weighted() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {

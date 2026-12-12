@@ -18,6 +18,8 @@ data class FastOutcome(
     val verified: Boolean = false,
     /** Doğrulandıysa kanıt; başarısızsa nedeni; kullanıcıya gösterilecek ek bilgi. */
     val detailTr: String? = null,
+    /** Eksik izin (ör. `"contacts"`): arayüz "izin ver" düğmesi gösterir. */
+    val needsPermission: String? = null,
 )
 
 /** Hazır komutları telefonda uygulayan taraf (Android karşılığı `:app` modülünde). */
@@ -67,7 +69,7 @@ class FastPathAgentSession(
             emit(AgentEvent.StepFinished(1, StepStatus.Failed))
             emit(AgentEvent.StateChanged(AgentState.Failed))
             val reason = outcome.detailTr ?: "Telefon bu komutu uygulayamadı."
-            emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, reason, null, 1, clock() - started)))
+            emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, reason, null, 1, clock() - started, needsPermission = outcome.needsPermission)))
             return@flow
         }
         emit(AgentEvent.StepFinished(1, StepStatus.Succeeded))

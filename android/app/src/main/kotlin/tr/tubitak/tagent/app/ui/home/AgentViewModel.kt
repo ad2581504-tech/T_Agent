@@ -37,4 +37,10 @@ class AgentViewModel(private val controller: AgentController) : ViewModel() {
     }
 
     fun onNewTask() = controller.newTask()
+
+    /** Biten görevi aynı metinle yeniden başlat. */
+    fun onRetry() {
+        val goal = uiState.value.lastGoal
+        if (goal.isNotBlank()) controller.start(goal)
+    }
 }

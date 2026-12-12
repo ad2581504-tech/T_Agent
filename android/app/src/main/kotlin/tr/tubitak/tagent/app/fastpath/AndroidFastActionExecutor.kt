@@ -47,7 +47,18 @@ class AndroidFastActionExecutor(
             Intent(AlarmClock.ACTION_SET_ALARM)
                 .putExtra(AlarmClock.EXTRA_HOUR, action.hour)
                 .putExtra(AlarmClock.EXTRA_MINUTES, action.minute)
-                .putExtra(AlarmClock.EXTRA_MESSAGE, "T-Agent")
+                .putExtra(AlarmClock.EXTRA_MESSAGE, action.label ?: "T-Agent")
+                .apply {
+                    if (action.daily) {
+                        putExtra(
+                            AlarmClock.EXTRA_DAYS,
+                            arrayListOf(
+                                java.util.Calendar.MONDAY, java.util.Calendar.TUESDAY, java.util.Calendar.WEDNESDAY, java.util.Calendar.THURSDAY,
+                                java.util.Calendar.FRIDAY, java.util.Calendar.SATURDAY, java.util.Calendar.SUNDAY,
+                            ),
+                        )
+                    }
+                }
                 // Saat uygulaması yeni alarmı göstersin: kullanıcı kurulduğunu ekranda görür.
                 .putExtra(AlarmClock.EXTRA_SKIP_UI, false),
             missing = "Bu telefonda alarm kurabilen bir saat uygulaması bulunamadı.",
@@ -75,6 +86,31 @@ class AndroidFastActionExecutor(
         is FastAction.NewNote -> newNote(action.text)
         is FastAction.WebSearch -> webSearch(action.query)
         is FastAction.Global -> global(action.kind)
+        is FastAction.CallContact -> callContact(action)
+        is FastAction.YouTube -> youtube(action.query)
+        is FastAction.Navigate -> launchFirst(
+            listOf(
+                Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(action.destination))),
+                Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(action.destination))),
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(action.destination))),
+            ),
+            note = "Yola çıkmak için haritadaki \"Başlat\" düğmesine dokunun.",
+        )
+        is FastAction.ShowMap -> launchFirst(
+            listOf(
+                Intent(Intent.ACTION_VIEW, Uri.parse(if (action.query == null) "geo:0,0?z=16" else "geo:0,0?q=" + Uri.encode(action.query))),
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/search/?api=1&query=" + Uri.encode(action.query ?: "konumum"))),
+            ),
+        )
+        is FastAction.Say -> FastOutcome(true, verified = true, detailTr = action.text)
+        is FastAction.Translate -> launch(
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://translate.google.com/?sl=auto&tl=${action.language}&op=translate&text=" + Uri.encode(action.text)),
+            ),
+            missing = "Telefonda internet tarayıcısı bulunamadı.",
+            note = "${action.languageTr} çevirisi ekranda.",
+        )
         FastAction.Camera -> launch(
             Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
             missing = "Bu cihazda kamera uygulaması bulunamadı.",
@@ -162,9 +198,20 @@ class AndroidFastActionExecutor(
             FastPath.Feature.DarkMode -> listOf(Intent(DARK_THEME_SETTINGS), Intent(Settings.ACTION_DISPLAY_SETTINGS))
             FastPath.Feature.DoNotDisturb -> listOf(Intent(ZEN_MODE_SETTINGS), Intent(Settings.ACTION_SOUND_SETTINGS))
             FastPath.Feature.Hotspot -> listOf(Intent(TETHER_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            FastPath.Feature.BatterySaver -> listOf(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), Intent(Intent.ACTION_POWER_USAGE_SUMMARY))
+            FastPath.Feature.Nfc -> listOf(Intent(Settings.ACTION_NFC_SETTINGS), Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            FastPath.Feature.Rotation -> listOf(Intent(AUTO_ROTATE_SETTINGS), Intent(Settings.ACTION_DISPLAY_SETTINGS))
+            FastPath.Feature.Magnifier -> listOf(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+        if (feature == FastPath.Feature.Magnifier) {
+            return launchFirst(intents, note = "Listede \"Büyütme\" seçeneğine dokunup açın.")
         }
         if (feature == FastPath.Feature.Brightness) {
             val dir = if (on) "sağa" else "sola"
+            // Parlaklık çubuğu üstten açılan hızlı ayarlar panelinde: ayarlar sayfasından daha pratik.
+            if (globalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS) == true) {
+                return FastOutcome(true, verified = false, detailTr = "Üstte açılan paneldeki parlaklık çubuğunu $dir çekin.")
+            }
             return launchFirst(intents, note = "Parlaklık kaydırıcısını $dir çekin.")
         }
         val verb = if (on) "açmak" else "kapatmak"
@@ -202,6 +249,15 @@ class AndroidFastActionExecutor(
 
     private fun global(kind: FastPath.GlobalKind): FastOutcome {
         val code = when (kind) {
+            FastPath.GlobalKind.Back -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
+            FastPath.GlobalKind.Home -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME
+            FastPath.GlobalKind.Recents -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_RECENTS
+            FastPath.GlobalKind.Screenshot -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                    return FastOutcome(false, detailTr = "Ekran görüntüsü için Android 9 veya üstü gerekir. Güç ve ses kısma tuşuna birlikte basın.")
+                }
+                android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT
+            }
             FastPath.GlobalKind.Notifications -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
             FastPath.GlobalKind.QuickSettings -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
             FastPath.GlobalKind.Lock -> {
@@ -216,6 +272,41 @@ class AndroidFastActionExecutor(
             false -> FastOutcome(false, detailTr = "${kind.labelTr} açılamadı.")
             null -> FastOutcome(false, detailTr = "Bunun için T-Agent Yardımcı hizmeti çalışıyor olmalı (ana ekrandaki karta bakın).")
         }
+    }
+
+    /**
+     * Rehberde kişiyi adıyla bulur ve numarasını tuşlar (aramayı kullanıcı yeşil düğmeyle başlatır).
+     * Rehber izni yoksa sonuç ekranında "Rehber iznini ver" düğmesi çıkar.
+     */
+    private fun callContact(action: FastAction.CallContact): FastOutcome {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            return FastOutcome(
+                false,
+                detailTr = "\"${action.display}\" kişisini rehberde bulabilmem için rehber izni gerekiyor. Aşağıdaki düğmeye dokunun.",
+                needsPermission = "contacts",
+            )
+        }
+        val match = Contacts.find(context, action.candidates)
+        if (match == null) {
+            if (action.searchIfMissing) return webSearch(action.display)
+            return FastOutcome(false, detailTr = "Rehberde \"${action.display}\" adında bir kişi bulamadım. Kişinin rehberde kayıtlı adını yazmayı deneyin.")
+        }
+        val outcome = launch(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", match.number, null)), missing = "Bu cihazda telefon uygulaması yok.")
+        return if (outcome.success) outcome.copy(detailTr = "${match.name} tuşlandı. Aramak için yeşil düğmeye dokunun.") else outcome
+    }
+
+    /** YouTube'da arama: uygulama varsa onda, yoksa tarayıcıda. */
+    private fun youtube(query: String): FastOutcome {
+        val app = Intent(Intent.ACTION_SEARCH).setPackage("com.google.android.youtube").putExtra("query", query)
+        val inApp = launch(app, missing = "")
+        if (inApp.success) return inApp.copy(detailTr = "İstediğiniz videoya dokunun.")
+        return launch(
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(query))),
+            missing = "Telefonda YouTube veya internet tarayıcısı bulunamadı.",
+            note = "İstediğiniz videoya dokunun.",
+        )
     }
 
     private fun torch(on: Boolean): FastOutcome {
@@ -248,6 +339,11 @@ class AndroidFastActionExecutor(
                     audio.adjustStreamVolume(stream, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
                     val muted = audio.isStreamMute(stream)
                     FastOutcome(true, verified = true, detailTr = if (muted) "Ses kapalı." else "Ses tekrar açıldı.")
+                }
+                VolumeChange.Max -> {
+                    audio.setStreamVolume(stream, max, AudioManager.FLAG_SHOW_UI)
+                    val after = audio.getStreamVolume(stream)
+                    FastOutcome(true, verified = after == max, detailTr = "Ses seviyesi $after/$max.")
                 }
                 VolumeChange.Up, VolumeChange.Down -> {
                     val up = change == VolumeChange.Up
@@ -305,6 +401,7 @@ class AndroidFastActionExecutor(
         const val DARK_THEME_SETTINGS = "android.settings.DARK_THEME_SETTINGS"
         const val ZEN_MODE_SETTINGS = "android.settings.ZEN_MODE_SETTINGS"
         const val TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
+        const val AUTO_ROTATE_SETTINGS = "android.settings.AUTO_ROTATE_SETTINGS"
 
         /** Bilinen not uygulamaları (Google Keep, Xiaomi Notlar, Samsung Notes, OPPO/realme, Huawei). */
         val NOTE_APPS = listOf(

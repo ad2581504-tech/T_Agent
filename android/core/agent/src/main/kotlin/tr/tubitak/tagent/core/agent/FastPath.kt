@@ -36,7 +36,8 @@ object FastPath {
 
         /** Wi-Fi'yi aç/kapat: Android 10+ uygulamaların Wi-Fi'yi değiştirmesine izin vermez; hızlı panel açılır. */
         data class Wifi(val on: Boolean) : FastAction
-        data class SetAlarm(val hour: Int, val minute: Int) : FastAction
+        /** Alarm kur. [label] alarmın adı ("İlaç zamanı"), [daily] her gün tekrarlansın mı. */
+        data class SetAlarm(val hour: Int, val minute: Int, val label: String? = null, val daily: Boolean = false) : FastAction
         data class SetTimer(val seconds: Int) : FastAction
 
         /** Numarayı tuşla; aramayı kullanıcı yeşil düğmeyle kendisi başlatır. */
@@ -71,16 +72,42 @@ object FastPath {
 
         /** Telefonun genel düğmeleri (bildirimler, hızlı ayarlar, ekranı kilitle); yardımcı hizmet gerekir. */
         data class Global(val kind: GlobalKind) : FastAction
+
+        /**
+         * Rehberdeki kişiyi isimle bul ve numarasını tuşla ("Ahmet'i ara", "kızımı ara"). Aramayı kullanıcı
+         * yeşil düğmeyle kendisi başlatır. [candidates] rehberde aranacak adlar ("kızım", "kız").
+         * [searchIfMissing]: kişi bulunamazsa ad internette aransın ("Eczane ara" bir kişi değildir).
+         */
+        data class CallContact(val display: String, val candidates: List<String>, val searchIfMissing: Boolean = false) : FastAction
+
+        /** YouTube'da ara ("YouTube'da Neşet Ertaş aç", "türkü dinle"). */
+        data class YouTube(val query: String) : FastAction
+
+        /** Haritada yol tarifi ("Eve yol tarifi", "hastaneye nasıl giderim"). */
+        data class Navigate(val destination: String) : FastAction
+
+        /** Haritayı aç: [query] boşsa bulunduğunuz yer ("Neredeyim?", "Konumumu göster"). */
+        data class ShowMap(val query: String?) : FastAction
+
+        /** Telefonun kendisinin hesaplayıp söylediği yanıt (ör. "125 × 48 = 6.000"). İnternet gerekmez, doğrulanmıştır. */
+        data class Say(val text: String) : FastAction
+
+        /** Yazıyı başka dile çevir (çeviri sitesi açılır). */
+        data class Translate(val text: String, val language: String, val languageTr: String) : FastAction
     }
 
     enum class Feature(val labelTr: String) {
         Bluetooth("Bluetooth"), Location("Konum"), Airplane("Uçak modu"), MobileData("Mobil veri"),
         Brightness("Ekran parlaklığı"), DarkMode("Karanlık mod"), DoNotDisturb("Rahatsız Etmeyin"), Hotspot("Erişim noktası"),
+        BatterySaver("Pil tasarrufu"), Nfc("NFC"), Rotation("Otomatik döndürme"), Magnifier("Büyüteç"),
     }
 
-    enum class GlobalKind(val labelTr: String) { Notifications("Bildirimler"), QuickSettings("Hızlı ayarlar"), Lock("Ekran kilidi") }
+    enum class GlobalKind(val labelTr: String) {
+        Notifications("Bildirimler"), QuickSettings("Hızlı ayarlar"), Lock("Ekran kilidi"),
+        Screenshot("Ekran görüntüsü"), Back("Geri"), Home("Ana ekran"), Recents("Son uygulamalar"),
+    }
 
-    enum class VolumeChange { Up, Down, Mute }
+    enum class VolumeChange { Up, Down, Mute, Max }
 
     /** Eşleşen hazır komut. */
     data class FastCommand(
@@ -107,7 +134,7 @@ object FastPath {
     private val ON_VERBS = listOf("aç", "açın", "açar", "açabilir", "açsana", "yak", "yakar", "yakabilir", "ac")
     private val OFF_VERBS = listOf("kapat", "kapatın", "kapatır", "kapatabilir", "kapatsana", "söndür", "söndürür")
     private val SET_VERBS = listOf("kur", "kurun", "kurar", "kurabilir", "ayarla", "ayarlar", "ayarlayabilir", "koy", "koyar", "başlat")
-    private val CALL_VERBS = listOf("ara", "arar", "arayabilir", "arasana", "çevir", "tuşla")
+    internal val CALL_VERBS = listOf("ara", "arar", "arayabilir", "arasana", "çevir", "tuşla")
 
     private val TORCH = listOf("fener", "el feneri", "flaş", "flash")
     private val WIFI = listOf("wi-fi", "wifi", "kablosuz", "kablosuz ağ")
@@ -177,6 +204,31 @@ object FastPath {
             FastAction.Global(GlobalKind.QuickSettings), "Hızlı ayarları aç", "Hızlı ayarlar açıldı."),
         SimpleCommand("global:lock", listOf("telefon", "ekran", "telefonu", "ekranı"), listOf("kilitle", "kilitler", "kilitleyebilir"),
             FastAction.Global(GlobalKind.Lock), "Ekranı kilitle", "Ekran kilitlendi."),
+        SimpleCommand("volume:max", listOf("sesi sonuna kadar", "sesi en sona kadar", "sesi en yükseğe", "sesi tamamen", "sesi full"),
+            listOf("aç", "açar", "çıkar", "getir", "yükselt", "artır"), FastAction.Volume(VolumeChange.Max), "Sesi en yükseğe çıkar", "Ses en yüksek seviyede."),
+        SimpleCommand("ringer:silent", listOf("telefon sessize", "telefonu sessize", "sessize", "sessiz mod", "sessiz"), listOf("al", "alır", "alabilir", "geç", "aç"),
+            FastAction.Ringer(true), "Telefonu sessize al", "Telefon titreşime alındı. Tam sessiz için \"Rahatsız Etmeyin\" deyin."),
+        SimpleCommand("battery:saver:on", listOf("pil tasarrufu", "güç tasarrufu", "tasarruf modu", "pil tasarruf modu", "güç tasarrufu modu"), ON_VERBS + listOf("al", "geç"),
+            FastAction.Panel(Feature.BatterySaver, true), "Pil tasarrufunu aç", "Pil tasarrufu ayarı açıldı."),
+        SimpleCommand("battery:saver:off", listOf("pil tasarrufu", "güç tasarrufu", "tasarruf modu", "pil tasarruf modu", "güç tasarrufu modu"), OFF_VERBS,
+            FastAction.Panel(Feature.BatterySaver, false), "Pil tasarrufunu kapat", "Pil tasarrufu ayarı açıldı."),
+        SimpleCommand("nfc:on", listOf("nfc", "temassız"), ON_VERBS, FastAction.Panel(Feature.Nfc, true), "NFC'yi aç", "NFC ayarı açıldı."),
+        SimpleCommand("nfc:off", listOf("nfc", "temassız"), OFF_VERBS, FastAction.Panel(Feature.Nfc, false), "NFC'yi kapat", "NFC ayarı açıldı."),
+        SimpleCommand("rotation:on", listOf("otomatik döndürme", "ekran döndürme", "döndürme", "ekranı döndürme"), ON_VERBS,
+            FastAction.Panel(Feature.Rotation, true), "Otomatik döndürmeyi aç", "Ekran ayarı açıldı."),
+        SimpleCommand("rotation:off", listOf("otomatik döndürme", "ekran döndürme", "döndürme", "ekranı döndürme"), OFF_VERBS,
+            FastAction.Panel(Feature.Rotation, false), "Otomatik döndürmeyi kapat", "Ekran ayarı açıldı."),
+        SimpleCommand("magnifier", listOf("büyüteç", "ekran büyüteci", "büyütme", "büyüteç modu"), ON_VERBS + OPEN_VERBS,
+            FastAction.Panel(Feature.Magnifier, true), "Büyüteci aç", "Erişilebilirlik ayarı açıldı."),
+        SimpleCommand("display:size", listOf("ekran", "ekrandaki yazılar", "ekrandaki her şey", "simgeler", "uygulama simgeleri"), listOf("büyüt", "büyütür", "büyütebilir", "küçült"),
+            FastAction.TextSize, "Yazı ve ekran boyutu ayarını aç", "Yazı ve ekran boyutu ayarı açıldı."),
+        SimpleCommand("global:screenshot", listOf("ekran görüntüsü", "ekran resmi", "ekranın fotoğrafı", "ekranın resmi"), listOf("al", "alır", "alabilir", "çek", "çeker"),
+            FastAction.Global(GlobalKind.Screenshot), "Ekran görüntüsü al", "Ekran görüntüsü alındı."),
+        SimpleCommand("global:back", listOf("geri"), listOf("git", "gel", "dön", "al"), FastAction.Global(GlobalKind.Back), "Geri git", "Geri gidildi."),
+        SimpleCommand("global:home", listOf("ana ekran", "ana sayfa", "ana menü", "başlangıç ekranı"), listOf("dön", "git", "geç", "aç", "göster"),
+            FastAction.Global(GlobalKind.Home), "Ana ekrana dön", "Ana ekrana dönüldü."),
+        SimpleCommand("global:recents", listOf("son uygulamalar", "açık uygulamalar", "son kullanılan uygulamalar"), OPEN_VERBS,
+            FastAction.Global(GlobalKind.Recents), "Son uygulamaları göster", "Son uygulamalar açıldı."),
         SimpleCommand(
             "camera:photo", listOf("fotoğraf", "resim", "selfie", "özçekim"),
             listOf("çek", "çeker", "çekebilir", "çeksene"),
@@ -185,12 +237,12 @@ object FastPath {
     )
 
     /** Anlama katkısı olmayan nezaket/dolgu sözcükleri. */
-    private val FILLER = setOf(
+    internal val FILLER = setOf(
         "lütfen", "lutfen", "hemen", "şimdi", "simdi", "bana", "benim", "için", "rica", "ederim", "bi", "bir", "şu", "şunu",
     )
 
     /** Soru ekleri ("açar mısın"). */
-    private val QUESTION = setOf("mısın", "misin", "musun", "müsün", "mısınız", "misiniz", "musunuz", "müsünüz", "mi", "mı")
+    internal val QUESTION = setOf("mısın", "misin", "musun", "müsün", "mısınız", "misiniz", "musunuz", "müsünüz", "mi", "mı")
 
     /** Belirtme, yönelme ve çoğul ekleri ("whatsapp'ı", "feneri", "yazıları", "galeriyi"). */
     private val SUFFIXES = listOf(
@@ -200,7 +252,7 @@ object FastPath {
 
     private val FOLDED_SUFFIXES = SUFFIXES.map { it.replace('ı', 'i') }.toSet()
 
-    private val TURKISH: Locale = Locale.forLanguageTag("tr-TR")
+    internal val TURKISH: Locale = Locale.forLanguageTag("tr-TR")
 
     /** Türkçe küçük harfe çevirir (I → ı, İ → i), noktalama ve fazla boşluğu atar; "7.30" → "7:30". */
     fun normalize(text: String): String {
@@ -217,6 +269,7 @@ object FastPath {
     fun match(goal: String): FastCommand? {
         // Yazı içeren komutlar (not, internette arama) uzun ve noktalamalı olabilir: önce onlara bakılır.
         parseText(goal)?.let { return it }
+        FastPathMore.match(goal)?.let { return it }
         // Uzun metinler, birden fazla cümle veya virgüllü istekler hiçbir zaman hazır komut değildir.
         if (goal.length > 60 || '\n' in goal || ',' in goal) return null
         // Paket adı, adres veya Intent ("com.x aç", "intent://…") hiçbir zaman hazır komut değildir.
@@ -285,7 +338,7 @@ object FastPath {
     private val RAW_TARGET = Regex("\\p{L}\\s*[:/]|[:/]\\s*[\\p{L}/]|\\p{L}\\.\\p{L}")
 
     /** Uygulama değil, telefonun bir özelliği olan adlar. */
-    private val FEATURES = setOf(
+    internal val FEATURES = setOf(
         "konum", "gps", "bluetooth", "mobil veri", "veri", "uçak modu", "uçak", "karanlık mod", "karanlık tema", "gece modu",
         "gece ışığı", "hotspot", "erişim noktası", "ekran", "parlaklık", "titreşim", "rahatsız etmeyin", "nfc", "otomatik döndürme",
         "ses", "wifi", "wi-fi", "internet", "ışık", "ışıklar", "lamba", "kapı", "pencere", "klima", "televizyon", "tv", "perde",
@@ -303,6 +356,9 @@ object FastPath {
             return FastCommand("time", FastAction.TellTime(date = false), "Saati söyle", "")
         }
         val dateWords = listOf("tarih", "tarihi", "günlerden", "ayın")
+        if (("bugün" in words || "bugünün" in words) && words.any { it == "gün" || it == "günü" } && words.any { it == "hangi" || it == "ne" }) {
+            return FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
+        }
         if (words.any { it in dateWords } && (asks || "bugün" in words || "bugünün" in words)) {
             return FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
         }
@@ -419,7 +475,7 @@ object FastPath {
 
     private val QUESTION_WORDS = setOf("kaç", "kaçı", "kaçta", "ne", "nedir", "durumu", "yüzde", "yüzdesi", "kadar", "göster", "söyle")
 
-    private val TIME = Regex("^(\\d{1,2})(?::(\\d{2}))?(?:'?[a-zçğıöşü]{0,3})?$")
+    internal val TIME = Regex("^(\\d{1,2})(?::(\\d{2}))?(?:'?[a-zçğıöşü]{0,3})?$")
     private val ALARM_WORDS = setOf("saat", "sabah", "akşam", "öğle", "öğleden", "sonra", "gece", "yarın", "buçuk", "buçuğa", "buçukta")
 
     /** "Saat 7'ye alarm kur", "yarın sabah 6:45'e alarm kur", "akşam 9 buçuğa alarm kur". */
@@ -474,7 +530,7 @@ object FastPath {
         return FastCommand("timer:$seconds", FastAction.SetTimer(seconds), "$label zamanlayıcı kur", "$label zamanlayıcı başlatıldı.")
     }
 
-    private fun describeDuration(seconds: Int): String = buildList {
+    internal fun describeDuration(seconds: Int): String = buildList {
         if (seconds >= 3600) add("${seconds / 3600} saat")
         if (seconds % 3600 >= 60) add("${seconds % 3600 / 60} dakika")
         if (seconds % 60 > 0) add("${seconds % 60} saniye")

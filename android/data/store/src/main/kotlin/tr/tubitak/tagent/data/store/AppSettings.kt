@@ -16,6 +16,12 @@ data class AppSettings(
     val useBackup: Boolean = true,
     /** Görev sonucunu (ör. "Pil yüzde 80") sesli oku. */
     val speakResults: Boolean = false,
+    /** Ayarlar ekranı: `false` sade görünüm (yaşlı kullanıcı), `true` gelişmiş (modeller, iki anahtar, bütçe). */
+    val advancedSettings: Boolean = false,
+    /** Bildirim izni bir kez soruldu mu (Android 13+). */
+    val notificationsAsked: Boolean = false,
+    /** Son başarıyla yapılan görevler (en yeni başta); ana ekranda tek dokunuşla tekrar edilir. */
+    val recentGoals: List<String> = emptyList(),
 ) {
     companion object {
         /** Windows testlerinde hızlı ve kararlı çıkan görsel dil modeli. */

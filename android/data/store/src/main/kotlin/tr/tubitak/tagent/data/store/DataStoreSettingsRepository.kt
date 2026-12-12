@@ -26,6 +26,9 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val geminiModel = stringPreferencesKey("gemini_model")
         val useBackup = booleanPreferencesKey("use_backup")
         val speakResults = booleanPreferencesKey("speak_results")
+        val advancedSettings = booleanPreferencesKey("advanced_settings")
+        val notificationsAsked = booleanPreferencesKey("notifications_asked")
+        val recentGoals = stringPreferencesKey("recent_goals")
     }
 
     private fun read(p: androidx.datastore.preferences.core.Preferences): AppSettings {
@@ -42,6 +45,9 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             geminiModel = p[Keys.geminiModel] ?: d.geminiModel,
             useBackup = p[Keys.useBackup] ?: d.useBackup,
             speakResults = p[Keys.speakResults] ?: d.speakResults,
+            advancedSettings = p[Keys.advancedSettings] ?: d.advancedSettings,
+            notificationsAsked = p[Keys.notificationsAsked] ?: d.notificationsAsked,
+            recentGoals = p[Keys.recentGoals]?.split(SEP)?.filter { it.isNotBlank() } ?: d.recentGoals,
         )
     }
 
@@ -62,6 +68,14 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             p[Keys.geminiModel] = next.geminiModel
             p[Keys.useBackup] = next.useBackup
             p[Keys.speakResults] = next.speakResults
+            p[Keys.advancedSettings] = next.advancedSettings
+            p[Keys.notificationsAsked] = next.notificationsAsked
+            p[Keys.recentGoals] = next.recentGoals.joinToString(SEP)
         }
+    }
+
+    private companion object {
+        /** Görev metinlerinde geçmeyen ayırıcı (birim ayırıcı karakteri). */
+        const val SEP = "\u001F"
     }
 }

@@ -32,7 +32,7 @@ fun ConsentDialog(request: ConsentRequest, onDecision: (Boolean) -> Unit) {
                 Text(request.questionTr, style = MaterialTheme.typography.bodyLarge)
                 Text(request.detailTr, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.consent_timeout, request.timeoutSeconds),
+                    stringResource(R.string.consent_timeout, (request.timeoutSeconds / 60).coerceAtLeast(1)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -72,24 +72,47 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
     }
 
     private suspend fun scroll(id: String?, direction: ScrollDirection): ActionOutcome {
+        val horizontal = direction == ScrollDirection.Left || direction == ScrollDirection.Right
         val forward = direction == ScrollDirection.Down || direction == ScrollDirection.Right
-        val actionId = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        // Yöne özel erişilebilirlik eylemi (API 23+): yatay kaydırmada dikey listenin yanlışlıkla kaymasını önler.
+        val directional = when (direction) {
+            ScrollDirection.Up -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP
+            ScrollDirection.Down -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
+            ScrollDirection.Left -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT
+            ScrollDirection.Right -> AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT
+        }
+        val generic = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+        fun supports(n: AccessibilityNodeInfo) = n.actionList.any { it.id == directional.id }
+
         val explicit = node(id)
+        // Önce yöne özel eylemi destekleyen en yakın ata, sonra herhangi bir kaydırılabilir ata.
         var target: AccessibilityNodeInfo? = explicit
-        while (target != null && !target.isScrollable) target = target.parent
-        val scrollable = target ?: reader.lastNodes.values.firstOrNull { it.isScrollable && it.refresh() }
-        if (scrollable?.performAction(actionId) == true) return ActionOutcome(true)
-        // Hareketle kaydır: ekranın ortasından parmak kaydırma.
+        while (target != null && !(target.isScrollable && supports(target))) target = target.parent
+        if (target == null && !horizontal) {
+            target = explicit
+            while (target != null && !target.isScrollable) target = target.parent
+        }
+        val candidates = reader.lastNodes.values.filter { it.isScrollable && it.refresh() }
+        val scrollable = target ?: candidates.firstOrNull { supports(it) } ?: if (!horizontal) candidates.firstOrNull() else null
+        if (scrollable != null) {
+            val ok = if (supports(scrollable)) scrollable.performAction(directional.id) else scrollable.performAction(generic)
+            if (ok) return ActionOutcome(true)
+        }
+        // Hareketle kaydır: öğe verildiyse onun üstünde, yoksa ekranın ortasında parmak kaydırma.
+        // "Sağa kaydır" = sağdaki içeriği getir: parmak sağdan sola gider (sonraki sayfa/fotoğraf).
         val m = service.resources.displayMetrics
-        val cx = m.widthPixels / 2f
-        val cy = m.heightPixels / 2f
-        val dy = m.heightPixels * 0.3f
-        val dx = m.widthPixels * 0.3f
+        val e = id?.toIntOrNull()?.let { reader.lastElements[it] }
+        val cx = e?.let { (it.left + it.right) / 2f } ?: (m.widthPixels / 2f)
+        val cy = e?.let { (it.top + it.bottom) / 2f } ?: (m.heightPixels / 2f)
+        val halfW = (e?.let { (it.right - it.left) / 2f } ?: (m.widthPixels / 2f)) * 0.7f
+        val halfH = (e?.let { (it.bottom - it.top) / 2f } ?: (m.heightPixels / 2f)) * 0.6f
+        val dx = halfW.coerceAtLeast(m.widthPixels * 0.15f)
+        val dy = halfH.coerceAtLeast(m.heightPixels * 0.12f)
         return when (direction) {
             ScrollDirection.Down -> gesture(cx, cy + dy, cx, cy - dy, 350)
             ScrollDirection.Up -> gesture(cx, cy - dy, cx, cy + dy, 350)
-            ScrollDirection.Right -> gesture(cx + dx, cy, cx - dx, cy, 350)
-            ScrollDirection.Left -> gesture(cx - dx, cy, cx + dx, cy, 350)
+            ScrollDirection.Right -> gesture(cx + dx, cy, cx - dx, cy, 300)
+            ScrollDirection.Left -> gesture(cx - dx, cy, cx + dx, cy, 300)
         }
     }
 

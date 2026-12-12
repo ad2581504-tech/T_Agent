@@ -62,6 +62,8 @@ class AgentRuntime(
     private val consentTimeoutMs: Long = 180_000,
     private val clock: () -> Long = System::currentTimeMillis,
     private val killSwitch: KillSwitch = KillSwitch(),
+    /** Görev günlüğü (Tanılama'da gösterilir): her turda önde ne vardı, model ne dedi, ne oldu. Kişisel bilgi yazılmaz. */
+    private val log: (String) -> Unit = {},
 ) : AgentSession {
 
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
@@ -73,17 +75,22 @@ class AgentRuntime(
         killSwitch.reset()
         val started = clock()
         val steps = IntArray(1)
+        log("görev başladı (${goal.length} harf)")
         try {
             loop(goal, started, steps)
+            log("görev bitti: tamamlandı")
         } catch (s: Stop) {
+            log("görev bitti: ${s.state} · ${s.summary.take(120)}")
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.summary, null, steps[0], clock() - started)))
         } catch (e: ModelException) {
+            log("yapay zekâ hatası: ${e.messageTr.take(120)}")
             emit(AgentEvent.StateChanged(AgentState.Failed))
             emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, e.messageTr, null, steps[0], clock() - started)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            log("beklenmeyen hata: ${e::class.simpleName}: ${e.message?.take(100)}")
             // Beklenmeyen bir hata (ör. telefonun erişilebilirlik ağacı okunurken) uygulamayı ve onunla birlikte
             // yardımcı hizmeti çökertmesin: görev "başarısız" olarak biter, hizmet çalışmaya devam eder.
             emit(AgentEvent.StateChanged(AgentState.Failed))
@@ -110,16 +117,30 @@ class AgentRuntime(
         var parseFailures = 0
         var rejections = 0
         var failedOpens = 0
+        var lastActionKey: String? = null
+        var repeats = 0
+        var lastOpened: String? = null
+        var lastTyped: Pair<String?, String?>? = null // (öğe, uygulama)
 
         for (turn in 1..maxTurns) {
             checkStop()
             emit(AgentEvent.StateChanged(AgentState.Planning))
-            val obs = device.observe(includeScreenshot = false)
+            var obs = device.observe(includeScreenshot = false)
                 ?: throw Stop(AgentState.Failed, "Ekran okunamadı. Erişilebilirlik hizmeti kapanmış olabilir.")
+            // Uygulama yeni açıldıysa ekranı bir an boş görünebilir: biraz bekleyip yeniden oku.
+            var emptyRetries = 0
+            while (obs.elements.isEmpty() && obs.packageName != ownPackage && emptyRetries < 3) {
+                delay(700)
+                checkStop()
+                obs = device.observe(includeScreenshot = false) ?: break
+                emptyRetries++
+            }
+            log("tur $turn: önde ${obs.packageName ?: "?"} · ${obs.elements.size} öğe")
             val withImage = needsScreenshot(obs, cfg)
             val observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
             val screen = Prompts.describeScreen(observation, cfg.privacy)
 
+            val askedAt = clock()
             val raw = model.complete(
                 cfg.plannerModel,
                 listOf(
@@ -131,6 +152,7 @@ class AgentRuntime(
             checkStop()
             note = null
             val decision = parseDecision(raw)
+            log("  yapay zekâ ${(clock() - askedAt) / 1000} sn: ${decision?.second?.let { it::class.simpleName } ?: "anlaşılamadı"}")
             if (decision == null) {
                 parseFailures++
                 if (parseFailures >= 3) throw Stop(AgentState.Failed, "Yapay zekânın yanıtı üç kez anlaşılamadı; görevi durdurdum.")
@@ -174,6 +196,33 @@ class AgentRuntime(
                 else -> Unit
             }
 
+            // Aynı eylem, aynı ekranda tekrar tekrar seçiliyorsa ilerlenemiyor demektir.
+            val actionKey = "${obs.packageName}|${obs.elements.joinToString("|") { it.text }.hashCode()}|$action"
+            repeats = if (actionKey == lastActionKey) repeats + 1 else 0
+            lastActionKey = actionKey
+            if (repeats >= 3) {
+                throw Stop(
+                    AgentState.Failed,
+                    "Aynı adımı (${action.describeTr()}) tekrar tekrar denedim ama ekran değişmedi; görevi durdurdum. " +
+                        "Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+                )
+            }
+            if (repeats >= 1) {
+                note = "Bu eylemi az önce yaptın ve ekran değişmedi. Aynı şeyi tekrarlama; ekrandaki öğelerden farklı bir yol seç."
+            }
+
+            // Uygulama zaten açıksa yeniden açmaya çalışma: modele ekranda olduğunu söyle.
+            if (action is Action.OpenApp && lastOpened.equals(action.app, ignoreCase = true) &&
+                obs.packageName != null && obs.packageName != ownPackage
+            ) {
+                log("  ${action.app} zaten açık, yeniden açılmadı")
+                history += "${action.app} zaten açık (önde: ${obs.appLabel ?: obs.packageName}) → tekrar açmaya gerek yok"
+                note = "${action.app} zaten açık ve ekranda (önde: ${obs.appLabel ?: obs.packageName}). " +
+                    "open_app kullanma; ekrandaki öğelerden birine dokunarak devam et."
+                if (repeats >= 2) throw Stop(AgentState.Failed, "Uygulama açıldı ama içinde ilerleyemedim. Lütfen görevi daha ayrıntılı yazın.")
+                continue
+            }
+
             // Güvenlik: banka/ödeme uygulamasında yalnızca açma, geri ve ana ekran serbest.
             val pkg = observation.packageName
             val acting = action !is Action.OpenApp && action !is Action.Back && action !is Action.Home && action !is Action.Wait
@@ -206,7 +255,16 @@ class AgentRuntime(
                     thought.ifBlank { "Bu adım geri alınamayabilir (gönderme, arama, silme, ödeme gibi)." },
                     RiskLevel.High,
                 )
-                if (d != ConsentDecision.Approve) throw Stop(AgentState.Stopped, "Onay verilmediği için durdum. Bu adım yapılmadı.")
+                if (d != ConsentDecision.Approve) {
+                    // Bu görevde bir alana yazı yazdıysak (ör. mesaj kutusu) onu da sil: ekranda gönderilmemiş metin kalmasın.
+                    val typed = lastTyped
+                    val cleared = typed != null && typed.second == pkg &&
+                        runCatching { device.perform(Action.TypeText("", typed.first)).success }.getOrDefault(false)
+                    throw Stop(
+                        AgentState.Stopped,
+                        "Onay verilmediği için durdum. Bu adım yapılmadı." + if (cleared) " Yazdığım metni de sildim." else "",
+                    )
+                }
                 checkStop()
             }
 
@@ -244,6 +302,9 @@ class AgentRuntime(
                 }
                 else -> device.perform(action)
             }
+            if (action is Action.OpenApp && outcome.success) lastOpened = action.app
+            if (action is Action.TypeText && outcome.success && action.text.isNotEmpty()) lastTyped = action.elementId to pkg
+            log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.take(80)}"}")
             emit(AgentEvent.StepFinished(step, if (outcome.success) StepStatus.Succeeded else StepStatus.Failed))
             history += "${action.describeTr()} → " + if (outcome.success) "yapıldı" else "olmadı: ${outcome.detailTr ?: "bilinmeyen hata"}"
             delay(settleMs)

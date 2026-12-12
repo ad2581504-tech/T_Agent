@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import tr.tubitak.tagent.app.agent.AgentController
 import tr.tubitak.tagent.app.agent.OverlayBridge
 import tr.tubitak.tagent.core.agent.AgentRuntime
@@ -32,6 +33,9 @@ class AppContainer(context: Context) {
     val settings: SettingsRepository = DataStoreSettingsRepository(appContext)
     val secrets: SecretStore = KeystoreSecretStore(appContext)
     val speaker = tr.tubitak.tagent.app.speech.Speaker(appContext)
+
+    /** Son görevlerin adım adım kaydı (Tanılama). */
+    val taskLog = TaskLog(appContext)
 
     init {
         AccessibilityDevice.init(appContext)
@@ -71,14 +75,45 @@ class AppContainer(context: Context) {
             RuntimeConfig(plannerModel = s.plannerModel, verifierModel = s.verifierModel, privacy = s.privacyMode)
         },
         ownPackage = appContext.packageName,
+        log = { taskLog.add(it) },
     )
 
     /** Uygulama boyunca tek görev denetleyicisi: önce hazır komutlar, sonra gerçek ajan. */
-    val agent = AgentController(FastPathAgentSession(fast, fallback = runtime), appScope)
+    val agent = AgentController(
+        FastPathAgentSession(fast, fallback = runtime),
+        appScope,
+        // Yapay zekâ görevi sürerken ön plan hizmeti: telefon T-Agent'ı arka planda dondurmasın.
+        onStarted = { goal ->
+            if (tr.tubitak.tagent.core.agent.FastPath.match(goal) == null) tr.tubitak.tagent.app.agent.AgentTaskService.start(appContext)
+        },
+    )
+
+    init {
+        // Başarıyla biten görevler "Son kullandıklarınız" listesine eklenir (en yeni başta, en çok 6).
+        appScope.launch {
+            var seen: tr.tubitak.tagent.core.model.TaskResult? = null
+            agent.state.collect { s ->
+                val r = s.result ?: return@collect
+                if (r === seen) return@collect
+                seen = r
+                if (s.state == tr.tubitak.tagent.core.model.AgentState.Done && s.lastGoal.isNotBlank() && r.summaryTr.isNotBlank()) {
+                    val goal = s.lastGoal.trim()
+                    settings.update { st -> st.copy(recentGoals = (listOf(goal) + st.recentGoals.filterNot { it.equals(goal, ignoreCase = true) }).take(6)) }
+                }
+            }
+        }
+    }
 
     /** Kısayoldan açılacak ekran (ör. "ayarlar"). */
     val pendingRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     /** Ajan başka uygulamadayken ekran üstü Durdur/onay paneli. */
-    val overlay = OverlayBridge(agent, appScope)
+    val overlay = OverlayBridge(agent, appScope, openApp = {
+        runCatching {
+            appContext.startActivity(
+                android.content.Intent(appContext, MainActivity::class.java)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+            )
+        }
+    })
 }

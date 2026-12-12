@@ -17,7 +17,12 @@ import tr.tubitak.tagent.core.model.ConsentDecision
  * ekranı arka plana düştüğünde (hatta ekran kapatılıp yeniden oluşturulduğunda) görev sürer.
  * Ekran ([tr.tubitak.tagent.app.ui.home.AgentViewModel]) ve ekran üstü panel aynı durumu izler.
  */
-class AgentController(private val session: AgentSession, private val scope: CoroutineScope) {
+class AgentController(
+    private val session: AgentSession,
+    private val scope: CoroutineScope,
+    /** Görev başlarken (ör. ön plan hizmetini başlatmak için). */
+    private val onStarted: (goal: String) -> Unit = {},
+) {
 
     private val _state = MutableStateFlow(AgentUiState())
     val state: StateFlow<AgentUiState> = _state.asStateFlow()
@@ -30,6 +35,7 @@ class AgentController(private val session: AgentSession, private val scope: Coro
         val g = goal.trim()
         if (g.isEmpty() || _state.value.state.isRunning) return
         _state.value = AgentUiState(goal = g, state = tr.tubitak.tagent.core.model.AgentState.Planning)
+        runCatching { onStarted(g) }
         run = scope.launch {
             try {
                 session.start(g).collect { event -> _state.update { it.reduce(event) } }
@@ -43,6 +49,8 @@ class AgentController(private val session: AgentSession, private val scope: Coro
                     it.copy(
                         state = tr.tubitak.tagent.core.model.AgentState.Failed,
                         consent = null,
+                        lastGoal = it.goal.ifBlank { it.lastGoal },
+                        goal = "",
                         result = tr.tubitak.tagent.core.model.TaskResult(false, msg, null, it.steps.size, 0),
                     )
                 }

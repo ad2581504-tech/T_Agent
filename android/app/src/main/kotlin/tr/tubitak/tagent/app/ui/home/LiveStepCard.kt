@@ -103,8 +103,8 @@ private fun StepRow(step: StepInfo) {
         Column {
             Text(
                 "${stringResource(R.string.step_number, step.index)} · $statusText",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(step.descriptionTr, style = MaterialTheme.typography.bodyLarge)
         }

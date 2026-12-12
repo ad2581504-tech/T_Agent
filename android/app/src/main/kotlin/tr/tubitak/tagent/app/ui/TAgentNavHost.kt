@@ -87,6 +87,9 @@ fun TAgentNavHost(container: AppContainer) {
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },
                     onOpenAppInfo = { context.openAppInfo() },
                     onFinish = { vm.onFinish(goHome) },
+                    onAllowBackground = if (context.isIgnoringBatteryOptimizations()) null else {
+                        { context.requestIgnoreBatteryOptimizations() }
+                    },
                     xiaomi = if (isXiaomiFamily) {
                         tr.tubitak.tagent.app.ui.onboarding.XiaomiSetupActions(
                             onAutostart = { context.openAutostartSettings() },
@@ -143,11 +146,27 @@ fun TAgentNavHost(container: AppContainer) {
                     broken = true
                 }
             }
+            // Android 13+: görev bildirimi ve onay soruları için bildirim izni (bir kez sorulur).
+            val notifLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { }
+            LaunchedEffect(Unit) {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && !loaded.notificationsAsked) {
+                    container.settings.update { it.copy(notificationsAsked = true) }
+                    runCatching { notifLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+                }
+            }
+            // "Kızımı ara": rehber izni verilirse görev hemen yeniden denenir.
+            val contactsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { granted -> if (granted) vm.onRetry() }
+            val fixSteps = remember(broken) { fixStepsFor(context) }
             HomeScreen(
                 state = state,
                 accessibilityEnabled = a11yEnabled,
                 apiKeySet = hasKey,
                 serviceBroken = broken,
+                recentGoals = loaded.recentGoals,
                 actions = HomeActions(
                     onGoalChange = vm::onGoalChange,
                     onStart = vm::onStart,
@@ -172,11 +191,16 @@ fun TAgentNavHost(container: AppContainer) {
                         null
                     },
                     onCopyDiagnostics = {
-                        buildDiagnostics(context, a11yEnabled, connected, force = true)?.let { context.copyToClipboard(it) }
+                        buildDiagnostics(context, a11yEnabled, connected, force = true, taskLog = container.taskLog.read())?.let { context.copyToClipboard(it) }
                     },
                     onOpenSetup = {
                         nav.navigate(Routes.ONBOARDING) { popUpTo(Routes.HOME) { inclusive = true } }
                     },
+                    onRetry = vm::onRetry,
+                    onGrantPermission = { p ->
+                        if (p == "contacts") runCatching { contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS) }
+                    },
+                    fixSteps = fixSteps,
                 ),
             )
         }
@@ -190,11 +214,26 @@ fun TAgentNavHost(container: AppContainer) {
             LaunchedEffect(a11yEnabled) { vm.setAccessibilityEnabled(a11yEnabled) }
             val state by vm.uiState.collectAsStateWithLifecycle()
             val connectedNow by TAgentAccessibilityService.connected.collectAsStateWithLifecycle()
-            val diagnostics = remember(a11yEnabled, connectedNow) { buildDiagnostics(context, a11yEnabled, connectedNow) }
+            val diagnostics = remember(a11yEnabled, connectedNow, loaded.advancedSettings) {
+                buildDiagnostics(context, a11yEnabled, connectedNow, force = loaded.advancedSettings, taskLog = container.taskLog.read())
+            }
+            var contactsGranted by remember {
+                mutableStateOf(
+                    androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
+                        android.content.pm.PackageManager.PERMISSION_GRANTED,
+                )
+            }
+            val contactsLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+            ) { granted -> contactsGranted = granted }
+            val fixSteps = remember { fixStepsFor(context) }
             SettingsScreen(
-                state = state,
+                state = state.copy(contactsGranted = contactsGranted),
                 diagnostics = diagnostics,
+                fixSteps = fixSteps,
                 actions = SettingsActions(
+                    onAdvanced = vm::onAdvanced,
+                    onGrantContacts = { runCatching { contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS) } },
                     onBack = { nav.popBackStack() },
                     onApiKeyDraft = vm::onApiKeyDraft,
                     onSaveApiKey = vm::onSaveApiKey,
@@ -227,11 +266,46 @@ fun TAgentNavHost(container: AppContainer) {
     }
 }
 
+/** Markaya göre "Yardımcı hizmet durdu" düzeltme adımları (her ekranda tek iş). */
+internal fun fixStepsFor(context: android.content.Context): List<tr.tubitak.tagent.app.ui.home.FixStep> {
+    fun step(t: Int, b: Int, open: (() -> Unit)?) = tr.tubitak.tagent.app.ui.home.FixStep(t, b, open)
+    val s = tr.tubitak.tagent.app.R.string
+    val battery = step(s.fix_battery_t, s.fix_battery_b) { context.requestIgnoreBatteryOptimizations() }
+    val service = step(s.fix_service_t, s.fix_service_b) { context.openAccessibilitySettings() }
+    val lock = step(s.fix_lock_t, s.fix_lock_b, null)
+    val notify = if (android.os.Build.VERSION.SDK_INT >= 33 &&
+        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+    ) {
+        step(s.fix_notify_t, s.fix_notify_b) { context.openNotificationSettings() }
+    } else {
+        null
+    }
+    val brand = when (phoneBrand) {
+        PhoneBrand.Xiaomi -> listOf(
+            step(s.fix_autostart_t, s.fix_autostart_b) { context.openAutostartSettings() },
+            step(s.fix_popups_t, s.fix_popups_b) { context.openMiuiOtherPermissions() },
+            lock,
+        )
+        PhoneBrand.Samsung -> listOf(step(s.fix_samsung_t, s.fix_samsung_b) { context.openAppInfo() })
+        PhoneBrand.Oppo, PhoneBrand.Vivo -> listOf(step(s.fix_oppo_t, s.fix_oppo_b) { context.openAppInfo() }, lock)
+        PhoneBrand.Huawei -> listOf(step(s.fix_huawei_t, s.fix_huawei_b) { context.openAppInfo() }, lock)
+        PhoneBrand.Other -> emptyList()
+    }
+    return listOfNotNull(battery) + brand + listOfNotNull(notify) + service
+}
+
 /** Sesli okumada parantez içi teknik notlar ("(Hazır komut; modele sorulmadı.)") okunmaz. */
 internal fun speakable(text: String): String = text.replace(Regex("\\s*\\([^)]*\\)"), "").trim()
 
 /** Hizmet durumu, hizmet günlüğü, son kapanma nedenleri ve son çökme kaydı; sorun yoksa `null` (bölüm gizlenir). */
-internal fun buildDiagnostics(context: android.content.Context, enabled: Boolean, connected: Boolean, force: Boolean = false): String? {
+internal fun buildDiagnostics(
+    context: android.content.Context,
+    enabled: Boolean,
+    connected: Boolean,
+    force: Boolean = false,
+    taskLog: String? = null,
+): String? {
     val crash = tr.tubitak.tagent.app.CrashLog.read(context)
     val serviceError = TAgentAccessibilityService.lastError
     val broken = enabled && !connected
@@ -257,6 +331,8 @@ internal fun buildDiagnostics(context: android.content.Context, enabled: Boolean
             append("\nSon kapanmalar:\n").append(it.joinToString("\n")).append('\n')
         }
         health.log(context)?.let { append("\nHizmet günlüğü:\n").append(it.lines().takeLast(15).joinToString("\n")).append('\n') }
+        taskLog?.let { append("\nSon görev kaydı:\n").append(it.lines().takeLast(25).joinToString("\n")).append('\n') }
+        append("Pil optimizasyonu: ").append(if (context.isIgnoringBatteryOptimizations()) "kapalı (iyi)" else "açık").append('\n')
         crash?.let { append("\nSon çökme:\n").append(it) }
     }
 }
