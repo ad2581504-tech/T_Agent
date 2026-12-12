@@ -68,8 +68,49 @@ internal class ScreenReader(private val service: AccessibilityService) {
             ?: service.rootInActiveWindow
     }
 
-    private fun collect(node: AccessibilityNodeInfo, out: MutableList<UiElement>, nodes: MutableMap<Int, AccessibilityNodeInfo>, depth: Int) {
-        if (depth > 40 || out.size >= MAX_NODES) return
+    /**
+     * Kesin akışlar (mesaj gönderme) için: öndeki tüm uygulama pencereleri, daha yüksek öğe sınırıyla.
+     * Uzun sohbetlerde yazı alanı ve Gönder düğmesi ağacın en sonunda kalır; [MAX_NODES] sınırında kesilmesin.
+     */
+    fun observeDeep(): ScreenObservation {
+        val metrics = service.resources.displayMetrics
+        val own = service.packageName
+        val windows = runCatching { service.windows }.getOrDefault(emptyList())
+        val roots = windows
+            .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .sortedByDescending { it.layer }
+            .mapNotNull { runCatching { it.root }.getOrNull() }
+            .ifEmpty { listOfNotNull(service.rootInActiveWindow) }
+            .filter { it.packageName?.toString() != own }
+        val elements = mutableListOf<UiElement>()
+        val nodes = mutableMapOf<Int, AccessibilityNodeInfo>()
+        var pkg: String? = null
+        for (r in roots) {
+            val before = elements.size
+            collect(r, elements, nodes, depth = 0, limit = DEEP_NODES)
+            if (pkg == null && elements.size > before) pkg = r.packageName?.toString()
+        }
+        // Hiçbir uygulama penceresi okunamadıysa: öndeki pencere bizimse paket adı bizimkidir.
+        if (pkg == null) pkg = appRoot()?.packageName?.toString()
+        lastNodes = nodes
+        lastElements = elements.associateBy { it.id }
+        return ScreenObservation(
+            packageName = pkg,
+            appLabel = pkg?.let { appLabel(it) },
+            elements = elements,
+            screenWidth = metrics.widthPixels,
+            screenHeight = metrics.heightPixels,
+        )
+    }
+
+    private fun collect(
+        node: AccessibilityNodeInfo,
+        out: MutableList<UiElement>,
+        nodes: MutableMap<Int, AccessibilityNodeInfo>,
+        depth: Int,
+        limit: Int = MAX_NODES,
+    ) {
+        if (depth > 60 || out.size >= limit) return
         if (!node.isVisibleToUser) return
         val bounds = Rect().also(node::getBoundsInScreen)
         val text = node.text?.toString()?.trim().orEmpty()
@@ -96,7 +137,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
         }
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            collect(child, out, nodes, depth + 1)
+            collect(child, out, nodes, depth + 1, limit)
         }
     }
 
@@ -169,5 +210,6 @@ internal class ScreenReader(private val service: AccessibilityService) {
 
     private companion object {
         const val MAX_NODES = 250
+        const val DEEP_NODES = 1500
     }
 }

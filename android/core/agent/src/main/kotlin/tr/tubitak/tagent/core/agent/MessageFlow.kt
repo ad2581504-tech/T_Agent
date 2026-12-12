@@ -40,9 +40,28 @@ class MessageFlow(
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
     private val ids = AtomicInteger(0)
 
+    /** Son okunan ekran: bir adım olmazsa görev kaydına ne görüldüğü yazılır (tanılama için). */
+    @Volatile private var lastSeen: ScreenObservation? = null
+
+    private fun describe(s: ScreenObservation?): String {
+        if (s == null) return "ekran okunamadı"
+        val editable = s.elements.filter { it.editable }
+        val ids = s.elements.mapNotNull { it.viewId?.substringAfter(":id/") }.filter { "send" in it || "entry" in it || "compose" in it }
+        return "paket=${s.packageName} öğe=${s.elements.size} yazıAlanı=${editable.size} doluAlan=${editable.count { it.text.isNotBlank() }} kimlikler=${ids.take(6)}"
+    }
+
     private class Stop(val state: AgentState, val reason: String, val needsPermission: String? = null) : Exception(reason)
 
     fun run(cmd: FastAction.SendMessage, killSwitch: KillSwitch): Flow<AgentEvent> = flow {
+        try {
+            runInner(cmd, killSwitch)
+        } finally {
+            // Test kilidi tek kullanımlıktır: bir mesaj denemesinden sonra kendiliğinden kalkar.
+            MessageGuard.lock = null
+        }
+    }
+
+    private suspend fun FlowCollector<AgentEvent>.runInner(cmd: FastAction.SendMessage, killSwitch: KillSwitch) {
         val started = clock()
         var step = 0
         suspend fun FlowCollector<AgentEvent>.begin(label: String, risk: RiskLevel = RiskLevel.Low) {
@@ -133,7 +152,7 @@ class MessageFlow(
                 ),
             )
         } catch (s: Stop) {
-            log("mesaj: durdu (${s.state.name}): ${s.reason}")
+            log("mesaj: durdu (${s.state.name}): ${s.reason} | son ekran: ${describe(lastSeen)}")
             if (step > 0) emit(AgentEvent.StepFinished(step, if (s.state == AgentState.Stopped) StepStatus.Skipped else StepStatus.Failed))
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.reason, null, step, clock() - started, needsPermission = s.needsPermission)))
@@ -155,7 +174,8 @@ class MessageFlow(
     private suspend fun waitFor(timeoutMs: Long, ok: (ScreenObservation) -> Boolean): ScreenObservation? {
         val until = clock() + timeoutMs
         while (true) {
-            val s = device.observe(includeScreenshot = false)
+            val s = device.observeDeep()
+            lastSeen = s
             if (s != null && ok(s)) return s
             if (clock() >= until) return null
             delay(pollMs)

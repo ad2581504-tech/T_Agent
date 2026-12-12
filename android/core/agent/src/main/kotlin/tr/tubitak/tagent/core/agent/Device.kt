@@ -52,6 +52,12 @@ interface DeviceController {
     /** Ekranı okur; hizmet yoksa `null`. */
     suspend fun observe(includeScreenshot: Boolean): ScreenObservation?
 
+    /**
+     * Kesin akışlar (mesaj gönderme) için ayrıntılı okuma: öndeki tüm uygulama pencereleri, yüksek öğe sınırı.
+     * Varsayılanı [observe].
+     */
+    suspend fun observeDeep(): ScreenObservation? = observe(includeScreenshot = false)
+
     /** Dokunma, yazma, kaydırma, geri, ana ekran. `open_app` bu yüzden değil, uygulama açıcıdan geçer. */
     suspend fun perform(action: Action): ActionOutcome
 }

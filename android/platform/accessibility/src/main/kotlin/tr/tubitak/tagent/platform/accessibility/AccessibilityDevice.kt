@@ -49,6 +49,20 @@ object AccessibilityDevice : DeviceController {
         }
     }
 
+    override suspend fun observeDeep(): ScreenObservation? {
+        val service = TAgentAccessibilityService.instance ?: return null
+        return withContext(Dispatchers.Default) {
+            try {
+                service.reader.observeDeep()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("TAgent", "ekran okunamadı", e)
+                null
+            }
+        }
+    }
+
     override suspend fun perform(action: Action): ActionOutcome {
         val service = TAgentAccessibilityService.instance ?: return ActionOutcome(false, "Erişilebilirlik hizmeti kapalı.")
         return withContext(Dispatchers.Default) {
