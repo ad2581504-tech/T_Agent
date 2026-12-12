@@ -80,7 +80,7 @@ class FastPathTest {
             "WhatsApp'ı aç ve Ahmet'e yaz",
             "whatsappı aç, merhaba yaz",
             "Ahmet'e \"Geliyorum\" mesajı gönder",
-            "annemi ara",
+            "annemi ara ve geleceğimi söyle",
             "alarm kur",
             "saat 25'e alarm kur",
             "saat 7'ye ve 8'e alarm kur",
@@ -157,7 +157,8 @@ class FastPathTest {
     fun `messages to people and other apps still go to the model`() {
         assertThat(id("Ahmet'e WhatsApp'tan 'geliyorum' yaz")).isNull()
         assertThat(id("'merhaba' yaz")).isNull()
-        assertThat(id("annemi ara")).isNull()
+        assertThat(id("annemi ara ve geleceğimi söyle")).isNull()
+        assertThat(action("annemi ara")).isInstanceOf(FastAction.CallContact::class.java)
         assertThat(id("not defterini aç ve Ahmet'e mesaj at")).isNull()
         assertThat(id("Google'ı aç")).isEqualTo("open:installed")
     }
