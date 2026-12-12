@@ -3,6 +3,13 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.3.4] - 2026-12-12
+
+### Arayüz
+- İlk açılış rehberi (hoş geldiniz, anahtar, izinler); "Hepsine izin ver"
+- Ayarlar sade/gelişmiş olarak ayrıldı; Google Gemini anahtarı tek kutuda
+- Uygulama adı her yerde T-Agent; sonuçlar için "Sesli oku"
+
 ## [0.3.3] - 2026-12-12
 
 ### Hızlı komutlar

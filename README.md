@@ -1,8 +1,9 @@
-# TÜBİTAK Bilgisayar Kullanıcısı Ajanı
+# T-Agent: TÜBİTAK Bilgisayar Kullanıcısı Ajanı
 
 Windows masaüstünde çalışan, Türkçe öncelikli, API tabanlı bir
 bilgisayar-kullanımı (computer-use) ajanı MVP'si. Rust + Tauri 2 çalışma alanı,
-NVIDIA NIM API (`moonshotai/kimi-k3.1-pro`) üzerinden. TÜBİTAK
+NVIDIA NIM API (varsayılan model `nvidia/nemotron-3.5-super-vl-120b-a12b`) ya da
+Google Gemini üzerinden. TÜBİTAK
 2026-2027 projesi. Apache-2.0 lisanslı, açık kaynak.
 
 ## Mimari
