@@ -54,8 +54,44 @@ class ScreenshotTest {
     /** Gerçek telefondaki gibi: sesle söyleme ve sesli okuma düğmeleri görünür. */
     private val phoneActions = HomeActions(onVoice = {}, onSpeak = {}, onOpenMiuiPermissions = {})
 
-    private fun home(state: AgentUiState, a11y: Boolean = true, key: Boolean = true, broken: Boolean = false) = @Composable {
-        HomeScreen(state = state, accessibilityEnabled = a11y, actions = phoneActions, apiKeySet = key, serviceBroken = broken)
+    private fun home(
+        state: AgentUiState,
+        a11y: Boolean = true,
+        key: Boolean = true,
+        broken: Boolean = false,
+        recent: List<String> = emptyList(),
+    ) = @Composable {
+        HomeScreen(
+            state = state, accessibilityEnabled = a11y, actions = phoneActions, apiKeySet = key,
+            serviceBroken = broken, recentGoals = recent,
+        )
+    }
+
+    private val recent = listOf("Yarın sabah 7'ye alarm kur", "Annemi ara", "Feneri aç")
+
+    @Test fun home_result_next_task() = shot("20_sonuc_ve_yeni_komut", content = home(SampleStates.verified, recent = recent))
+    @Test fun home_quick_categories() = shot("21_hazir_komut_kategorileri", content = home(SampleStates.idle, recent = recent))
+    @Test fun home_fix_wizard() = shot("22_adim_adim_duzelt") {
+        tr.tubitak.tagent.app.ui.home.FixWizard(
+            steps = listOf(
+                tr.tubitak.tagent.app.ui.home.FixStep(R.string.fix_battery_t, R.string.fix_battery_b) {},
+                tr.tubitak.tagent.app.ui.home.FixStep(R.string.fix_autostart_t, R.string.fix_autostart_b) {},
+                tr.tubitak.tagent.app.ui.home.FixStep(R.string.fix_service_t, R.string.fix_service_b) {},
+            ),
+            onClose = {},
+        )
+    }
+    @Test fun settings_simple() = shot("23_ayarlar_sade") {
+        SettingsScreen(SettingsUiState(hasApiKey = true, accessibilityEnabled = true, versionName = "0.3.0-faz3"), SettingsActions())
+    }
+    @Test fun settings_advanced() = shot("24_ayarlar_gelismis") {
+        SettingsScreen(
+            SettingsUiState(
+                settings = tr.tubitak.tagent.data.store.AppSettings(advancedSettings = true),
+                hasApiKey = true, accessibilityEnabled = true, versionName = "0.3.0-faz3",
+            ),
+            SettingsActions(),
+        )
     }
 
     @Test fun home_idle() = shot("01_gorev_bos", content = home(SampleStates.idle))

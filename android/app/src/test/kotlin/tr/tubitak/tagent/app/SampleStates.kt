@@ -35,7 +35,7 @@ object SampleStates {
         ),
     )
     val verified = AgentUiState(
-        goal = "Wi-Fi'yi aç",
+        goal = "", lastGoal = "Wi-Fi'yi aç",
         state = AgentState.Done,
         steps = wifiSteps.map { it.copy(status = StepStatus.Succeeded) },
         result = TaskResult(
@@ -47,20 +47,20 @@ object SampleStates {
         ),
     )
     val stopped = AgentUiState(
-        goal = "Ahmet'e mesaj gönder",
+        goal = "", lastGoal = "Ahmet'e mesaj gönder",
         state = AgentState.Stopped,
         steps = consent.steps,
         result = TaskResult(false, "Onay verilmediği için durdum. Hiçbir şey gönderilmedi.", null, 3, 9_000),
     )
 
     val fastVerified = AgentUiState(
-        goal = "Feneri aç",
+        goal = "", lastGoal = "Feneri aç",
         state = AgentState.Done,
         steps = listOf(StepInfo(1, Action.SystemCommand("torch:on", "Feneri aç"), "Feneri aç", status = StepStatus.Succeeded)),
         result = TaskResult(true, "Fener açıldı. (Hazır komut; modele sorulmadı.)", "Fener açık.", 1, 120),
     )
     val fastApplied = AgentUiState(
-        goal = "Wi-Fi'yi aç",
+        goal = "", lastGoal = "Wi-Fi'yi aç",
         state = AgentState.Done,
         steps = listOf(StepInfo(1, Action.SystemCommand("wifi:on", "Wi-Fi'yi aç"), "Wi-Fi'yi aç", status = StepStatus.Succeeded)),
         result = TaskResult(false, "Wi-Fi paneli açıldı. Açmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)", null, 1, 300),
