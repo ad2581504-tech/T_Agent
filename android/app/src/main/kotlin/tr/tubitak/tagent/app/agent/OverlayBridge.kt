@@ -36,7 +36,14 @@ class OverlayBridge(
                         visible || s.state == AgentState.Idle -> overlay.hide()
                         s.state.isRunning -> {
                             val c = s.consent
-XX
+                            val last = s.currentStep?.descriptionTr
+                            val status = when {
+                                s.state == AgentState.Planning && last != null -> "T-Agent düşünüyor…\nSon adım: $last"
+                                s.state == AgentState.Planning -> "T-Agent düşünüyor…"
+                                s.state == AgentState.Verifying -> "T-Agent sonucu ekranda kontrol ediyor…"
+                                last != null -> "T-Agent: $last"
+                                else -> "T-Agent: ${s.state.labelTr}…"
+                            }
                             overlay.show(OverlayState(status, c?.id, c?.questionTr, c?.detailTr))
                         }
                         s.result != null -> {

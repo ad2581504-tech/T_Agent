@@ -269,27 +269,26 @@ fun TAgentNavHost(container: AppContainer) {
 /** Markaya göre "Yardımcı hizmet durdu" düzeltme adımları (her ekranda tek iş). */
 internal fun fixStepsFor(context: android.content.Context): List<tr.tubitak.tagent.app.ui.home.FixStep> {
     fun step(t: Int, b: Int, open: (() -> Unit)?) = tr.tubitak.tagent.app.ui.home.FixStep(t, b, open)
-    val s = tr.tubitak.tagent.app.R.string
-    val battery = step(s.fix_battery_t, s.fix_battery_b) { context.requestIgnoreBatteryOptimizations() }
-    val service = step(s.fix_service_t, s.fix_service_b) { context.openAccessibilitySettings() }
-    val lock = step(s.fix_lock_t, s.fix_lock_b, null)
+    val battery = step(tr.tubitak.tagent.app.R.string.fix_battery_t, tr.tubitak.tagent.app.R.string.fix_battery_b) { context.requestIgnoreBatteryOptimizations() }
+    val service = step(tr.tubitak.tagent.app.R.string.fix_service_t, tr.tubitak.tagent.app.R.string.fix_service_b) { context.openAccessibilitySettings() }
+    val lock = step(tr.tubitak.tagent.app.R.string.fix_lock_t, tr.tubitak.tagent.app.R.string.fix_lock_b, null)
     val notify = if (android.os.Build.VERSION.SDK_INT >= 33 &&
         androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
         android.content.pm.PackageManager.PERMISSION_GRANTED
     ) {
-        step(s.fix_notify_t, s.fix_notify_b) { context.openNotificationSettings() }
+        step(tr.tubitak.tagent.app.R.string.fix_notify_t, tr.tubitak.tagent.app.R.string.fix_notify_b) { context.openNotificationSettings() }
     } else {
         null
     }
     val brand = when (phoneBrand) {
         PhoneBrand.Xiaomi -> listOf(
-            step(s.fix_autostart_t, s.fix_autostart_b) { context.openAutostartSettings() },
-            step(s.fix_popups_t, s.fix_popups_b) { context.openMiuiOtherPermissions() },
+            step(tr.tubitak.tagent.app.R.string.fix_autostart_t, tr.tubitak.tagent.app.R.string.fix_autostart_b) { context.openAutostartSettings() },
+            step(tr.tubitak.tagent.app.R.string.fix_popups_t, tr.tubitak.tagent.app.R.string.fix_popups_b) { context.openMiuiOtherPermissions() },
             lock,
         )
-        PhoneBrand.Samsung -> listOf(step(s.fix_samsung_t, s.fix_samsung_b) { context.openAppInfo() })
-        PhoneBrand.Oppo, PhoneBrand.Vivo -> listOf(step(s.fix_oppo_t, s.fix_oppo_b) { context.openAppInfo() }, lock)
-        PhoneBrand.Huawei -> listOf(step(s.fix_huawei_t, s.fix_huawei_b) { context.openAppInfo() }, lock)
+        PhoneBrand.Samsung -> listOf(step(tr.tubitak.tagent.app.R.string.fix_samsung_t, tr.tubitak.tagent.app.R.string.fix_samsung_b) { context.openAppInfo() })
+        PhoneBrand.Oppo, PhoneBrand.Vivo -> listOf(step(tr.tubitak.tagent.app.R.string.fix_oppo_t, tr.tubitak.tagent.app.R.string.fix_oppo_b) { context.openAppInfo() }, lock)
+        PhoneBrand.Huawei -> listOf(step(tr.tubitak.tagent.app.R.string.fix_huawei_t, tr.tubitak.tagent.app.R.string.fix_huawei_b) { context.openAppInfo() }, lock)
         PhoneBrand.Other -> emptyList()
     }
     return listOfNotNull(battery) + brand + listOfNotNull(notify) + service

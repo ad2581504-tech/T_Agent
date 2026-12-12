@@ -834,3 +834,58 @@ kbd {
   font-weight: var(--fontWeightSemibold);
   text-decoration: underline;
 }
+
+/* Ayarlar: sade / gelişmiş */
+.settings-mode {
+  margin-bottom: 4px;
+}
+.gemini-field {
+  margin-top: 14px;
+}
+.result .speak {
+  align-self: flex-start;
+  margin-top: 6px;
+  margin-left: -8px;
+}
+kbd {
+  font-family: inherit;
+  font-size: 0.85em;
+  padding: 0 5px;
+  border: 1px solid var(--colorNeutralStroke1, #ccc);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+/* İlk açılış rehberi */
+.onboarding {
+  max-width: 520px;
+}
+.onb-step {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--colorNeutralForeground3, #666);
+}
+.onb-points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.onb-points li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.45;
+}
+.onb-points svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--colorBrandForeground1, #0f6cbd);
+}
+.onb-keys .hint {
+  margin-top: 0;
+}
+.onb-perms {
+  margin-top: 12px;
+}

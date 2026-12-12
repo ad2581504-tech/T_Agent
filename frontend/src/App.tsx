@@ -28,6 +28,8 @@ import {
   OverlayDrawer,
   Spinner,
   Switch,
+  Tab,
+  TabList,
   Tooltip,
 } from '@fluentui/react-components';
 import {
@@ -51,6 +53,10 @@ import {
   Settings20Regular,
   Stop24Filled,
   SubtractCircle20Regular,
+  Speaker216Regular,
+  Key20Regular,
+  ShieldCheckmark20Regular,
+  Sparkle24Regular,
 } from '@fluentui/react-icons';
 import { darkTheme, lightTheme } from './theme';
 
@@ -343,6 +349,51 @@ interface Diagnosis {
 }
 
 /** "Bağlantıyı test et": hangi adımda takıldığını sade dille gösterir. */
+/** Google Gemini anahtarını tek kutuda alır; servis adresi ve model kendiliğinden ayarlanır. */
+function GeminiKeyField(props: {
+  ready: boolean;
+  value: string;
+  onChange: (v: string) => void;
+  onSave: () => void;
+}) {
+  return (
+    <Field
+      className="gemini-field"
+      label={props.ready ? 'Google Gemini anahtarı kayıtlı ✓' : 'Ya da Google Gemini anahtarı'}
+      hint="aistudio.google.com/apikey adresinde Google hesabınızla ücretsiz alınır."
+    >
+      <div className="row">
+        <Input
+          className="grow"
+          type="password"
+          contentBefore={<Key20Regular />}
+          placeholder="AIza…"
+          value={props.value}
+          onChange={(_, d) => props.onChange(d.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') props.onSave();
+          }}
+        />
+        <Button onClick={props.onSave} disabled={!props.value.trim()}>
+          Kaydet
+        </Button>
+      </div>
+    </Field>
+  );
+}
+
+/** Sonucu Windows'un Türkçe sesiyle okur (varsa). */
+function speak(text: string) {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'tr-TR';
+  const tr = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('tr'));
+  if (tr) u.voice = tr;
+  synth.speak(u);
+}
+
 function ConnectionTest(props: { target: 'nim' | 'backup' }) {
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Diagnosis | null>(null);
@@ -640,6 +691,13 @@ export default function App() {
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [notice, setNotice] = useState('');
+  // Ayarlar: sade görünümde yalnızca herkesin ihtiyaç duyduğu ayarlar görünür.
+  const [advanced, setAdvanced] = useState(() => localStorage.getItem('tagent.advanced') === '1');
+  // İlk açılış rehberi: null = gösterme.
+  const [onboardStep, setOnboardStep] = useState<number | null>(() =>
+    localStorage.getItem('tagent.onboarded') ? null : 0,
+  );
+  const [geminiKeyInput, setGeminiKeyInput] = useState('');
 
   const feedEnd = useRef<HTMLDivElement>(null);
   const goalInput = useRef<HTMLTextAreaElement>(null);
@@ -981,6 +1039,53 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    localStorage.setItem('tagent.advanced', advanced ? '1' : '0');
+  }, [advanced]);
+
+  // Anahtarı zaten kayıtlı olan (güncelleyen) kullanıcıya rehberi gösterme.
+  useEffect(() => {
+    if (hasKey === true && onboardStep === 0) finishOnboarding();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasKey]);
+
+  const finishOnboarding = () => {
+    localStorage.setItem('tagent.onboarded', '1');
+    setOnboardStep(null);
+  };
+
+  const allowAll = async () => {
+    for (const cap of CAPABILITIES) {
+      if (!grants.find((x) => x.capability === cap)?.enabled) await togglePermission(cap, true);
+    }
+  };
+
+  // Tek adımda Google Gemini: yedek servis olarak kaydeder; NVIDIA anahtarı yoksa ana servis yapar.
+  const saveGeminiKey = async () => {
+    const key = geminiKeyInput.trim();
+    if (!key || !settings) return;
+    try {
+      await invoke('agent_set_backup_key', { key });
+      setGeminiKeyInput('');
+      setHasBackupKey(true);
+      const g = BACKUP_PRESETS[0];
+      await saveSettings({
+        ...settings,
+        backup_enabled: true,
+        backup_base_url: g.value,
+        backup_model: g.defaultModel,
+        backup_first: settings.backup_first || hasKey !== true,
+      });
+      setNotice('Google Gemini anahtarı kaydedildi.');
+    } catch (e) {
+      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
+    }
+  };
+
+  const geminiReady =
+    !!settings?.backup_enabled && settings.backup_base_url.includes('generativelanguage') && hasBackupKey;
+  const anyKey = hasKey === true || geminiReady;
+
   const newChat = () => {
     setActiveId(null);
     setGoal('');
@@ -1019,7 +1124,7 @@ export default function App() {
           <div className="sidebar-top">
             <div className="brand">
               <img src="/favicon.svg" alt="" width={26} height={26} />
-              <span className="brand-name">T_Agent</span>
+              <span className="brand-name">T-Agent</span>
             </div>
             <Tooltip content="Kenar çubuğunu kapat" relationship="label">
               <Button
@@ -1129,7 +1234,7 @@ export default function App() {
 
           <main className="feed">
             <div className="column">
-              {hasKey === false && (
+              {hasKey === false && !geminiReady && (
                 <MessageBar intent="warning" className="banner">
                   <MessageBarBody>
                     <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
@@ -1238,7 +1343,8 @@ export default function App() {
                 </Tooltip>
               </div>
               <p className="composer-hint">
-                Önemli adımlardan önce size sorarım. Acil durdurma: Ctrl+Alt+Shift+K
+                Önemli adımlardan önce size sorarım. Durdurmak için: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+
+                <kbd>Shift</kbd>+<kbd>K</kbd>
               </p>
             </div>
           </footer>
@@ -1272,6 +1378,21 @@ export default function App() {
             </MessageBar>
           )}
 
+          <TabList
+            className="settings-mode"
+            selectedValue={advanced ? 'advanced' : 'simple'}
+            onTabSelect={(_, d) => setAdvanced(d.value === 'advanced')}
+            aria-label="Ayar görünümü"
+          >
+            <Tab value="simple">Sade</Tab>
+            <Tab value="advanced">Gelişmiş</Tab>
+          </TabList>
+          <p className="hint">
+            {advanced
+              ? 'Tüm ayarlar görünüyor: modeller, yedek servisler, deneysel özellikler ve kayıtlar.'
+              : 'Yalnızca gerekli ayarlar görünüyor. Model seçimi ve deneysel özellikler için Gelişmiş’e geçin.'}
+          </p>
+
           <section>
             <h2>API anahtarı</h2>
             <Field
@@ -1297,9 +1418,35 @@ export default function App() {
               </div>
             </Field>
             {hasKey && <ConnectionTest target="nim" />}
+            {!advanced && (
+              <GeminiKeyField
+                ready={geminiReady}
+                value={geminiKeyInput}
+                onChange={setGeminiKeyInput}
+                onSave={saveGeminiKey}
+              />
+            )}
           </section>
 
-          {settings && (
+          {settings && !advanced && (
+            <section>
+              <h2>Genel</h2>
+              <Switch
+                className="switch"
+                checked={settings.fast_path}
+                onChange={(_, d) => void saveSettings({ ...settings, fast_path: d.checked })}
+                label="Basit komutları yapay zekâya sormadan hemen yap (ör. “Not Defteri'ni aç”, “sesi kıs”)"
+              />
+              <Switch
+                className="switch"
+                checked={settings.verify_completion}
+                onChange={(_, d) => void saveSettings({ ...settings, verify_completion: d.checked })}
+                label="Bitti demeden önce sonucu ekranda kontrol et (önerilen)"
+              />
+            </section>
+          )}
+
+          {settings && advanced && (
             <section>
               <h2>Model</h2>
               <Field hint="Ekran görüntüsü okuyabilen (görsel) bir model olmalıdır.">
@@ -1392,7 +1539,7 @@ export default function App() {
             </section>
           )}
 
-          {settings && (
+          {settings && advanced && (
             <section>
               <h2>NVIDIA yanıt vermezse</h2>
               <p className="hint">
@@ -1430,8 +1577,22 @@ export default function App() {
           )}
 
           <section>
-            <h2>İzinler</h2>
-            <p className="hint">Kapalı olan izinler görev sırasında size sorulur.</p>
+            <div className="row between">
+              <h2>İzinler</h2>
+              <Button
+                size="small"
+                appearance="subtle"
+                icon={<ShieldCheckmark20Regular />}
+                onClick={() => void allowAll()}
+                disabled={grants.length > 0 && grants.every((g) => g.enabled)}
+              >
+                Hepsine izin ver
+              </Button>
+            </div>
+            <p className="hint">
+              Kapalı olan izinler görev sırasında size sorulur. İzin verseniz de silme, gönderme ve
+              ödeme gibi önemli adımlardan önce yine sorarım.
+            </p>
             <ul className="perms">
               {CAPABILITIES.map((cap) => {
                 const g = grants.find((x) => x.capability === cap);
@@ -1455,6 +1616,17 @@ export default function App() {
             </ul>
           </section>
 
+          {!advanced && (
+            <section>
+              <h2>Acil durdurma</h2>
+              <p className="hint">
+                Görevi her an durdurabilirsiniz: üstteki <strong>Durdur</strong> düğmesi ya da her
+                yerde çalışan <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> kısayolu.
+              </p>
+            </section>
+          )}
+
+          {advanced && (
           <section>
             <h2>Bugünkü kullanım</h2>
             <p className="usage">
@@ -1472,7 +1644,9 @@ export default function App() {
               <kbd>K</kbd>
             </p>
           </section>
+          )}
 
+          {advanced && (
           <section>
             <div className="row between">
               <h2>Kayıtlar</h2>
@@ -1501,6 +1675,7 @@ export default function App() {
               ))}
             </ul>
           </section>
+          )}
         </DrawerBody>
       </OverlayDrawer>
 
@@ -1551,6 +1726,136 @@ export default function App() {
               </DialogActions>
             </DialogBody>
           )}
+        </DialogSurface>
+      </Dialog>
+
+      <Dialog
+        open={onboardStep !== null && !consent}
+        onOpenChange={(_, d) => {
+          if (!d.open) finishOnboarding();
+        }}
+      >
+        <DialogSurface className="onboarding">
+          <DialogBody>
+            <DialogTitle>
+              {onboardStep === 0 && 'T-Agent’a hoş geldiniz'}
+              {onboardStep === 1 && 'Yapay zekâ anahtarı'}
+              {onboardStep === 2 && 'İzinler'}
+            </DialogTitle>
+            <DialogContent>
+              <p className="onb-step" aria-live="polite">
+                Adım {(onboardStep ?? 0) + 1} / 3
+              </p>
+              {onboardStep === 0 && (
+                <ul className="onb-points">
+                  <li>
+                    <Sparkle24Regular aria-hidden /> Ne yapmamı istediğinizi kendi cümlelerinizle
+                    yazın. Ekrana bakıp işi adım adım yaparım.
+                  </li>
+                  <li>
+                    <Cursor20Filled aria-hidden /> Ne yaptığımı ekranda mavi imleçle gösteririm.
+                  </li>
+                  <li>
+                    <ShieldCheckmark20Regular aria-hidden /> Silme, gönderme, ödeme gibi önemli
+                    adımlardan önce size sorarım. Banka ve ödeme sayfalarında işlem yapmam.
+                  </li>
+                  <li>
+                    <Stop24Filled aria-hidden /> Her an durdurabilirsiniz: <kbd>Ctrl</kbd>+
+                    <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>
+                  </li>
+                </ul>
+              )}
+              {onboardStep === 1 && (
+                <div className="onb-keys">
+                  <p className="hint">
+                    Ekrana bakıp karar vermek için ücretsiz bir yapay zekâ anahtarı gerekir. İkisinden
+                    birini girmeniz yeterli. Hızlı komutlar (“sesi kıs”, “Hesap Makinesi’ni aç”)
+                    anahtarsız da çalışır.
+                  </p>
+                  <Field
+                    label={hasKey ? 'NVIDIA anahtarı kayıtlı ✓' : 'NVIDIA NIM anahtarı'}
+                    hint="build.nvidia.com adresinden ücretsiz alınır."
+                  >
+                    <div className="row">
+                      <Input
+                        className="grow"
+                        type="password"
+                        placeholder="nvapi-…"
+                        value={keyInput}
+                        onChange={(_, d) => setKeyInput(d.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') void saveKey();
+                        }}
+                      />
+                      <Button onClick={saveKey} disabled={!keyInput.trim()}>
+                        Kaydet
+                      </Button>
+                    </div>
+                  </Field>
+                  <GeminiKeyField
+                    ready={geminiReady}
+                    value={geminiKeyInput}
+                    onChange={setGeminiKeyInput}
+                    onSave={saveGeminiKey}
+                  />
+                </div>
+              )}
+              {onboardStep === 2 && (
+                <div>
+                  <p className="hint">
+                    Hangi işleri sormadan yapabileceğimi seçin. Kapalı bırakılanlar görev sırasında
+                    sorulur. Önemli adımlardan önce her zaman yine sorarım.
+                  </p>
+                  <Button
+                    appearance="primary"
+                    icon={<ShieldCheckmark20Regular />}
+                    onClick={() => void allowAll()}
+                    disabled={grants.length > 0 && grants.every((g) => g.enabled)}
+                  >
+                    Hepsine izin ver
+                  </Button>
+                  <ul className="perms onb-perms">
+                    {CAPABILITIES.map((cap) => {
+                      const g = grants.find((x) => x.capability === cap);
+                      return (
+                        <li key={cap} className="perm">
+                          <span className="perm-icon" aria-hidden>
+                            {CAP_ICONS[cap]}
+                          </span>
+                          <span className="perm-text">
+                            <span>{CAP_LABELS[cap]}</span>
+                          </span>
+                          <Switch
+                            aria-label={CAP_LABELS[cap]}
+                            checked={g?.enabled ?? false}
+                            onChange={(_, d) => void togglePermission(cap, d.checked)}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </DialogContent>
+            <DialogActions>
+              {onboardStep === 0 ? (
+                <Button appearance="subtle" onClick={finishOnboarding}>
+                  Atla
+                </Button>
+              ) : (
+                <Button onClick={() => setOnboardStep((onboardStep ?? 1) - 1)}>Geri</Button>
+              )}
+              {onboardStep === 2 ? (
+                <Button appearance="primary" onClick={finishOnboarding}>
+                  Başlayalım
+                </Button>
+              ) : (
+                <Button appearance="primary" onClick={() => setOnboardStep((onboardStep ?? 0) + 1)}>
+                  {onboardStep === 1 && !anyKey ? 'Şimdilik atla' : 'Sonraki'}
+                </Button>
+              )}
+            </DialogActions>
+          </DialogBody>
         </DialogSurface>
       </Dialog>
     </FluentProvider>
@@ -1748,6 +2053,17 @@ function FeedRow({ item }: { item: FeedItem }) {
               {r.evidence && <span className="result-extra">Ekranda doğruladım: {r.evidence}</span>}
               {r.warning && <span className="result-extra">{r.warning}</span>}
               {r.detail && <span className="result-extra mono">Ayrıntı: {r.detail}</span>}
+              {'speechSynthesis' in window && (
+                <Button
+                  className="speak"
+                  size="small"
+                  appearance="subtle"
+                  icon={<Speaker216Regular />}
+                  onClick={() => speak(`${title}. ${r.summary}`)}
+                >
+                  Sesli oku
+                </Button>
+              )}
             </MessageBarBody>
           </MessageBar>
         </li>
