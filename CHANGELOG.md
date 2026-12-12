@@ -3,6 +3,12 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.3.5] - 2026-12-12
+
+### Hesap Makinesi
+- Daha çok cümle hızlı komut: "hesap makinesini açıp 125 çarpı 48 hesapla", "1250 bölü 5 kaç eder", "15'in yüzde 20'si"
+- Planlayıcı kuralı: düğmelere tek tek tıklanmaz, işlem klavyeden tek seferde yazılır
+
 ## [0.3.4] - 2026-12-12
 
 ### Arayüz
