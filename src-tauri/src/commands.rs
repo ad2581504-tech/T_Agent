@@ -221,6 +221,83 @@ pub fn agent_backup_key_present(state: State<'_, AppState>) -> bool {
 }
 
 // ---------------------------------------------------------------------------
+// Doğal ses (Gemini / ElevenLabs)
+// ---------------------------------------------------------------------------
+
+/// ElevenLabs anahtarı (boş: siler). Credential Manager'da saklanır.
+#[tauri::command]
+pub fn agent_set_eleven_key(state: State<'_, AppState>, key: String) -> CommandResult<()> {
+    let key = key.trim().to_string();
+    let stored = if key.is_empty() {
+        state.secure_store.delete("elevenlabs_api_key")
+    } else {
+        state.secure_store.set("elevenlabs_api_key", &key)
+    };
+    stored.map_err(|e| AgentError::Other(e.to_string()).to_string())
+}
+
+#[tauri::command]
+pub fn agent_eleven_key_present(state: State<'_, AppState>) -> bool {
+    state
+        .secure_store
+        .get("elevenlabs_api_key")
+        .ok()
+        .flatten()
+        .is_some_and(|k| !k.trim().is_empty())
+}
+
+/// Kısa bir cümleyi doğal sesle seslendirir. `engine`: `"gemini"` (yedek servis Gemini ise onun anahtarı)
+/// ya da `"elevenlabs"`. Hata olursa arayüz Windows'un kendi sesine geçer.
+#[tauri::command]
+pub async fn agent_tts(
+    state: State<'_, AppState>,
+    engine: String,
+    text: String,
+    model: Option<String>,
+    voice: Option<String>,
+) -> CommandResult<agent_providers_nim::tts::SpeechAudio> {
+    let text: String = text.chars().take(600).collect();
+    if text.trim().is_empty() {
+        return Err("Okunacak yazı yok".into());
+    }
+    let key_of = |name: &str| -> Option<String> {
+        state
+            .secure_store
+            .get(name)
+            .ok()
+            .flatten()
+            .filter(|k| !k.trim().is_empty())
+    };
+    match engine.as_str() {
+        "gemini" => {
+            let settings = state.runtime.settings();
+            if !settings
+                .backup_base_url
+                .contains("generativelanguage.googleapis.com")
+            {
+                return Err("Gemini sesi için Ayarlar'da Google Gemini anahtarı gerekli.".into());
+            }
+            let key = key_of("backup_api_key").ok_or("Google Gemini anahtarı kayıtlı değil.")?;
+            let model = model
+                .filter(|m| !m.trim().is_empty())
+                .unwrap_or_else(|| "gemini-3.8-flash-lite-tts".into());
+            let voice = voice
+                .filter(|v| !v.trim().is_empty())
+                .unwrap_or_else(|| "Kore".into());
+            agent_providers_nim::tts::gemini_tts(&key, model.trim(), voice.trim(), &text).await
+        }
+        "elevenlabs" => {
+            let key = key_of("elevenlabs_api_key").ok_or("ElevenLabs anahtarı kayıtlı değil.")?;
+            let voice = voice
+                .filter(|v| !v.trim().is_empty())
+                .unwrap_or_else(|| "EXAVITQu4vr4xnSDxMaL".into());
+            agent_providers_nim::tts::elevenlabs_tts(&key, voice.trim(), &text).await
+        }
+        _ => Err("Bilinmeyen ses servisi".into()),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Denetim / model / bütçe
 // ---------------------------------------------------------------------------
 

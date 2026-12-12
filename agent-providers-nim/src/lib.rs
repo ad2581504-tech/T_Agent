@@ -7,6 +7,7 @@
 mod client;
 mod diagnose;
 mod pricing;
+pub mod tts;
 
 pub use client::{NimConfig, NimProvider};
 pub use diagnose::{DiagStep, Diagnosis};

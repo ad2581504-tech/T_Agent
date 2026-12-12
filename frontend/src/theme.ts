@@ -30,32 +30,56 @@ const brand: BrandVariants = {
   160: '#e6ecf9',
 };
 
-/*
- * Yaşlı kullanıcılar için: düşük görme için tasarlanmış Atkinson Hyperlegible Next,
- * varsayılandan iki kademe büyük yazı, rahat satır aralığı.
- */
-const readable: Partial<Theme> = {
-  fontFamilyBase: "'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif",
-  fontSizeBase100: '13px',
-  fontSizeBase200: '15px',
-  fontSizeBase300: '17px',
-  fontSizeBase400: '19px',
-  fontSizeBase500: '22px',
-  fontSizeBase600: '26px',
-  lineHeightBase100: '18px',
-  lineHeightBase200: '22px',
-  lineHeightBase300: '26px',
-  lineHeightBase400: '28px',
-  lineHeightBase500: '30px',
-  lineHeightBase600: '34px',
+const shape: Partial<Theme> = {
   borderRadiusMedium: '10px',
   borderRadiusLarge: '12px',
   borderRadiusXLarge: '16px',
 };
 
-export const lightTheme: Theme = {
+/*
+ * Normal mod: Gemini'deki gibi Google Sans Flex, sade ve tanıdık boyutlar
+ * (gövde 16 px).
+ */
+const normalType: Partial<Theme> = {
+  fontFamilyBase: "'Google Sans Flex', 'Segoe UI', system-ui, sans-serif",
+  fontSizeBase100: '12px',
+  fontSizeBase200: '14px',
+  fontSizeBase300: '16px',
+  fontSizeBase400: '18px',
+  fontSizeBase500: '22px',
+  fontSizeBase600: '26px',
+  lineHeightBase100: '16px',
+  lineHeightBase200: '20px',
+  lineHeightBase300: '24px',
+  lineHeightBase400: '26px',
+  lineHeightBase500: '30px',
+  lineHeightBase600: '34px',
+};
+
+/*
+ * Yaşlı modu: düşük görme için tasarlanmış Atkinson Hyperlegible Next,
+ * normalden belirgin büyük yazı (gövde 20 px), rahat satır aralığı.
+ */
+const elderType: Partial<Theme> = {
+  fontFamilyBase: "'Atkinson Hyperlegible Next', 'Segoe UI', system-ui, sans-serif",
+  fontSizeBase100: '15px',
+  fontSizeBase200: '17px',
+  fontSizeBase300: '20px',
+  fontSizeBase400: '22px',
+  fontSizeBase500: '26px',
+  fontSizeBase600: '30px',
+  lineHeightBase100: '20px',
+  lineHeightBase200: '24px',
+  lineHeightBase300: '30px',
+  lineHeightBase400: '32px',
+  lineHeightBase500: '34px',
+  lineHeightBase600: '38px',
+  fontWeightSemibold: 700,
+};
+
+const lightBase: Theme = {
   ...createLightTheme(brand),
-  ...readable,
+  ...shape,
   colorNeutralForeground1: '#15213b',
   colorNeutralForeground2: '#4a5670',
   colorNeutralForeground3: '#525e78',
@@ -69,9 +93,9 @@ export const lightTheme: Theme = {
   colorStrokeFocus2: '#0b7a80',
 };
 
-export const darkTheme: Theme = {
+const darkBase: Theme = {
   ...createDarkTheme(brand),
-  ...readable,
+  ...shape,
   colorBrandBackground: brand[100],
   colorBrandBackgroundHover: brand[90],
   colorBrandBackgroundPressed: brand[80],
@@ -90,3 +114,8 @@ export const darkTheme: Theme = {
   colorNeutralStroke3: '#222d48',
   colorStrokeFocus2: '#5fd0cf',
 };
+
+/** Tema: açık/koyu ve normal/yaşlı modu. */
+export function themeFor(dark: boolean, elder: boolean): Theme {
+  return { ...(dark ? darkBase : lightBase), ...(elder ? elderType : normalType) };
+}

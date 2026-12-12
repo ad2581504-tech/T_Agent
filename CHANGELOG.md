@@ -3,6 +3,13 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.4.0] - 2026-12-12
+
+### Görünüm ve ses
+- Yaşlı modu: büyük yazı (Atkinson Hyperlegible Next), sade ana ekran; normal modda Google Sans Flex
+- Eller serbest: adımlar, onay soruları ve sonuç sesli okunur (onay her zaman düğmeyle)
+- Doğal ses: Windows sesi, Google Gemini TTS ya da ElevenLabs (anahtar Kimlik Bilgisi Yöneticisi'nde); hata olursa Windows sesine geçer
+
 ## [0.3.6] - 2026-12-12
 
 ### Arayüz

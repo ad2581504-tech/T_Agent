@@ -19,10 +19,9 @@ class MainActivity : ComponentActivity() {
         val container = (application as TAgentApplication).container
         handleShortcut(intent)
         container.voice // eller serbest / uyandırma sözü dinleyicisini başlat
+        val elderFlow = container.settings.settings.map { it.elderMode }
         setContent {
-            val elder by container.settings.settings
-                .map { it.elderMode }
-                .collectAsStateWithLifecycle(initialValue = false)
+            val elder by elderFlow.collectAsStateWithLifecycle(initialValue = false)
             TAgentTheme(elder = elder) {
                 TAgentNavHost(container)
             }

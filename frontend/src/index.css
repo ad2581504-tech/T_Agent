@@ -13,6 +13,15 @@
   font-display: swap;
 }
 
+/* Normal mod: Gemini'deki gibi Google Sans Flex (SIL OFL, assets/fonts/OFL-GoogleSansFlex.txt). */
+@font-face {
+  font-family: 'Google Sans Flex';
+  src: url('./assets/fonts/GoogleSansFlex.woff2') format('woff2');
+  font-weight: 1 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 .app.light {
   --tg-paper: #f5f7fb;
   --tg-rail: #14306f;
@@ -986,5 +995,31 @@ kbd {
   margin-top: 0;
 }
 .onb-perms {
+  margin-top: 12px;
+}
+
+/* ---------------------------------------------------------------- yaşlı modu
+ * Yazı boyutları temadan büyür (theme.ts). Burada yalnızca dokunma alanları ve
+ * boşluklar büyür, ikincil ayrıntılar sadeleşir.
+ */
+.app.elder .example,
+.app.elder .quick-chip {
+  min-height: 56px;
+  padding-inline: 20px;
+}
+
+.app.elder .ask {
+  font-size: clamp(34px, min(4.6vw, 6vh), 50px);
+}
+
+.app.elder .switch {
+  padding-block: 4px;
+}
+
+.voice-pick {
+  flex-wrap: wrap;
+}
+
+.onb-elder {
   margin-top: 12px;
 }

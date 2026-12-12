@@ -58,7 +58,16 @@ import {
   ShieldCheckmark20Regular,
   Sparkle24Regular,
 } from '@fluentui/react-icons';
-import { darkTheme, lightTheme } from './theme';
+import { themeFor } from './theme';
+import {
+  consentPrompt,
+  loadVoicePrefs,
+  say,
+  saveVoicePrefs,
+  stopSpeaking,
+  type VoiceEngine,
+  type VoicePrefs,
+} from './voice';
 
 // ---------------------------------------------------------------------------
 // Rust tipleri (serde: snake_case) ile birebir eşleşen tipler
@@ -382,16 +391,15 @@ function GeminiKeyField(props: {
   );
 }
 
-/** Sonucu Windows'un Türkçe sesiyle okur (varsa). */
+/** Sonucu seçilen sesle okur: doğal ses (Gemini / ElevenLabs) ya da Windows'un Türkçe sesi. */
 function speak(text: string) {
-  const synth = window.speechSynthesis;
-  if (!synth) return;
-  synth.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'tr-TR';
-  const tr = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('tr'));
-  if (tr) u.voice = tr;
-  synth.speak(u);
+  void say(text, loadVoicePrefs());
+}
+
+/** Eller serbest açıksa metni sıraya ekleyerek okur. */
+function narrate(text: string, flush = false) {
+  const prefs = loadVoicePrefs();
+  if (prefs.handsFree) void say(text, prefs, flush);
 }
 
 function ConnectionTest(props: { target: 'nim' | 'backup' }) {
@@ -698,6 +706,14 @@ export default function App() {
     localStorage.getItem('tagent.onboarded') ? null : 0,
   );
   const [geminiKeyInput, setGeminiKeyInput] = useState('');
+  // Görünüm ve ses: yaşlı modu, eller serbest, ses servisi.
+  const [voicePrefs, setVoicePrefsState] = useState<VoicePrefs>(loadVoicePrefs);
+  const setVoicePrefs = useCallback((p: VoicePrefs) => {
+    saveVoicePrefs(p);
+    setVoicePrefsState(p);
+  }, []);
+  const [hasElevenKey, setHasElevenKey] = useState(false);
+  const [elevenKeyInput, setElevenKeyInput] = useState('');
 
   const feedEnd = useRef<HTMLDivElement>(null);
   const goalInput = useRef<HTMLTextAreaElement>(null);
@@ -766,6 +782,7 @@ export default function App() {
         invoke<BudgetStatus>('agent_budget_status'),
         invoke<boolean>('agent_backup_key_present').catch(() => false),
       ]);
+      setHasElevenKey(await invoke<boolean>('agent_eleven_key_present').catch(() => false));
       setSnap(s);
       setGrants(g);
       setHasKey(k);
@@ -820,6 +837,7 @@ export default function App() {
           if (ev.plan.thought) push({ kind: 'thought', text: ev.plan.thought });
           break;
         case 'step_start':
+          narrate(ev.intent);
           push({
             kind: 'step',
             stepId: ev.step_id,
@@ -841,6 +859,10 @@ export default function App() {
           });
           break;
         case 'action_request':
+          narrate(
+            consentPrompt('İzin vermeniz gerekiyor.', describeAction(ev.action), ev.risk),
+            true,
+          );
           setConsents((prev) => [
             ...prev,
             {
@@ -854,6 +876,10 @@ export default function App() {
           ]);
           break;
         case 'permission_request':
+          narrate(
+            consentPrompt(`${CAP_LABELS[ev.capability]} izni gerekiyor.`, ev.reason, ev.risk),
+            true,
+          );
           setConsents((prev) => [
             ...prev,
             {
@@ -886,9 +912,11 @@ export default function App() {
           ]);
           break;
         case 'done':
+          narrate(`Bitti. ${splitResult(ev.summary).summary}`, true);
           finishWith({ kind: 'result', ok: true, text: ev.summary });
           break;
         case 'error':
+          narrate(`Yapamadım. ${explainError(ev.message).summary}`, true);
           finishWith({ kind: 'result', ok: false, text: ev.message });
           break;
         case 'log':
@@ -979,6 +1007,25 @@ export default function App() {
       push({ kind: 'note', text: `Onay iletilemedi: ${String(e)}` });
     }
   };
+
+  const saveElevenKey = async (clear = false) => {
+    const key = clear ? '' : elevenKeyInput.trim();
+    if (!clear && !key) return;
+    try {
+      await invoke('agent_set_eleven_key', { key });
+      setElevenKeyInput('');
+      setHasElevenKey(!clear);
+      setNotice(clear ? 'ElevenLabs anahtarı silindi.' : 'ElevenLabs anahtarı kaydedildi.');
+    } catch (e) {
+      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
+    }
+  };
+
+  const testVoice = () =>
+    void say(
+      'Merhaba, ben T-Agent. Ne yaptığımı size böyle sesli anlatacağım.',
+      voicePrefs,
+    );
 
   const saveKey = async () => {
     const key = keyInput.trim();
@@ -1118,8 +1165,10 @@ export default function App() {
   // ---------------------------------------------------------------- arayüz
 
   return (
-    <FluentProvider theme={dark ? darkTheme : lightTheme}>
-      <div className={`app ${dark ? 'dark' : 'light'} ${sidebarOpen ? 'with-sidebar' : ''}`}>
+    <FluentProvider theme={themeFor(dark, voicePrefs.elder)}>
+      <div
+        className={`app ${dark ? 'dark' : 'light'} ${voicePrefs.elder ? 'elder' : ''} ${sidebarOpen ? 'with-sidebar' : ''}`}
+      >
         <nav className="sidebar" aria-label="Görevler" hidden={!sidebarOpen}>
           <div className="sidebar-top">
             <div className="brand">
@@ -1256,7 +1305,7 @@ export default function App() {
                     imleçle gösteririm. Önemli bir adımdan önce size sorarım.
                   </p>
                   <div className="examples" role="group" aria-label="Örnek görevler">
-                    {EXAMPLES.map((ex) => (
+                    {(voicePrefs.elder ? EXAMPLES.slice(0, 2) : EXAMPLES).map((ex) => (
                       <button
                         key={ex}
                         className="example"
@@ -1274,7 +1323,7 @@ export default function App() {
                       <Flash20Filled aria-hidden /> Hazır komutlar, internet beklemeden hemen yapılır:
                     </p>
                     <div className="quick-list" role="group" aria-label="Hızlı komutlar">
-                      {QUICK_EXAMPLES.map((ex) => (
+                      {(voicePrefs.elder ? QUICK_EXAMPLES.slice(0, 3) : QUICK_EXAMPLES).map((ex) => (
                         <button
                           key={ex}
                           className="quick-chip"
@@ -1579,6 +1628,102 @@ export default function App() {
           )}
 
           <section>
+            <h2>Görünüm ve ses</h2>
+            <Switch
+              className="switch"
+              checked={voicePrefs.elder}
+              onChange={(_, d) => setVoicePrefs({ ...voicePrefs, elder: d.checked })}
+              label="Yaşlı modu: yazılar büyük, ekran sade"
+            />
+            <Switch
+              className="switch"
+              checked={voicePrefs.handsFree}
+              onChange={(_, d) => {
+                if (!d.checked) stopSpeaking();
+                setVoicePrefs({ ...voicePrefs, handsFree: d.checked });
+              }}
+              label="Eller serbest: yaptığım her adımı, sorularımı ve sonucu sesli söylerim"
+            />
+            <Field
+              label="Ses"
+              hint={
+                voicePrefs.engine === 'device'
+                  ? 'Windows’un Türkçe sesi. İnternet gerekmez, yazılar bilgisayardan çıkmaz.'
+                  : voicePrefs.engine === 'gemini'
+                    ? geminiReady
+                      ? 'Google Gemini ile doğal ses. Okunan cümleler Google’a gönderilir.'
+                      : 'Önce yukarıya Google Gemini anahtarını ekleyin. O zamana kadar Windows sesi kullanılır.'
+                    : 'ElevenLabs ile çok doğal ses. Okunan cümleler ElevenLabs’e gönderilir. Ücretsiz planda ayda yaklaşık 10.000 karakter, ticari olmayan kullanım.'
+              }
+            >
+              <TabList
+                className="voice-pick"
+                selectedValue={voicePrefs.engine}
+                onTabSelect={(_, d) =>
+                  setVoicePrefs({ ...voicePrefs, engine: d.value as VoiceEngine })
+                }
+                aria-label="Ses"
+              >
+                <Tab value="device">Windows sesi</Tab>
+                <Tab value="gemini">Gemini</Tab>
+                <Tab value="elevenlabs">ElevenLabs</Tab>
+              </TabList>
+            </Field>
+            {voicePrefs.engine === 'elevenlabs' && (
+              <Field
+                label={
+                  hasElevenKey
+                    ? 'ElevenLabs anahtarı kayıtlı. Değiştirmek için yenisini girin.'
+                    : 'ElevenLabs anahtarı'
+                }
+                hint="elevenlabs.io’da ücretsiz hesap açın, elevenlabs.io/app/settings/api-keys adresinden anahtar alın. Windows Kimlik Bilgisi Yöneticisi’nde saklanır."
+              >
+                <div className="row">
+                  <Input
+                    className="grow"
+                    type="password"
+                    placeholder="sk_…"
+                    value={elevenKeyInput}
+                    onChange={(_, d) => setElevenKeyInput(d.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') void saveElevenKey();
+                    }}
+                  />
+                  <Button onClick={() => void saveElevenKey()} disabled={!elevenKeyInput.trim()}>
+                    Kaydet
+                  </Button>
+                  {hasElevenKey && (
+                    <Button appearance="subtle" onClick={() => void saveElevenKey(true)}>
+                      Sil
+                    </Button>
+                  )}
+                </div>
+              </Field>
+            )}
+            {advanced && voicePrefs.engine === 'elevenlabs' && (
+              <Field label="ElevenLabs ses kimliği (voice id)">
+                <Input
+                  value={voicePrefs.elevenVoice}
+                  onChange={(_, d) => setVoicePrefs({ ...voicePrefs, elevenVoice: d.value })}
+                />
+              </Field>
+            )}
+            {advanced && voicePrefs.engine === 'gemini' && (
+              <Field label="Gemini ses modeli">
+                <Input
+                  value={voicePrefs.geminiModel}
+                  onChange={(_, d) => setVoicePrefs({ ...voicePrefs, geminiModel: d.value })}
+                />
+              </Field>
+            )}
+            <div className="row">
+              <Button icon={<Speaker216Regular />} onClick={testVoice}>
+                Sesi dene
+              </Button>
+            </div>
+          </section>
+
+          <section>
             <div className="row between">
               <h2>İzinler</h2>
               <Button
@@ -1766,6 +1911,14 @@ export default function App() {
                     <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>
                   </li>
                 </ul>
+              )}
+              {onboardStep === 0 && (
+                <Switch
+                  className="switch onb-elder"
+                  checked={voicePrefs.elder}
+                  onChange={(_, d) => setVoicePrefs({ ...voicePrefs, elder: d.checked })}
+                  label="Yazılar büyük olsun (yaşlı modu). Sonra Ayarlar’dan değiştirebilirsiniz."
+                />
               )}
               {onboardStep === 1 && (
                 <div className="onb-keys">
