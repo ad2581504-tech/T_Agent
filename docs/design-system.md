@@ -27,15 +27,16 @@ boş ekranda ortada tek büyük soru ve görev kutusu, tek vurgu rengi koyu turk
 
 ## Thinking Orb
 
-Dönen yükleme göstergelerinin yerine ajanın durumunu gösteren canlı küre
-(Windows `frontend/src/Orb.tsx`, Android `ui/components/ThinkingOrb.kt`):
+Dönen yükleme göstergelerinin yerine [Thinking Orbs](https://thinkingorbs.com) (MIT) kullanılır:
+Windows'ta `@yogesharc/thinking-orbs` (React, `frontend/src/Orb.tsx`), Android'de
+`com.github.yogesharc:thinking-orbs` (Compose, `ui/components/ThinkingOrb.kt`).
 
-| Kip | Renk | Hareket | Ne zaman |
+| Kip | Kütüphane durumu | Renk | Ne zaman |
 |---|---|---|---|
-| Dinliyor | Mavi | Nefes alır, dalga yayar | Mikrofon açık (yalnızca Android) |
-| Düşünüyor | Turkuaz | Yavaş döner, nefes alır | Model sıradaki adımı düşünürken, sonucu kontrol ederken |
-| İşlem yapıyor | Turuncu | Hızlı döner, dalga yayar | Fare/klavye ya da dokunma işlemi sırasında |
-| Onay bekliyor | Sarı | Sabit, yavaş dalga | Kullanıcının izni beklenirken |
+| Dinliyor | `searching` | Mavi | Mikrofon açık (yalnızca Android) |
+| Düşünüyor | `reasoning` | Turkuaz | Model sıradaki adımı düşünürken, sonucu kontrol ederken |
+| İşlem yapıyor | `using` | Turuncu | Fare/klavye ya da dokunma işlemi sırasında |
+| Onay bekliyor | `waiting` | Sarı | Kullanıcının izni beklenirken |
 
 Orb'un yanında her zaman durumu söyleyen yazı vardır. "Hareketi azalt" (Windows) ya da
 "Animasyonları kaldır" (Android) açıksa orb durur.
