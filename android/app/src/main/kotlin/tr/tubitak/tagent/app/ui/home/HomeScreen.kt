@@ -199,8 +199,9 @@ private fun VoiceStatus(text: String) {
             .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(painterResource(R.drawable.ic_mic), contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
-        Spacer(Modifier.width(10.dp))
+        // Dinleme orb'u: mikrofon açıkken nefes alan mavi küre.
+        tr.tubitak.tagent.app.ui.components.ThinkingOrb(tr.tubitak.tagent.app.ui.components.OrbMode.Listening, size = 32.dp)
+        Spacer(Modifier.width(12.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -242,17 +243,27 @@ private fun EmergencyButton(onRun: (String) -> Unit) {
     }
 }
 
-/** Karşılama: kobalt, kalın, büyük başlık; altında soru. */
+/** Karşılama: Perplexity gibi ortada, sade ve büyük tek soru. */
 @Composable
 private fun Greeting() {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 4.dp),
+    ) {
         Text(
             stringResource(R.string.home_greeting),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(R.string.task_title),
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.primary,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Text(stringResource(R.string.task_title), style = MaterialTheme.typography.headlineSmall)
     }
 }
 
@@ -303,7 +314,7 @@ private fun QuickCommands(onRun: (String) -> Unit, simple: Boolean = false) {
             commands.forEach { text ->
                 FilledTonalButton(
                     onClick = { onRun(text) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(28.dp),
                     colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -417,7 +428,7 @@ private fun TaskInput(state: AgentUiState, actions: HomeActions, next: Boolean =
         },
         textStyle = MaterialTheme.typography.bodyLarge,
         minLines = 2,
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(28.dp),
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             focusedBorderColor = MaterialTheme.colorScheme.primary,

@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +23,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import tr.tubitak.tagent.app.R
 import tr.tubitak.tagent.app.ui.components.BigButton
+import tr.tubitak.tagent.app.ui.components.OrbMode
+import tr.tubitak.tagent.app.ui.components.ThinkingOrb
+import tr.tubitak.tagent.app.ui.components.orbModeFor
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.shape.RoundedCornerShape
 import tr.tubitak.tagent.core.model.AgentState
 import tr.tubitak.tagent.core.model.StepInfo
 import tr.tubitak.tagent.core.model.StepStatus
@@ -43,24 +46,26 @@ fun LiveStepCard(state: AgentUiState, onStop: () -> Unit, modifier: Modifier = M
     }
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-                Spacer(Modifier.width(12.dp))
+                ThinkingOrb(orbModeFor(state.state), size = 56.dp)
+                Spacer(Modifier.width(14.dp))
                 Text(state.state.labelTr, style = MaterialTheme.typography.titleMedium)
             }
-            Text(stringResource(R.string.live_now), style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.live_now), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 now,
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            Text("“${state.goal}”", style = MaterialTheme.typography.bodyMedium)
+            Text("“${state.goal}”", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             BigButton(
                 text = stringResource(R.string.action_stop),
                 onClick = onStop,
@@ -97,7 +102,7 @@ private fun StepRow(step: StepInfo) {
         when (step.status) {
             StepStatus.Succeeded -> Icon(painterResource(R.drawable.ic_check_circle), contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             StepStatus.Failed -> Icon(painterResource(R.drawable.ic_cancel), contentDescription = null, tint = MaterialTheme.colorScheme.error)
-            else -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            else -> ThinkingOrb(OrbMode.Acting, size = 24.dp)
         }
         Spacer(Modifier.width(12.dp))
         Column {

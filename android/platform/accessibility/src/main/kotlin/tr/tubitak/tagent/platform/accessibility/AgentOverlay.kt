@@ -74,7 +74,7 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
             view.addView(button("Uygulamaya dön", back) { onOpenApp() }, full())
         } else if (state.finished) {
             row.addView(button("Kapat", back) { hide() }, weighted())
-            row.addView(button("Uygulamaya dön", Color.parseColor("#315ECB")) { hide(); onOpenApp() }, weighted())
+            row.addView(button("Uygulamaya dön", Color.parseColor("#1A6873")) { hide(); onOpenApp() }, weighted())
             view.addView(row)
         } else {
             row.addView(button("Uygulamaya dön", back) { onOpenApp() }, weighted())

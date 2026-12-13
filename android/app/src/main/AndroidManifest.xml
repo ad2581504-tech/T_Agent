@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- Süren görev bildirimi ve onay soruları (Android 13+ kullanıcıya sorulur). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16: görev bildirimi durum çubuğunda "canlı güncelleme" çipi olarak görünebilsin. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- "Kızımı ara": rehberde isimle arama. Yalnızca kullanıcı izin verirse; isteğe bağlı. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Kurulumdaki "Arka planda çalışmasına izin ver" sistem penceresi (pil optimizasyonundan çıkarma). -->
