@@ -3,6 +3,14 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.5.0] - 2026-12-13
+
+### Görünüm
+- Sade, Perplexity tarzı yeni arayüz: ortada tek soru ve büyük yazı kutusu, yüksek kontrastlı yeni renkler
+- Thinking Orbs: düşünürken, işlem yaparken ve onay beklerken dönen bekleme işaretinin yerine canlı küreler
+- Saate göre selam ve başlık (Günaydın, İyi günler, İyi akşamlar, İyi geceler)
+- Erişilebilirlik: tüm düğmeler en az 44 px, öneri haplarında 3:1 kenar, okunur pasif yazılar
+
 ## [0.4.0] - 2026-12-12
 
 ### Görünüm ve ses
