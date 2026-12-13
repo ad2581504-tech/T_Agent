@@ -1237,7 +1237,7 @@ export default function App() {
                       onClick={() => openChat(c.id)}
                       title={c.title}
                     >
-                      {running && <Orb mode={orbModeFor(snap.state)} size={14} className="chat-spin" />}
+                      {running && <Orb mode={orbModeFor(snap.state)} size={18} className="chat-spin" />}
                       <span className="chat-title">{c.title}</span>
                     </button>
                     {!running && (
@@ -1288,7 +1288,7 @@ export default function App() {
             <span className="status" aria-live="polite">
               {snap.state !== 'idle' && (
                 <>
-                  <Orb mode={orbModeFor(snap.state)} size={16} />
+                  <Orb mode={orbModeFor(snap.state)} size={20} />
                   {STATE_LABELS[snap.state] ?? snap.state}
                 </>
               )}

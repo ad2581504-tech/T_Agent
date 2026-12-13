@@ -11,6 +11,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Thinking Orbs (thinkingorbs.com, MIT) yalnızca JitPack'te; başka hiçbir paket buradan alınmaz.
+        maven("https://jitpack.io") { content { includeGroup("com.github.yogesharc") } }
     }
 }
 

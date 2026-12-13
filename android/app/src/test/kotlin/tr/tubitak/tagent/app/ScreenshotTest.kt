@@ -37,6 +37,15 @@ class ScreenshotTest {
 
     @get:Rule val compose = createComposeRule()
 
+    /** Thinking Orb her karede yeniden çizer; animasyonlar kapalıyken durur, test beklemesi takılmaz. */
+    @org.junit.Before fun stillOrbs() {
+        android.provider.Settings.Global.putFloat(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+    }
+
     private fun shot(name: String, dark: Boolean = false, fontScale: Float? = null, elder: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
             TAgentTheme(darkTheme = dark, elder = elder) {

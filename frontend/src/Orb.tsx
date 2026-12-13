@@ -1,8 +1,10 @@
 /*
- * Thinking Orb: ajanın ne yaptığını gösteren canlı küre. Dönen yükleme
- * göstergelerinin yerine geçer. Renk tek başına bilgi taşımaz: orb'un yanında
- * her zaman durumu söyleyen bir yazı vardır. "Hareketi azalt" açıksa durur.
+ * Thinking Orbs (thinkingorbs.com, @yogesharc/thinking-orbs, MIT): ajanın ne yaptığını
+ * gösteren canlı küre. Dönen yükleme göstergelerinin yerine geçer. Renk tek başına
+ * bilgi taşımaz: orb'un yanında her zaman durumu söyleyen bir yazı vardır.
+ * Kütüphane "hareketi azalt" açıksa orb'u kendisi durdurur.
  */
+import { Orb as ThinkingOrb, type OrbState } from '@yogesharc/thinking-orbs';
 
 export type OrbMode = 'idle' | 'listening' | 'thinking' | 'acting' | 'waiting';
 
@@ -21,16 +23,21 @@ export function orbModeFor(state: string): OrbMode {
   }
 }
 
+// Kütüphanedeki karşılıkları: düşünmek = reasoning, fare/klavye işi = using, dinlemek = searching.
+const STATE: Record<OrbMode, OrbState> = {
+  idle: 'idle',
+  listening: 'searching',
+  thinking: 'reasoning',
+  acting: 'using',
+  waiting: 'waiting',
+};
+
 export function Orb(props: { mode: OrbMode; size?: number; className?: string }) {
-  const size = props.size ?? 48;
   return (
-    <span
+    <ThinkingOrb
+      state={STATE[props.mode]}
+      size={props.size ?? 48}
       className={`orb orb-${props.mode} ${props.className ?? ''}`}
-      style={{ ['--orb' as string]: `${size}px` }}
-      aria-hidden
-    >
-      <span className="orb-ring" />
-      <span className="orb-core" />
-    </span>
+    />
   );
 }

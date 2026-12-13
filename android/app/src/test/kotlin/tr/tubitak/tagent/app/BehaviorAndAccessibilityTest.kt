@@ -37,6 +37,15 @@ class BehaviorAndAccessibilityTest {
 
     @get:Rule val compose = createComposeRule()
 
+    /** Thinking Orb her karede yeniden çizer; animasyonlar kapalıyken durur, test beklemesi takılmaz. */
+    @org.junit.Before fun stillOrbs() {
+        android.provider.Settings.Global.putFloat(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            0f,
+        )
+    }
+
     @Test
     fun startButtonIsDisabledUntilAGoalIsTyped() {
         compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions()) } }
