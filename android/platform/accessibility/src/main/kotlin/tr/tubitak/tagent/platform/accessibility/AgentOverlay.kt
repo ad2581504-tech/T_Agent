@@ -1,20 +1,36 @@
 package tr.tubitak.tagent.platform.accessibility
 
 import android.accessibilityservice.AccessibilityService
-import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
-/** Panelde gösterilecek durum. */
+/** Adada gösterilecek durum. */
 data class OverlayState(
     val status: String,
     val consentId: String? = null,
@@ -22,13 +38,13 @@ data class OverlayState(
     val detail: String? = null,
     /** Görev bitti: Durdur yerine Kapat düğmesi. */
     val finished: Boolean = false,
+    val mode: IslandMode = IslandMode.Thinking,
 )
 
 /**
- * Ajan başka bir uygulamada çalışırken ekranın üstünde duran küçük panel:
- * "şu an ne yapıyorum", büyük kırmızı **Durdur** düğmesi ve gerektiğinde
- * **Evet / Hayır** onay soruları. Erişilebilirlik paneli olduğu için ek izin gerekmez
- * ve ajanın okuduğu ekran listesine girmez.
+ * Ajan başka bir uygulamada çalışırken ekranın üstünde duran ada ([AgentIsland]): şu an ne
+ * yapıldığı, her zaman erişilebilen **Durdur** ve gerektiğinde **Evet / Hayır** onayları.
+ * Erişilebilirlik paneli olduğu için ek izin gerekmez ve ajanın okuduğu ekran listesine girmez.
  */
 class AgentOverlay internal constructor(private val service: AccessibilityService) {
 
@@ -40,102 +56,113 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
 
     private val main = Handler(Looper.getMainLooper())
     private val wm get() = service.getSystemService(WindowManager::class.java)
-    private var root: LinearLayout? = null
+    private var root: ComposeView? = null
+    private var owner: OverlayOwner? = null
 
-    fun show(state: OverlayState) = main.post {
-        // Panel açılamazsa (ör. bazı telefonlar pencereyi reddederse) yalnızca panel gösterilmez;
+    private var state by mutableStateOf<OverlayState?>(null)
+    private var expanded by mutableStateOf(false)
+    private val visible = MutableTransitionState(false)
+    private val removeView = Runnable { detach() }
+
+    fun show(next: OverlayState) = main.post {
+        // Ada açılamazsa (ör. bazı telefonlar pencereyi reddederse) yalnızca ada gösterilmez;
         // hata ana iş parçacığında yükselip uygulamayı ve hizmeti çökertmesin.
-        runCatching { render(state) }.onFailure {
-            android.util.Log.e("TAgent", "panel açılamadı", it)
-            ServiceHealth.record(service, "panel açılamadı: $it")
-            root = null
+        runCatching {
+            main.removeCallbacks(removeView)
+            state = next
+            if (root == null) attach()
+            visible.targetState = true
+        }.onFailure {
+            android.util.Log.e("TAgent", "ada açılamadı", it)
+            ServiceHealth.record(service, "ada açılamadı: $it")
+            detach()
         }
     }
 
     fun hide() = main.post {
-        root?.let { runCatching { wm.removeView(it) } }
-        root = null
+        if (root == null) return@post
+        visible.targetState = false
+        expanded = false
+        // Çıkış animasyonu (150 ms) bitince pencere kaldırılır.
+        main.postDelayed(removeView, 220)
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), service.resources.displayMetrics).toInt()
 
-    private fun render(state: OverlayState) {
-        val view = root ?: create().also { root = it }
-        view.removeAllViews()
-        view.addView(text(state.status, 17f, bold = state.question == null))
-        val back = Color.parseColor("#3A4A66")
-        val row = LinearLayout(service).apply { orientation = LinearLayout.HORIZONTAL }
-        if (state.question != null && state.consentId != null) {
-            view.addView(text(state.question, 19f, bold = true))
-            state.detail?.let { view.addView(text(it, 15f, bold = false)) }
-            row.addView(button("Hayır", Color.parseColor("#B3261E")) { onConsent(state.consentId, false) }, weighted())
-            row.addView(button("Evet, yap", Color.parseColor("#1A7343")) { onConsent(state.consentId, true) }, weighted())
-            view.addView(row)
-            view.addView(button("Uygulamaya dön", back) { onOpenApp() }, full())
-        } else if (state.finished) {
-            row.addView(button("Kapat", back) { hide() }, weighted())
-            row.addView(button("Uygulamaya dön", Color.parseColor("#1A6873")) { hide(); onOpenApp() }, weighted())
-            view.addView(row)
-        } else {
-            row.addView(button("Uygulamaya dön", back) { onOpenApp() }, weighted())
-            row.addView(button("Durdur", Color.parseColor("#B3261E")) { onStop() }, weighted())
-            view.addView(row)
-        }
+    @android.annotation.SuppressLint("DiscouragedApi", "InternalInsetResource") // Pencere servisten açılır, WindowInsets yok.
+    private fun statusBarHeight(): Int {
+        val id = service.resources.getIdentifier("status_bar_height", "dimen", "android")
+        return if (id > 0) service.resources.getDimensionPixelSize(id) else dp(28)
     }
 
-    private fun full() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-        setMargins(dp(4), dp(8), dp(4), 0)
-    }
-
-    private fun weighted() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-        setMargins(dp(4), dp(8), dp(4), 0)
-    }
-
-    private fun create(): LinearLayout {
-        val layout = LinearLayout(service).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(20).toFloat()
-                setColor(Color.parseColor("#F215213B"))
+    private fun attach() {
+        val lifecycle = OverlayOwner().also { owner = it }
+        val view = ComposeView(service).apply {
+            setViewTreeLifecycleOwner(lifecycle)
+            setViewTreeSavedStateRegistryOwner(lifecycle)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setContent {
+                val current = state ?: return@setContent
+                AnimatedVisibility(
+                    visibleState = visible,
+                    // Kamera deliğinden çıkıyormuş gibi: üst ortadan, %90'dan yayla büyür.
+                    enter = fadeIn(tween(180)) + scaleIn(
+                        spring(dampingRatio = 0.75f, stiffness = 420f),
+                        initialScale = 0.9f,
+                        transformOrigin = TransformOrigin(0.5f, 0f),
+                    ),
+                    // Çıkış girişten hızlı.
+                    exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.95f, transformOrigin = TransformOrigin(0.5f, 0f)),
+                ) {
+                    AgentIsland(
+                        state = current,
+                        expanded = expanded,
+                        onToggle = { expanded = !expanded },
+                        onStop = onStop,
+                        onConsent = onConsent,
+                        onOpenApp = onOpenApp,
+                        onClose = { hide() },
+                    )
+                }
             }
-            elevation = dp(8).toFloat()
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         }
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP
-            x = 0
-            y = dp(36)
-            horizontalMargin = 0.03f
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            // Ön kameranın hemen altında: kamera deliği yazının üstüne düşmesin.
+            y = statusBarHeight() + dp(4)
         }
-        wm.addView(layout, params)
-        return layout
+        lifecycle.start()
+        wm.addView(view, params)
+        root = view
     }
 
-    private fun text(value: String, sizeSp: Float, bold: Boolean) = TextView(service).apply {
-        text = value
-        setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
-        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-        setPadding(0, dp(2), 0, dp(2))
+    private fun detach() {
+        root?.let { runCatching { wm.removeView(it) } }
+        owner?.stop()
+        root = null
+        owner = null
+    }
+}
+
+/** Servis penceresindeki ComposeView'un istediği yaşam döngüsü ve SavedState sahibi. */
+private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner {
+    private val registry = LifecycleRegistry(this)
+    private val saved = SavedStateRegistryController.create(this)
+    override val lifecycle: Lifecycle get() = registry
+    override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+
+    fun start() {
+        saved.performRestore(null)
+        registry.currentState = Lifecycle.State.RESUMED
     }
 
-    private fun button(label: String, color: Int, onClick: () -> Unit) = Button(service).apply {
-        text = label
-        isAllCaps = false
-        setTextColor(Color.WHITE)
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-        minHeight = dp(56)
-        background = GradientDrawable().apply {
-            cornerRadius = dp(14).toFloat()
-            setColor(color)
-        }
-        setOnClickListener { onClick() }
+    fun stop() {
+        registry.currentState = Lifecycle.State.DESTROYED
     }
 }

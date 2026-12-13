@@ -7,12 +7,13 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import tr.tubitak.tagent.core.model.AgentState
+import tr.tubitak.tagent.platform.accessibility.IslandMode
 import tr.tubitak.tagent.platform.accessibility.OverlayState
 import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
 
 /**
  * T-Agent ekranı görünmezken (ajan başka uygulamadayken) görevin durumunu ekranın üstündeki
- * panelde gösterir: şu anki adım, Durdur, Evet/Hayır onayları ve sonuç.
+ * adada gösterir: şu anki adım, Durdur, Evet/Hayır onayları ve sonuç.
  */
 class OverlayBridge(
     private val controller: AgentController,
@@ -38,16 +39,22 @@ class OverlayBridge(
                             val c = s.consent
                             val last = s.currentStep?.descriptionTr
                             val status = when {
-                                s.state == AgentState.Planning && last != null -> "T-Agent düşünüyor…\nSon adım: $last"
-                                s.state == AgentState.Planning -> "T-Agent düşünüyor…"
-                                s.state == AgentState.Verifying -> "T-Agent sonucu ekranda kontrol ediyor…"
-                                last != null -> "T-Agent: $last"
-                                else -> "T-Agent: ${s.state.labelTr}…"
+                                c != null -> "Onayınızı bekliyorum"
+                                s.state == AgentState.Planning && last != null -> "Düşünüyorum. Son adım: $last"
+                                s.state == AgentState.Planning -> "Düşünüyorum…"
+                                s.state == AgentState.Verifying -> "Sonucu ekranda kontrol ediyorum…"
+                                last != null -> last
+                                else -> "${s.state.labelTr}…"
                             }
-                            overlay.show(OverlayState(status, c?.id, c?.questionTr, c?.detailTr))
+                            val mode = when {
+                                c != null -> IslandMode.Waiting
+                                s.state == AgentState.Acting -> IslandMode.Acting
+                                else -> IslandMode.Thinking
+                            }
+                            overlay.show(OverlayState(status, c?.id, c?.questionTr, c?.detailTr, mode = mode))
                         }
                         s.result != null -> {
-                            overlay.show(OverlayState("T-Agent: ${s.state.labelTr}. ${s.result.summaryTr}", finished = true))
+                            overlay.show(OverlayState("${s.state.labelTr}. ${s.result.summaryTr}", finished = true, mode = IslandMode.Done))
                             delay(30_000)
                             overlay.hide()
                         }

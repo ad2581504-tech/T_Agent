@@ -192,6 +192,36 @@ class BehaviorAndAccessibilityTest {
         SettingsScreen(SettingsUiState(hasApiKey = true, accessibilityEnabled = true, versionName = "test"), SettingsActions())
     }
 
+    @Test
+    fun a11yChecksIslandCollapsed() = checks {
+        tr.tubitak.tagent.platform.accessibility.AgentIsland(
+            tr.tubitak.tagent.platform.accessibility.OverlayState("Wi-Fi anahtarına dokunuyorum", mode = tr.tubitak.tagent.platform.accessibility.IslandMode.Acting),
+            expanded = false, onToggle = {}, onStop = {}, onConsent = { _, _ -> }, onOpenApp = {}, onClose = {},
+        )
+    }
+
+    @Test
+    fun a11yChecksIslandConsent() = checks {
+        tr.tubitak.tagent.platform.accessibility.AgentIsland(
+            tr.tubitak.tagent.platform.accessibility.OverlayState("Onayınızı bekliyorum", "c1", "Mesaj göndereyim mi?", "Aziz", mode = tr.tubitak.tagent.platform.accessibility.IslandMode.Waiting),
+            expanded = false, onToggle = {}, onStop = {}, onConsent = { _, _ -> }, onOpenApp = {}, onClose = {},
+        )
+    }
+
+    /** Kapalı adada Durdur her zaman görünür ve tek dokunuşla görevi durdurur. */
+    @Test
+    fun islandStopAlwaysReachable() {
+        var stopped = false
+        compose.setContent {
+            tr.tubitak.tagent.platform.accessibility.AgentIsland(
+                tr.tubitak.tagent.platform.accessibility.OverlayState("Düşünüyorum…"),
+                expanded = false, onToggle = {}, onStop = { stopped = true }, onConsent = { _, _ -> }, onOpenApp = {}, onClose = {},
+            )
+        }
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Durdur")).performClick()
+        org.junit.Assert.assertTrue(stopped)
+    }
+
     private fun checks(dark: Boolean = false, elder: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
         compose.setContent { TAgentTheme(darkTheme = dark, elder = elder) { content() } }
         compose.enableAccessibilityChecks()
