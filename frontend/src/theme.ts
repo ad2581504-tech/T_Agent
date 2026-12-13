@@ -6,28 +6,28 @@ import {
 } from '@fluentui/react-components';
 
 /*
- * T-Agent tasarım sistemi "İznik" (bkz. docs/design-system.md).
- * Android uygulaması aynı renkleri ve aynı yazı tipini kullanır.
- *
- * Marka rengi kobalt #1C3F94 (= 80). Rampa bu tondan, açıklığı değiştirerek üretildi.
+ * T-Agent tasarım dili: Perplexity'ye benzer sade görünüm (bkz. docs/design-system.md).
+ * Sıcak kırık beyaz zemin, koyu yazı ve tek vurgu rengi (koyu turkuaz #1A6873 = 80).
+ * Beyaz yazı bu renk üzerinde 6.4:1, zemin üzerinde turkuaz yazı 6.2:1 kontrastlı.
+ * Android uygulaması aynı renkleri kullanır.
  */
 const brand: BrandVariants = {
-  10: '#050b1a',
-  20: '#08122b',
-  30: '#0b1a3d',
-  40: '#0f214e',
-  50: '#122960',
-  60: '#153071',
-  70: '#193883',
-  80: '#1c3f94',
-  90: '#2950ad',
-  100: '#315ecb',
-  110: '#4d75d4',
-  120: '#6c8ddc',
-  130: '#8ba4e3',
-  140: '#a9bcea',
-  150: '#c8d4f2',
-  160: '#e6ecf9',
+  10: '#07191c',
+  20: '#0a2429',
+  30: '#0c3035',
+  40: '#0f3b42',
+  50: '#12464e',
+  60: '#14525a',
+  70: '#175d67',
+  80: '#1a6873',
+  90: '#337983',
+  100: '#4d8a92',
+  110: '#669aa2',
+  120: '#80abb1',
+  130: '#99bcc1',
+  140: '#b3cdd0',
+  150: '#ccdde0',
+  160: '#e6eeef',
 };
 
 const shape: Partial<Theme> = {
@@ -80,39 +80,41 @@ const elderType: Partial<Theme> = {
 const lightBase: Theme = {
   ...createLightTheme(brand),
   ...shape,
-  colorNeutralForeground1: '#15213b',
-  colorNeutralForeground2: '#4a5670',
-  colorNeutralForeground3: '#525e78',
-  colorNeutralForeground4: '#69748c',
+  colorNeutralForeground1: '#13343b',
+  colorNeutralForeground2: '#4b585c',
+  colorNeutralForeground3: '#5e6a6e',
+  colorNeutralForeground4: '#6f7a7e',
   colorNeutralBackground1: '#ffffff',
-  colorNeutralBackground2: '#f5f7fb',
-  colorNeutralBackground3: '#eef2f8',
-  colorNeutralStroke1: '#7d89a3',
-  colorNeutralStroke2: '#d5dce8',
-  colorNeutralStroke3: '#e4e9f1',
-  colorStrokeFocus2: '#0b7a80',
+  colorNeutralBackground2: '#fcfcf9',
+  colorNeutralBackground3: '#f3f3ee',
+  colorNeutralStroke1: '#8a908f',
+  colorNeutralStroke2: '#dedcd5',
+  colorNeutralStroke3: '#ebeae4',
+  colorStrokeFocus2: '#1a6873',
 };
 
 const darkBase: Theme = {
   ...createDarkTheme(brand),
   ...shape,
-  colorBrandBackground: brand[100],
-  colorBrandBackgroundHover: brand[90],
-  colorBrandBackgroundPressed: brand[80],
-  colorBrandForeground1: '#9db7f5',
-  colorBrandForeground2: '#b9cbf7',
-  colorBrandForegroundLink: '#9db7f5',
-  colorNeutralForeground1: '#e8edf7',
-  colorNeutralForeground2: '#a9b4c9',
-  colorNeutralForeground3: '#a1acc2',
-  colorNeutralForeground4: '#8c97ad',
-  colorNeutralBackground1: '#16203a',
-  colorNeutralBackground2: '#121b31',
-  colorNeutralBackground3: '#0d1424',
-  colorNeutralStroke1: '#56627f',
-  colorNeutralStroke2: '#2b3756',
-  colorNeutralStroke3: '#222d48',
-  colorStrokeFocus2: '#5fd0cf',
+  // Koyu temada parlak turkuaz düğme, üzerinde koyu yazı (5.6:1).
+  colorBrandBackground: '#32b8c6',
+  colorBrandBackgroundHover: '#4cc5d1',
+  colorBrandBackgroundPressed: '#2aa2ae',
+  colorNeutralForegroundOnBrand: '#0f2a2f',
+  colorBrandForeground1: '#5ccbd6',
+  colorBrandForeground2: '#8adbe3',
+  colorBrandForegroundLink: '#5ccbd6',
+  colorNeutralForeground1: '#ecebe7',
+  colorNeutralForeground2: '#b4b7b6',
+  colorNeutralForeground3: '#a3a8aa',
+  colorNeutralForeground4: '#8e9395',
+  colorNeutralBackground1: '#202222',
+  colorNeutralBackground2: '#191a1a',
+  colorNeutralBackground3: '#151616',
+  colorNeutralStroke1: '#6d7272',
+  colorNeutralStroke2: '#343838',
+  colorNeutralStroke3: '#2a2d2d',
+  colorStrokeFocus2: '#5ccbd6',
 };
 
 /** Tema: açık/koyu ve normal/yaşlı modu. */

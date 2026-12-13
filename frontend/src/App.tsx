@@ -58,6 +58,7 @@ import {
   ShieldCheckmark20Regular,
   Sparkle24Regular,
 } from '@fluentui/react-icons';
+import { Orb, orbModeFor } from './Orb';
 import { themeFor } from './theme';
 import {
   consentPrompt,
@@ -234,19 +235,6 @@ const CAP_HINTS: Record<Capability, string> = {
   mouse: 'Sizin yerinize tıklar ve kaydırır',
   keyboard: 'Sizin yerinize yazar ve tuşlara basar',
   overlay: 'Ne yaptığını ekranda mavi imleçle gösterir',
-};
-
-type BadgeColor = 'informative' | 'brand' | 'warning' | 'success' | 'danger';
-
-const STATE_COLORS: Record<AgentState, BadgeColor> = {
-  idle: 'informative',
-  planning: 'brand',
-  executing: 'brand',
-  observing: 'brand',
-  awaiting_consent: 'warning',
-  completed: 'success',
-  failed: 'danger',
-  killed: 'danger',
 };
 
 const MODELS: { value: string; label: string }[] = [
@@ -1162,6 +1150,45 @@ export default function App() {
   const consent = consents[0];
   const modelLabel = (v: string) => MODELS.find((m) => m.value === v)?.label;
 
+  // Görev kutusu: boş ekranda ortada (Perplexity gibi), sohbet varken en altta.
+  const composer = (
+    <>
+      <div className={`pill ${busy ? 'disabled' : ''}`}>
+        <textarea
+          ref={goalInput}
+          rows={1}
+          aria-label="Görev"
+          placeholder={busy ? 'Görev sürüyor…' : "Ne yapayım? Örneğin: Not Defteri'ni aç"}
+          value={goal}
+          onChange={(e) => setGoal(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              void start();
+            }
+          }}
+          disabled={busy}
+        />
+        <Tooltip content="Enter tuşu da başlatır" relationship="description">
+          <Button
+            className="send"
+            appearance="primary"
+            size="large"
+            icon={<Play24Filled />}
+            onClick={start}
+            disabled={busy || !goal.trim()}
+          >
+            Başlat
+          </Button>
+        </Tooltip>
+      </div>
+      <p className="composer-hint">
+        Önemli adımlardan önce size sorarım. Durdurmak için: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+
+        <kbd>Shift</kbd>+<kbd>K</kbd>
+      </p>
+    </>
+  );
+
   // ---------------------------------------------------------------- arayüz
 
   return (
@@ -1210,7 +1237,7 @@ export default function App() {
                       onClick={() => openChat(c.id)}
                       title={c.title}
                     >
-                      {running && <Spinner size="extra-tiny" className="chat-spin" />}
+                      {running && <Orb mode={orbModeFor(snap.state)} size={14} className="chat-spin" />}
                       <span className="chat-title">{c.title}</span>
                     </button>
                     {!running && (
@@ -1258,15 +1285,14 @@ export default function App() {
               </>
             )}
             <div className="spacer" />
-            <Badge
-              appearance="tint"
-              size="large"
-              shape="rounded"
-              color={STATE_COLORS[snap.state] ?? 'informative'}
-              aria-live="polite"
-            >
-              {STATE_LABELS[snap.state] ?? snap.state}
-            </Badge>
+            <span className="status" aria-live="polite">
+              {snap.state !== 'idle' && (
+                <>
+                  <Orb mode={orbModeFor(snap.state)} size={16} />
+                  {STATE_LABELS[snap.state] ?? snap.state}
+                </>
+              )}
+            </span>
             {busy && !viewingRun && (
               <Tooltip content="Kısayol: Ctrl+Alt+Shift+K" relationship="description">
                 <Button className="stop" icon={<Stop24Filled />} onClick={stop}>
@@ -1300,10 +1326,7 @@ export default function App() {
               {feed.length === 0 ? (
                 <div className="empty">
                   <h1 className="ask">Bilgisayarda ne yapmamı istersiniz?</h1>
-                  <p className="lede">
-                    Kendi cümlelerinizle yazın. İşi ekranda adım adım yaparım, ne yaptığımı mavi
-                    imleçle gösteririm. Önemli bir adımdan önce size sorarım.
-                  </p>
+                  <div className="home-composer">{composer}</div>
                   <div className="examples" role="group" aria-label="Örnek görevler">
                     {(voicePrefs.elder ? EXAMPLES.slice(0, 2) : EXAMPLES).map((ex) => (
                       <button
@@ -1362,43 +1385,11 @@ export default function App() {
             </div>
           </main>
 
-          <footer className="composer">
-            <div className="column">
-              <div className={`pill ${busy ? 'disabled' : ''}`}>
-                <textarea
-                  ref={goalInput}
-                  rows={1}
-                  aria-label="Görev"
-                  placeholder={busy ? 'Görev sürüyor…' : "Ne yapayım? Örneğin: Not Defteri'ni aç"}
-                  value={goal}
-                  onChange={(e) => setGoal(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      void start();
-                    }
-                  }}
-                  disabled={busy}
-                />
-                <Tooltip content="Enter tuşu da başlatır" relationship="description">
-                  <Button
-                    className="send"
-                    appearance="primary"
-                    size="large"
-                    icon={<Play24Filled />}
-                    onClick={start}
-                    disabled={busy || !goal.trim()}
-                  >
-                    Başlat
-                  </Button>
-                </Tooltip>
-              </div>
-              <p className="composer-hint">
-                Önemli adımlardan önce size sorarım. Durdurmak için: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+
-                <kbd>Shift</kbd>+<kbd>K</kbd>
-              </p>
-            </div>
-          </footer>
+          {feed.length > 0 && (
+            <footer className="composer">
+              <div className="column">{composer}</div>
+            </footer>
+          )}
         </div>
       </div>
 
@@ -2052,9 +2043,7 @@ function LiveCard(props: {
           : 'Başlıyorum');
   return (
     <section className="live" aria-live="polite" aria-label="Şu an yapılan">
-      <span className="live-icon" aria-hidden>
-        {running ? <Cursor20Filled /> : <Spinner size="tiny" />}
-      </span>
+      <Orb mode={running ? 'acting' : orbModeFor(props.state)} size={52} className="live-orb" />
       <div className="live-body">
         <div className="live-headline">{headline}</div>
         <div className="live-meta">
