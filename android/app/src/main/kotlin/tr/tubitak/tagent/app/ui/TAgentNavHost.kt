@@ -1,5 +1,10 @@
 package tr.tubitak.tagent.app.ui
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +21,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import tr.tubitak.tagent.app.AppContainer
+import tr.tubitak.tagent.app.ui.components.EaseOutStrong
+import tr.tubitak.tagent.app.ui.components.animationsOff
 import tr.tubitak.tagent.app.ui.home.AgentViewModel
 import tr.tubitak.tagent.app.ui.home.HomeActions
 import tr.tubitak.tagent.app.ui.home.HomeScreen
@@ -72,7 +79,18 @@ fun TAgentNavHost(container: AppContainer) {
         if (pending != null) container.pendingRoute.value = null
     }
 
-    NavHost(navController = nav, startDestination = start) {
+    // Ekran geçişleri: yeni ekran sağdan biraz kayarak gelir, geri dönüşte tersi; çıkış girişten hızlı.
+    val off = animationsOff()
+    val enter = if (off) 0 else 260
+    val exit = if (off) 0 else 160
+    NavHost(
+        navController = nav,
+        startDestination = start,
+        enterTransition = { fadeIn(tween(enter, easing = EaseOutStrong)) + slideInHorizontally(tween(enter, easing = EaseOutStrong)) { it / 12 } },
+        exitTransition = { fadeOut(tween(exit)) },
+        popEnterTransition = { fadeIn(tween(enter, easing = EaseOutStrong)) + slideInHorizontally(tween(enter, easing = EaseOutStrong)) { -it / 12 } },
+        popExitTransition = { fadeOut(tween(exit)) + slideOutHorizontally(tween(exit)) { it / 12 } },
+    ) {
         composable(Routes.ONBOARDING) {
             val vm: OnboardingViewModel = viewModel(factory = viewModelFactory { initializer { OnboardingViewModel(container.settings) } })
             LaunchedEffect(a11yEnabled) { vm.setAccessibilityEnabled(a11yEnabled) }

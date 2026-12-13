@@ -1128,3 +1128,70 @@ kbd {
 .app ::selection { background: color-mix(in srgb, var(--tg-teal) 28%, transparent); }
 .app textarea, .app input { caret-color: var(--tg-teal); }
 .app, .app * { scrollbar-color: var(--colorNeutralStroke1) transparent; scrollbar-width: thin; }
+
+/* Hareket (Emil Kowalski ilkeleri): yalnızca transform ve opacity, güçlü ease-out, 300 ms altı.
+   Yeni adım ve sonuç alttan hafifçe gelir; düğmeler basınca %97'ye iner. Sık tekrarlanan
+   klavye işleri ve sayfa düzeni canlandırılmaz. */
+.app {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.items > .item {
+  animation: rise 240ms var(--ease-out);
+}
+.items > .item.result {
+  animation: settle 320ms var(--ease-out);
+}
+.live {
+  animation: rise 240ms var(--ease-out);
+}
+.live-headline {
+  animation: rise 200ms var(--ease-out);
+}
+.example,
+.quick-chip,
+.app .send,
+.app .new-chat,
+.app .live-stop {
+  transition-property: transform, border-color, color, background-color;
+  transition-duration: 120ms;
+  transition-timing-function: var(--ease-out);
+}
+.example:active,
+.quick-chip:active,
+.app .send:active:not(:disabled),
+.app .new-chat:active,
+.app .live-stop:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .items > .item,
+  .items > .item.result,
+  .live,
+  .live-headline {
+    animation: fade 160ms ease;
+  }
+  .example:active,
+  .quick-chip:active,
+  .app .send:active,
+  .app .new-chat:active,
+  .app .live-stop:active {
+    transform: none;
+  }
+}

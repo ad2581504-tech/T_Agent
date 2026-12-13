@@ -25,6 +25,7 @@ import tr.tubitak.tagent.app.R
 import tr.tubitak.tagent.app.ui.components.BigButton
 import tr.tubitak.tagent.app.ui.components.OrbMode
 import tr.tubitak.tagent.app.ui.components.ThinkingOrb
+import tr.tubitak.tagent.app.ui.components.riseIn
 import tr.tubitak.tagent.app.ui.components.orbModeFor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,7 +46,7 @@ fun LiveStepCard(state: AgentUiState, onStop: () -> Unit, modifier: Modifier = M
         else -> state.currentStep?.descriptionTr ?: stringResource(R.string.live_thinking)
     }
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.riseIn().fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(
@@ -60,11 +61,14 @@ fun LiveStepCard(state: AgentUiState, onStop: () -> Unit, modifier: Modifier = M
                 Text(state.state.labelTr, style = MaterialTheme.typography.titleMedium)
             }
             Text(stringResource(R.string.live_now), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(
-                now,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            // Şu anki adım değişince yeni yazı alttan hafifçe gelir.
+            androidx.compose.runtime.key(now) {
+                Text(
+                    now,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.riseIn(4.dp, durationMs = 200).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             Text("“${state.goal}”", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             BigButton(
                 text = stringResource(R.string.action_stop),
@@ -84,7 +88,7 @@ fun StepHistory(steps: List<StepInfo>, modifier: Modifier = Modifier) {
         if (steps.isEmpty()) {
             Text(stringResource(R.string.steps_empty), style = MaterialTheme.typography.bodyMedium)
         }
-        steps.forEach { step -> StepRow(step) }
+        steps.forEach { step -> androidx.compose.runtime.key(step.index) { StepRow(step) } }
     }
 }
 
@@ -96,7 +100,7 @@ private fun StepRow(step: StepInfo) {
         StepStatus.Running, StepStatus.Skipped -> stringResource(R.string.step_running)
     }
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        Modifier.riseIn().fillMaxWidth().semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
     ) {
         when (step.status) {

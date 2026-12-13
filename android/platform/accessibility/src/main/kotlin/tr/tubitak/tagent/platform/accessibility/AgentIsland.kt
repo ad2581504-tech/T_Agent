@@ -122,7 +122,7 @@ private fun Collapsed(state: OverlayState, onToggle: () -> Unit, onStop: () -> U
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .heightIn(min = 56.dp)
-            .widthIn(min = 200.dp, max = 340.dp)
+            .widthIn(min = 200.dp, max = 360.dp)
             .padding(start = 8.dp, end = 6.dp),
     ) {
         Row(
@@ -202,7 +202,8 @@ private fun Expanded(
 @Composable
 private fun OrbBox(mode: IslandMode, sizeDp: Int) {
     val (orb, color) = orbFor(mode)
-    Box(Modifier.size(sizeDp.dp), contentAlignment = Alignment.Center) {
+    // Hafif renkli zemin: koyu adada küre seçilsin, durum rengi bir bakışta anlaşılsın.
+    Box(Modifier.size(sizeDp.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
         Orb(orb, size = (sizeDp * 0.7f).dp, color = color)
     }
 }

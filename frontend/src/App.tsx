@@ -2054,7 +2054,7 @@ function LiveCard(props: {
     <section className="live" aria-live="polite" aria-label="Şu an yapılan">
       <Orb mode={running ? 'acting' : orbModeFor(props.state)} size={52} className="live-orb" />
       <div className="live-body">
-        <div className="live-headline">{headline}</div>
+        <div className="live-headline" key={headline}>{headline}</div>
         <div className="live-meta">
           {STATE_LABELS[props.state]}
           <span aria-hidden> · </span>

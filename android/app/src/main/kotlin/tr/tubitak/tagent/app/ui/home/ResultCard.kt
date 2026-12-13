@@ -1,5 +1,6 @@
 package tr.tubitak.tagent.app.ui.home
 
+import tr.tubitak.tagent.app.ui.components.riseIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -59,7 +60,8 @@ fun ResultCard(
         else -> stringResource(R.string.result_failed)
     }
     Card(
-        modifier = modifier.fillMaxWidth(),
+        // Sonuç kartı biraz daha ağır oturur: alttan 8 dp, %98'den.
+        modifier = modifier.riseIn(8.dp, fromScale = 0.98f, durationMs = 320).fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,22 +47,41 @@ class IslandScreenshotTest {
         )
     }
 
-    private fun shot(name: String, state: OverlayState, expanded: Boolean = false, dark: Boolean = false) {
-        compose.setContent {
-            // Arkada başka bir uygulama varmış gibi sade bir zemin; üstte durum çubuğu ve kamera deliği.
-            Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF111314) else Color(0xFFEEF0F2))) {
-                Column(Modifier.fillMaxWidth().padding(top = 96.dp, start = 24.dp, end = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    repeat(5) { Box(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(if (dark) Color(0xFF23272A) else Color.White)) }
-                }
-                Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(12.dp).clip(CircleShape).background(Color.Black))
-                AgentIsland(
-                    state = state, expanded = expanded, onToggle = {}, onStop = {}, onConsent = { _, _ -> },
-                    onOpenApp = {}, onClose = {},
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp),
-                )
+    @androidx.compose.runtime.Composable
+    private fun Scene(state: OverlayState, expanded: Boolean, dark: Boolean) {
+        // Arkada başka bir uygulama varmış gibi sade bir zemin; üstte kamera deliği.
+        Box(Modifier.fillMaxSize().background(if (dark) Color(0xFF111314) else Color(0xFFEEF0F2))) {
+            Column(Modifier.fillMaxWidth().padding(top = 96.dp, start = 24.dp, end = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                repeat(5) { Box(Modifier.fillMaxWidth().height(56.dp).clip(CircleShape).background(if (dark) Color(0xFF23272A) else Color.White)) }
             }
+            Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(12.dp).clip(CircleShape).background(Color.Black))
+            AgentIsland(
+                state = state, expanded = expanded, onToggle = {}, onStop = {}, onConsent = { _, _ -> },
+                onOpenApp = {}, onClose = {},
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 32.dp),
+            )
         }
+    }
+
+    private fun shot(name: String, state: OverlayState, expanded: Boolean = false, dark: Boolean = false) {
+        compose.setContent { Scene(state, expanded, dark) }
         compose.onRoot().captureRoboImage("$DIR/$name.png")
+    }
+
+    /** Açılma animasyonunun kareleri (yay): rapor ve önizleme için tek tek kaydedilir. */
+    @Test
+    fun openAnimationFrames() {
+        var open by androidx.compose.runtime.mutableStateOf(false)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { Scene(OverlayState("Wi-Fi anahtarına dokunuyorum", mode = IslandMode.Acting), open, dark = false) }
+        compose.mainClock.advanceTimeByFrame()
+        open = true
+        var t = 0L
+        listOf(16L, 64L, 112L, 160L, 224L, 320L, 480L).forEachIndexed { i, at ->
+            compose.mainClock.advanceTimeBy(at - t)
+            t = at
+            compose.onRoot().captureRoboImage("$DIR/ada_animasyon/kare_${i + 1}_${at}ms.png")
+        }
     }
 
     @Test fun thinking() = shot("31_ada_dusunuyor", OverlayState("Düşünüyorum…", mode = IslandMode.Thinking))
