@@ -347,7 +347,8 @@ body,
   gap: 10px;
   min-height: 52px;
   padding: 10px 20px 10px 16px;
-  border: 1px solid var(--colorNeutralStroke2);
+  /* Kenar 3:1 kontrastlı: düğme olduğu az gören kullanıcıya da belli olsun. */
+  border: 1px solid var(--colorNeutralStroke1);
   border-radius: 999px;
   background: var(--colorNeutralBackground1);
   color: var(--colorNeutralForeground1);
@@ -937,7 +938,8 @@ kbd {
 .quick-chip {
   min-height: 52px;
   padding: 10px 20px;
-  border: 1px solid var(--colorNeutralStroke2);
+  /* Kenar 3:1 kontrastlı: düğme olduğu az gören kullanıcıya da belli olsun. */
+  border: 1px solid var(--colorNeutralStroke1);
   border-radius: 999px;
   background: var(--colorNeutralBackground1);
   color: var(--colorNeutralForeground1);
@@ -1077,4 +1079,31 @@ kbd {
 
 .chat-spin {
   margin-right: 2px;
+}
+
+/* --------------------------------------------- erişilebilirlik: dokunma alanı */
+
+/*
+ * Yaşlı kullanıcılar için her düğme ve alan en az 44 px (WCAG 2.2 AA alt sınırı 24 px;
+ * dokunmatik Windows'ta parmakla da rahat basılsın). Fluent'in küçük varsayılanlarını büyütür.
+ */
+.app .fui-Button,
+.fui-DrawerHeader .fui-Button,
+.settings .fui-Button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.settings .fui-Input,
+.settings .fui-Dropdown,
+.settings .fui-Combobox {
+  min-height: 44px;
+}
+.settings .fui-Switch {
+  min-height: 44px;
+  align-items: center;
+}
+.settings .fui-Link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

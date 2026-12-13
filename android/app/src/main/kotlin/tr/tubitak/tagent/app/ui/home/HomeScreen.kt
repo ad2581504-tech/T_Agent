@@ -309,7 +309,7 @@ private fun QuickCommands(onRun: (String) -> Unit, simple: Boolean = false) {
                 androidx.compose.material3.OutlinedButton(
                     onClick = { onRun(text) },
                     shape = RoundedCornerShape(28.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                         contentColor = MaterialTheme.colorScheme.onSurface,

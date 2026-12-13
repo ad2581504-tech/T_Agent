@@ -91,6 +91,8 @@ const lightBase: Theme = {
   colorNeutralStroke2: '#dedcd5',
   colorNeutralStroke3: '#ebeae4',
   colorStrokeFocus2: '#1a6873',
+  // Pasif düğme yazısı da okunsun (Fluent varsayılanı #bdbdbd, 1.8:1).
+  colorNeutralForegroundDisabled: '#7a807f',
 };
 
 const darkBase: Theme = {
@@ -115,6 +117,7 @@ const darkBase: Theme = {
   colorNeutralStroke2: '#343838',
   colorNeutralStroke3: '#2a2d2d',
   colorStrokeFocus2: '#5ccbd6',
+  colorNeutralForegroundDisabled: '#8e9395',
 };
 
 /** Tema: açık/koyu ve normal/yaşlı modu. */

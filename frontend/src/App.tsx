@@ -56,7 +56,7 @@ import {
   Speaker216Regular,
   Key20Regular,
   ShieldCheckmark20Regular,
-  Sparkle24Regular,
+  TextEditStyle24Regular,
 } from '@fluentui/react-icons';
 import { Orb, orbModeFor } from './Orb';
 import { themeFor } from './theme';
@@ -1887,7 +1887,7 @@ export default function App() {
               {onboardStep === 0 && (
                 <ul className="onb-points">
                   <li>
-                    <Sparkle24Regular aria-hidden /> Ne yapmamı istediğinizi kendi cümlelerinizle
+                    <TextEditStyle24Regular aria-hidden /> Ne yapmamı istediğinizi kendi cümlelerinizle
                     yazın. Ekrana bakıp işi adım adım yaparım.
                   </li>
                   <li>

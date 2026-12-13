@@ -176,8 +176,24 @@ class BehaviorAndAccessibilityTest {
         SettingsScreen(SettingsUiState(hasApiKey = true, accessibilityEnabled = false, versionName = "test"), SettingsActions())
     }
 
-    private fun checks(content: @androidx.compose.runtime.Composable () -> Unit) {
-        compose.setContent { TAgentTheme { content() } }
+    // Koyu tema ve yaşlı modu da aynı kontrastı ve dokunma alanını sağlamalı.
+    @Test
+    fun a11yChecksHomeIdleDarkElder() = checks(dark = true, elder = true) {
+        HomeScreen(SampleStates.idle, true, HomeActions(onVoice = {}), recentGoals = listOf("Feneri aç"))
+    }
+
+    @Test
+    fun a11yChecksHomeRunningElder() = checks(elder = true) {
+        HomeScreen(SampleStates.running, true, HomeActions(), voiceStatus = "Durdurmak için “dur” deyin.")
+    }
+
+    @Test
+    fun a11yChecksSettingsDark() = checks(dark = true) {
+        SettingsScreen(SettingsUiState(hasApiKey = true, accessibilityEnabled = true, versionName = "test"), SettingsActions())
+    }
+
+    private fun checks(dark: Boolean = false, elder: Boolean = false, content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.setContent { TAgentTheme(darkTheme = dark, elder = elder) { content() } }
         compose.enableAccessibilityChecks()
         compose.onRoot().tryPerformAccessibilityChecks()
     }
