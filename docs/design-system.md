@@ -1,30 +1,44 @@
-# T-Agent tasarım sistemi: "İznik"
+# T-Agent tasarım sistemi
 
 Windows (React + Fluent UI 2) ve Android (Jetpack Compose) uygulamaları aynı renkleri,
 aynı yazı tipini ve aynı ölçüleri kullanır. Hedef kitle yaşlı kullanıcılar: büyük yazı,
 yüksek kontrast, yazılı düğmeler, en az 48 px dokunma alanı.
 
-Adı İznik çinilerinin kobalt mavisi ile turkuazından gelir. Kobalt ana renktir;
-turkuaz yalnızca "hazır komutlar" (internet beklemeden yapılan işler) ve odak halkası içindir.
+Görünüm Perplexity'nin sade diline benzer: sıcak kırık beyaz zemin, açık kenar çubuğu,
+boş ekranda ortada tek büyük soru ve görev kutusu, tek vurgu rengi koyu turkuaz.
+Önceki "İznik" (kobalt) teması Aralık 2026'da bununla değiştirildi.
 
 ## Renkler
 
 | Rol | Açık | Koyu | Nerede |
 |---|---|---|---|
-| Mürekkep (ana metin) | `#15213B` | `#E8EDF7` | Gövde metni (beyaz üstünde 16:1) |
-| Soluk mürekkep | `#4A5670` | `#A9B4C9` | Açıklamalar (6,8:1) |
-| Kâğıt (sayfa) | `#F5F7FB` | `#0D1424` | Sayfa zemini |
-| Yüzey | `#FFFFFF` | `#16203A` | Kartlar, görev kutusu |
-| Çizgi | `#D5DCE8` | `#2B3756` | Ayırıcılar, kart kenarı |
-| Kenar (girdi) | `#7D89A3` | `#56627F` | Görev kutusu ve alan kenarları (3:1 üstü) |
-| Kobalt (ana) | `#1C3F94` | `#9DB7F5` | Başlık, birincil düğme, bağlantı |
-| Kobalt açık | `#E3EAF8` | `#1D2B52` | "Şu an" kartı, seçili öğe |
-| Şerit (Windows kenar çubuğu) | `#14306F` | `#0F1D45` | Görev listesi |
-| Turkuaz | `#0B7A80` | `#5FD0CF` | Hazır komut simgesi, odak halkası |
-| Turkuaz açık / yazı | `#DDF2F1` / `#075A5F` | `#11323A` / `#8BE0DF` | Hazır komut düğmeleri |
+| Mürekkep (ana metin) | `#13343B` | `#ECEBE7` | Gövde metni (zeminde 12,9:1) |
+| Soluk mürekkep | `#4B585C` | `#B4B7B6` | Açıklamalar |
+| Kâğıt (sayfa) | `#FCFCF9` | `#191A1A` | Sayfa zemini |
+| Yüzey | `#FFFFFF` | `#202222` | Kartlar, görev kutusu |
+| Kenar çubuğu | `#F3F3EE` | `#202222` | Görev listesi (Windows) |
+| Çizgi | `#DEDCD5` | `#343838` | Ayırıcılar, kart kenarı |
+| Kenar (girdi) | `#8A908F` | `#6D7272` | Görev kutusu ve alan kenarları (3:1 üstü) |
+| Turkuaz (vurgu) | `#1A6873` | `#5CCBD6` | Birincil düğme (beyaz yazı 6,4:1), bağlantı, odak halkası |
+| Turkuaz açık / yazı | `#E6EEEF` / `#14525A` | `#12343A` / `#8ADBE3` | Hazır komut düğmeleri |
 | Başarı | `#1A7343` (zemin `#E2F3E8`) | `#74D19B` | "Bitti", doğrulandı |
 | Uyarı | `#8A5300` (zemin `#FFF1D6`) | `#F2B65A` | Hizmet durdu vb. |
-| Tehlike | `#B3261E` (zemin `#FBE4E2`) | `#FF8A80` | Durdur, Hayır, acil durum |
+| Tehlike | `#C42B1C` (zemin `#FBE4E2`) | `#FF8A80` | Durdur, Hayır, acil durum |
+
+## Thinking Orb
+
+Dönen yükleme göstergelerinin yerine ajanın durumunu gösteren canlı küre
+(Windows `frontend/src/Orb.tsx`, Android `ui/components/ThinkingOrb.kt`):
+
+| Kip | Renk | Hareket | Ne zaman |
+|---|---|---|---|
+| Dinliyor | Mavi | Nefes alır, dalga yayar | Mikrofon açık (yalnızca Android) |
+| Düşünüyor | Turkuaz | Yavaş döner, nefes alır | Model sıradaki adımı düşünürken, sonucu kontrol ederken |
+| İşlem yapıyor | Turuncu | Hızlı döner, dalga yayar | Fare/klavye ya da dokunma işlemi sırasında |
+| Onay bekliyor | Sarı | Sabit, yavaş dalga | Kullanıcının izni beklenirken |
+
+Orb'un yanında her zaman durumu söyleyen yazı vardır. "Hareketi azalt" (Windows) ya da
+"Animasyonları kaldır" (Android) açıksa orb durur.
 
 Renk tek başına anlam taşımaz: her durumda yanında simge veya yazı vardır
 (ör. seçili görevin solunda turkuaz çizgi + daha açık zemin).
