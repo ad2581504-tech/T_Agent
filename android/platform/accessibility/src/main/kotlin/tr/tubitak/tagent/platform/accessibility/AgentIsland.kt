@@ -98,10 +98,10 @@ fun AgentIsland(
     val open = expanded || state.question != null || state.finished
     AnimatedContent(
         targetState = open,
-        // Boyut yayla değişir (ada büyür/küçülür), içerik kısa bir solma ile yer değiştirir.
+        // Boyut yayla değişir; eski içerik 70 ms içinde gider, yenisi ondan sonra gelir (iki yazı üst üste binmez).
         transitionSpec = {
-            fadeIn(tween(180, delayMillis = 60, easing = EaseOut)) togetherWith
-                fadeOut(tween(90)) using SizeTransform(clip = false) { _, _ -> islandSpring() }
+            fadeIn(tween(160, delayMillis = 80, easing = EaseOut)) togetherWith
+                fadeOut(tween(70)) using SizeTransform(clip = false) { _, _ -> islandSpring() }
         },
         contentAlignment = Alignment.TopCenter,
         label = "ada",
