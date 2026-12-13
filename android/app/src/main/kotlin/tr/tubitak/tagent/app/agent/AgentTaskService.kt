@@ -37,9 +37,6 @@ class AgentTaskService : Service() {
 
     private var scope: CoroutineScope? = null
 
-    /** Xiaomi odak bildirimi protokolü (0 = Xiaomi değil); hizmet başlarken bir kez okunur. */
-    private var focusProtocol = 0
-
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -59,10 +56,6 @@ class AgentTaskService : Service() {
         }
         container.taskLog.add("ön plan hizmeti başladı")
         if (scope == null) {
-            focusProtocol = FocusNotification.protocol(this)
-            if (focusProtocol > 0) {
-                container.taskLog.add("Xiaomi odak bildirimi: protokol $focusProtocol, izin ${if (FocusNotification.hasPermission(this)) "var" else "yok (normal bildirim)"}")
-            }
             val s = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
             scope = s
             s.launch {
@@ -81,7 +74,7 @@ class AgentTaskService : Service() {
                         else -> state.currentStep?.descriptionTr ?: state.state.labelTr
                     }
                     runCatching {
-                        nm.notify(NOTIFICATION_ID, buildNotification(this@AgentTaskService, now, state.goal, state.state.labelTr, focusProtocol))
+                        nm.notify(NOTIFICATION_ID, buildNotification(this@AgentTaskService, now, state.goal, state.state.labelTr))
                     }
                     val consent = state.consent
                     if (consent != null) {
@@ -171,12 +164,8 @@ class AgentTaskService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        /**
-         * Görev bildirimi. Üç katmanlı: Xiaomi'de odak bildirimi / Süper Ada verisi ([FocusNotification]),
-         * Android 16'da sistemin "canlı güncelleme" çipi (setRequestPromotedOngoing), diğer her yerde normal
-         * bildirim. Hangisi gösterilirse gösterilsin içerik ve düğmeler aynıdır.
-         */
-        private fun buildNotification(context: Context, now: String, goal: String?, state: String = "Başlıyor", focusProtocol: Int = 0): Notification =
+        /** Görev bildirimi; Android 16'da sistem bunu durum çubuğunda "canlı güncelleme" çipi olarak da gösterebilir. */
+        private fun buildNotification(context: Context, now: String, goal: String?, state: String = "Başlıyor"): Notification =
             NotificationCompat.Builder(context, CHANNEL_TASK)
                 .setSmallIcon(R.drawable.ic_bolt)
                 .setContentTitle("T-Agent çalışıyor")
@@ -190,7 +179,6 @@ class AgentTaskService : Service() {
                 .addAction(0, "Durdur", broadcast(context, ACTION_STOP, 1))
                 .setRequestPromotedOngoing(true)
                 .setShortCriticalText(state)
-                .apply { FocusNotification.extras(context, focusProtocol, state, now)?.let { addExtras(it) } }
                 .build()
 
         private fun buildConsentNotification(context: Context, id: String, question: String, detail: String): Notification =
