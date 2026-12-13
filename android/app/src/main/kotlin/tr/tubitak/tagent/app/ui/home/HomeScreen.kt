@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -219,6 +220,7 @@ private fun RecentGoals(goals: List<String>, onRun: (String) -> Unit) {
                     shape = RoundedCornerShape(28.dp),
                     label = { Text(goal, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 10.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_history), contentDescription = null) },
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.heightIn(min = 52.dp),
                 )
             }
@@ -246,18 +248,41 @@ private fun EmergencyButton(onRun: (String) -> Unit) {
 /** Karşılama: Perplexity gibi ortada, sade ve büyük tek soru. */
 @Composable
 private fun Greeting() {
+    // Ekran açıkken saat değişirse bir sonraki açılışta güncellenir; bu kadarı yeter.
+    val part = remember { dayPartFor(java.time.LocalTime.now().hour) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 4.dp),
     ) {
         Text(
-            stringResource(R.string.task_title),
+            stringResource(part.greeting),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            stringResource(part.title),
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.padding(top = 4.dp).semantics { heading() },
         )
     }
+}
+
+/** Günün bölümü: selam ve başlık saate göre değişir. */
+internal enum class DayPart(val greeting: Int, val title: Int) {
+    Morning(R.string.greet_morning, R.string.title_morning),
+    Day(R.string.greet_day, R.string.task_title),
+    Evening(R.string.greet_evening, R.string.title_evening),
+    Night(R.string.greet_night, R.string.task_title),
+}
+
+internal fun dayPartFor(hour: Int): DayPart = when (hour) {
+    in 5..10 -> DayPart.Morning
+    in 11..16 -> DayPart.Day
+    in 17..21 -> DayPart.Evening
+    else -> DayPart.Night
 }
 
 /** Hazır komut kategorileri: her biri bir dizi kaynak (strings.xml) ve kısa ad. */
@@ -466,6 +491,7 @@ private fun ExampleTasks(onPick: (String) -> Unit) {
                     onClick = { onPick(text) },
                     shape = RoundedCornerShape(28.dp),
                     label = { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 10.dp)) },
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.heightIn(min = 48.dp),
                 )
             }

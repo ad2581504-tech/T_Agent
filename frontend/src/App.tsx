@@ -662,6 +662,14 @@ function dayLabel(ts: number): string {
 
 let nextId = Date.now();
 
+/** Günün bölümüne göre selam ve başlık (Android'deki dayPartFor ile aynı saatler). */
+export function dayPart(hour: number): { greet: string; title: string } {
+  if (hour >= 5 && hour <= 10) return { greet: 'Günaydın', title: 'Bu sabah ne yapmamı istersiniz?' };
+  if (hour >= 11 && hour <= 16) return { greet: 'İyi günler', title: 'Ne yapmamı istersiniz?' };
+  if (hour >= 17 && hour <= 21) return { greet: 'İyi akşamlar', title: 'Bu akşam ne yapmamı istersiniz?' };
+  return { greet: 'İyi geceler', title: 'Ne yapmamı istersiniz?' };
+}
+
 export default function App() {
   const [snap, setSnap] = useState<AgentStateSnapshot>({
     state: 'idle',
@@ -1325,7 +1333,8 @@ export default function App() {
 
               {feed.length === 0 ? (
                 <div className="empty">
-                  <h1 className="ask">Bilgisayarda ne yapmamı istersiniz?</h1>
+                  <p className="greet">{dayPart(new Date().getHours()).greet}</p>
+                  <h1 className="ask">{dayPart(new Date().getHours()).title}</h1>
                   <div className="home-composer">{composer}</div>
                   <div className="examples" role="group" aria-label="Örnek görevler">
                     {(voicePrefs.elder ? EXAMPLES.slice(0, 2) : EXAMPLES).map((ex) => (
