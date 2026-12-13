@@ -216,7 +216,7 @@ private fun RecentGoals(goals: List<String>, onRun: (String) -> Unit) {
             goals.take(4).forEach { goal ->
                 androidx.compose.material3.AssistChip(
                     onClick = { onRun(goal) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(28.dp),
                     label = { Text(goal, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(vertical = 10.dp)) },
                     leadingIcon = { Icon(painterResource(R.drawable.ic_history), contentDescription = null) },
                     modifier = Modifier.heightIn(min = 52.dp),
@@ -247,16 +247,9 @@ private fun EmergencyButton(onRun: (String) -> Unit) {
 @Composable
 private fun Greeting() {
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 4.dp),
     ) {
-        Text(
-            stringResource(R.string.home_greeting),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
         Text(
             stringResource(R.string.task_title),
             style = MaterialTheme.typography.headlineLarge,
@@ -285,7 +278,7 @@ private fun QuickCommands(onRun: (String) -> Unit, simple: Boolean = false) {
     var selected by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+            Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.quick_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
@@ -312,12 +305,14 @@ private fun QuickCommands(onRun: (String) -> Unit, simple: Boolean = false) {
             maxItemsInEachRow = 2,
         ) {
             commands.forEach { text ->
-                FilledTonalButton(
+                // Windows'taki gibi tek öneri stili: ince kenarlı, sakin hap. Renk yalnızca canlı kart ve sonuçta.
+                androidx.compose.material3.OutlinedButton(
                     onClick = { onRun(text) },
                     shape = RoundedCornerShape(28.dp),
-                    colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                     ),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
                     modifier = Modifier.weight(1f).heightIn(min = 60.dp),
@@ -469,7 +464,7 @@ private fun ExampleTasks(onPick: (String) -> Unit) {
             examples.forEach { text ->
                 SuggestionChip(
                     onClick = { onPick(text) },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(28.dp),
                     label = { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 10.dp)) },
                     modifier = Modifier.heightIn(min = 48.dp),
                 )

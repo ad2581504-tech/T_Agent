@@ -43,7 +43,7 @@ import {
   Dismiss24Regular,
   DismissCircle20Filled,
   Eye20Regular,
-  Flash20Filled,
+  Flash20Regular,
   Add20Regular,
   Keyboard20Regular,
   Compose20Regular,
@@ -356,7 +356,7 @@ function GeminiKeyField(props: {
   return (
     <Field
       className="gemini-field"
-      label={props.ready ? 'Google Gemini anahtarı kayıtlı ✓' : 'Ya da Google Gemini anahtarı'}
+      label={props.ready ? 'Google Gemini anahtarı kayıtlı' : 'Ya da Google Gemini anahtarı'}
       hint="aistudio.google.com/apikey adresinde Google hesabınızla ücretsiz alınır."
     >
       <div className="row">
@@ -1288,7 +1288,7 @@ export default function App() {
             <span className="status" aria-live="polite">
               {snap.state !== 'idle' && (
                 <>
-                  <Orb mode={orbModeFor(snap.state)} size={20} />
+                  {busy && <Orb mode={orbModeFor(snap.state)} size={20} />}
                   {STATE_LABELS[snap.state] ?? snap.state}
                 </>
               )}
@@ -1343,7 +1343,7 @@ export default function App() {
                   </div>
                   <div className="quick">
                     <p className="quick-title">
-                      <Flash20Filled aria-hidden /> Hazır komutlar, internet beklemeden hemen yapılır:
+                      <Flash20Regular aria-hidden /> Hazır komutlar, internet beklemeden hemen yapılır
                     </p>
                     <div className="quick-list" role="group" aria-label="Hızlı komutlar">
                       {(voicePrefs.elder ? QUICK_EXAMPLES.slice(0, 3) : QUICK_EXAMPLES).map((ex) => (
@@ -1919,7 +1919,7 @@ export default function App() {
                     anahtarsız da çalışır.
                   </p>
                   <Field
-                    label={hasKey ? 'NVIDIA anahtarı kayıtlı ✓' : 'NVIDIA NIM anahtarı'}
+                    label={hasKey ? 'NVIDIA anahtarı kayıtlı' : 'NVIDIA NIM anahtarı'}
                     hint="build.nvidia.com adresinden ücretsiz alınır."
                   >
                     <div className="row">

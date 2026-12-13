@@ -91,7 +91,7 @@ body,
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 14px 16px;
+  padding: 16px;
   background: var(--tg-rail);
   color: var(--tg-rail-ink);
   border-right: 1px solid var(--colorNeutralStroke2);
@@ -138,7 +138,7 @@ body,
 
 .brand-name {
   font-size: var(--fontSizeBase500);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
@@ -186,7 +186,7 @@ body,
 .chat-group {
   padding: 14px 8px 6px;
   font-size: var(--fontSizeBase200);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--tg-rail-muted);
 }
 
@@ -225,7 +225,7 @@ body,
   align-items: center;
   gap: 8px;
   min-height: 48px;
-  padding: 10px 4px 10px 14px;
+  padding: 8px 4px 8px 16px;
   border: none;
   background: none;
   color: inherit;
@@ -362,7 +362,7 @@ body,
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-  background: var(--tg-teal);
+  background: var(--colorNeutralForeground3);
   -webkit-mask: url('/cursor.svg') center / contain no-repeat;
   mask: url('/cursor.svg') center / contain no-repeat;
 }
@@ -637,7 +637,7 @@ body,
   min-height: 52px;
   border-radius: 999px;
   font-size: var(--fontSizeBase400);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .composer-hint {
@@ -922,11 +922,11 @@ kbd {
   justify-content: center;
   gap: 8px;
   margin: 0 0 12px;
-  font-weight: 700;
-  color: var(--tg-teal-ink);
+  font-weight: 500;
+  color: var(--colorNeutralForeground2);
 }
 .quick-title svg {
-  color: var(--tg-teal);
+  color: var(--colorNeutralForeground3);
 }
 .quick-list {
   display: flex;
@@ -935,18 +935,22 @@ kbd {
   gap: 10px;
 }
 .quick-chip {
-  min-height: 48px;
-  padding: 10px 18px;
-  border: 2px solid transparent;
+  min-height: 52px;
+  padding: 10px 20px;
+  border: 1px solid var(--colorNeutralStroke2);
   border-radius: 999px;
-  background: var(--tg-teal-soft);
-  color: var(--tg-teal-ink);
+  background: var(--colorNeutralBackground1);
+  color: var(--colorNeutralForeground1);
   font: inherit;
-  font-weight: 600;
   cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    color 120ms ease-out;
 }
-.quick-chip:hover {
+.quick-chip:hover,
+.example:hover {
   border-color: var(--tg-teal);
+  color: var(--tg-teal-ink);
 }
 .quick-chip:focus-visible {
   outline: 3px solid var(--colorStrokeFocus2);
@@ -988,7 +992,7 @@ kbd {
 .onb-step {
   margin: 0 0 10px;
   font-size: var(--fontSizeBase200);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--colorBrandForeground1);
 }
 .onb-points {

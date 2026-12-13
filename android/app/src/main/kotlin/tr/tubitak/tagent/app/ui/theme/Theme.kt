@@ -167,13 +167,14 @@ private val GeminiTypography = scale(
     labelWeight = FontWeight.Medium,
 )
 
-/** Yaşlı modu: 21 sp gövde, kalın başlıklar ve düğmeler. */
+/** Yaşlı modu: 21 sp gövde, yarı kalın başlıklar ve düğmeler. */
 private val ElderTypography = scale(
     Atkinson,
     listOf(40 to 48, 38 to 46, 32 to 40, 28 to 36, 26 to 34, 22 to 30, 20 to 28, 21 to 32, 20 to 30, 17 to 24, 20 to 26, 17 to 22, 15 to 20),
-    headingWeight = FontWeight.ExtraBold,
-    titleWeight = FontWeight.Bold,
-    labelWeight = FontWeight.Bold,
+    // Hiyerarşi kalınlıkla değil boyut ve renkle kurulur; 600 Atkinson'da büyük yazıda yeterince güçlü.
+    headingWeight = FontWeight.SemiBold,
+    titleWeight = FontWeight.SemiBold,
+    labelWeight = FontWeight.SemiBold,
 )
 
 /** Yaşlı modu açık mı (ekranlar daha sade düzen seçebilsin diye). */
