@@ -22,7 +22,7 @@ def note(level, title, msg):
 
 def call(method, path, body=None):
     req = urllib.request.Request(BASE + path, method=method,
-                                 data=json.dumps(body).encode() if body else None,
+                                 data=json.dumps(body).encode() if body is not None else None,
                                  headers={"Authorization": f"Bearer {KEY}", "Content-Type": "application/json"})
     t = time.time()
     try:
@@ -47,19 +47,21 @@ if not KEY:
     note("error", "EVREN", "EVREN_API_KEY gizli değeri yok")
     sys.exit(1)
 
+# Kullanım şartları hesap başına bir kez kabul edilir (kullanıcının onayladığı plan adımı).
 code, text, _ = call("GET", "/models")
+if code == 403 and "terms_not_accepted" in text:
+    version = json.loads(text)["error"].get("evren", {}).get("required_terms_version", 1)
+    c1, terms, _ = call("GET", "/terms/text")
+    note("notice", "EVREN şartlar metni", f"HTTP {c1}: {terms[:2800]}")
+    c2, t2, _ = call("POST", "/terms/accept", {"version": version})
+    note("notice", "EVREN şartlar", f"kabul (v{version}): HTTP {c2} {t2[:300]}")
+    code, text, _ = call("GET", "/models")
 ids = []
 try:
     ids = [m.get("id") for m in json.loads(text).get("data", [])]
 except Exception:
     pass
 note("notice", "EVREN modeller", f"HTTP {code}: {ids or text[:500]}")
-
-code, text, dt = chat("mimo-v2.6-pro", True)
-if code == 403 and "terms" in text:
-    c2, t2, _ = call("POST", "/terms/accept", {})
-    note("notice", "EVREN şartlar", f"kabul: HTTP {c2} {t2[:300]}")
-    code, text, dt = chat("mimo-v2.6-pro", True)
 
 ok = True
 for model, field in [("mimo-v2.6-pro", True), ("mimo-v2.6-pro", False), ("deepseek-v4.1-flash", True)]:
