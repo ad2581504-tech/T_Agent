@@ -1195,3 +1195,259 @@ kbd {
     transform: none;
   }
 }
+
+/* ================================================================ Yön A: Sakin asistan
+ * Ana ekranda tek kutu ve 4 öneri; hazır komutlar yazarken açılan listede.
+ */
+.empty {
+  align-items: stretch;
+  max-width: 640px;
+  margin: 0 auto;
+}
+.greet,
+.ask {
+  text-align: left;
+}
+.greet {
+  margin-bottom: 4px;
+  font-size: var(--fontSizeBase400);
+  font-weight: 400;
+}
+.ask {
+  margin-bottom: 24px;
+  font-size: clamp(28px, min(3.2vw, 4.6vh), 36px);
+}
+.examples {
+  justify-content: flex-start;
+  gap: 8px;
+  margin-top: 20px;
+}
+.example {
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: var(--fontSizeBase200);
+}
+.example::before {
+  display: none;
+}
+.app.elder .example {
+  font-size: var(--fontSizeBase300);
+}
+.quick-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--colorNeutralForeground2);
+  font: inherit;
+  font-size: var(--fontSizeBase200);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.quick-link:hover {
+  color: var(--tg-teal-ink);
+}
+.quick-link:focus-visible {
+  outline: 3px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+
+/* Kutu: tek satır, yuvarlak gönder düğmesi. */
+.pill {
+  align-items: center;
+  padding: 8px 8px 8px 20px;
+  border-width: 1px;
+  border-radius: 999px;
+}
+.pill textarea {
+  margin: 0;
+}
+.send.send {
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  padding: 0;
+}
+.app.elder .send.send {
+  width: 52px;
+  min-height: 52px;
+}
+.composer-hint {
+  text-align: left;
+  color: var(--colorNeutralForeground3);
+}
+.composer .composer-hint {
+  text-align: center;
+}
+
+/* Öneri listesi: kutunun altına açılır, satırlar sırayla belirir. */
+.suggest-wrap {
+  position: relative;
+}
+.suggest {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--colorNeutralStroke2);
+  border-radius: 18px;
+  background: var(--colorNeutralBackground1);
+  box-shadow: 0 12px 32px rgba(19, 52, 59, 0.12);
+  transform-origin: top center;
+  animation: sg-open 180ms var(--ease-out);
+}
+.composer .suggest {
+  top: auto;
+  bottom: calc(100% + 6px);
+  transform-origin: bottom center;
+}
+.suggest-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--colorNeutralForeground1);
+  cursor: pointer;
+  animation: sg-row 220ms var(--ease-out) backwards;
+}
+.suggest-item > svg {
+  flex-shrink: 0;
+  color: var(--colorNeutralForeground3);
+}
+.suggest-item.active {
+  background: var(--tg-rail-hover);
+}
+.suggest-text {
+  flex: 1;
+}
+.suggest-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--tg-teal-soft);
+  color: var(--tg-teal-ink);
+  font-size: var(--fontSizeBase100);
+  font-weight: 600;
+}
+@keyframes sg-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@keyframes sg-row {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+/* Arka plan: çok soluk, yavaş kayan üç bulut. Yazının arkasında kalır;
+ * görev sürerken ve "hareketi azalt" açıkken durur. */
+.main {
+  position: relative;
+  isolation: isolate;
+}
+.ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ambient span {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  animation: drift 48s ease-in-out infinite alternate;
+}
+.ambient span:nth-child(1) {
+  left: -12vmax;
+  top: -16vmax;
+  background: #d7ebe9;
+}
+.ambient span:nth-child(2) {
+  right: -14vmax;
+  top: 18vh;
+  background: #dfe8f1;
+  animation-duration: 62s;
+  animation-delay: -20s;
+}
+.ambient span:nth-child(3) {
+  left: 22vw;
+  bottom: -22vmax;
+  background: #f1e8da;
+  animation-duration: 56s;
+  animation-delay: -36s;
+}
+.app.dark .ambient span {
+  opacity: 0.08;
+}
+.ambient.paused span {
+  animation-play-state: paused;
+}
+@keyframes drift {
+  to {
+    transform: translate(6vmax, 4vmax) scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient span,
+  .suggest,
+  .suggest-item {
+    animation: none;
+  }
+}
+.feed,
+.composer,
+.topbar {
+  background: transparent;
+}
+
+/* Onay: Vazgeç ve İzin ver eşit; ek seçenekler altta bağlantı. */
+.consent-actions .fui-Button {
+  flex: 1;
+}
+.consent-more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 20px;
+  margin-top: 12px;
+}
+.link-btn {
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--tg-teal-ink);
+  font: inherit;
+  font-size: var(--fontSizeBase200);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-btn:focus-visible {
+  outline: 3px solid var(--colorStrokeFocus2);
+  outline-offset: 2px;
+}
+.consent .consent-actions,
+.consent .consent-more {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+.consent .consent-actions {
+  display: flex;
+}

@@ -26,6 +26,8 @@ import {
 } from '@fluentui/react-components';
 import {
   ArrowClockwise16Regular,
+  ArrowUp24Filled,
+  Sparkle20Regular,
   CheckmarkCircle20Filled,
   Circle20Regular,
   Cloud20Regular,
@@ -258,21 +260,43 @@ const RISK_LABELS: Record<RiskLevel, string> = {
 
 const BUSY: AgentState[] = ['planning', 'executing', 'observing', 'awaiting_consent'];
 
-const EXAMPLES = [
+// Ana ekranda yalnızca 4 öneri: ikisi yapay zekâyla, ikisi anında.
+const HOME_CHIPS = [
   'Not Defteri\'ni aç ve "Merhaba" yaz',
-  "Hesap Makinesi'nde 128 çarpı 46 hesapla",
-  "Chrome'u aç ve yarının hava durumuna bak",
-];
-
-// Modele sorulmadan, anında yapılan komutlardan örnekler (agent-core/src/fastpath.rs).
-const QUICK_EXAMPLES = [
+  "Hesap Makinesi'nde 128 * 46 hesapla",
   'Sesi biraz kıs',
   'Ekran görüntüsü al',
-  "WhatsApp'ı aç",
-  'İndirilenler klasörünü aç',
-  'Ekranı büyüt',
-  'Saat kaç?',
 ];
+
+// Yazarken çıkan öneriler. fast: modele sorulmadan anında yapılır
+// (agent-core/src/fastpath.rs); listeye yalnızca orada sınanan cümleler girer.
+const SUGGESTIONS: { text: string; fast: boolean }[] = [
+  { text: 'Saat kaç?', fast: true },
+  { text: 'Sesi biraz kıs', fast: true },
+  { text: 'Sesi aç', fast: true },
+  { text: 'Ekran görüntüsü al', fast: true },
+  { text: 'Ekranı büyüt', fast: true },
+  { text: "WhatsApp'ı aç", fast: true },
+  { text: 'Hesap makinesini aç', fast: true },
+  { text: "Hesap Makinesi'nde 128 * 46 hesapla", fast: true },
+  { text: "Not Defteri'ne merhaba yaz", fast: true },
+  { text: 'İndirilenler klasörünü aç', fast: true },
+  { text: 'Not Defteri\'ni aç ve "Merhaba" yaz', fast: false },
+  { text: "Chrome'u aç ve yarının hava durumuna bak", fast: false },
+  { text: "WhatsApp'tan mesaj yaz", fast: false },
+];
+
+const norm = (t: string) => t.toLocaleLowerCase('tr').replace(/['’"]/g, '').trim();
+
+/** Yazılan sözcüklerin hepsi öneride geçiyorsa eşleşir ("whats", "hesap 128"). */
+export function suggestFor(query: string): { text: string; fast: boolean }[] {
+  const words = norm(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return SUGGESTIONS.filter((s) => {
+    const t = norm(s.text);
+    return t !== norm(query) && words.every((w) => t.includes(w));
+  }).slice(0, 5);
+}
 
 // ---------------------------------------------------------------------------
 // Akış öğeleri
@@ -378,6 +402,9 @@ export default function App() {
   // Olaylar, görevin başlatıldığı sohbete yazılır (kullanıcı başka sohbete geçse bile).
   const runChatId = useRef<string | null>(null);
   const [goal, setGoal] = useState('');
+  const [suggestFocus, setSuggestFocus] = useState(false);
+  const [suggestIdx, setSuggestIdx] = useState(-1);
+  const [showAllQuick, setShowAllQuick] = useState(false);
   const [starting, setStarting] = useState(false);
   const [consents, setConsents] = useState<Consent[]>([]);
   const [showSettings, setShowSettings] = useState(false);
@@ -763,36 +790,90 @@ export default function App() {
   const consent = consents[0];
 
   // Görev kutusu: boş ekranda ortada (Perplexity gibi), sohbet varken en altta.
+  const matches = showAllQuick ? SUGGESTIONS.filter((x) => x.fast) : suggestFor(goal);
+  const suggestOpen = !busy && suggestFocus && matches.length > 0;
+  const pick = (text: string) => {
+    setGoal(text);
+    setShowAllQuick(false);
+    setSuggestIdx(-1);
+    goalInput.current?.focus();
+  };
+
   const composer = (
     <>
-      <div className={`pill ${busy ? 'disabled' : ''}`}>
-        <textarea
-          ref={goalInput}
-          rows={1}
-          aria-label="Görev"
-          placeholder={busy ? 'Görev sürüyor…' : "Ne yapayım? Örneğin: Not Defteri'ni aç"}
-          value={goal}
-          onChange={(e) => setGoal(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              void start();
-            }
-          }}
-          disabled={busy}
-        />
-        <Tooltip content="Enter tuşu da başlatır" relationship="description">
-          <Button
-            className="send"
-            appearance="primary"
-            size="large"
-            icon={<Play24Filled />}
-            onClick={start}
-            disabled={busy || !goal.trim()}
-          >
-            Başlat
-          </Button>
-        </Tooltip>
+      <div className="suggest-wrap">
+        <div className={`pill ${busy ? 'disabled' : ''} ${suggestOpen ? 'open' : ''}`}>
+          <textarea
+            ref={goalInput}
+            rows={1}
+            aria-label="Görev"
+            role="combobox"
+            aria-expanded={suggestOpen}
+            aria-controls="suggest-list"
+            aria-activedescendant={suggestOpen && suggestIdx >= 0 ? `sg-${suggestIdx}` : undefined}
+            placeholder={busy ? 'Görev sürüyor…' : 'Bir şey yazın…'}
+            value={goal}
+            onFocus={() => setSuggestFocus(true)}
+            onBlur={() => setTimeout(() => setSuggestFocus(false), 120)}
+            onChange={(e) => {
+              setGoal(e.target.value);
+              setShowAllQuick(false);
+              setSuggestIdx(-1);
+            }}
+            onKeyDown={(e) => {
+              if (suggestOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                e.preventDefault();
+                const n = matches.length;
+                setSuggestIdx((i) => (e.key === 'ArrowDown' ? (i + 1) % n : (i - 1 + n) % n));
+                return;
+              }
+              if (suggestOpen && e.key === 'Escape') {
+                setSuggestFocus(false);
+                return;
+              }
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (suggestOpen && suggestIdx >= 0) pick(matches[suggestIdx].text);
+                else void start();
+              }
+            }}
+            disabled={busy}
+          />
+          <Tooltip content="Başlat (Enter)" relationship="label">
+            <Button
+              className="send"
+              appearance="primary"
+              shape="circular"
+              size="large"
+              icon={<ArrowUp24Filled />}
+              onClick={start}
+              disabled={busy || !goal.trim()}
+            />
+          </Tooltip>
+        </div>
+        {suggestOpen && (
+          <ul className="suggest" id="suggest-list" role="listbox" aria-label="Öneriler">
+            {matches.map((m, i) => (
+              <li
+                key={m.text}
+                id={`sg-${i}`}
+                role="option"
+                aria-selected={i === suggestIdx}
+                className={`suggest-item ${i === suggestIdx ? 'active' : ''}`}
+                style={{ animationDelay: `${i * 28}ms` }}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(m.text);
+                }}
+                onMouseEnter={() => setSuggestIdx(i)}
+              >
+                {m.fast ? <Flash20Regular aria-hidden /> : <Sparkle20Regular aria-hidden />}
+                <span className="suggest-text">{m.text}</span>
+                {m.fast && <span className="suggest-tag">anında</span>}
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <p className="composer-hint">
         Önemli adımlardan önce size sorarım. Durdurmak için: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+
@@ -881,6 +962,11 @@ export default function App() {
         {sidebarOpen && <div className="scrim" onClick={() => setSidebarOpen(false)} />}
 
         <div className="main">
+          <div className={`ambient ${busy ? 'paused' : ''}`} aria-hidden>
+            <span />
+            <span />
+            <span />
+          </div>
           <header className="topbar">
             {!sidebarOpen && (
               <>
@@ -937,38 +1023,21 @@ export default function App() {
                   <h1 className="ask">{dayPart(new Date().getHours()).title}</h1>
                   <div className="home-composer">{composer}</div>
                   <div className="examples" role="group" aria-label="Örnek görevler">
-                    {(voicePrefs.elder ? EXAMPLES.slice(0, 2) : EXAMPLES).map((ex) => (
-                      <button
-                        key={ex}
-                        className="example"
-                        onClick={() => {
-                          setGoal(ex);
-                          goalInput.current?.focus();
-                        }}
-                      >
+                    {HOME_CHIPS.map((ex) => (
+                      <button key={ex} className="example" onClick={() => pick(ex)}>
                         {ex}
                       </button>
                     ))}
                   </div>
-                  <div className="quick">
-                    <p className="quick-title">
-                      <Flash20Regular aria-hidden /> Hazır komutlar, internet beklemeden hemen yapılır
-                    </p>
-                    <div className="quick-list" role="group" aria-label="Hızlı komutlar">
-                      {(voicePrefs.elder ? QUICK_EXAMPLES.slice(0, 3) : QUICK_EXAMPLES).map((ex) => (
-                        <button
-                          key={ex}
-                          className="quick-chip"
-                          onClick={() => {
-                            setGoal(ex);
-                            goalInput.current?.focus();
-                          }}
-                        >
-                          {ex}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <button
+                    className="quick-link"
+                    onClick={() => {
+                      setShowAllQuick(true);
+                      goalInput.current?.focus();
+                    }}
+                  >
+                    <Flash20Regular aria-hidden /> Hazır komutlar
+                  </button>
                 </div>
               ) : (
                 <ol className="items">
@@ -1257,13 +1326,8 @@ export default function App() {
               </DialogContent>
               <DialogActions fluid className="consent-actions">
                 <Button size="large" onClick={() => decide(consent, 'reject')}>
-                  Reddet
+                  Vazgeç
                 </Button>
-                {consent.allowAlways && (
-                  <Button size="large" onClick={() => decide(consent, 'approve_always')}>
-                    Her zaman izin ver
-                  </Button>
-                )}
                 <Button
                   size="large"
                   appearance="primary"
@@ -1272,6 +1336,24 @@ export default function App() {
                   İzin ver
                 </Button>
               </DialogActions>
+              <div className="consent-more">
+                {/* Mesaj yazıldıysa olduğu gibi bırakıp görevi bitirir; gönderme kullanıcıda kalır. */}
+                {/mesaj|gönder/i.test(`${consent.title} ${consent.body}`) && (
+                  <button
+                    className="link-btn"
+                    onClick={() => {
+                      void decide(consent, 'reject').then(stop);
+                    }}
+                  >
+                    Taslak bırak, ben göndereyim
+                  </button>
+                )}
+                {consent.allowAlways && (
+                  <button className="link-btn" onClick={() => decide(consent, 'approve_always')}>
+                    Bu iş için her zaman izin ver
+                  </button>
+                )}
+              </div>
             </DialogBody>
           )}
         </DialogSurface>
