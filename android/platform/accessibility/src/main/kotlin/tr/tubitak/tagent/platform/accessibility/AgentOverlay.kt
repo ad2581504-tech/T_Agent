@@ -39,7 +39,16 @@ data class OverlayState(
     /** Görev bitti: Durdur yerine Kapat düğmesi. */
     val finished: Boolean = false,
     val mode: IslandMode = IslandMode.Thinking,
+    /** Görevin başladığı an (System.currentTimeMillis); 0 ise süre gösterilmez. */
+    val startedAtMs: Long = 0L,
+    /** Son adımlar, eskiden yeniye; açık adada liste olarak gösterilir. */
+    val steps: List<IslandStep> = emptyList(),
 )
+
+/** Adadaki adım listesinin bir satırı. */
+data class IslandStep(val text: String, val state: IslandStepState)
+
+enum class IslandStepState { Done, Running, Failed }
 
 /**
  * Ajan başka bir uygulamada çalışırken ekranın üstünde duran ada ([AgentIsland]): şu an ne

@@ -52,6 +52,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import tr.tubitak.tagent.app.R
+import tr.tubitak.tagent.app.ui.components.riseIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 
 /** Görev ekranının kullanıcı eylemleri (UDF: olaylar yukarı). */
 data class HomeActions(
@@ -98,10 +102,13 @@ fun HomeScreen(
     /** Eller serbest / uyandırma sözü durumu (ör. "“Merhaba asistan” deyin"); `null` ise gösterilmez. */
     voiceStatus: String? = null,
 ) {
+    androidx.compose.foundation.layout.Box(modifier) {
+    tr.tubitak.tagent.app.ui.components.AmbientBackground(paused = state.state.isRunning)
     Scaffold(
-        modifier = modifier,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             TopAppBar(
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) },
                 actions = {
                     IconButton(onClick = actions.onOpenSettings, modifier = Modifier.size(56.dp)) {
@@ -134,7 +141,11 @@ fun HomeScreen(
         }
     }
 
-    state.consent?.let { ConsentDialog(it, onDecision = actions.onConsent) }
+    }
+
+    state.consent?.let {
+        ConsentDialog(it, onDecision = actions.onConsent, onDraft = { actions.onConsent(false); actions.onStop() })
+    }
 }
 
 @Composable
@@ -176,18 +187,145 @@ private fun MainPane(
                 }
                 if (voiceStatus != null) VoiceStatus(voiceStatus)
                 // Görev bittikten sonra da kutu hazır: "Yeni görev"e basmadan sıradaki iş yazılabilir.
-                TaskInput(state, actions, next = state.showResult)
-                // Yaşlı modunda daha az şey: son kullanılanlar 2, hazır komutlar tek liste, örnek görev yok.
-                if (recentGoals.isNotEmpty()) RecentGoals(if (elder) recentGoals.take(2) else recentGoals, actions.onQuickCommand)
-                QuickCommands(actions.onQuickCommand, simple = elder)
-                EmergencyButton { actions.onQuickCommand(it) }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TaskInput(state, actions, next = state.showResult)
+                    Suggestions(state, actions.onGoalChange)
+                }
+                // Sade ana ekran: en fazla 4 öneri; hazır komutlar ve 112 bir dokunuş uzakta.
+                HomeChips(recentGoals, actions)
+                var allQuick by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+                TextButton(onClick = { allQuick = !allQuick }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(painterResource(R.drawable.ic_bolt), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(if (allQuick) R.string.quick_hide else R.string.quick_title), style = MaterialTheme.typography.labelLarge)
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = allQuick,
+                    enter = androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(260, easing = tr.tubitak.tagent.app.ui.components.EaseOutStrong)) +
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(200, delayMillis = 60)),
+                    exit = androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(200)) +
+                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)),
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        QuickCommands(actions.onQuickCommand, simple = elder)
+                        EmergencyButton { actions.onQuickCommand(it) }
+                    }
+                }
                 if (!accessibilityEnabled && !serviceBroken) AccessibilityOffCard(actions.onOpenSetup)
                 if (!apiKeySet) ApiKeyCard()
-                if (!state.showResult && !elder) ExampleTasks(actions.onGoalChange)
             }
         }
     }
 }
+
+/** Ana ekranın 4 önerisi: önce son kullanılanlar (hemen çalışır), sonra sabit örnekler. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HomeChips(recentGoals: List<String>, actions: HomeActions) {
+    val fill = stringResource(R.string.example_whatsapp)
+    val defaults = listOf(fill) + androidx.compose.ui.res.stringArrayResource(R.array.quick_frequent).take(3)
+    val chips = (recentGoals + defaults).distinct().take(4)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        chips.forEach { text ->
+            val isRecent = text in recentGoals
+            SuggestionChip(
+                // Yapay zekâ örneği kutuya yazılır; hazır komut ve son kullanılan hemen çalışır.
+                onClick = { if (text == fill && !isRecent) actions.onGoalChange(text) else actions.onQuickCommand(text) },
+                shape = RoundedCornerShape(24.dp),
+                label = { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp)) },
+                icon = if (isRecent) {
+                    { Icon(painterResource(R.drawable.ic_history), contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = androidx.compose.material3.SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.85f),
+                ),
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+}
+
+private val SUGGEST_SOURCES = listOf(
+    R.array.quick_frequent, R.array.quick_call, R.array.quick_remind, R.array.quick_info,
+    R.array.quick_fun, R.array.quick_go, R.array.quick_phone,
+)
+
+/** Yazılan sözcüklerin hepsi geçiyorsa eşleşir ("whats", "alarm 7"). Kutudaki metnin aynısı gösterilmez. */
+internal fun suggestFor(query: String, fast: List<String>, ai: List<String>): List<Pair<String, Boolean>> {
+    fun norm(t: String) = t.lowercase(java.util.Locale.forLanguageTag("tr")).replace("'", "").replace("’", "").trim()
+    val q = norm(query)
+    val words = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (q.length < 2) return emptyList()
+    return (fast.map { it to true } + ai.map { it to false })
+        .distinctBy { it.first }
+        .filter { (t, _) -> norm(t) != q && words.all { norm(t).contains(it) } }
+        .take(4)
+}
+
+/** Yazarken kutunun altında açılan öneriler; "anında" etiketliler yapay zekâ beklemeden yapılır. */
+@Composable
+private fun Suggestions(state: AgentUiState, onPick: (String) -> Unit) {
+    val fast = SUGGEST_SOURCES.flatMap { androidx.compose.ui.res.stringArrayResource(it).toList() }
+    val ai = listOf(R.string.example_whatsapp, R.string.example_wifi, R.string.example_alarm, R.string.example_message).map { stringResource(it) }
+    val items = if (state.state.isRunning) emptyList() else suggestFor(state.goal, fast, ai)
+    androidx.compose.animation.AnimatedVisibility(
+        visible = items.isNotEmpty(),
+        enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(160)) +
+            androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(220, easing = tr.tubitak.tagent.app.ui.components.EaseOutStrong)),
+        exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)) +
+            androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(160)),
+    ) {
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(vertical = 6.dp)) {
+                items.forEach { (text, isFast) ->
+                    androidx.compose.runtime.key(text) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .riseIn(offset = 4.dp, durationMs = 200)
+                                .tapRow { onPick(text) }
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            Icon(
+                                painterResource(if (isFast) R.drawable.ic_bolt else R.drawable.ic_send),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            if (isFast) {
+                                Text(
+                                    stringResource(R.string.suggest_instant),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier
+                                        .padding(start = 8.dp)
+                                        .pill(MaterialTheme.colorScheme.primaryContainer)
+                                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun Modifier.tapRow(onClick: () -> Unit) =
+    this.then(Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick))
+
+private fun Modifier.pill(color: androidx.compose.ui.graphics.Color) =
+    this.then(Modifier.clip(RoundedCornerShape(50)).background(color))
 
 /** Mikrofon dinlerken: ne denebileceğini söyleyen küçük şerit (ekran okuyucu da duyurur). */
 @Composable
@@ -249,22 +387,17 @@ private fun EmergencyButton(onRun: (String) -> Unit) {
 private fun Greeting() {
     // Ekran açıkken saat değişirse bir sonraki açılışta güncellenir; bu kadarı yeter.
     val part = remember { dayPartFor(java.time.LocalTime.now().hour) }
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.fillMaxWidth().padding(top = 32.dp, bottom = 4.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 4.dp)) {
         Text(
             stringResource(part.greeting),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
         )
         Text(
             stringResource(part.title),
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineMedium,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+            modifier = Modifier.padding(top = 2.dp).semantics { heading() },
         )
     }
 }
@@ -443,7 +576,7 @@ private fun TaskInput(state: AgentUiState, actions: HomeActions, next: Boolean =
             Text(stringResource(if (next) R.string.home_next_hint else R.string.task_hint), style = MaterialTheme.typography.bodyLarge)
         },
         textStyle = MaterialTheme.typography.bodyLarge,
-        minLines = 2,
+        minLines = 1,
         shape = RoundedCornerShape(28.dp),
         colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
@@ -472,25 +605,4 @@ private fun TaskInput(state: AgentUiState, actions: HomeActions, next: Boolean =
         },
         modifier = Modifier.fillMaxWidth(),
     )
-}
-
-/** Yapay zekâ ile yapılan örnek görevler: dokununca kutuya yazılır. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ExampleTasks(onPick: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.task_examples), style = MaterialTheme.typography.titleMedium)
-        val examples = listOf(R.string.example_wifi, R.string.example_alarm, R.string.example_message).map { stringResource(it) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            examples.forEach { text ->
-                SuggestionChip(
-                    onClick = { onPick(text) },
-                    shape = RoundedCornerShape(28.dp),
-                    label = { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 10.dp)) },
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
-            }
-        }
-    }
 }

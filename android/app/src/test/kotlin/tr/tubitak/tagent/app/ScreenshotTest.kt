@@ -129,6 +129,7 @@ class ScreenshotTest {
         OnboardingScreen(OnboardingState(OnboardingPage.Welcome), OnboardingActions())
     }
 
+    @Test fun home_suggestions() = shot("39_yazarken_oneriler", content = home(SampleStates.idle.copy(goal = "whatsapp")))
     @Test fun home_idle() = shot("01_gorev_bos", content = home(SampleStates.idle))
     @Test fun home_idle_setup_needed() = shot("14_kurulum_eksik_anahtar_yok", content = home(SampleStates.idle, a11y = false, key = false))
     @Test fun home_fast_verified() = shot("15_hazir_komut_dogrulandi", content = home(SampleStates.fastVerified))

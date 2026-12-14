@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -56,8 +57,8 @@ class BehaviorAndAccessibilityTest {
     fun exampleChipFillsTheGoal() {
         var goal = ""
         compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onGoalChange = { goal = it })) } }
-        compose.onNodeWithText("Ayarlardan ekran parlaklığını artır").performScrollTo().performClick()
-        assertThat(goal).isEqualTo("Ayarlardan ekran parlaklığını artır")
+        compose.onNodeWithText("WhatsApp'tan mesaj yaz").performScrollTo().performClick()
+        assertThat(goal).isEqualTo("WhatsApp'tan mesaj yaz")
     }
 
     @Test
@@ -107,6 +108,20 @@ class BehaviorAndAccessibilityTest {
         compose.setContent { TAgentTheme { HomeScreen(SampleStates.running, true, HomeActions(onStop = { stopped = true })) } }
         compose.onNodeWithText("Durdur").performScrollTo().assertIsDisplayed().performClick()
         assertThat(stopped).isTrue()
+    }
+
+    @Test
+    fun typingShowsInstantSuggestions() {
+        compose.setContent { TAgentTheme { HomeScreen(SampleStates.idle.copy(goal = "whats"), true, HomeActions()) } }
+        compose.onNodeWithText("WhatsApp'ı aç").assertIsDisplayed()
+        compose.onAllNodesWithText("anında")[0].assertIsDisplayed()
+    }
+
+    @Test
+    fun suggestionsMatchAllWords() {
+        val s = tr.tubitak.tagent.app.ui.home.suggestFor("alarm 7", listOf("Saat 7'ye alarm kur", "Feneri aç"), listOf("Alarm listesini aç"))
+        assertThat(s.map { it.first }).containsExactly("Saat 7'ye alarm kur")
+        assertThat(tr.tubitak.tagent.app.ui.home.suggestFor("a", listOf("Feneri aç"), emptyList())).isEmpty()
     }
 
     @Test

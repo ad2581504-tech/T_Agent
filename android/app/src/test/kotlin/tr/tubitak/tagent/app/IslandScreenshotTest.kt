@@ -29,6 +29,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import tr.tubitak.tagent.platform.accessibility.AgentIsland
 import tr.tubitak.tagent.platform.accessibility.IslandMode
+import tr.tubitak.tagent.platform.accessibility.IslandStep
+import tr.tubitak.tagent.platform.accessibility.IslandStepState
 import tr.tubitak.tagent.platform.accessibility.OverlayState
 
 /** Kendi adamızın görüntüleri: başka bir uygulamanın üstünde, kameranın hemen altında. */
@@ -93,6 +95,31 @@ class IslandScreenshotTest {
     )
     @Test fun done() = shot("35_ada_bitti", OverlayState("Tamamlandı. Wi-Fi açıldı.", finished = true, mode = IslandMode.Done))
     @Test fun actingDark() = shot("36_ada_koyu_zemin", OverlayState("Saat 7'ye alarm kuruyorum", mode = IslandMode.Acting), dark = true)
+
+    /** Açık ada: geçen süre ve son adımlar (saat elle ilerletilir, süre sayacı testi bekletmez). */
+    @Test
+    fun actingOpenWithSteps() {
+        compose.mainClock.autoAdvance = false
+        val state = OverlayState(
+            "Aziz aranıyor", mode = IslandMode.Acting, startedAtMs = System.currentTimeMillis() - 8_000,
+            steps = listOf(
+                IslandStep("WhatsApp açıldı", IslandStepState.Done),
+                IslandStep("Aziz aranıyor", IslandStepState.Running),
+            ),
+        )
+        compose.setContent { Scene(state, expanded = true, dark = false) }
+        repeat(30) { compose.mainClock.advanceTimeByFrame() }
+        compose.onRoot().captureRoboImage("$DIR/37_ada_adimlar_sure.png")
+    }
+
+    @Test
+    fun actingCollapsedWithTime() {
+        compose.mainClock.autoAdvance = false
+        val state = OverlayState("WhatsApp açılıyor", mode = IslandMode.Acting, startedAtMs = System.currentTimeMillis() - 8_000)
+        compose.setContent { Scene(state, expanded = false, dark = false) }
+        repeat(10) { compose.mainClock.advanceTimeByFrame() }
+        compose.onRoot().captureRoboImage("$DIR/38_ada_sure.png")
+    }
 
     private companion object { const val DIR = "build/outputs/roborazzi" }
 }

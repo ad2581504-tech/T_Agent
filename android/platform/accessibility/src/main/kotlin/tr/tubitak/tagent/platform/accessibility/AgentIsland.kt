@@ -2,7 +2,12 @@ package tr.tubitak.tagent.platform.accessibility
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -31,7 +36,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +56,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.yogesharc.thinkingorbs.Orb
+import kotlinx.coroutines.delay
 import com.yogesharc.thinkingorbs.OrbState
 
 /** Adada gösterilen ajan kipi: orb'un hareketi ve rengi buna göre seçilir. */
@@ -136,7 +145,8 @@ private fun Collapsed(state: OverlayState, onToggle: () -> Unit, onStop: () -> U
         ) {
             OrbBox(state.mode, 40)
             Spacer(Modifier.width(8.dp))
-            LiveText(state.status, 16, FontWeight.SemiBold, maxLines = 1)
+            Box(Modifier.weight(1f, fill = false)) { LiveText(state.status, 16, FontWeight.SemiBold, maxLines = 1) }
+            if (!state.finished) Elapsed(state.startedAtMs)
         }
         Spacer(Modifier.width(8.dp))
         if (!state.finished) StopDot(onStop)
@@ -167,7 +177,8 @@ private fun Expanded(
         ) {
             OrbBox(state.mode, 48)
             Spacer(Modifier.width(12.dp))
-            LiveText(state.status, 18, FontWeight.SemiBold, maxLines = 4)
+            Box(Modifier.weight(1f)) { LiveText(state.status, 18, FontWeight.SemiBold, maxLines = 4) }
+            if (!state.finished) Elapsed(state.startedAtMs)
         }
         if (state.question != null && state.consentId != null) {
             Spacer(Modifier.size(12.dp))
@@ -183,8 +194,16 @@ private fun Expanded(
                 IslandButton("Hayır", Color.Transparent, Island.text, outlined = true, Modifier.weight(1f)) { onConsent(state.consentId, false) }
                 IslandButton("Evet, yap", Island.paper, Island.surface, outlined = false, Modifier.weight(1f)) { onConsent(state.consentId, true) }
             }
-            IslandButton("Uygulamaya dön", Color.Transparent, Island.muted, outlined = false, Modifier.fillMaxWidth().padding(top = 4.dp), onOpenApp)
+            // Mesaj yazıldıysa gönderme kullanıcıda kalsın: onay reddedilir, görev durur, taslak ekranda kalır.
+            if (Regex("mesaj|gönder", RegexOption.IGNORE_CASE).containsMatchIn("${state.question} ${state.detail.orEmpty()}")) {
+                IslandButton("Taslak bırak, ben göndereyim", Color.Transparent, Island.text, outlined = false, Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    onConsent(state.consentId, false)
+                    onStop()
+                }
+            }
+            IslandButton("Uygulamaya dön", Color.Transparent, Island.muted, outlined = false, Modifier.fillMaxWidth(), onOpenApp)
         } else {
+            if (!state.finished && state.steps.isNotEmpty()) StepList(state.steps)
             Spacer(Modifier.size(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.finished) {
@@ -197,6 +216,82 @@ private fun Expanded(
             }
         }
     }
+}
+
+/** "· 8 sn": görev ne zamandır sürüyor; saniyede bir güncellenir. */
+@Composable
+private fun Elapsed(startedAtMs: Long) {
+    if (startedAtMs <= 0L) return
+    val now by produceState(System.currentTimeMillis(), startedAtMs) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
+    val sec = ((now - startedAtMs) / 1000).coerceAtLeast(0)
+    val label = if (sec < 60) "$sec sn" else "${sec / 60} dk ${sec % 60} sn"
+    BasicText(
+        " · $label",
+        maxLines = 1,
+        style = TextStyle(color = Island.muted, fontSize = 15.sp, fontFeatureSettings = "tnum"),
+    )
+}
+
+/** Açık adada son adımlar: bitti ✓, sürüyor (nefes alan nokta), olmadı ✕. Satırlar sırayla belirir. */
+@Composable
+private fun StepList(steps: List<IslandStep>) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        steps.forEachIndexed { i, step ->
+            val shown = remember(step.text) { Animatable(0f) }
+            LaunchedEffect(step.text) {
+                delay(i * 40L)
+                shown.animateTo(1f, tween(220, easing = EaseOut))
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .heightIn(min = 28.dp)
+                    .graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * 8f },
+            ) {
+                Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
+                    when (step.state) {
+                        IslandStepState.Done -> BasicText("✓", style = TextStyle(color = Color(0xFF7FD69A), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+                        IslandStepState.Failed -> BasicText("✕", style = TextStyle(color = Color(0xFFFF8A80), fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                        IslandStepState.Running -> RunningDot()
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                BasicText(
+                    step.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(
+                        color = if (step.state == IslandStepState.Running) Island.text else Island.muted,
+                        fontSize = 15.sp,
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RunningDot() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val still = remember {
+        android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+    }
+    if (still) {
+        Box(Modifier.size(9.dp).clip(CircleShape).background(Color(0xFFF59E4B)))
+        return
+    }
+    val pulse by rememberInfiniteTransition(label = "nokta").animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(700, easing = EaseOut), RepeatMode.Reverse),
+        label = "nokta",
+    )
+    Box(Modifier.size(9.dp).graphicsLayer { alpha = pulse; scaleX = pulse; scaleY = pulse }.clip(CircleShape).background(Color(0xFFF59E4B)))
 }
 
 @Composable

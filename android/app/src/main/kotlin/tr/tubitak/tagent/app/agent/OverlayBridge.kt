@@ -7,7 +7,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import tr.tubitak.tagent.core.model.AgentState
+import tr.tubitak.tagent.core.model.StepStatus
 import tr.tubitak.tagent.platform.accessibility.IslandMode
+import tr.tubitak.tagent.platform.accessibility.IslandStep
+import tr.tubitak.tagent.platform.accessibility.IslandStepState
 import tr.tubitak.tagent.platform.accessibility.OverlayState
 import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
 
@@ -25,6 +28,8 @@ class OverlayBridge(
     /** T-Agent ekranı şu an görünüyor mu (MainActivity onStart/onStop). */
     val appVisible = MutableStateFlow(false)
 
+    private var startedAt = 0L
+
     init {
         scope.launch {
             combine(controller.state, appVisible, TAgentAccessibilityService.connected) { s, visible, _ -> s to visible }
@@ -33,6 +38,8 @@ class OverlayBridge(
                     overlay.onStop = { controller.stop("ekran paneli") }
                     overlay.onConsent = { id, approve -> controller.consent(id, approve) }
                     overlay.onOpenApp = openApp
+                    // Görev başlangıcı: adadaki "· 8 sn" süresi buradan sayılır.
+                    if (!s.state.isRunning) startedAt = 0L else if (startedAt == 0L) startedAt = System.currentTimeMillis()
                     when {
                         visible || s.state == AgentState.Idle -> overlay.hide()
                         s.state.isRunning -> {
@@ -51,7 +58,17 @@ class OverlayBridge(
                                 s.state == AgentState.Acting -> IslandMode.Acting
                                 else -> IslandMode.Thinking
                             }
-                            overlay.show(OverlayState(status, c?.id, c?.questionTr, c?.detailTr, mode = mode))
+                            val steps = s.steps.takeLast(4).map {
+                                IslandStep(
+                                    it.descriptionTr,
+                                    when (it.status) {
+                                        StepStatus.Running -> IslandStepState.Running
+                                        StepStatus.Failed -> IslandStepState.Failed
+                                        else -> IslandStepState.Done
+                                    },
+                                )
+                            }
+                            overlay.show(OverlayState(status, c?.id, c?.questionTr, c?.detailTr, mode = mode, startedAtMs = startedAt, steps = steps))
                         }
                         s.result != null -> {
                             overlay.show(OverlayState("${s.state.labelTr}. ${s.result.summaryTr}", finished = true, mode = IslandMode.Done))
