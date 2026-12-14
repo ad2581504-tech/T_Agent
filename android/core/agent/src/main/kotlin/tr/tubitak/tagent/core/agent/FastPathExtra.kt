@@ -4,37 +4,13 @@ import tr.tubitak.tagent.core.agent.FastPath.FastAction
 import tr.tubitak.tagent.core.agent.FastPath.FastCommand
 
 /**
- * Ek hazır komutlar (modele sorulmaz): ayar sayfaları, müzik kontrolü, web sitesi açma,
+ * Ek hazır komutlar (modele sorulmaz): müzik kontrolü, web sitesi açma,
  * takvime etkinlik, rehbere kişi, video çekme. [FastPath] ile aynı ilke: emin olunmayan
  * her cümle modele gider.
  */
 internal object FastPathExtra {
     private val T = FastPath.TURKISH
 
-    /** (sözcük kökleri, Android ayar eylemi, Türkçe ad). İlk eşleşen kazanır: özel olanlar önce. */
-    private val SETTINGS = listOf(
-        Triple(listOf("wi-fi", "wifi", "kablosuz"), "android.settings.WIFI_SETTINGS", "Wi-Fi"),
-        Triple(listOf("bluetooth"), "android.settings.BLUETOOTH_SETTINGS", "Bluetooth"),
-        Triple(listOf("ekran", "parlaklık"), "android.settings.DISPLAY_SETTINGS", "Ekran"),
-        Triple(listOf("ses", "zil"), "android.settings.SOUND_SETTINGS", "Ses"),
-        Triple(listOf("pil", "batarya"), "android.intent.action.POWER_USAGE_SUMMARY", "Pil"),
-        Triple(listOf("uygulama"), "android.settings.APPLICATION_SETTINGS", "Uygulamalar"),
-        Triple(listOf("depolama", "hafıza"), "android.settings.INTERNAL_STORAGE_SETTINGS", "Depolama"),
-        Triple(listOf("konum"), "android.settings.LOCATION_SOURCE_SETTINGS", "Konum"),
-        Triple(listOf("tarih", "saat"), "android.settings.DATE_SETTINGS", "Tarih ve saat"),
-        Triple(listOf("dil"), "android.settings.LOCALE_SETTINGS", "Dil"),
-        Triple(listOf("erişilebilirlik"), "android.settings.ACCESSIBILITY_SETTINGS", "Erişilebilirlik"),
-        Triple(listOf("güvenlik", "kilit", "şifre"), "android.settings.SECURITY_SETTINGS", "Güvenlik"),
-        Triple(listOf("bildirim"), "android.settings.NOTIFICATION_SETTINGS", "Bildirimler"),
-        Triple(listOf("mobil veri", "veri kullanımı", "hücresel"), "android.settings.DATA_USAGE_SETTINGS", "Mobil veri"),
-        Triple(listOf("ağ", "internet"), "android.settings.WIRELESS_SETTINGS", "Ağ ve internet"),
-        Triple(listOf("nfc"), "android.settings.NFC_SETTINGS", "NFC"),
-        Triple(listOf("telefon hakkında", "cihaz hakkında", "telefon bilgi"), "android.settings.DEVICE_INFO_SETTINGS", "Telefon hakkında"),
-        Triple(listOf("klavye"), "android.settings.INPUT_METHOD_SETTINGS", "Klavye"),
-        Triple(listOf("hesap"), "android.settings.SYNC_SETTINGS", "Hesaplar"),
-        Triple(listOf("rahatsız etme"), "android.settings.ZEN_MODE_SETTINGS", "Rahatsız etmeyin"),
-        Triple(listOf("geliştirici"), "android.settings.APPLICATION_DEVELOPMENT_SETTINGS", "Geliştirici seçenekleri"),
-    )
     private val OPEN_OR_GO = setOf("aç", "açın", "açar", "açabilir", "açsana", "ac", "göster", "git", "gir", "girer", "gidebilir")
 
     fun match(goal: String): FastCommand? {
@@ -44,22 +20,7 @@ internal object FastPathExtra {
         val words = norm.split(' ').filter { it.isNotEmpty() && it !in FastPath.FILLER }.toMutableList()
         while (words.isNotEmpty() && words.last() in FastPath.QUESTION) words.removeAt(words.lastIndex)
         if (words.isEmpty() || "ve" in words) return null
-        return settings(words) ?: media(words) ?: website(raw, words) ?: calendar(raw, words) ?: contact(raw) ?: video(words)
-    }
-
-    // ---- Ayar sayfaları: "Wi-Fi ayarlarını aç", "pil ayarlarına git", "bildirim ayarları" ----
-    private fun settings(words: List<String>): FastCommand? {
-        val i = words.indexOfFirst { it.startsWith("ayarlar") || it == "ayar" || it == "ayarı" || it == "ayarını" }
-        if (i <= 0 || words.size > i + 2 || i > 3) return null
-        if (i < words.lastIndex && words.last() !in OPEN_OR_GO) return null
-        val subject = words.subList(0, i).joinToString(" ")
-        val hit = SETTINGS.firstOrNull { (keys, _, _) -> keys.any { subject.startsWith(it) } } ?: return null
-        return FastCommand(
-            "settings:${hit.second.substringAfterLast('.').lowercase()}",
-            FastAction.OpenSettings(hit.second),
-            "${hit.third} ayarlarını aç",
-            "${hit.third} ayarları açıldı.",
-        )
+        return media(words) ?: website(raw, words) ?: calendar(raw, words) ?: contact(raw) ?: video(words)
     }
 
     // ---- Müzik / medya: "müziği durdur", "sonraki şarkı", "şarkıyı geç", "müziğe devam et" ----

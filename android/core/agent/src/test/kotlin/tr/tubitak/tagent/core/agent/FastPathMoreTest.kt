@@ -120,9 +120,7 @@ class FastPathExtraTest {
     private fun a(goal: String) = FastPath.match(goal)?.action
 
     @org.junit.Test
-    fun `settings pages, media, websites, calendar, contacts`() {
-        com.google.common.truth.Truth.assertThat(a("Wi-Fi ayarlarını aç")).isEqualTo(FastPath.FastAction.OpenSettings("android.settings.WIFI_SETTINGS"))
-        com.google.common.truth.Truth.assertThat(a("pil ayarlarına git")).isEqualTo(FastPath.FastAction.OpenSettings("android.intent.action.POWER_USAGE_SUMMARY"))
+    fun `media, websites, calendar, contacts`() {
         com.google.common.truth.Truth.assertThat(a("müziği durdur")).isEqualTo(FastPath.FastAction.Media(FastPath.FastAction.MediaKind.Pause))
         com.google.common.truth.Truth.assertThat(a("sonraki şarkıya geç")).isEqualTo(FastPath.FastAction.Media(FastPath.FastAction.MediaKind.Next))
         com.google.common.truth.Truth.assertThat(a("hurriyet.com.tr'yi aç")).isEqualTo(FastPath.FastAction.OpenUrl("https://hurriyet.com.tr"))

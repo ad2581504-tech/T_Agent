@@ -98,9 +98,6 @@ object FastPath {
         /** Yazıyı başka dile çevir (çeviri sitesi açılır). */
         data class Translate(val text: String, val language: String, val languageTr: String) : FastAction
 
-        /** Android ayar sayfası (`android.settings.*` eylemi). */
-        data class OpenSettings(val settingsAction: String) : FastAction
-
         /** Çalan müziği/videoyu yönet. */
         data class Media(val kind: MediaKind) : FastAction
         enum class MediaKind { Play, Pause, Next, Previous }

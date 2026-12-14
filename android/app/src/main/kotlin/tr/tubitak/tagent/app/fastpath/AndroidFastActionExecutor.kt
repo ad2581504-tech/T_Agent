@@ -118,7 +118,6 @@ class AndroidFastActionExecutor(
             missing = "Bu cihazda kamera uygulaması bulunamadı.",
             note = "Çekmek için deklanşöre dokunun.",
         )
-        is FastAction.OpenSettings -> launchFirst(listOf(Intent(action.settingsAction), Intent(Settings.ACTION_SETTINGS)))
         is FastAction.Media -> media(action.kind)
         is FastAction.OpenUrl -> launch(Intent(Intent.ACTION_VIEW, Uri.parse(action.url)), missing = "Telefonda internet tarayıcısı bulunamadı.")
         is FastAction.CalendarEvent -> launch(
