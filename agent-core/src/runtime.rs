@@ -135,12 +135,11 @@ pub struct RuntimeSettings {
     pub backup_first: bool,
 }
 
-/// NIM'de görsel, ücretsiz ve birbirinden bağımsız yük alan modeller.
+/// Ana model yanıt vermezse EVREN'de sırayla denenecek görsel modeller.
 pub fn default_fallback_models() -> Vec<String> {
     vec![
-        "nvidia/nemotron-3.5-super-vl-120b-a12b".to_string(),
-        "moonshotai/kimi-k3.1-pro".to_string(),
-        "qwen/qwen3.5-397b-a17b".to_string(),
+        "deepseek-v4.1-flash".to_string(),
+        "qwen3.8-flash-next".to_string(),
     ]
 }
 
@@ -152,17 +151,16 @@ fn default_true() -> bool {
     true
 }
 
-/// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir).
-/// Canlı testlerde en hızlı ve en az "Overloaded" dönen model; Kimi ve Qwen
-/// yedek listesinde.
-pub const DEFAULT_VISION_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+/// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir): EVREN'deki
+/// MiMo-V2.6-Pro, yayımlanmış en yüksek computer use puanı (OSWorld-Verified 82.0).
+pub const DEFAULT_VISION_MODEL: &str = "mimo-v2.6-pro";
 
 impl Default for RuntimeSettings {
     fn default() -> Self {
         Self {
             model: DEFAULT_VISION_MODEL.to_string(),
             guard_llm_enabled: false,
-            guard_model: "meta/llama-3.3-70b-instruct".to_string(),
+            guard_model: "deepseek-v4.1-flash".to_string(),
             terminology_enabled: true,
             thinking: false,
             verify_completion: true,

@@ -65,24 +65,22 @@ impl AppState {
         // mock döner; üretim hedefi Windows'tur.
         let secure_store: Arc<dyn SecureStore> = create_secure_store()?;
 
-        // NIM sağlayıcısı. Anahtar sırası: keyring (kalıcı), NIM_API_KEY ortamı.
-        let api_key = secure_store
-            .get("nim_api_key")
-            .ok()
-            .flatten()
-            .filter(|k| !k.trim().is_empty())
-            .or_else(|| std::env::var("NIM_API_KEY").ok())
-            .filter(|k| !k.trim().is_empty() && k.trim() != "nvapi-SIZIN_API_ANAHTARINIZ")
-            .unwrap_or_default();
-        let mut config = NimConfig::from_env();
-        // Örnek (yer tutucu) anahtar asla kullanılmaz.
-        config.api_key = api_key;
-        // Anahtar yoksa da uygulama açılır; ilk istekte anlaşılır hata döner.
+        // EVREN sağlayıcısı: adres ve model sabit, anahtar derleme sırasında
+        // EVREN_API_KEY gizli değerinden gömülür (geliştirmede ortamdan okunur).
+        // Eski sürümlerden kalan NVIDIA anahtarı kullanılmaz.
+        let config = NimConfig {
+            api_key: option_env!("EVREN_API_KEY")
+                .map(str::to_string)
+                .or_else(|| std::env::var("EVREN_API_KEY").ok())
+                .map(|k| k.trim().to_string())
+                .unwrap_or_default(),
+            ..NimConfig::default()
+        };
         let nim = Arc::new(NimProvider::new(config)?);
 
         // Ayarlar settings.json'dan yüklenir (yoksa / bozuksa varsayılanlar).
         let settings_path = app_dir.join("settings.json");
-        let settings = load_settings(&settings_path);
+        let settings = pin_evren(load_settings(&settings_path));
 
         // Yedek servis (OpenRouter, Groq, Ollama, LM Studio …): anahtar
         // keyring'de, adres ayarlarda.
@@ -160,6 +158,25 @@ impl AppState {
             },
             event_rx,
         ))
+    }
+}
+
+/// Model ve servis ayarlarını EVREN'e sabitler: kullanıcı ayarı yoktur,
+/// eski settings.json'daki NVIDIA modelleri ve yedek servisler yok sayılır.
+pub fn pin_evren(settings: RuntimeSettings) -> RuntimeSettings {
+    let defaults = RuntimeSettings::default();
+    RuntimeSettings {
+        model: defaults.model,
+        guard_model: defaults.guard_model,
+        verifier_model: String::new(),
+        grounding_enabled: false,
+        grounder_model: defaults.grounder_model,
+        fallback_models: defaults.fallback_models,
+        backup_enabled: false,
+        backup_base_url: String::new(),
+        backup_model: String::new(),
+        backup_first: false,
+        ..settings
     }
 }
 

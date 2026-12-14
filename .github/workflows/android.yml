@@ -55,6 +55,8 @@ jobs:
 
       - name: Test, ekran görüntüleri, lint, APK
         shell: bash
+        env:
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
         run: |
           set -o pipefail
           ./gradlew --console=plain --stacktrace \
@@ -140,6 +142,20 @@ jobs:
 
     outputs:
       version: ${{ steps.version.outputs.name }}
+
+  # EVREN servisine canlı küçük deneme: modeller listede mi, görsel girdi ve
+  # gövde alanları kabul ediliyor mu. Anahtar asla yazdırılmaz.
+  evren-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - name: EVREN canlı deneme
+        env:
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+        run: python3 .github/scripts/evren-smoke.py
 
   # APK'nın gerçekten kurulup açıldığını eski (Android 8) ve yeni (Android 16)
   # emülatörde doğrular. "Uygulama yüklenmedi" türü hatalar Release'ten önce yakalanır.

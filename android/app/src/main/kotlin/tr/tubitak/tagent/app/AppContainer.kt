@@ -42,13 +42,13 @@ class AppContainer(context: Context) {
         config = {
             val s = settings.settings.first()
             tr.tubitak.tagent.app.speech.VoiceConfig(
-                engine = s.voice,
+                engine = AppSettings.VOICE_DEVICE, // bulut sesleri anahtar ayarı gerektirdiği için kaldırıldı
                 privacy = s.privacyMode,
                 slow = s.elderMode,
-                geminiKey = if (s.voice == AppSettings.VOICE_GEMINI) secrets.readGeminiKey() else null,
+                geminiKey = null,
                 geminiModel = s.geminiTtsModel.ifBlank { AppSettings.DEFAULT_GEMINI_TTS },
                 geminiVoice = AppSettings.GEMINI_TTS_VOICE,
-                elevenKey = if (s.voice == AppSettings.VOICE_ELEVEN) secrets.readElevenKey() else null,
+                elevenKey = null,
                 elevenVoice = s.elevenVoiceId.ifBlank { AppSettings.DEFAULT_ELEVEN_VOICE },
             )
         },
@@ -66,15 +66,10 @@ class AppContainer(context: Context) {
         globalAction = { code -> TAgentAccessibilityService.instance?.performGlobalAction(code) },
     )
 
-    // Yedek servis varken ana serviste uzun beklenmez: 20 sn sonra diğerine geçilir.
-    private val nvidiaModel = NimChatModel(apiKey = { secrets.readApiKey() }, retryBudgetMs = 20_000)
-    private val geminiModel = NimChatModel(
-        apiKey = { secrets.readGeminiKey() },
-        baseUrl = NimChatModel.GEMINI_BASE_URL,
-        retryBudgetMs = 20_000,
-        providerName = "Google Gemini",
-        nimExtensions = false,
-    )
+    // Tüm kurulumlar aynı EVREN adresini ve derlemede gömülü anahtarı kullanır; ayar yoktur.
+    // Ana model meşgulse 20 sn sonra yedek modele geçilir.
+    private val evrenKey: String? = BuildConfig.EVREN_API_KEY.ifBlank { null }
+    private val evrenModel = NimChatModel(apiKey = { evrenKey }, retryBudgetMs = 20_000, providerName = "EVREN")
     private val appScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
             kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.e("TAgent", "arka plan hatası", e) },
@@ -83,16 +78,15 @@ class AppContainer(context: Context) {
     private val runtime = AgentRuntime(
         device = AccessibilityDevice,
         model = ProviderRouter {
-            val s = settings.settings.first()
-            val nvidia = ModelRoute("NVIDIA", nvidiaModel, null, secrets.readApiKey() != null)
-            val gemini = ModelRoute("Google Gemini", geminiModel, s.geminiModel.ifBlank { AppSettings.DEFAULT_GEMINI }, secrets.readGeminiKey() != null)
-            val ordered = if (s.provider == AppSettings.PROVIDER_GEMINI) listOf(gemini, nvidia) else listOf(nvidia, gemini)
-            if (s.useBackup) ordered else ordered.take(1)
+            listOf(
+                ModelRoute("EVREN", evrenModel, NimChatModel.EVREN_MODEL, evrenKey != null),
+                ModelRoute("EVREN yedek", evrenModel, NimChatModel.EVREN_BACKUP_MODEL, evrenKey != null),
+            )
         },
         opener = { name -> fast.openByName(name) },
         config = {
             val s = settings.settings.first()
-            RuntimeConfig(plannerModel = s.plannerModel, verifierModel = s.verifierModel, privacy = s.privacyMode)
+            RuntimeConfig(plannerModel = NimChatModel.EVREN_MODEL, verifierModel = "", privacy = s.privacyMode)
         },
         ownPackage = appContext.packageName,
         log = { taskLog.add(it) },

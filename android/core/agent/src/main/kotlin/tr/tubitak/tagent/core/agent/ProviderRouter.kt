@@ -19,7 +19,7 @@ class ProviderRouter(private val routes: suspend () -> List<ModelRoute>) : ChatM
     override suspend fun complete(model: String, messages: List<ChatMessage>, maxTokens: Int): String {
         val usable = routes().filter { it.hasKey }
         if (usable.isEmpty()) {
-            throw ModelException("Yapay zekâ anahtarı girilmemiş. Ayarlar'dan NVIDIA veya Google Gemini anahtarı girin.")
+            throw ModelException("Bu kurulumda yapay zekâ anahtarı yok. Uygulamanın güncel sürümünü indirin.")
         }
         var first: ModelException? = null
         for (route in usable) {

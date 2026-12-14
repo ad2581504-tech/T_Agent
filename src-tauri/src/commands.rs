@@ -114,32 +114,8 @@ pub fn agent_set_settings(
     state: State<'_, AppState>,
     settings: RuntimeSettings,
 ) -> CommandResult<()> {
-    if settings.model.trim().is_empty() {
-        return Err("Model adı boş olamaz".to_string());
-    }
-    let backup_base_url = settings.backup_base_url.trim().to_string();
-    if !backup_base_url.is_empty()
-        && !(backup_base_url.starts_with("https://")
-            || backup_base_url.starts_with("http://localhost")
-            || backup_base_url.starts_with("http://127.0.0.1"))
-    {
-        return Err(
-            "Yedek servis adresi https:// ile (yerel servisler için http://localhost) başlamalı"
-                .to_string(),
-        );
-    }
-    let settings = RuntimeSettings {
-        model: settings.model.trim().to_string(),
-        fallback_models: settings
-            .fallback_models
-            .iter()
-            .map(|m| m.trim().to_string())
-            .filter(|m| !m.is_empty())
-            .collect(),
-        backup_base_url,
-        backup_model: settings.backup_model.trim().to_string(),
-        ..settings
-    };
+    // Model ve servis sabittir (EVREN); yalnızca diğer ayarlar değişir.
+    let settings = crate::state::pin_evren(settings);
     state.backup.set_base_url(&settings.backup_base_url);
     state
         .failover

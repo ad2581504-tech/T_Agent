@@ -56,7 +56,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    // EVREN anahtarı derlemede gömülür (CI'da EVREN_API_KEY gizli değeri); depoya yazılmaz.
+    defaultConfig.buildConfigField("String", "EVREN_API_KEY", "\"${System.getenv("EVREN_API_KEY").orEmpty().trim()}\"")
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     testOptions {
         unitTests {

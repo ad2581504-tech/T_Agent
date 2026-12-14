@@ -5,9 +5,6 @@ import {
   Badge,
   Button,
   Caption1,
-  Checkbox,
-  Combobox,
-  Dropdown,
   Dialog,
   DialogActions,
   DialogBody,
@@ -17,16 +14,11 @@ import {
   DrawerBody,
   DrawerHeader,
   DrawerHeaderTitle,
-  Field,
   FluentProvider,
-  Input,
-  Link,
   MessageBar,
   MessageBarBody,
   MessageBarTitle,
-  Option,
   OverlayDrawer,
-  Spinner,
   Switch,
   Tab,
   TabList,
@@ -54,7 +46,6 @@ import {
   Stop24Filled,
   SubtractCircle20Regular,
   Speaker216Regular,
-  Key20Regular,
   ShieldCheckmark20Regular,
   TextEditStyle24Regular,
 } from '@fluentui/react-icons';
@@ -66,7 +57,6 @@ import {
   say,
   saveVoicePrefs,
   stopSpeaking,
-  type VoiceEngine,
   type VoicePrefs,
 } from './voice';
 
@@ -237,148 +227,6 @@ const CAP_HINTS: Record<Capability, string> = {
   overlay: 'Ne yaptığını ekranda mavi imleçle gösterir',
 };
 
-const MODELS: { value: string; label: string }[] = [
-  { value: 'moonshotai/kimi-k3.1-pro', label: 'Kimi K3.1 Pro' },
-  { value: 'moonshotai/kimi-k3', label: 'Kimi K3' },
-  { value: 'qwen/qwen3.5-397b-a17b', label: 'Qwen3.5 397B' },
-  {
-    value: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
-    label: 'Nemotron 3.5 Super VL (önerilen, hızlı)',
-  },
-  {
-    value: 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning',
-    label: 'Nemotron 3 Nano Omni (küçük; doğrulayıcı/konumlandırıcı)',
-  },
-];
-
-/** Serbest yazılabilen model seçici (doğrulayıcı/konumlandırıcı için). */
-// Yedek servis için hazır adresler (hepsi OpenAI uyumlu).
-const BACKUP_PRESETS = [
-  {
-    value: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    label: 'Google Gemini',
-    hint: 'Ücretsiz anahtar: aistudio.google.com/apikey adresinde Google hesabınızla "Create API key". Ücretsiz kullanımın günlük sınırı vardır.',
-    needsKey: true,
-    defaultModel: 'gemini-3.8-flash',
-  },
-  {
-    value: 'https://openrouter.ai/api/v1',
-    label: 'OpenRouter',
-    hint: 'openrouter.ai adresinden anahtar alınır. Ücretsiz görsel modeller ":free" ile biter.',
-    needsKey: true,
-    defaultModel: '',
-  },
-  {
-    value: 'https://api.groq.com/openai/v1',
-    label: 'Groq',
-    hint: 'console.groq.com adresinden ücretsiz anahtar alınır.',
-    needsKey: true,
-    defaultModel: '',
-  },
-  {
-    value: 'http://localhost:11434/v1',
-    label: 'Ollama (bu bilgisayarda)',
-    hint: 'İnternet gerekmez, anahtar gerekmez. Önce Ollama ile görsel bir model indirin (ör. qwen2.5vl).',
-    needsKey: false,
-    defaultModel: 'qwen2.5vl:7b',
-  },
-  {
-    value: 'http://localhost:1234/v1',
-    label: 'LM Studio (bu bilgisayarda)',
-    hint: "İnternet gerekmez, anahtar gerekmez. LM Studio'da sunucuyu başlatıp görsel bir model yükleyin.",
-    needsKey: false,
-    defaultModel: '',
-  },
-];
-
-// Yedek model olarak seçilebilecek NVIDIA modelleri (görsel olanlar).
-const FALLBACK_CHOICES = MODELS.filter((m) => !m.value.includes('nano-omni'));
-
-function ModelField(props: {
-  label: string;
-  hint: string;
-  placeholder: string;
-  value: string;
-  onChange: (v: string) => void;
-  onCommit: (v: string) => void;
-}) {
-  return (
-    <Field label={props.label} hint={props.hint}>
-      <Combobox
-        freeform
-        clearable
-        placeholder={props.placeholder}
-        value={MODELS.find((m) => m.value === props.value)?.label ?? props.value}
-        selectedOptions={props.value ? [props.value] : []}
-        onChange={(e) => props.onChange(e.target.value)}
-        onBlur={(e) =>
-          props.onCommit(MODELS.find((m) => m.label === e.target.value)?.value ?? e.target.value)
-        }
-        onOptionSelect={(_, d) => props.onCommit(d.optionValue ?? '')}
-      >
-        {MODELS.map((m) => (
-          <Option key={m.value} value={m.value} text={m.label}>
-            <div className="model-opt">
-              <span>{m.label}</span>
-              <Caption1 className="mono">{m.value}</Caption1>
-            </div>
-          </Option>
-        ))}
-      </Combobox>
-    </Field>
-  );
-}
-
-interface DiagStep {
-  name: string;
-  ok: boolean;
-  ms: number;
-  summary: string;
-  detail: string;
-}
-
-interface Diagnosis {
-  base_url: string;
-  model: string;
-  steps: DiagStep[];
-  ok: boolean;
-  verdict: string;
-}
-
-/** "Bağlantıyı test et": hangi adımda takıldığını sade dille gösterir. */
-/** Google Gemini anahtarını tek kutuda alır; servis adresi ve model kendiliğinden ayarlanır. */
-function GeminiKeyField(props: {
-  ready: boolean;
-  value: string;
-  onChange: (v: string) => void;
-  onSave: () => void;
-}) {
-  return (
-    <Field
-      className="gemini-field"
-      label={props.ready ? 'Google Gemini anahtarı kayıtlı' : 'Ya da Google Gemini anahtarı'}
-      hint="aistudio.google.com/apikey adresinde Google hesabınızla ücretsiz alınır."
-    >
-      <div className="row">
-        <Input
-          className="grow"
-          type="password"
-          contentBefore={<Key20Regular />}
-          placeholder="AIza…"
-          value={props.value}
-          onChange={(_, d) => props.onChange(d.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') props.onSave();
-          }}
-        />
-        <Button onClick={props.onSave} disabled={!props.value.trim()}>
-          Kaydet
-        </Button>
-      </div>
-    </Field>
-  );
-}
-
 /** Sonucu seçilen sesle okur: doğal ses (Gemini / ElevenLabs) ya da Windows'un Türkçe sesi. */
 function speak(text: string) {
   void say(text, loadVoicePrefs());
@@ -388,158 +236,6 @@ function speak(text: string) {
 function narrate(text: string, flush = false) {
   const prefs = loadVoicePrefs();
   if (prefs.handsFree) void say(text, prefs, flush);
-}
-
-function ConnectionTest(props: { target: 'nim' | 'backup' }) {
-  const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<Diagnosis | null>(null);
-  const [error, setError] = useState('');
-  const run = async () => {
-    setRunning(true);
-    setError('');
-    setResult(null);
-    try {
-      setResult(await invoke<Diagnosis>('agent_test_connection', { target: props.target }));
-    } catch (e) {
-      setError(String(e));
-    } finally {
-      setRunning(false);
-    }
-  };
-  return (
-    <div className="diag">
-      <Button onClick={run} disabled={running} icon={running ? <Spinner size="tiny" /> : undefined}>
-        {running ? 'Test ediliyor…' : 'Bağlantıyı test et'}
-      </Button>
-      {error && (
-        <MessageBar intent="error">
-          <MessageBarBody>{error}</MessageBarBody>
-        </MessageBar>
-      )}
-      {result && (
-        <>
-          <MessageBar intent={result.ok ? 'success' : 'warning'}>
-            <MessageBarBody>{result.verdict}</MessageBarBody>
-          </MessageBar>
-          <ol className="diag-steps">
-            {result.steps.map((st) => (
-              <li key={st.name} className={st.ok ? 'ok' : 'bad'}>
-                <span className="diag-icon" aria-hidden>
-                  {st.ok ? <CheckmarkCircle20Filled /> : <DismissCircle20Filled />}
-                </span>
-                <span className="diag-text">
-                  <span>
-                    {st.name}: {st.summary}{' '}
-                    <Caption1 className="hint">
-                      {(st.ms / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} sn
-                    </Caption1>
-                  </span>
-                  {st.detail && <Caption1 className="mono diag-detail">{st.detail}</Caption1>}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-    </div>
-  );
-}
-
-function BackupFields(props: {
-  settings: RuntimeSettings;
-  hasKey: boolean;
-  keyInput: string;
-  onKeyInput: (v: string) => void;
-  onSaveKey: () => void;
-  onChange: (next: RuntimeSettings) => void;
-  onCommit: (next: RuntimeSettings) => void;
-}) {
-  const { settings } = props;
-  const url = settings.backup_base_url.trim().replace(/\/+$/, '');
-  const preset = BACKUP_PRESETS.find((p) => p.value === url);
-  return (
-    <div className="backup">
-      <Field label="Servis" hint={preset?.hint ?? 'OpenAI uyumlu herhangi bir servisin adresi.'}>
-        <Dropdown
-          placeholder="Servis seçin"
-          value={preset?.label ?? (url ? 'Diğer' : '')}
-          selectedOptions={preset ? [preset.value] : url ? ['other'] : []}
-          onOptionSelect={(_, d) => {
-            if (d.optionValue && d.optionValue !== 'other') {
-              const next = BACKUP_PRESETS.find((p) => p.value === d.optionValue);
-              // Model boşsa ya da başka bir hazır servisin modeliyse, seçilen servisin önerdiği modeli yaz.
-              const keepModel =
-                settings.backup_model.trim() &&
-                !BACKUP_PRESETS.some((p) => p.defaultModel === settings.backup_model.trim());
-              props.onCommit({
-                ...settings,
-                backup_base_url: d.optionValue,
-                backup_model: keepModel ? settings.backup_model : (next?.defaultModel ?? ''),
-              });
-            } else if (d.optionValue === 'other' && preset) {
-              props.onChange({ ...settings, backup_base_url: '' });
-            }
-          }}
-        >
-          {BACKUP_PRESETS.map((p) => (
-            <Option key={p.value} value={p.value}>
-              {p.label}
-            </Option>
-          ))}
-          <Option value="other">Diğer</Option>
-        </Dropdown>
-      </Field>
-      {!preset && (
-        <Field label="Adres">
-          <Input
-            placeholder="https://…/v1"
-            value={settings.backup_base_url}
-            onChange={(_, d) => props.onChange({ ...settings, backup_base_url: d.value })}
-            onBlur={() => props.onCommit(settings)}
-          />
-        </Field>
-      )}
-      <Field
-        label="Model"
-        hint="Servisin model listesinden ekran görüntüsü okuyabilen (görsel) bir model yazın."
-      >
-        <Input
-          className="mono"
-          placeholder={preset?.defaultModel || 'model adı'}
-          value={settings.backup_model}
-          onChange={(_, d) => props.onChange({ ...settings, backup_model: d.value })}
-          onBlur={() => props.onCommit(settings)}
-        />
-      </Field>
-      <Switch
-        checked={settings.backup_first}
-        onChange={(_, d) => props.onCommit({ ...settings, backup_first: d.checked })}
-        label="Bu servisi ana servis yap (NVIDIA yalnızca yedek olur)"
-      />
-      {preset?.needsKey !== false && (
-        <Field
-          label={props.hasKey ? 'Anahtar kayıtlı. Değiştirmek için yenisini girin.' : 'Anahtar'}
-          hint="Windows Kimlik Bilgisi Yöneticisi'nde saklanır."
-        >
-          <div className="row">
-            <Input
-              className="grow"
-              type="password"
-              value={props.keyInput}
-              onChange={(_, d) => props.onKeyInput(d.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') props.onSaveKey();
-              }}
-            />
-            <Button onClick={props.onSaveKey} disabled={!props.keyInput.trim()}>
-              Kaydet
-            </Button>
-          </div>
-        </Field>
-      )}
-      <ConnectionTest target="backup" />
-    </div>
-  );
 }
 
 function usePrefersDark(): boolean {
@@ -688,9 +384,6 @@ export default function App() {
 
   const [grants, setGrants] = useState<Grant[]>([]);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
-  const [keyInput, setKeyInput] = useState('');
-  const [backupKeyInput, setBackupKeyInput] = useState('');
-  const [hasBackupKey, setHasBackupKey] = useState(false);
   const [settings, setSettings] = useState<RuntimeSettings | null>(null);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
@@ -701,15 +394,12 @@ export default function App() {
   const [onboardStep, setOnboardStep] = useState<number | null>(() =>
     localStorage.getItem('tagent.onboarded') ? null : 0,
   );
-  const [geminiKeyInput, setGeminiKeyInput] = useState('');
   // Görünüm ve ses: yaşlı modu, eller serbest, ses servisi.
   const [voicePrefs, setVoicePrefsState] = useState<VoicePrefs>(loadVoicePrefs);
   const setVoicePrefs = useCallback((p: VoicePrefs) => {
     saveVoicePrefs(p);
     setVoicePrefsState(p);
   }, []);
-  const [hasElevenKey, setHasElevenKey] = useState(false);
-  const [elevenKeyInput, setElevenKeyInput] = useState('');
 
   const feedEnd = useRef<HTMLDivElement>(null);
   const goalInput = useRef<HTMLTextAreaElement>(null);
@@ -770,19 +460,16 @@ export default function App() {
 
   const refresh = useCallback(async () => {
     try {
-      const [s, g, k, st, b, bk] = await Promise.all([
+      const [s, g, k, st, b] = await Promise.all([
         invoke<AgentStateSnapshot>('agent_state'),
         invoke<Grant[]>('agent_permissions'),
         invoke<boolean>('agent_api_key_present'),
         invoke<RuntimeSettings>('agent_settings'),
         invoke<BudgetStatus>('agent_budget_status'),
-        invoke<boolean>('agent_backup_key_present').catch(() => false),
       ]);
-      setHasElevenKey(await invoke<boolean>('agent_eleven_key_present').catch(() => false));
       setSnap(s);
       setGrants(g);
       setHasKey(k);
-      setHasBackupKey(bk);
       setSettings((prev) => prev ?? st);
       setBudget(b);
     } catch (e) {
@@ -1004,61 +691,11 @@ export default function App() {
     }
   };
 
-  const saveElevenKey = async (clear = false) => {
-    const key = clear ? '' : elevenKeyInput.trim();
-    if (!clear && !key) return;
-    try {
-      await invoke('agent_set_eleven_key', { key });
-      setElevenKeyInput('');
-      setHasElevenKey(!clear);
-      setNotice(clear ? 'ElevenLabs anahtarı silindi.' : 'ElevenLabs anahtarı kaydedildi.');
-    } catch (e) {
-      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
-    }
-  };
-
   const testVoice = () =>
     void say(
       'Merhaba, ben T-Agent. Ne yaptığımı size böyle sesli anlatacağım.',
       voicePrefs,
     );
-
-  const saveKey = async () => {
-    const key = keyInput.trim();
-    if (!key) return;
-    try {
-      await invoke('agent_set_api_key', { key });
-      setKeyInput('');
-      setHasKey(true);
-      setNotice('API anahtarı kaydedildi.');
-    } catch (e) {
-      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
-    }
-  };
-
-  const saveBackupKey = async () => {
-    const key = backupKeyInput.trim();
-    if (!key) return;
-    try {
-      await invoke('agent_set_backup_key', { key });
-      setBackupKeyInput('');
-      setHasBackupKey(true);
-      setNotice('Yedek servis anahtarı kaydedildi.');
-    } catch (e) {
-      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
-    }
-  };
-
-  const toggleFallback = (model: string, on: boolean) => {
-    if (!settings) return;
-    const rest = settings.fallback_models.filter((m) => m !== model);
-    // Sıra her zaman listedeki sırayla aynıdır; listede olmayan özel modeller sonda kalır.
-    const known = FALLBACK_CHOICES.map((m) => m.value).filter((v) =>
-      v === model ? on : rest.includes(v),
-    );
-    const custom = rest.filter((m) => !FALLBACK_CHOICES.some((c) => c.value === m));
-    void saveSettings({ ...settings, fallback_models: [...known, ...custom] });
-  };
 
   const saveSettings = async (next: RuntimeSettings) => {
     setSettings(next);
@@ -1086,12 +723,6 @@ export default function App() {
     localStorage.setItem('tagent.advanced', advanced ? '1' : '0');
   }, [advanced]);
 
-  // Anahtarı zaten kayıtlı olan (güncelleyen) kullanıcıya rehberi gösterme.
-  useEffect(() => {
-    if (hasKey === true && onboardStep === 0) finishOnboarding();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasKey]);
-
   const finishOnboarding = () => {
     localStorage.setItem('tagent.onboarded', '1');
     setOnboardStep(null);
@@ -1102,32 +733,6 @@ export default function App() {
       if (!grants.find((x) => x.capability === cap)?.enabled) await togglePermission(cap, true);
     }
   };
-
-  // Tek adımda Google Gemini: yedek servis olarak kaydeder; NVIDIA anahtarı yoksa ana servis yapar.
-  const saveGeminiKey = async () => {
-    const key = geminiKeyInput.trim();
-    if (!key || !settings) return;
-    try {
-      await invoke('agent_set_backup_key', { key });
-      setGeminiKeyInput('');
-      setHasBackupKey(true);
-      const g = BACKUP_PRESETS[0];
-      await saveSettings({
-        ...settings,
-        backup_enabled: true,
-        backup_base_url: g.value,
-        backup_model: g.defaultModel,
-        backup_first: settings.backup_first || hasKey !== true,
-      });
-      setNotice('Google Gemini anahtarı kaydedildi.');
-    } catch (e) {
-      setNotice(`Anahtar kaydedilemedi: ${String(e)}`);
-    }
-  };
-
-  const geminiReady =
-    !!settings?.backup_enabled && settings.backup_base_url.includes('generativelanguage') && hasBackupKey;
-  const anyKey = hasKey === true || geminiReady;
 
   const newChat = () => {
     setActiveId(null);
@@ -1156,7 +761,6 @@ export default function App() {
   }, [goal]);
 
   const consent = consents[0];
-  const modelLabel = (v: string) => MODELS.find((m) => m.value === v)?.label;
 
   // Görev kutusu: boş ekranda ortada (Perplexity gibi), sohbet varken en altta.
   const composer = (
@@ -1317,16 +921,12 @@ export default function App() {
 
           <main className="feed">
             <div className="column">
-              {hasKey === false && !geminiReady && (
+              {hasKey === false && (
                 <MessageBar intent="warning" className="banner">
                   <MessageBarBody>
-                    <MessageBarTitle>API anahtarı gerekli</MessageBarTitle>
-                    Görev başlatmak için bir NVIDIA NIM anahtarı ekleyin (ya da Ayarlar'dan Google
-                    Gemini gibi bir yedek servisi ana servis yapın). Hızlı komutlar anahtarsız da
-                    çalışır.{' '}
-                    <Link className="bar-link" onClick={() => setShowSettings(true)}>
-                      Anahtar ekle
-                    </Link>
+                    <MessageBarTitle>Yapay zekâ bağlantısı yok</MessageBarTitle>
+                    Bu kurulumda yapay zekâ anahtarı bulunmuyor. Uygulamanın güncel sürümünü
+                    indirin. Hızlı komutlar yine de çalışır.
                   </MessageBarBody>
                 </MessageBar>
               )}
@@ -1440,44 +1040,9 @@ export default function App() {
           </TabList>
           <p className="hint">
             {advanced
-              ? 'Tüm ayarlar görünüyor: modeller, yedek servisler, deneysel özellikler ve kayıtlar.'
-              : 'Yalnızca gerekli ayarlar görünüyor. Model seçimi ve deneysel özellikler için Gelişmiş’e geçin.'}
+              ? 'Tüm ayarlar görünüyor: deneysel özellikler ve kayıtlar.'
+              : 'Yalnızca gerekli ayarlar görünüyor. Deneysel özellikler için Gelişmiş’e geçin.'}
           </p>
-
-          <section>
-            <h2>API anahtarı</h2>
-            <Field
-              label={
-                hasKey ? 'Anahtar kayıtlı. Değiştirmek için yenisini girin.' : 'NVIDIA NIM anahtarı'
-              }
-              hint="build.nvidia.com adresinden ücretsiz alınır. Windows Kimlik Bilgisi Yöneticisi'nde saklanır."
-            >
-              <div className="row">
-                <Input
-                  className="grow"
-                  type="password"
-                  placeholder="nvapi-…"
-                  value={keyInput}
-                  onChange={(_, d) => setKeyInput(d.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') void saveKey();
-                  }}
-                />
-                <Button onClick={saveKey} disabled={!keyInput.trim()}>
-                  Kaydet
-                </Button>
-              </div>
-            </Field>
-            {hasKey && <ConnectionTest target="nim" />}
-            {!advanced && (
-              <GeminiKeyField
-                ready={geminiReady}
-                value={geminiKeyInput}
-                onChange={setGeminiKeyInput}
-                onSave={saveGeminiKey}
-              />
-            )}
-          </section>
 
           {settings && !advanced && (
             <section>
@@ -1499,34 +1064,11 @@ export default function App() {
 
           {settings && advanced && (
             <section>
-              <h2>Model</h2>
-              <Field hint="Ekran görüntüsü okuyabilen (görsel) bir model olmalıdır.">
-                <Combobox
-                  freeform
-                  aria-label="Model"
-                  value={modelLabel(settings.model) ?? settings.model}
-                  selectedOptions={[settings.model]}
-                  onChange={(e) => setSettings({ ...settings, model: e.target.value })}
-                  onBlur={(e) => {
-                    // Kutu model kimliğini değil etiketini gösterir; etiket yazıldıysa kimliğe çevir.
-                    const typed = e.target.value;
-                    const model = MODELS.find((m) => m.label === typed)?.value ?? settings.model;
-                    void saveSettings({ ...settings, model });
-                  }}
-                  onOptionSelect={(_, d) => {
-                    if (d.optionValue) void saveSettings({ ...settings, model: d.optionValue });
-                  }}
-                >
-                  {MODELS.map((m) => (
-                    <Option key={m.value} value={m.value} text={m.label}>
-                      <div className="model-opt">
-                        <span>{m.label}</span>
-                        <Caption1 className="mono">{m.value}</Caption1>
-                      </div>
-                    </Option>
-                  ))}
-                </Combobox>
-              </Field>
+              <h2>Yapay zekâ</h2>
+              <p className="hint">
+                Model: MiMo-V2.6-Pro (yanıt vermezse DeepSeek-V4.1-Flash). Servis: EVREN. Tüm
+                kurulumlarda aynıdır, değiştirilemez.
+              </p>
               <Switch
                 className="switch"
                 checked={settings.fast_path}
@@ -1550,80 +1092,12 @@ export default function App() {
                 }
                 label="Bitti demeden önce sonucu ekranda doğrula (önerilen)"
               />
-              {settings.verify_completion && (
-                <ModelField
-                  label="Doğrulayıcı model"
-                  hint="Boş bırakılırsa doğrulama ana modelle yapılır."
-                  placeholder="Ana model"
-                  value={settings.verifier_model}
-                  onChange={(v) => setSettings({ ...settings, verifier_model: v })}
-                  onCommit={(v) => void saveSettings({ ...settings, verifier_model: v })}
-                />
-              )}
-              <Switch
-                className="switch"
-                checked={settings.grounding_enabled}
-                onChange={(_, d) =>
-                  void saveSettings({
-                    ...settings,
-                    grounding_enabled: d.checked,
-                  })
-                }
-                label="Tıklama noktasını küçük bir modelle ince ayarla (deneysel)"
-              />
-              {settings.grounding_enabled && (
-                <ModelField
-                  label="Konumlandırıcı model"
-                  hint="Yalnızca öğe kimliği olmayan tıklamalarda kullanılır; model bulamazsa planlayıcının noktası kullanılır."
-                  placeholder="Konumlandırıcı model"
-                  value={settings.grounder_model}
-                  onChange={(v) => setSettings({ ...settings, grounder_model: v })}
-                  onCommit={(v) => void saveSettings({ ...settings, grounder_model: v })}
-                />
-              )}
               <Switch
                 className="switch"
                 checked={settings.set_of_marks}
                 onChange={(_, d) => void saveSettings({ ...settings, set_of_marks: d.checked })}
                 label="Ekran görüntüsündeki öğeleri numaralandır (Set-of-Marks, deneysel)"
               />
-            </section>
-          )}
-
-          {settings && advanced && (
-            <section>
-              <h2>NVIDIA yanıt vermezse</h2>
-              <p className="hint">
-                Seçili model meşgulse veya yanıt vermezse görev durmaz; aşağıda işaretli modellerle
-                sırayla devam edilir.
-              </p>
-              <div className="fallbacks">
-                {FALLBACK_CHOICES.filter((m) => m.value !== settings.model).map((m) => (
-                  <Checkbox
-                    key={m.value}
-                    checked={settings.fallback_models.includes(m.value)}
-                    onChange={(_, d) => toggleFallback(m.value, d.checked === true)}
-                    label={m.label}
-                  />
-                ))}
-              </div>
-              <Switch
-                className="switch"
-                checked={settings.backup_enabled}
-                onChange={(_, d) => void saveSettings({ ...settings, backup_enabled: d.checked })}
-                label="Yedek servisi kullan (Google Gemini, OpenRouter, Groq, Ollama…)"
-              />
-              {settings.backup_enabled && (
-                <BackupFields
-                  settings={settings}
-                  hasKey={hasBackupKey}
-                  keyInput={backupKeyInput}
-                  onKeyInput={setBackupKeyInput}
-                  onSaveKey={saveBackupKey}
-                  onChange={(next) => setSettings(next)}
-                  onCommit={(next) => void saveSettings(next)}
-                />
-              )}
             </section>
           )}
 
@@ -1644,78 +1118,6 @@ export default function App() {
               }}
               label="Eller serbest: yaptığım her adımı, sorularımı ve sonucu sesli söylerim"
             />
-            <Field
-              label="Ses"
-              hint={
-                voicePrefs.engine === 'device'
-                  ? 'Windows’un Türkçe sesi. İnternet gerekmez, yazılar bilgisayardan çıkmaz.'
-                  : voicePrefs.engine === 'gemini'
-                    ? geminiReady
-                      ? 'Google Gemini ile doğal ses. Okunan cümleler Google’a gönderilir.'
-                      : 'Önce yukarıya Google Gemini anahtarını ekleyin. O zamana kadar Windows sesi kullanılır.'
-                    : 'ElevenLabs ile çok doğal ses. Okunan cümleler ElevenLabs’e gönderilir. Ücretsiz planda ayda yaklaşık 10.000 karakter, ticari olmayan kullanım.'
-              }
-            >
-              <TabList
-                className="voice-pick"
-                selectedValue={voicePrefs.engine}
-                onTabSelect={(_, d) =>
-                  setVoicePrefs({ ...voicePrefs, engine: d.value as VoiceEngine })
-                }
-                aria-label="Ses"
-              >
-                <Tab value="device">Windows sesi</Tab>
-                <Tab value="gemini">Gemini</Tab>
-                <Tab value="elevenlabs">ElevenLabs</Tab>
-              </TabList>
-            </Field>
-            {voicePrefs.engine === 'elevenlabs' && (
-              <Field
-                label={
-                  hasElevenKey
-                    ? 'ElevenLabs anahtarı kayıtlı. Değiştirmek için yenisini girin.'
-                    : 'ElevenLabs anahtarı'
-                }
-                hint="elevenlabs.io’da ücretsiz hesap açın, elevenlabs.io/app/settings/api-keys adresinden anahtar alın. Windows Kimlik Bilgisi Yöneticisi’nde saklanır."
-              >
-                <div className="row">
-                  <Input
-                    className="grow"
-                    type="password"
-                    placeholder="sk_…"
-                    value={elevenKeyInput}
-                    onChange={(_, d) => setElevenKeyInput(d.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') void saveElevenKey();
-                    }}
-                  />
-                  <Button onClick={() => void saveElevenKey()} disabled={!elevenKeyInput.trim()}>
-                    Kaydet
-                  </Button>
-                  {hasElevenKey && (
-                    <Button appearance="subtle" onClick={() => void saveElevenKey(true)}>
-                      Sil
-                    </Button>
-                  )}
-                </div>
-              </Field>
-            )}
-            {advanced && voicePrefs.engine === 'elevenlabs' && (
-              <Field label="ElevenLabs ses kimliği (voice id)">
-                <Input
-                  value={voicePrefs.elevenVoice}
-                  onChange={(_, d) => setVoicePrefs({ ...voicePrefs, elevenVoice: d.value })}
-                />
-              </Field>
-            )}
-            {advanced && voicePrefs.engine === 'gemini' && (
-              <Field label="Gemini ses modeli">
-                <Input
-                  value={voicePrefs.geminiModel}
-                  onChange={(_, d) => setVoicePrefs({ ...voicePrefs, geminiModel: d.value })}
-                />
-              </Field>
-            )}
             <div className="row">
               <Button icon={<Speaker216Regular />} onClick={testVoice}>
                 Sesi dene
@@ -1886,12 +1288,11 @@ export default function App() {
           <DialogBody>
             <DialogTitle>
               {onboardStep === 0 && 'T-Agent’a hoş geldiniz'}
-              {onboardStep === 1 && 'Yapay zekâ anahtarı'}
-              {onboardStep === 2 && 'İzinler'}
+              {onboardStep === 1 && 'İzinler'}
             </DialogTitle>
             <DialogContent>
               <p className="onb-step" aria-live="polite">
-                Adım {(onboardStep ?? 0) + 1} / 3
+                Adım {(onboardStep ?? 0) + 1} / 2
               </p>
               {onboardStep === 0 && (
                 <ul className="onb-points">
@@ -1921,41 +1322,6 @@ export default function App() {
                 />
               )}
               {onboardStep === 1 && (
-                <div className="onb-keys">
-                  <p className="hint">
-                    Ekrana bakıp karar vermek için ücretsiz bir yapay zekâ anahtarı gerekir. İkisinden
-                    birini girmeniz yeterli. Hızlı komutlar (“sesi kıs”, “Hesap Makinesi’ni aç”)
-                    anahtarsız da çalışır.
-                  </p>
-                  <Field
-                    label={hasKey ? 'NVIDIA anahtarı kayıtlı' : 'NVIDIA NIM anahtarı'}
-                    hint="build.nvidia.com adresinden ücretsiz alınır."
-                  >
-                    <div className="row">
-                      <Input
-                        className="grow"
-                        type="password"
-                        placeholder="nvapi-…"
-                        value={keyInput}
-                        onChange={(_, d) => setKeyInput(d.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') void saveKey();
-                        }}
-                      />
-                      <Button onClick={saveKey} disabled={!keyInput.trim()}>
-                        Kaydet
-                      </Button>
-                    </div>
-                  </Field>
-                  <GeminiKeyField
-                    ready={geminiReady}
-                    value={geminiKeyInput}
-                    onChange={setGeminiKeyInput}
-                    onSave={saveGeminiKey}
-                  />
-                </div>
-              )}
-              {onboardStep === 2 && (
                 <div>
                   <p className="hint">
                     Hangi işleri sormadan yapabileceğimi seçin. Kapalı bırakılanlar görev sırasında
@@ -2000,13 +1366,13 @@ export default function App() {
               ) : (
                 <Button onClick={() => setOnboardStep((onboardStep ?? 1) - 1)}>Geri</Button>
               )}
-              {onboardStep === 2 ? (
+              {onboardStep === 1 ? (
                 <Button appearance="primary" onClick={finishOnboarding}>
                   Başlayalım
                 </Button>
               ) : (
                 <Button appearance="primary" onClick={() => setOnboardStep((onboardStep ?? 0) + 1)}>
-                  {onboardStep === 1 && !anyKey ? 'Şimdilik atla' : 'Sonraki'}
+                  Sonraki
                 </Button>
               )}
             </DialogActions>

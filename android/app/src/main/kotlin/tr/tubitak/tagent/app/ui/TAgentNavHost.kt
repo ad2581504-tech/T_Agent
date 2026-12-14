@@ -127,9 +127,7 @@ fun TAgentNavHost(container: AppContainer) {
         composable(Routes.HOME) {
             val vm: AgentViewModel = viewModel(factory = viewModelFactory { initializer { AgentViewModel(container.agent) } })
             val state by vm.uiState.collectAsStateWithLifecycle()
-            val hasNvidiaKey by container.secrets.hasApiKey.collectAsStateWithLifecycle(initialValue = true)
-            val hasGeminiKey by container.secrets.hasGeminiKey.collectAsStateWithLifecycle(initialValue = true)
-            val hasKey = hasNvidiaKey || hasGeminiKey
+            val hasKey = tr.tubitak.tagent.app.BuildConfig.EVREN_API_KEY.isNotBlank()
             val connected by TAgentAccessibilityService.connected.collectAsStateWithLifecycle()
             // Sesle görev: telefonun konuşma tanıma ekranı (mikrofon izni o uygulamada; T-Agent ses kaydetmez).
             val voicePrompt = androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.voice_prompt)
@@ -198,7 +196,6 @@ fun TAgentNavHost(container: AppContainer) {
                     onNewTask = vm::onNewTask,
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                     onQuickCommand = vm::onQuickCommand,
-                    onOpenApiKey = { nav.navigate(Routes.SETTINGS) },
                     onOpenAutostart = { context.openAutostartSettings() },
                     onOpenBattery = { context.openBatterySettings() },
                     onOpenAccessibilitySettings = { context.openAccessibilitySettings() },

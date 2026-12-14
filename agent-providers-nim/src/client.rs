@@ -237,7 +237,7 @@ impl NimProvider {
         if key.is_empty() {
             return Err(AgentError::provider(
                 "nim",
-                "API anahtarı yok — Ayarlar bölümünden NVIDIA NIM anahtarınızı girin",
+                "Bu kurulumda yapay zekâ anahtarı yok. Uygulamanın güncel sürümünü indirin.",
             ));
         }
         Ok(key)

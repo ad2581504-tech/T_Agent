@@ -16,9 +16,8 @@
     <string name="title_evening">Bu akşam ne yapmamı istersiniz?</string>
     <string name="task_hint">Ne yapayım? Örneğin: Feneri aç</string>
     <string name="task_examples">Yapay zekâyla yapılan örnek görevler</string>
-    <string name="key_card_title">Yapay zekâ anahtarı girilmemiş</string>
-    <string name="key_card_body">Hazır komutlar anahtarsız çalışır. Mesaj yazmak gibi diğer görevler için ücretsiz bir NVIDIA veya Google Gemini anahtarı gerekir.</string>
-    <string name="key_card_action">Anahtar nasıl alınır?</string>
+    <string name="key_card_title">Yapay zekâ bağlantısı yok</string>
+    <string name="key_card_body">Bu kurulumda yapay zekâ anahtarı bulunmuyor. Uygulamanın güncel sürümünü indirin. Hazır komutlar yine de çalışır.</string>
     <string name="shortcut_torch">Feneri aç</string>
     <string name="shortcut_alarms">Alarmlar</string>
     <string name="shortcut_api_key">Anahtar gir</string>
@@ -152,6 +151,7 @@
     <string name="settings_budget">Günlük harcama sınırı (USD)</string>
     <string name="settings_rerun_onboarding">Kurulum adımlarını yeniden göster</string>
     <string name="settings_provider">Yapay zekâ servisi</string>
+    <string name="settings_provider_fixed">Model: MiMo-V2.6-Pro (yanıt vermezse DeepSeek-V4.1-Flash). Servis: EVREN. Tüm telefonlarda aynıdır, ayar gerekmez.</string>
     <string name="settings_provider_body">Görevleri hangi servis yapsın? İkisinin de ücretsiz anahtarı alınabilir.</string>
     <string name="provider_nvidia">NVIDIA</string>
     <string name="provider_gemini">Google Gemini</string>
@@ -299,7 +299,7 @@
     <string name="settings_voice_model_failed">Ses modeli indirilemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.</string>
     <string name="settings_voice_model_retry">Yeniden dene</string>
     <string name="settings_voice">Konuşan ses</string>
-    <string name="settings_voice_body">Telefonun sesi internetsiz çalışır. Gemini ve ElevenLabs daha doğal konuşur; okunan yazı o servise gönderilir.</string>
+    <string name="settings_voice_body">Telefonun Türkçe sesi kullanılır. İnternet gerekmez, okunan yazı telefondan çıkmaz.</string>
     <string name="voice_device">Telefonun sesi</string>
     <string name="voice_gemini">Gemini</string>
     <string name="voice_eleven">ElevenLabs</string>

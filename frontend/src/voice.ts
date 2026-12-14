@@ -34,8 +34,8 @@ export function loadVoicePrefs(): VoicePrefs {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULTS;
     const p = JSON.parse(raw) as Partial<VoicePrefs>;
-    const engine: VoiceEngine =
-      p.engine === 'gemini' || p.engine === 'elevenlabs' ? p.engine : 'device';
+    // Bulut ses servisleri anahtar ayarı gerektirdiği için kaldırıldı; hep Windows sesi.
+    const engine: VoiceEngine = 'device';
     return {
       elder: !!p.elder,
       handsFree: !!p.handsFree,

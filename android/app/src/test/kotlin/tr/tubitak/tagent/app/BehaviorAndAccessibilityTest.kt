@@ -95,12 +95,10 @@ class BehaviorAndAccessibilityTest {
 
     @Test
     fun missingApiKeyShowsTheHelpCard() {
-        var opened = false
         compose.setContent {
-            TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(onOpenApiKey = { opened = true }), apiKeySet = false) }
+            TAgentTheme { HomeScreen(SampleStates.idle, true, HomeActions(), apiKeySet = false) }
         }
-        compose.onNodeWithText("Anahtar nasıl alınır?").performScrollTo().performClick()
-        assertThat(opened).isTrue()
+        compose.onNodeWithText("Yapay zekâ bağlantısı yok").performScrollTo().assertIsDisplayed()
     }
 
     @Test

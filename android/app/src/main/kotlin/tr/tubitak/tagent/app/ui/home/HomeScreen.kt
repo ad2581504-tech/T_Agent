@@ -63,7 +63,6 @@ data class HomeActions(
     val onOpenSettings: () -> Unit = {},
     val onOpenSetup: () -> Unit = {},
     val onQuickCommand: (String) -> Unit = {},
-    val onOpenApiKey: () -> Unit = {},
     val onOpenAutostart: () -> Unit = {},
     val onOpenBattery: () -> Unit = {},
     val onOpenAccessibilitySettings: () -> Unit = {},
@@ -183,7 +182,7 @@ private fun MainPane(
                 QuickCommands(actions.onQuickCommand, simple = elder)
                 EmergencyButton { actions.onQuickCommand(it) }
                 if (!accessibilityEnabled && !serviceBroken) AccessibilityOffCard(actions.onOpenSetup)
-                if (!apiKeySet) ApiKeyCard(actions.onOpenApiKey)
+                if (!apiKeySet) ApiKeyCard()
                 if (!state.showResult && !elder) ExampleTasks(actions.onGoalChange)
             }
         }
@@ -386,9 +385,9 @@ private fun ServiceBrokenCard(actions: HomeActions, onFix: () -> Unit) {
     }
 }
 
-/** Yapay zekâ anahtarı yoksa: hazır komutlar çalışır, diğer görevler için anahtar gerekir. */
+/** Derlemede anahtar yoksa (yerel geliştirme): hazır komutlar çalışır, yapay zekâ görevleri çalışmaz. */
 @Composable
-private fun ApiKeyCard(onOpenApiKey: () -> Unit) {
+private fun ApiKeyCard() {
     Card(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
@@ -403,9 +402,6 @@ private fun ApiKeyCard(onOpenApiKey: () -> Unit) {
                 Text(stringResource(R.string.key_card_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             }
             Text(stringResource(R.string.key_card_body), style = MaterialTheme.typography.bodyMedium)
-            TextButton(onClick = onOpenApiKey, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.key_card_action), style = MaterialTheme.typography.labelLarge)
-            }
         }
     }
 }

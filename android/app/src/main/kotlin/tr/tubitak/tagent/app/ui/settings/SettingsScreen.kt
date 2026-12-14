@@ -167,72 +167,8 @@ fun SettingsScreen(
             HorizontalDivider()
 
             Section(stringResource(R.string.settings_provider))
-            Text(stringResource(R.string.settings_provider_body), style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    AppSettings.PROVIDER_NVIDIA to R.string.provider_nvidia,
-                    AppSettings.PROVIDER_GEMINI to R.string.provider_gemini,
-                ).forEach { (value, label) ->
-                    androidx.compose.material3.FilterChip(
-                        selected = state.settings.provider == value,
-                        onClick = { actions.onProvider(value) },
-                        label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    )
-                }
-            }
-            if (advanced) {
-                SwitchRow(
-                    title = stringResource(R.string.settings_backup),
-                    body = stringResource(R.string.settings_backup_body),
-                    checked = state.settings.useBackup,
-                    onChange = actions.onUseBackup,
-                )
-            }
+            Text(stringResource(R.string.settings_provider_fixed), style = MaterialTheme.typography.bodyMedium)
             HorizontalDivider()
-
-            // Sade görünümde yalnızca seçili servisin anahtarı; gelişmişte ikisi de.
-            val gemini = state.settings.provider == AppSettings.PROVIDER_GEMINI
-            if (advanced || !gemini) {
-                Section(stringResource(R.string.settings_api_key))
-                Text(
-                    stringResource(if (state.hasApiKey) R.string.settings_api_key_saved else R.string.settings_api_key_missing),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                if (!state.hasApiKey) ApiKeyHelp(actions)
-                KeyField(state.apiKeyDraft, stringResource(R.string.settings_api_key_field), actions.onApiKeyDraft)
-                BigButton(stringResource(R.string.settings_save), onClick = actions.onSaveApiKey, enabled = state.apiKeyDraft.isNotBlank())
-                if (state.hasApiKey) {
-                    TextButton(onClick = actions.onClearApiKey, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.settings_clear_key), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                HorizontalDivider()
-            }
-            if (advanced || gemini) {
-                Section(stringResource(R.string.settings_gemini_key))
-                Text(
-                    stringResource(if (state.hasGeminiKey) R.string.settings_api_key_saved else R.string.settings_api_key_missing),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                if (!state.hasGeminiKey) GeminiKeyHelp(actions)
-                KeyField(state.geminiKeyDraft, stringResource(R.string.settings_gemini_key_field), actions.onGeminiKeyDraft)
-                BigButton(stringResource(R.string.settings_save), onClick = actions.onSaveGeminiKey, enabled = state.geminiKeyDraft.isNotBlank())
-                if (state.hasGeminiKey) {
-                    TextButton(onClick = actions.onClearGeminiKey, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text(stringResource(R.string.settings_clear_key), style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-                HorizontalDivider()
-            }
-
-            if (advanced) {
-                Section(stringResource(R.string.settings_models))
-                ModelField(stringResource(R.string.settings_planner), state.settings.plannerModel, actions.onPlanner)
-                ModelField(stringResource(R.string.settings_verifier), state.settings.verifierModel, actions.onVerifier)
-                ModelField(stringResource(R.string.settings_gemini_model), state.settings.geminiModel, actions.onGeminiModel)
-                HorizontalDivider()
-            }
 
             SwitchRow(
                 title = stringResource(R.string.settings_speak),
@@ -333,58 +269,6 @@ private fun VoiceAndLookSection(state: SettingsUiState, actions: SettingsActions
     }
     Text(stringResource(R.string.settings_voice), style = MaterialTheme.typography.titleMedium)
     Text(stringResource(R.string.settings_voice_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    androidx.compose.foundation.layout.FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        listOf(
-            AppSettings.VOICE_DEVICE to R.string.voice_device,
-            AppSettings.VOICE_GEMINI to R.string.voice_gemini,
-            AppSettings.VOICE_ELEVEN to R.string.voice_eleven,
-        ).forEach { (value, label) ->
-            androidx.compose.material3.FilterChip(
-                selected = s.voice == value,
-                onClick = { actions.onVoice(value) },
-                label = { Text(stringResource(label), style = MaterialTheme.typography.labelLarge) },
-                modifier = Modifier.heightIn(min = 48.dp),
-            )
-        }
-    }
-    when {
-        s.voice != AppSettings.VOICE_DEVICE && s.privacyMode ->
-            Text(stringResource(R.string.voice_privacy_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        s.voice == AppSettings.VOICE_GEMINI && !state.hasGeminiKey ->
-            Text(stringResource(R.string.voice_gemini_needs_key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-    }
-    if (s.voice == AppSettings.VOICE_ELEVEN || advanced) {
-        Text(
-            stringResource(if (state.hasElevenKey) R.string.settings_eleven_saved else R.string.settings_eleven_missing),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (!state.hasElevenKey) {
-            TextButton(onClick = actions.onOpenElevenWebsite, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.settings_eleven_get), style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        KeyField(state.elevenKeyDraft, stringResource(R.string.settings_eleven_field), actions.onElevenKeyDraft)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = actions.onPasteElevenKey, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.key_help_paste), style = MaterialTheme.typography.labelLarge)
-            }
-            TextButton(onClick = actions.onSaveElevenKey, enabled = state.elevenKeyDraft.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.settings_save), style = MaterialTheme.typography.labelLarge)
-            }
-            if (state.hasElevenKey) {
-                TextButton(onClick = actions.onClearElevenKey, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.settings_clear_key), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
-    if (advanced) {
-        ModelField(stringResource(R.string.settings_eleven_voice), s.elevenVoiceId, actions.onElevenVoice)
-        ModelField(stringResource(R.string.settings_gemini_tts), s.geminiTtsModel, actions.onGeminiTts)
-    }
     BigOutlinedButton(stringResource(R.string.settings_test_voice), onClick = actions.onTestVoice)
 }
 

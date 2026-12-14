@@ -26,6 +26,9 @@ jobs:
         run: npm ci
 
       - uses: tauri-apps/tauri-action@v0
+        env:
+          # Derlemede uygulamaya gömülür (option_env!); depoda yazılı değildir.
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
 
       - uses: actions/upload-artifact@v4
         with:

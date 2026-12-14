@@ -13,8 +13,10 @@ pub use client::{NimConfig, NimProvider};
 pub use diagnose::{DiagStep, Diagnosis};
 pub use pricing::price_for;
 
-/// Varsayılan uç adresi.
-pub const DEFAULT_BASE_URL: &str = "https://integrate.api.nvidia.com/v1";
+/// Varsayılan uç adresi: SSB EVREN LLM çıkarım servisi (OpenAI uyumlu).
+/// Tüm kurulumlar bu adresi kullanır; kullanıcı ayarı yoktur.
+pub const DEFAULT_BASE_URL: &str = "https://evren-llmapi.ssyz.org.tr/v1";
 
-/// Varsayılan model: Nemotron 3.5 Super VL (görsel girdi alır; canlı testlerde en hızlısı).
-pub const DEFAULT_MODEL: &str = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+/// Varsayılan model: Xiaomi MiMo-V2.6-Pro (görsel girdi alır; EVREN'deki
+/// modeller içinde yayımlanmış en yüksek OSWorld-Verified puanı, 82.0).
+pub const DEFAULT_MODEL: &str = "mimo-v2.6-pro";
