@@ -118,6 +118,51 @@ class AndroidFastActionExecutor(
             missing = "Bu cihazda kamera uygulaması bulunamadı.",
             note = "Çekmek için deklanşöre dokunun.",
         )
+        is FastAction.OpenSettings -> launchFirst(listOf(Intent(action.settingsAction), Intent(Settings.ACTION_SETTINGS)))
+        is FastAction.Media -> media(action.kind)
+        is FastAction.OpenUrl -> launch(Intent(Intent.ACTION_VIEW, Uri.parse(action.url)), missing = "Telefonda internet tarayıcısı bulunamadı.")
+        is FastAction.CalendarEvent -> launch(
+            Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI).apply {
+                putExtra(android.provider.CalendarContract.Events.TITLE, action.title)
+                val c = java.util.Calendar.getInstance().apply {
+                    add(java.util.Calendar.DAY_OF_YEAR, action.dayOffset)
+                    if (action.hour != null) {
+                        set(java.util.Calendar.HOUR_OF_DAY, action.hour); set(java.util.Calendar.MINUTE, action.minute); set(java.util.Calendar.SECOND, 0)
+                    }
+                }
+                if (action.hour == null) putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, c.timeInMillis)
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, c.timeInMillis + 60 * 60 * 1000L)
+            },
+            missing = "Bu telefonda takvim uygulaması bulunamadı.",
+            note = "Kaydetmek için Kaydet'e dokunun.",
+        )
+        is FastAction.AddContact -> launch(
+            Intent(android.provider.ContactsContract.Intents.Insert.ACTION).setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE)
+                .putExtra(android.provider.ContactsContract.Intents.Insert.NAME, action.name)
+                .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, action.phone),
+            missing = "Bu telefonda rehber uygulaması bulunamadı.",
+            note = "Kaydetmek için Kaydet'e dokunun.",
+        )
+        FastAction.VideoCapture -> launch(
+            Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA),
+            missing = "Bu cihazda kamera uygulaması bulunamadı.",
+            note = "Çekmek için kayıt düğmesine dokunun.",
+        )
+    }
+
+    /** Çalan medyaya tuş gönderir (müzik/video uygulaması hangisiyse). */
+    private fun media(kind: FastAction.MediaKind): FastOutcome {
+        val am = context.getSystemService(AudioManager::class.java) ?: return FastOutcome(false, detailTr = "Ses servisine ulaşılamadı.")
+        val code = when (kind) {
+            FastAction.MediaKind.Play -> android.view.KeyEvent.KEYCODE_MEDIA_PLAY
+            FastAction.MediaKind.Pause -> android.view.KeyEvent.KEYCODE_MEDIA_PAUSE
+            FastAction.MediaKind.Next -> android.view.KeyEvent.KEYCODE_MEDIA_NEXT
+            FastAction.MediaKind.Previous -> android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
+        }
+        am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code))
+        am.dispatchMediaKeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code))
+        return FastOutcome(true, verified = false)
     }
 
     private fun openApp(key: String): FastOutcome {

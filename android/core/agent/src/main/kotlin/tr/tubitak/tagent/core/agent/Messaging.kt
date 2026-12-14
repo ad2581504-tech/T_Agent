@@ -43,6 +43,11 @@ internal object MessageParser {
         "facebook", "youtube", "ekran", "kutu", "mesajlar", "rehber", "gruba", "grup", "eczane", "hastane", "polis", "ambulans",
     )
 
+    private val PERSON_NOUNS = setOf("kişiye", "kişisine", "kisiye", "kisisine")
+    private val NAME_LABELS = setOf("adlı", "adli", "isimli", "adındaki", "adindaki", "ismindeki")
+
+    private fun capitalize(w: String) = w.replaceFirstChar { it.titlecase(T) }
+
     /** Akrabalık sözcüğü + iyelik + yönelme: "anneme", "kızıma", "teyzeme", "eşime", "teyzeye". */
     private fun relationDative(word: String): String? {
         val possessive = Regex("^(.+?)(ım|im|um|üm|m)[ae]$").find(word)
@@ -94,7 +99,7 @@ internal object MessageParser {
                 val base = m.groupValues[1]
                 if (base.lowercase(T) !in NOT_PERSON && !WHATSAPP.matches(base.lowercase(T))) {
                     recipientIdx = i
-                    display = base
+                    display = capitalize(base)
                 }
             }
             if (recipientIdx < 0) {
@@ -106,8 +111,44 @@ internal object MessageParser {
             }
             if (recipientIdx >= 0) break
         }
+        // "aziz adlı kişiye", "Aziz isimli kişiye", "Aziz kişisine": ad kesme işaretsiz ve küçük harfle de olabilir.
+        var extraCandidates = emptyList<String>()
+        var namedStart = -1
+        if (recipientIdx < 0) {
+            val k = norm.indexOfFirst { it in PERSON_NOUNS }
+            if (k > 0) {
+                val hasLabel = norm[k - 1] in NAME_LABELS
+                val nameEnd = if (hasLabel) k - 1 else k // dışlayıcı
+                val nameFrom = (nameEnd - 2).coerceAtLeast(0)
+                val nameIdx = (nameFrom until nameEnd).filter { i ->
+                    norm[i] !in SEND_VERBS && norm[i] !in MESSAGE_WORDS && norm[i] !in FastPath.FILLER &&
+                        !WHATSAPP.matches(norm[i]) && !SMS_APP.matches(norm[i])
+                }
+                if (nameIdx.isNotEmpty() && nameIdx.last() == nameEnd - 1 && (hasLabel || norm[k] == "kişisine")) {
+                    // İki sözcük ancak bitişikse ad sayılır ("Ayşe Yılmaz adlı kişiye").
+                    val first = if (nameIdx.size == 2 && nameIdx[0] == nameIdx[1] - 1) nameIdx[0] else nameIdx.last()
+                    display = (first until nameEnd).joinToString(" ") { capitalize(tokens[it].trim(',', '.', '\'')) }
+                    recipientIdx = k
+                    namedStart = first
+                }
+            }
+        }
+        // Uygulama açıkça söylenmişse, hemen ardından gelen kesme işaretsiz yönelme de kişi olabilir:
+        // "whatsapptan azize merhaba yaz" → "Azize" ya da "Aziz" (rehberde hangisi varsa).
+        if (recipientIdx < 0) {
+            val app = norm.indexOfFirst { WHATSAPP.matches(it) || SMS_APP.matches(it) }
+            val i = app + 1
+            if (app >= 0 && i < norm.size && norm[i].length >= 3 && norm[i] !in SEND_VERBS && norm[i] !in MESSAGE_WORDS &&
+                norm[i] !in NOT_PERSON && !tokens[i].contains('\'') && Regex("^\\p{L}+(y?[ea])$").matches(norm[i])
+            ) {
+                val bare = norm[i].replace(Regex("y?[ea]$"), "")
+                display = capitalize(bare)
+                extraCandidates = listOf(capitalize(norm[i]))
+                recipientIdx = i
+            }
+        }
         if (recipientIdx < 0) return null
-        var recipientStart = recipientIdx
+        var recipientStart = if (namedStart >= 0) namedStart else recipientIdx
         // "Ayşe teyzeye" → "Ayşe teyze"
         if (relation && recipientIdx > 0 && tokens[recipientIdx - 1].first().isUpperCase() && norm[recipientIdx - 1] !in SEND_VERBS) {
             display = tokens[recipientIdx - 1] + " " + display
@@ -165,6 +206,7 @@ internal object MessageParser {
 
         val candidates = buildList {
             add(display)
+            addAll(extraCandidates)
             if (relation) {
                 val base = display.lowercase(T)
                 val possessive = Regex("(ım|im|um|üm|m)$")

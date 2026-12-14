@@ -34,6 +34,21 @@ class MessagingTest {
     }
 
     @Test
+    fun `everyday phrasings without apostrophes or capitals`() {
+        val wa = msg("Whatsapptan aziz adlı kişiye uygulama çalıştı yaz")!!
+        assertThat(wa.app).isEqualTo(MessageApp.WhatsApp)
+        assertThat(wa.display).isEqualTo("Aziz")
+        assertThat(wa.text).isEqualTo("uygulama çalıştı")
+        assertThat(msg("whatsapptan Aziz isimli kişiye 'bu bir test mesajıdır' gönder")?.text).isEqualTo("bu bir test mesajıdır")
+        assertThat(msg("Ayşe Yılmaz adlı kişiye SMS at: geliyorum")?.display).isEqualTo("Ayşe Yılmaz")
+        assertThat(msg("aziz'e whatsapptan bu bir test mesajıdır yaz")?.display).isEqualTo("Aziz")
+        val bare = msg("whatsapptan azize bu bir test mesajıdır yaz")!!
+        assertThat(bare.candidates).containsAtLeast("Aziz", "Azize")
+        assertThat(bare.text).isEqualTo("bu bir test mesajıdır")
+        assertThat(msg("aziz adlı kişiye mesaj at")).isNull()
+    }
+
+    @Test
     fun `sms by default, with relations and names`() {
         assertThat(msg("Aziz'e SMS at: bu bir test mesajıdır")?.app).isEqualTo(MessageApp.Sms)
         assertThat(msg("Aziz'e 'bu bir test mesajıdır' diye mesaj gönder")?.app).isEqualTo(MessageApp.Sms)

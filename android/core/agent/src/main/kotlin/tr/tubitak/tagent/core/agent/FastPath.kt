@@ -97,6 +97,25 @@ object FastPath {
 
         /** Yazıyı başka dile çevir (çeviri sitesi açılır). */
         data class Translate(val text: String, val language: String, val languageTr: String) : FastAction
+
+        /** Android ayar sayfası (`android.settings.*` eylemi). */
+        data class OpenSettings(val settingsAction: String) : FastAction
+
+        /** Çalan müziği/videoyu yönet. */
+        data class Media(val kind: MediaKind) : FastAction
+        enum class MediaKind { Play, Pause, Next, Previous }
+
+        /** Bir web sitesini tarayıcıda aç (yalnızca https). */
+        data class OpenUrl(val url: String) : FastAction
+
+        /** Takvim uygulamasını etkinlik bilgisiyle aç; kaydı kullanıcı yapar. */
+        data class CalendarEvent(val title: String, val dayOffset: Int, val hour: Int?, val minute: Int) : FastAction
+
+        /** Rehberi yeni kişi bilgileriyle aç; kaydı kullanıcı yapar. */
+        data class AddContact(val name: String, val phone: String) : FastAction
+
+        /** Kamerayı video modunda aç. */
+        data object VideoCapture : FastAction
     }
 
     enum class Feature(val labelTr: String) {
@@ -273,6 +292,8 @@ object FastPath {
         // Yazı içeren komutlar (not, internette arama) uzun ve noktalamalı olabilir: önce onlara bakılır.
         // Mesajlar en önce: "Aziz'e 'merhaba' yaz" bir not değil, mesajdır.
         MessageParser.parse(goal)?.let { return it }
+        // Takvim/rehber de iki noktalı yazı içerir: nota dönüşmesin diye önce bakılır.
+        FastPathExtra.match(goal)?.let { return it }
         parseText(goal)?.let { return it }
         FastPathMore.match(goal)?.let { return it }
         // Uzun metinler, birden fazla cümle veya virgüllü istekler hiçbir zaman hazır komut değildir.

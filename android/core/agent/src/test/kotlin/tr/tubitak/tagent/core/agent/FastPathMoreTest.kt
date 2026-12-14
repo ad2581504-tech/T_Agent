@@ -115,3 +115,23 @@ class FastPathMoreTest {
         assertThat(FastPath.match("Ayarlardan ekran parlaklığını artır")).isNull()
     }
 }
+
+class FastPathExtraTest {
+    private fun a(goal: String) = FastPath.match(goal)?.action
+
+    @org.junit.Test
+    fun `settings pages, media, websites, calendar, contacts`() {
+        com.google.common.truth.Truth.assertThat(a("Wi-Fi ayarlarını aç")).isEqualTo(FastPath.FastAction.OpenSettings("android.settings.WIFI_SETTINGS"))
+        com.google.common.truth.Truth.assertThat(a("pil ayarlarına git")).isEqualTo(FastPath.FastAction.OpenSettings("android.intent.action.POWER_USAGE_SUMMARY"))
+        com.google.common.truth.Truth.assertThat(a("müziği durdur")).isEqualTo(FastPath.FastAction.Media(FastPath.FastAction.MediaKind.Pause))
+        com.google.common.truth.Truth.assertThat(a("sonraki şarkıya geç")).isEqualTo(FastPath.FastAction.Media(FastPath.FastAction.MediaKind.Next))
+        com.google.common.truth.Truth.assertThat(a("hurriyet.com.tr'yi aç")).isEqualTo(FastPath.FastAction.OpenUrl("https://hurriyet.com.tr"))
+        com.google.common.truth.Truth.assertThat(a("e-devlet sitesini aç")).isEqualTo(FastPath.FastAction.OpenUrl("https://www.turkiye.gov.tr"))
+        com.google.common.truth.Truth.assertThat(a("takvime ekle: yarın saat 10'da doktor")).isEqualTo(FastPath.FastAction.CalendarEvent("doktor", 1, 10, 0))
+        com.google.common.truth.Truth.assertThat(a("rehbere ekle: Ahmet Yılmaz 0532 123 45 67")).isEqualTo(FastPath.FastAction.AddContact("Ahmet Yılmaz", "05321234567"))
+        com.google.common.truth.Truth.assertThat(a("video çek")).isEqualTo(FastPath.FastAction.VideoCapture)
+        // Eski komutlar bozulmaz.
+        com.google.common.truth.Truth.assertThat(a("müzik aç")).isEqualTo(FastPath.FastAction.OpenApp("music"))
+        com.google.common.truth.Truth.assertThat(a("ayarları aç ve wifi'yi kapat")).isNull()
+    }
+}

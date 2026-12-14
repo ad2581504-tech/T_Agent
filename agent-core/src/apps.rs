@@ -95,6 +95,40 @@ const APPS: &[(&str, &str, &str, &[&str])] = &[
         &["saat", "alarm", "alarmlar", "saat uygulaması", "kronometre"],
     ),
     (
+        "calendar",
+        "Takvim",
+        "outlookcal:",
+        &["takvim", "ajanda", "takvim uygulaması"],
+    ),
+    (
+        "weather",
+        "Hava Durumu",
+        "msnweather:",
+        &["hava durumu", "hava durumu uygulaması"],
+    ),
+    (
+        "maps",
+        "Haritalar",
+        "bingmaps:",
+        &["harita", "haritalar", "harita uygulaması"],
+    ),
+    (
+        "taskmgr",
+        "Görev Yöneticisi",
+        "taskmgr.exe",
+        &["görev yöneticisi", "task manager", "taskmgr"],
+    ),
+    (
+        "snip",
+        "Ekran Alıntısı Aracı",
+        "ms-screenclip:",
+        &[
+            "ekran alıntısı",
+            "ekran alıntısı aracı",
+            "ekran kırpma aracı",
+        ],
+    ),
+    (
         "store",
         "Microsoft Store",
         "ms-windows-store:",

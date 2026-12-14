@@ -137,10 +137,7 @@ pub struct RuntimeSettings {
 
 /// Ana model yanıt vermezse EVREN'de sırayla denenecek görsel modeller.
 pub fn default_fallback_models() -> Vec<String> {
-    vec![
-        "mimo-v2.6-pro".to_string(),
-        "qwen3.8-flash-next".to_string(),
-    ]
+    vec!["qwen3-vl-30b".to_string(), "qwen3.8-flash-next".to_string()]
 }
 
 fn default_grounder_model() -> String {
@@ -152,15 +149,16 @@ fn default_true() -> bool {
 }
 
 /// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir): EVREN'deki
-/// DeepSeek-V4.1-Flash. Yedekte MiMo-V2.6-Pro (OSWorld-Verified 82.0).
-pub const DEFAULT_VISION_MODEL: &str = "deepseek-v4.1-flash";
+/// MiMo-V2.6-Pro (OSWorld-Verified 82.0). 2026-12-14 EVREN ölçümünde DeepSeek-V4.1-Flash
+/// 4-6 sn, MiMo 1-3 sn, Qwen3-VL-30B 1 sn sürdü; yedek Qwen3-VL-30B.
+pub const DEFAULT_VISION_MODEL: &str = "mimo-v2.6-pro";
 
 impl Default for RuntimeSettings {
     fn default() -> Self {
         Self {
             model: DEFAULT_VISION_MODEL.to_string(),
             guard_llm_enabled: false,
-            guard_model: "deepseek-v4.1-flash".to_string(),
+            guard_model: "qwen3-vl-30b".to_string(),
             terminology_enabled: true,
             thinking: false,
             verify_completion: true,
