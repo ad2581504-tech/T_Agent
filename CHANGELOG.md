@@ -3,6 +3,18 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.8.0] - 2026-12-14
+
+### Hız
+- Ana model MiMo-V2.6-Pro, yedek Qwen3-VL-30B (DeepSeek'ten yaklaşık 3 kat hızlı ilk yanıt)
+
+### Hazır komutlar
+- Android: kesme işaretsiz kişi adları ("aziz adlı kişiye"), medya tuşları, site, takvim, rehber, video, yeni ayar sayfaları
+- Windows: takvim, hava durumu, harita, görev yöneticisi, ekran alıntısı ve 27 yeni ayar sayfası
+
+### Düzeltme
+- Android: ada ile görev bildirimi üst üste binmiyor
+
 ## [0.7.0] - 2026-12-14
 
 ### Yapay zekâ
