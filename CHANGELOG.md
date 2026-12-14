@@ -3,6 +3,15 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.9.0] - 2026-12-14
+
+### Sade arayüz ("Sakin asistan")
+- Ana ekran: kısa selam, tek kutu, en fazla 4 öneri; hazır komutlar ve 112 "Hazır komutlar" bağlantısında
+- Yazarken öneriler; yapay zekâya sormadan yapılanlar "anında" etiketli
+- Arka planda çok soluk, yavaş kayan bulutlar (görev sürerken ve animasyonlar kapalıyken durur)
+- Onay: Hayır ve Evet eşit boyda; mesajda "Taslak bırak, ben göndereyim"
+- Android ada: geçen süre ve dokununca son adımlar
+
 ## [0.8.0] - 2026-12-14
 
 ### Hız
