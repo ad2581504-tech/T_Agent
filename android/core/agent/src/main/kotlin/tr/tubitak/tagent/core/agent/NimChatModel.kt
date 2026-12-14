@@ -176,9 +176,9 @@ class NimChatModel(
 
         fun errorFor(code: Int, body: String, provider: String = "NVIDIA"): ModelException = when {
             code == 401 || code == 403 || (code == 400 && "API key" in body) ->
-                ModelException("$provider anahtarı geçersiz veya süresi dolmuş. Ayarlar'dan yeni anahtar girin.")
-            code == 404 -> ModelException("$provider: seçilen model bulunamadı. Ayarlar'daki model adını kontrol edin.")
-            code == 429 -> ModelException("$provider şu an çok yoğun veya günlük ücretsiz sınır doldu. Biraz sonra tekrar deneyin.", retryable = true)
+                ModelException("$provider anahtarı kabul edilmedi. Uygulamanın güncel sürümünü indirin.")
+            code == 404 -> ModelException("$provider: model bulunamadı. Uygulamanın güncel sürümünü indirin.")
+            code == 429 -> ModelException("$provider şu an çok yoğun ya da günlük kullanım sınırı doldu (her gece 03.00'te yenilenir). Biraz sonra tekrar deneyin.", retryable = true)
             code in 500..599 -> ModelException("$provider şu an yanıt vermiyor ($code). Biraz sonra tekrar deneyin.", retryable = true)
             else -> ModelException("$provider isteği başarısız oldu ($code).")
         }

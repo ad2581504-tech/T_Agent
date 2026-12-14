@@ -194,7 +194,7 @@ const CAPABILITIES: Capability[] = ['api_access', 'screen_capture', 'mouse', 'ke
 
 const CAP_LABELS: Record<Capability, string> = {
   screen_capture: 'Ekranı görme',
-  api_access: 'NVIDIA NIM API',
+  api_access: 'Yapay zekâ servisi (EVREN)',
   mouse: 'Fare kontrolü',
   keyboard: 'Klavye kontrolü',
   overlay: 'Yapay zekâ imleci',
@@ -227,7 +227,7 @@ const CAP_HINTS: Record<Capability, string> = {
   overlay: 'Ne yaptığını ekranda mavi imleçle gösterir',
 };
 
-/** Sonucu seçilen sesle okur: doğal ses (Gemini / ElevenLabs) ya da Windows'un Türkçe sesi. */
+/** Sonucu Windows'un Türkçe sesiyle okur. */
 function speak(text: string) {
   void say(text, loadVoicePrefs());
 }
@@ -1181,8 +1181,7 @@ export default function App() {
             <p className="usage">
               {budget ? (
                 <>
-                  <strong>{budget.daily_tokens.toLocaleString('tr-TR')}</strong> token,{' '}
-                  <strong>${budget.daily_spent_usd.toFixed(4)}</strong>
+                  <strong>{budget.daily_tokens.toLocaleString('tr-TR')}</strong> token
                 </>
               ) : (
                 '…'
@@ -1434,7 +1433,7 @@ function LiveCard(props: {
         </div>
         {props.quietMs > 45_000 && (props.state === 'planning' || props.state === 'observing') && (
           <div className="live-slow">
-            NVIDIA servisi bu sefer yavaş yanıt veriyor; beklemeye devam ediyorum. Uzun sürerse
+            Yapay zekâ servisi bu sefer yavaş yanıt veriyor; beklemeye devam ediyorum. Uzun sürerse
             durdurup birkaç dakika sonra tekrar deneyebilirsiniz.
           </div>
         )}
@@ -1460,7 +1459,7 @@ function explainError(text: string): { summary: string; detail?: string } {
   const say = (summary: string) => ({ summary, detail: text });
   if (t.includes('429') || t.includes('too many requests') || t.includes('istek limiti'))
     return say(
-      'NVIDIA servisi kısa sürede çok fazla istek aldığı için şu an yanıt vermiyor. Birkaç dakika bekleyip görevi tekrar başlatın.',
+      'Yapay zekâ servisi şu an çok yoğun ya da günlük kullanım sınırı doldu (her gece 03.00’te yenilenir). Birkaç dakika bekleyip görevi tekrar başlatın.',
     );
   if (
     t.includes('503') ||
@@ -1471,7 +1470,7 @@ function explainError(text: string): { summary: string; detail?: string } {
     t.includes('temporarily unavailable')
   )
     return say(
-      "NVIDIA servisi şu an geçici olarak hizmet veremiyor. Bu bilgisayarınızdan kaynaklanmıyor; birkaç dakika sonra tekrar deneyin ya da Ayarlar'dan başka bir model seçin.",
+      'Yapay zekâ servisi şu an geçici olarak hizmet veremiyor. Bu bilgisayarınızdan kaynaklanmıyor; birkaç dakika sonra tekrar deneyin.',
     );
   if (
     t.includes('401') ||
@@ -1479,7 +1478,7 @@ function explainError(text: string): { summary: string; detail?: string } {
     t.includes('unauthorized') ||
     t.includes('api anahtar')
   )
-    return say("NVIDIA API anahtarı kabul edilmedi. Ayarlar'dan anahtarı kontrol edin.");
+    return say('Yapay zekâ servisi bu kurulumun anahtarını kabul etmedi. Uygulamanın güncel sürümünü indirin.');
   if (
     t.includes('timed out') ||
     t.includes('timeout') ||
@@ -1487,7 +1486,7 @@ function explainError(text: string): { summary: string; detail?: string } {
     t.includes('bağlan')
   )
     return say(
-      'Yapay zekâ servisine bağlanılamadı. Nedenini görmek için Ayarlar\'da "Bağlantıyı test et" düğmesine basın; NVIDIA yanıt vermiyorsa yedek servis (ör. Google Gemini) açılabilir.',
+      'Yapay zekâ servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
     );
   return { summary: text };
 }
