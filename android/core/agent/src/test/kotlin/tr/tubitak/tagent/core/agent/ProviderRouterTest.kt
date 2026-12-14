@@ -40,7 +40,7 @@ class ProviderRouterTest {
         val none = ProviderRouter { listOf(ModelRoute("nvidia", ok("n", seen), null, false)) }
         val e = runCatching { none.complete("m", emptyList(), 10) }.exceptionOrNull()
         assertThat(e).isInstanceOf(ModelException::class.java)
-        assertThat((e as ModelException).messageTr).contains("Gemini")
+        assertThat((e as ModelException).messageTr).contains("anahtarı yok")
     }
 
     @Test

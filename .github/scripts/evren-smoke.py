@@ -67,7 +67,9 @@ ok = True
 for model, field in [("mimo-v2.6-pro", True), ("mimo-v2.6-pro", False), ("deepseek-v4.1-flash", True)]:
     code, text, dt = chat(model, field)
     try:
-        answer = json.loads(text)["choices"][0]["message"].get("content")
+        data = json.loads(text)
+        msg = data["choices"][0]["message"]
+        answer = f"yanıt modeli={data.get('model')}, içerik={msg.get('content')!r}, düşünme={len(str(msg.get('reasoning_content') or msg.get('reasoning') or ''))} karakter, usage={data.get('usage')}"
     except Exception:
         answer = text[:500]
     note("notice" if code == 200 else "error", f"EVREN {model} kwargs={field}", f"HTTP {code}, {dt:.1f} sn: {answer}")
