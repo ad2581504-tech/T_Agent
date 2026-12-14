@@ -156,6 +156,13 @@ jobs:
         env:
           EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
         run: python3 .github/scripts/evren-smoke.py
+      - name: EVREN hız ölçümü
+        if: startsWith(github.ref, 'refs/heads/claude/')
+        env:
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+        run: |
+          pip install -q pillow
+          python3 .github/scripts/evren-bench.py
 
   # APK'nın gerçekten kurulup açıldığını eski (Android 8) ve yeni (Android 16)
   # emülatörde doğrular. "Uygulama yüklenmedi" türü hatalar Release'ten önce yakalanır.
