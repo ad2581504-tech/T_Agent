@@ -164,7 +164,7 @@ class AgentTaskService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        /** Görev bildirimi; Android 16'da sistem bunu durum çubuğunda "canlı güncelleme" çipi olarak da gösterebilir. */
+        /** Görev bildirimi: yalnızca bildirim çekmecesinde durur, ekranda açılmaz (canlı durum adada). */
         private fun buildNotification(context: Context, now: String, goal: String?, state: String = "Başlıyor"): Notification =
             NotificationCompat.Builder(context, CHANNEL_TASK)
                 .setSmallIcon(R.drawable.ic_bolt)
@@ -177,8 +177,9 @@ class AgentTaskService : Service() {
                 .setContentIntent(openAppIntent(context))
                 .addAction(0, "Uygulamaya dön", openAppIntent(context))
                 .addAction(0, "Durdur", broadcast(context, ACTION_STOP, 1))
-                .setRequestPromotedOngoing(true)
-                .setShortCriticalText(state)
+                // Canlı durum ekranın üstündeki adada; bildirim öne çıkarılırsa (HyperOS/Android 16
+                // canlı güncelleme) adanın üstüne yüzen bir kart olarak açılıp onunla çakışıyordu.
+                .setSilent(true)
                 .build()
 
         private fun buildConsentNotification(context: Context, id: String, question: String, detail: String): Notification =
