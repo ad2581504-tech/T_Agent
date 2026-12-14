@@ -3,6 +3,12 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.6.0] - 2026-12-14
+
+### Hareket
+- Yeni adımlar ve sonuç kartı alttan yumuşakça gelir, şu anki adım değişince yazı kayarak yenilenir
+- Düğmeler basınca hafifçe küçülür; "hareketi azalt" açıksa yalnızca solma kalır
+
 ## [0.5.0] - 2026-12-13
 
 ### Görünüm
