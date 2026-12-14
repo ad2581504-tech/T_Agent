@@ -17,6 +17,5 @@ pub use pricing::price_for;
 /// Tüm kurulumlar bu adresi kullanır; kullanıcı ayarı yoktur.
 pub const DEFAULT_BASE_URL: &str = "https://evren-llmapi.ssyz.org.tr/v1";
 
-/// Varsayılan model: Xiaomi MiMo-V2.6-Pro (görsel girdi alır; EVREN'deki
-/// modeller içinde yayımlanmış en yüksek OSWorld-Verified puanı, 82.0).
-pub const DEFAULT_MODEL: &str = "mimo-v2.6-pro";
+/// Varsayılan model: DeepSeek-V4.1-Flash (görsel girdi alır, EVREN'de hızlı).
+pub const DEFAULT_MODEL: &str = "deepseek-v4.1-flash";

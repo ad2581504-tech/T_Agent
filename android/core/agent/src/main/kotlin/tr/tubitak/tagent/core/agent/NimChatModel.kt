@@ -101,10 +101,10 @@ class NimChatModel(
 
     companion object {
         const val DEFAULT_BASE_URL = "https://evren-llmapi.ssyz.org.tr/v1"
-        /** EVREN'de yayımlanmış en yüksek computer use puanı (OSWorld-Verified 82.0). */
-        const val EVREN_MODEL = "mimo-v2.6-pro"
-        /** Ana model yanıt vermezse: hızlı, görsel girdi alan model. */
-        const val EVREN_BACKUP_MODEL = "deepseek-v4.1-flash"
+        /** Ana model: hızlı, görsel girdi alan model. */
+        const val EVREN_MODEL = "deepseek-v4.1-flash"
+        /** Ana model yanıt vermezse: OSWorld-Verified 82.0. */
+        const val EVREN_BACKUP_MODEL = "mimo-v2.6-pro"
         /** Google Gemini'nin OpenAI uyumlu adresi. */
         const val GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
         private val JSON = "application/json".toMediaType()

@@ -138,7 +138,7 @@ pub struct RuntimeSettings {
 /// Ana model yanıt vermezse EVREN'de sırayla denenecek görsel modeller.
 pub fn default_fallback_models() -> Vec<String> {
     vec![
-        "deepseek-v4.1-flash".to_string(),
+        "mimo-v2.6-pro".to_string(),
         "qwen3.8-flash-next".to_string(),
     ]
 }
@@ -152,8 +152,8 @@ fn default_true() -> bool {
 }
 
 /// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir): EVREN'deki
-/// MiMo-V2.6-Pro, yayımlanmış en yüksek computer use puanı (OSWorld-Verified 82.0).
-pub const DEFAULT_VISION_MODEL: &str = "mimo-v2.6-pro";
+/// DeepSeek-V4.1-Flash. Yedekte MiMo-V2.6-Pro (OSWorld-Verified 82.0).
+pub const DEFAULT_VISION_MODEL: &str = "deepseek-v4.1-flash";
 
 impl Default for RuntimeSettings {
     fn default() -> Self {

@@ -1066,7 +1066,7 @@ export default function App() {
             <section>
               <h2>Yapay zekâ</h2>
               <p className="hint">
-                Model: MiMo-V2.6-Pro (yanıt vermezse DeepSeek-V4.1-Flash). Servis: EVREN. Tüm
+                Model: DeepSeek-V4.1-Flash (yanıt vermezse MiMo-V2.6-Pro). Servis: EVREN. Tüm
                 kurulumlarda aynıdır, değiştirilemez.
               </p>
               <Switch
