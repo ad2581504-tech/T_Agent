@@ -125,8 +125,8 @@ class AndroidFastActionExecutor(
                 putExtra(android.provider.CalendarContract.Events.TITLE, action.title)
                 val c = java.util.Calendar.getInstance().apply {
                     add(java.util.Calendar.DAY_OF_YEAR, action.dayOffset)
-                    if (action.hour != null) {
-                        set(java.util.Calendar.HOUR_OF_DAY, action.hour); set(java.util.Calendar.MINUTE, action.minute); set(java.util.Calendar.SECOND, 0)
+                    action.hour?.let { h ->
+                        set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, action.minute); set(java.util.Calendar.SECOND, 0)
                     }
                 }
                 if (action.hour == null) putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true)
