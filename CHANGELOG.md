@@ -3,6 +3,13 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.7.0] - 2026-12-14
+
+### Yapay zekâ
+- Tek servis EVREN (https://evren-llmapi.ssyz.org.tr/v1); anahtar derlemede gömülü, ayar yok
+- Ana model DeepSeek-V4.1-Flash, yedek MiMo-V2.6-Pro
+- API anahtarı, model, yedek servis ve bulut ses ayarları kaldırıldı
+
 ## [0.6.0] - 2026-12-14
 
 ### Hareket
