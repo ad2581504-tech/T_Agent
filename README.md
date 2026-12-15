@@ -1,142 +1,263 @@
-# T-Agent: TÜBİTAK Bilgisayar Kullanıcısı Ajanı
+# T_Agent
 
-Windows masaüstünde çalışan, Türkçe öncelikli, API tabanlı bir
-bilgisayar-kullanımı (computer-use) ajanı MVP'si. Rust + Tauri 2 çalışma alanı,
-NVIDIA NIM API (varsayılan model `nvidia/nemotron-3.5-super-vl-120b-a12b`) ya da
-Google Gemini üzerinden. TÜBİTAK
-2026-2027 projesi. Apache-2.0 lisanslı, açık kaynak.
+![Build status](https://img.shields.io/github/actions/workflow/status/ad2581504-tech/T_Agent/ci.yml?style=for-the-badge&logo=githubactions&logoColor=white&label=CI) ![GitHub stars](https://img.shields.io/github/stars/ad2581504-tech/T_Agent?style=for-the-badge&logo=github) ![GitHub forks](https://img.shields.io/github/forks/ad2581504-tech/T_Agent?style=for-the-badge&logo=github) ![GitHub issues](https://img.shields.io/github/issues/ad2581504-tech/T_Agent?style=for-the-badge&logo=github) ![Last commit](https://img.shields.io/github/last-commit/ad2581504-tech/T_Agent?style=for-the-badge&logo=github) ![License](https://img.shields.io/badge/license-LICENSE-green?style=for-the-badge)
 
-## Mimari
+## 📑 Table of Contents
 
-| Crate | Sorumluluk |
-|-------|------------|
-| `agent-core` | Arayüzden bağımsız çalışma zamanı: planlayıcı, izinler, denetim kaydı, guard modeli, risk/bütçe, tipler |
-| `agent-bench` | TR-WinBench: 58 Türkçe Windows görevi, otomatik doğrulayıcılar ve `tr-winbench` çalıştırıcısı (bkz. [bench/README.md](bench/README.md)) |
-| `agent-providers-nim` | NVIDIA NIM SSE streaming istemcisi |
-| `agent-windows` | DXGI/GDI ekran yakalama, UIA ayrıştırma, girdi enjeksiyonu, overlay, Credential Manager saklayıcı |
-| `src-tauri` | Tauri 2 masaüstü kabuğu, IPC komutları, durum yönetimi |
-| `frontend/` | React + TypeScript + Vite arayüzü (sohbet, izin panosu, kill switch, denetim kaydı) |
+- [Description](#description)
+- [Tech Stack](#tech-stack)
+- [Quick Start](#quick-start)
+- [Environment Variables](#environment-variables)
+- [Key Dependencies](#key-dependencies)
+- [Available Scripts](#available-scripts)
+- [Project Structure](#project-structure)
+- [Development Setup](#development-setup)
+- [Contributors](#contributors)
+- [Contributing](#contributing)
+- [License](#license)
 
-## Güvenlik & Gizlilik (KVKK)
+## 📝 Description
 
-- **Default-deny:** Tüm yetenekler (ekran, API, fare, klavye, overlay) varsayılan olarak kapalıdır.
-- **PII maskeleme:** TCKN, IBAN, kredi kartı, e-posta, telefon ve API anahtarları, modele giden **öğe listesinde** (ad, değer, metin dökümü) ve denetim kaydında maskelenir. Ekran görüntüsünde parola alanları karartılır; görüntüdeki diğer metinler maskelenmez (görüntü yine de API'ye gider).
-- **Prompt injection:** `GuardModel` yerel desen taramasıyla ekran metnini tarar. Eşleşme olursa içerik API'ye gitmeden önce kullanıcıya sorulur; reddedilirse görev durur. Düğme/menü adlarındaki eşleşmeler yalnızca uyarıdır. Yalnızca görüntüde olan metin (UIA'da olmayan) taranmaz.
-- **Sonuç doğrulama:** Model `done` dediğinde ekran yeniden yakalanır ve ayrı bir model çağrısı sonucun gerçekten ekranda olup olmadığını kontrol eder; kanıt yoksa görev sürer, tekrar tekrar doğrulanamazsa "başarısız" biter.
-- **Tıklama ince ayarı (deneysel, varsayılan kapalı):** Öğe kimliği olmayan tıklamalarda hedef, küçük bir görsel modelle (Nemotron 3 Nano Omni) ekran görüntüsü üzerinde yeniden bulunur. Model hedefi bulamazsa planlayıcının noktası kullanılır.
-- **Set-of-Marks (deneysel, varsayılan kapalı):** Ekran görüntüsünde tıklanabilir öğeler numaralı kutularla işaretlenir; model hedefi koordinat tahmin etmek yerine numarasıyla seçer.
-- **Doğrudan uygulama açma:** Sık kullanılan uygulamalar ve Ayarlar sayfaları, Başlat menüsünde arama yerine sabit bir izin listesi üzerinden doğrudan açılır.
-- **Hızlı komutlar:** "Not Defteri'ni aç", "sesi kıs", "ekran görüntüsü al" gibi tek adımlık istekler modele sorulmadan, ekran görüntüsü alınmadan uygulanır (NVIDIA kapalıyken de çalışır). Eylemler yine izin ve risk denetiminden geçer; liste `agent-core/src/fastpath.rs`'tedir.
-- **API anahtarı:** Windows Credential Manager (keyring) ile saklanır; asla repoya commitlenmez (`.env` git'ten hariç tutulur).
-- **Kill switch:** `Ctrl+Alt+Shift+K` (uygulama odakta olmasa da çalışır) veya arayüzdeki "Durdur" düğmesi.
+T_Agent — a mobile app built with Android (Native), Java (Gradle), Kotlin, React, Rust, TypeScript, Vite.
 
-## Nasıl çalışır
+## 🛠️ Tech Stack
 
-Her turda: ekran yakalanır → ekran görüntüsü (en fazla 1280 px genişlik) ve
-UI Automation öğe listesi görsel dil modeline gönderilir → model sıradaki
-1-3 eylemi JSON olarak döndürür → eylemler risk/izin katmanlarından geçip
-uygulanır → ekran yeniden yakalanır. Model `done` diyene kadar (en fazla 30
-tur) sürer.
+![Android (Native)](https://img.shields.io/badge/Android%20(Native)-3DDC84?style=for-the-badge&logo=android&logoColor=white) ![Java (Gradle)](https://img.shields.io/badge/Java%20(Gradle)-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white) ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white) ![React](https://img.shields.io/badge/React-61DAFB?style=for-the-badge&logo=react&logoColor=white) ![Rust](https://img.shields.io/badge/Rust-000000?style=for-the-badge&logo=rust&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 
-**Yapay zekâ imleci:** Ajan çalışırken ekranda mavi bir ok imleci, yanında ne
-yaptığını yazan bir etiket, tıklamalarda bir dalga ve ekran kenarında ince
-mavi bir çerçeve görünür. İmleç tüm sistem üzerinde (her uygulamada)
-çalışır, fare tıklamalarını engellemez ve ekran görüntülerine girmez.
+## ⚡ Quick Start
 
-**Model:** Varsayılan `nvidia/nemotron-3.5-super-vl-120b-a12b` (NVIDIA NIM, görsel girdi). Alternatifler: `moonshotai/kimi-k3.1-pro`, `qwen/qwen3.5-397b-a17b`.
-Ekran görüntüsünü okuyabilen bir model gerekir; `NIM_MODEL` veya Ayarlar'dan
-değiştirilebilir. Ayarlar `settings.json`'da kalıcı tutulur.
+```bash
 
-**NVIDIA yanıt vermezse:** Seçili model meşgulse (429/503, zaman aşımı)
-görev, Ayarlar'da işaretli yedek NIM modelleriyle sırayla sürer. İsteğe bağlı
-olarak OpenAI uyumlu bir yedek servis tanımlanabilir: Google Gemini, OpenRouter, Groq ya da
-bu bilgisayarda çalışan Ollama (`http://localhost:11434/v1`) / LM Studio
-(`http://localhost:1234/v1`). Yedek servis istenirse ana servis yapılabilir
-(NVIDIA yedeğe geçer).
+# 1. Clone the repository
+git clone https://github.com/ad2581504-tech/T_Agent.git
 
-## Gereksinimler
-
-- Rust (rustup) + hedef `x86_64-pc-windows-msvc` (Windows derleme/dağıtım için)
-- Node.js + npm (frontend)
-- NVIDIA NIM API anahtarı
-
-## Kurulum (Geliştirme — Linux ana makine)
-
-```sh
-# 1. Depoyu klonlayın / açın
-git clone <depo-adresi> T_Agent && cd T_Agent
-
-# 2. Windows hedefini ekleyin (çapraz derleme denetimi için)
-rustup target add x86_64-pc-windows-msvc
-
-# 3. Ortam değişkenleri (.env — asla commitlemeyin)
-cp .env.example .env   # veya NIM_API_KEY'i doğrudan .env'e yazın
-# .env içeriği:
-#   NIM_API_KEY=nvapi-...
-#   NIM_BASE_URL=https://integrate.api.nvidia.com/v1
-#   NIM_MODEL=moonshotai/kimi-k3.1-pro
-
-# 4. Backend derleme denetimi (Linux ana makine; Tauri kabuğu hariç,
-#    platform katmanı mock'larla çalışır)
-cargo test --workspace --exclude tubitak-bilgisayar-kullanicisi
-cargo fmt --all --check
-cargo clippy --workspace --exclude tubitak-bilgisayar-kullanicisi --all-targets -- -D warnings
-
-# 5. Windows hedefi denetimi (çalıştırılamaz, sadece derlenir)
-cargo check -p agent-windows --target x86_64-pc-windows-msvc
-cargo clippy -p agent-windows --target x86_64-pc-windows-msvc --all-targets -- -D warnings
-
-# 6. Frontend
-cd frontend
+# 2. Install dependencies
 npm install
-npx tsc --noEmit
-npm run build
-cd ..
+
+# 3. Configure environment
+cp .env.example .env   # then fill in the values
+
+# 4. Start the dev server
+npm run dev
 ```
 
-## Windows'ta Derleme ve Dağıtım (.msi)
+## 🔑 Environment Variables
 
-Windows makinesinde:
+The following environment variables are required (see `.env.example`):
 
-```sh
-cd frontend && npm ci && cd ..
-cargo tauri build   # arayüzü derler, exe + .msi üretir (src-tauri/tauri.conf.json)
+```bash
+NIM_API_KEY=
+NIM_MODEL=
+NIM_BASE_URL=
 ```
 
-`cargo-tauri` eklentisi gerekir: `cargo install cargo-tauri`.
+## 📦 Key Dependencies
 
-## İstemci Uygulaması
+```
+@fluentui/react-components: ^9.75.3
+@fluentui/react-icons: ^2.0.347
+@tauri-apps/api: ^2.0.0
+@yogesharc/thinking-orbs: 0.1.2
+react: ^18.3.1
+react-dom: ^18.3.1
+```
 
-1. Uygulamayı açın. Tüm izinler varsayılan olarak **kapalıdır**.
-2. Ayarlar'dan NIM API anahtarını girin (Credential Manager'da saklanır).
-3. Görevi yazın ve "Başlat"a basın (ör. "Not Defteri'ni aç ve Merhaba yaz").
-4. İlk görevde API, ekran, imleç, fare ve klavye izinleri sorulur
-   ("Her zaman izin ver" seçilirse bir daha sorulmaz). Riskli eylemlerde
-   (ödeme, silme, yönetici ayarları) ayrıca onay istenir.
-5. Ajanın ne yaptığını mavi yapay zekâ imlecinden izleyin.
-6. Her şey denetim kaydına (PII maskeli) yazılır (Ayarlar → Kayıtlar).
-7. Acil durdurma: `Ctrl+Alt+Shift+K` veya "Durdur".
+## 🚀 Available Scripts
 
-## Dosya Düzeni
+- **dev** — `npm run dev`
+- **build** — `npm run build`
+- **preview** — `npm run preview`
+- **build** — `cargo build`
+- **run** — `cargo run`
+- **test** — `cargo test`
+
+## 📁 Project Structure
 
 ```
 .
-├── agent-core/           # UI-agnostic runtime
-├── agent-providers-nim/  # NVIDIA NIM sağlayıcısı
-├── agent-windows/        # Windows platform katmanı
-├── src-tauri/            # Tauri 2 kabuğu (main.rs, commands.rs, state.rs, ipc.rs, tauri.conf.json, build.rs)
-├── frontend/             # React + TypeScript + Vite
-├── assets/terminology_tr.json  # Türk terminoloji sözlüğü
-├── .env                  # NIM API anahtarı (commitlenmez)
-├── .gitignore
-├── LICENSE               # Apache-2.0
-├── README.md
+├── .env.example
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md
-└── Cargo.toml            # Çalışma alanı kökü
+├── Cargo.lock
+├── Cargo.toml
+├── LICENSE
+├── MSI_INSTRUCTIONS_WINDOWS.txt
+├── T_Agent_Launch.bat
+├── T_Agent_Launch.ps1
+├── agent-bench
+│   ├── Cargo.toml
+│   └── src
+│       ├── lib.rs
+│       └── main.rs
+├── agent-core
+│   ├── Cargo.toml
+│   └── src
+│       ├── action_executor.rs
+│       ├── apps.rs
+│       ├── audit.rs
+│       ├── budget.rs
+│       ├── error.rs
+│       ├── failover.rs
+│       ├── fastpath.rs
+│       ├── grounder.rs
+│       ├── guard_model.rs
+│       ├── json_extract.rs
+│       ├── lib.rs
+│       ├── overlay_renderer.rs
+│       ├── permission.rs
+│       ├── planner.rs
+│       ├── provider.rs
+│       ├── redaction.rs
+│       ├── risk.rs
+│       ├── runtime.rs
+│       ├── screen_parser.rs
+│       ├── secrets.rs
+│       ├── som.rs
+│       ├── terminology.rs
+│       ├── types.rs
+│       └── verifier.rs
+├── agent-providers-nim
+│   ├── Cargo.toml
+│   └── src
+│       ├── client.rs
+│       ├── diagnose.rs
+│       ├── lib.rs
+│       ├── pricing.rs
+│       └── tts.rs
+├── agent-windows
+│   ├── Cargo.toml
+│   ├── examples
+│   │   └── overlay_preview.rs
+│   └── src
+│       ├── capture
+│       │   ├── dxgi.rs
+│       │   ├── gdi.rs
+│       │   └── mod.rs
+│       ├── hotkey.rs
+│       ├── input
+│       │   ├── executor.rs
+│       │   └── mod.rs
+│       ├── lib.rs
+│       ├── mock.rs
+│       ├── overlay
+│       │   ├── mod.rs
+│       │   ├── renderer.rs
+│       │   └── window.rs
+│       ├── secrets
+│       │   ├── keyring_impl.rs
+│       │   └── mod.rs
+│       └── uia
+│           └── mod.rs
+├── araştırma_özeti.md
+├── assets
+│   ├── app-icon.svg
+│   └── terminology_tr.json
+├── bench
+│   └── tr-winbench.json
+├── docs
+│   └── design-system.md
+├── ekran_goruntusu_plani.md
+├── frontend
+│   ├── index.html
+│   ├── package.json
+│   ├── public
+│   │   ├── cursor.svg
+│   │   └── favicon.svg
+│   ├── src
+│   │   ├── App.tsx
+│   │   ├── Orb.tsx
+│   │   ├── assets
+│   │   │   └── fonts
+│   │   │       ├── AtkinsonHyperlegibleNext.woff2
+│   │   │       ├── GoogleSansFlex.woff2
+│   │   │       ├── OFL-AtkinsonHyperlegibleNext.txt
+│   │   │       └── OFL-GoogleSansFlex.txt
+│   │   ├── index.css
+│   │   ├── main.tsx
+│   │   ├── theme.ts
+│   │   └── voice.ts
+│   ├── tsconfig.json
+│   └── vite.config.ts
+├── kalite_kontrol_listesi.md
+├── kaynak_matrisi.md
+├── rapor_taslagi.md
+├── release-notes
+│   ├── windows-v0.3.0.md
+│   ├── windows-v0.3.1.md
+│   ├── windows-v0.3.2.md
+│   ├── windows-v0.3.3.md
+│   ├── windows-v0.3.4.md
+│   ├── windows-v0.3.5.md
+│   ├── windows-v0.3.6.md
+│   ├── windows-v0.4.0.md
+│   ├── windows-v0.5.0.md
+│   ├── windows-v0.6.0.md
+│   ├── windows-v0.7.0.md
+│   ├── windows-v0.8.0.md
+│   └── windows-v0.9.0.md
+├── src-tauri
+│   ├── Cargo.toml
+│   ├── build.rs
+│   ├── capabilities
+│   │   └── default.json
+│   ├── icons
+│   │   ├── icon.ico
+│   │   └── icon.png
+│   ├── src
+│   │   ├── commands.rs
+│   │   ├── ipc.rs
+│   │   ├── lib.rs
+│   │   ├── main.rs
+│   │   └── state.rs
+│   └── tauri.conf.json
+└── tam_rapor.md
 ```
 
-## İletişişim / Lisans
+## 🛠️ Development Setup
 
-Apache-2.0. Daha fazla bilgi için `CONTRIBUTING.md` ve `LICENSE` dosyalarına
-bakın.
+### Node.js / JavaScript
+1. Install Node.js (v18+ recommended)
+2. Install dependencies: `npm install` (or `yarn` / `pnpm install` / `bun install`)
+3. Start the dev server: see the **Quick Start** above
+
+### Rust
+1. Install Rust via [rustup](https://rustup.rs/)
+2. `cargo build && cargo run`
+
+## 👥 Contributors
+
+Thanks to everyone who has contributed to this project:
+
+<p align="left">
+<a href="https://github.com/claude" title="claude"><img src="https://avatars.githubusercontent.com/u/81847?v=4&s=64" width="64" height="64" alt="claude" style="border-radius:50%" /></a>
+<a href="https://github.com/salihasafkeklikci0-alt" title="salihasafkeklikci0-alt"><img src="https://avatars.githubusercontent.com/u/249350668?v=4&s=64" width="64" height="64" alt="salihasafkeklikci0-alt" style="border-radius:50%" /></a>
+<a href="https://github.com/ad2581504-tech" title="ad2581504-tech"><img src="https://avatars.githubusercontent.com/u/359761103?v=4&s=64" width="64" height="64" alt="ad2581504-tech" style="border-radius:50%" /></a>
+<a href="https://github.com/kekli" title="kekli"><img src="https://avatars.githubusercontent.com/u/7422482?v=4&s=64" width="64" height="64" alt="kekli" style="border-radius:50%" /></a>
+</p>
+
+[See the full list of contributors →](https://github.com/ad2581504-tech/T_Agent/graphs/contributors)
+
+## 👥 Contributing
+
+Contributions are welcome! Here's the standard flow:
+
+1. **Fork** the repository
+2. **Clone** your fork: `git clone https://github.com/ad2581504-tech/T_Agent.git`
+3. **Branch**: `git checkout -b feature/your-feature`
+4. **Commit**: `git commit -m 'feat: add some feature'`
+5. **Push**: `git push origin feature/your-feature`
+6. **Open** a pull request
+
+Please follow the existing code style and include tests for new behavior where applicable.
+
+## 📜 License
+
+This project is licensed under the **LICENSE** License.
+
+---
+
+<div align="center">
+
+[![Made with ReadmeBuddy](https://img.shields.io/badge/Made%20with-ReadmeBuddy-8B5CFF?style=for-the-badge&logo=markdown&logoColor=white)](https://readmebuddy.com)
+
+</div>
