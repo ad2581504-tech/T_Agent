@@ -3,6 +3,11 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [Android 0.9.1] - 2026-12-15
+
+### Düzeltme
+- Android: karanlık temada ana ekran zemini beyaz kalmıyor, başlık okunur renkte
+
 ## [0.9.0] - 2026-12-14
 
 ### Sade arayüz ("Sakin asistan")
