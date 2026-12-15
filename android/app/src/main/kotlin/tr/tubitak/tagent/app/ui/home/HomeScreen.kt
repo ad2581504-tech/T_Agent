@@ -102,7 +102,8 @@ fun HomeScreen(
     /** Eller serbest / uyandırma sözü durumu (ör. "“Merhaba asistan” deyin"); `null` ise gösterilmez. */
     voiceStatus: String? = null,
 ) {
-    androidx.compose.foundation.layout.Box(modifier) {
+    // Zemin burada boyanır: Scaffold saydam (bulutlar görünsün diye), yoksa açık temalı pencere arkadan beyaz görünür.
+    androidx.compose.foundation.layout.Box(modifier.background(MaterialTheme.colorScheme.background)) {
     tr.tubitak.tagent.app.ui.components.AmbientBackground(paused = state.state.isRunning)
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,

@@ -134,7 +134,11 @@ class ScreenshotTest {
     @Test fun home_idle_setup_needed() = shot("14_kurulum_eksik_anahtar_yok", content = home(SampleStates.idle, a11y = false, key = false))
     @Test fun home_fast_verified() = shot("15_hazir_komut_dogrulandi", content = home(SampleStates.fastVerified))
     @Test fun home_fast_applied() = shot("16_hazir_komut_uygulandi", content = home(SampleStates.fastApplied))
-    @Test fun home_idle_dark() = shot("17_gorev_bos_koyu", dark = true, content = home(SampleStates.idle))
+    @Test fun home_idle_dark() {
+        shot("17_gorev_bos_koyu", dark = true, content = home(SampleStates.idle))
+        // Tüm pencere: açık temalı pencere zemini arkadan görünmesin (0.9.0'daki beyaz zemin hatası).
+        captureScreenRoboImage("$DIR/17b_gorev_bos_koyu_tam_ekran.png")
+    }
     @Test fun home_service_broken() = shot("18_hizmet_calismiyor", content = home(SampleStates.idle, broken = true))
     @Test fun home_typed() = shot("02_gorev_yazildi", content = home(SampleStates.typed))
     @Test fun home_running() = shot("03_canli_adim", content = home(SampleStates.running))
