@@ -107,6 +107,8 @@ fun HomeScreen(
     tr.tubitak.tagent.app.ui.components.AmbientBackground(paused = state.state.isRunning)
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        // Saydam zeminde varsayılan yazı rengi siyah kalır; karanlık temada başlık okunmaz.
+        contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
                 colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
