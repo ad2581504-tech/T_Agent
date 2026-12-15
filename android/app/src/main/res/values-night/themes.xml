@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Telefon karanlık temadayken pencere de koyu (HyperOS dahil). -->
+    <style name="Theme.TAgent" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tagent_paper</item>
+    </style>
+    <color name="tagent_paper">#FF191A1A</color>
+</resources>
