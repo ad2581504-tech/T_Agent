@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import {
-  Badge,
   Button,
   Caption1,
   Dialog,
@@ -19,7 +18,6 @@ import {
   MessageBarBody,
   MessageBarTitle,
   OverlayDrawer,
-  Switch,
   Tab,
   TabList,
   Tooltip,
@@ -28,14 +26,11 @@ import {
   ArrowClockwise16Regular,
   ArrowUp24Filled,
   Sparkle20Regular,
-  CheckmarkCircle20Filled,
-  Circle20Regular,
   Cloud20Regular,
   Cursor20Filled,
   CursorClick24Regular,
   CursorHover20Regular,
   Dismiss24Regular,
-  DismissCircle20Filled,
   Eye20Regular,
   Flash20Regular,
   Add20Regular,
@@ -46,12 +41,26 @@ import {
   Play24Filled,
   Settings20Regular,
   Stop24Filled,
-  SubtractCircle20Regular,
   Speaker216Regular,
   ShieldCheckmark20Regular,
   TextEditStyle24Regular,
 } from '@fluentui/react-icons';
 import { Orb, orbModeFor } from './Orb';
+// React Bits (reactbits.dev, MIT + Commons Clause): bileşenlerin resmi kaynak kodu
+// src/reactbits altında, yalnızca metinleri Türkçeleştirildi.
+import AgentGate from './reactbits/AgentGate/AgentGate';
+import BlurText from './reactbits/BlurText/BlurText';
+import ClickSpark from './reactbits/ClickSpark/ClickSpark';
+import CountUp from './reactbits/CountUp/CountUp';
+import DarkVeil from './reactbits/DarkVeil/DarkVeil';
+import FadeContent from './reactbits/FadeContent/FadeContent';
+import GlassSurface from './reactbits/GlassSurface/GlassSurface';
+import ShinyText from './reactbits/ShinyText/ShinyText';
+import SpotlightCard from './reactbits/SpotlightCard/SpotlightCard';
+import SquishSwitch from './reactbits/SquishSwitch/SquishSwitch';
+import StarBorder from './reactbits/StarBorder/StarBorder';
+import StatusMark, { type StatusMarkStatus } from './reactbits/StatusMark/StatusMark';
+import ThoughtLine from './reactbits/ThoughtLine/ThoughtLine';
 import { themeFor } from './theme';
 import {
   consentPrompt,
@@ -240,17 +249,21 @@ function narrate(text: string, flush = false) {
   if (prefs.handsFree) void say(text, prefs, flush);
 }
 
-function usePrefersDark(): boolean {
-  const query = '(prefers-color-scheme: dark)';
-  const [dark, setDark] = useState(() => window.matchMedia(query).matches);
+/** Arka plan hareketi, "hareketi azalt" açıksa durur. */
+function useReducedMotion(): boolean {
+  const query = '(prefers-reduced-motion: reduce)';
+  const [reduce, setReduce] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
-    const on = (e: MediaQueryListEvent) => setDark(e.matches);
+    const on = (e: MediaQueryListEvent) => setReduce(e.matches);
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
   }, []);
-  return dark;
+  return reduce;
 }
+
+// Sayfa vurgu rengi (temadaki koyu tema turkuazı) ve React Bits bileşenlerine verilen renkler.
+const ACCENT = '#5ccbd6';
 
 const RISK_LABELS: Record<RiskLevel, string> = {
   low: 'Düşük risk',
@@ -430,7 +443,9 @@ export default function App() {
 
   const feedEnd = useRef<HTMLDivElement>(null);
   const goalInput = useRef<HTMLTextAreaElement>(null);
-  const dark = usePrefersDark();
+  // Yeni tasarım yalnızca koyu temadır.
+  const dark = true;
+  const reduceMotion = useReducedMotion();
 
   const setFeed = useCallback((fn: (prev: FeedItem[]) => FeedItem[]) => {
     const target = runChatId.current;
@@ -802,7 +817,14 @@ export default function App() {
   const composer = (
     <>
       <div className="suggest-wrap">
-        <div className={`pill ${busy ? 'disabled' : ''} ${suggestOpen ? 'open' : ''}`}>
+        <GlassSurface
+          width="100%"
+          height="auto"
+          borderRadius={28}
+          renderer="svg"
+          backgroundOpacity={0.35}
+          className={`pill ${busy ? 'disabled' : ''} ${suggestOpen ? 'open' : ''}`}
+        >
           <textarea
             ref={goalInput}
             rows={1}
@@ -850,7 +872,7 @@ export default function App() {
               disabled={busy || !goal.trim()}
             />
           </Tooltip>
-        </div>
+        </GlassSurface>
         {suggestOpen && (
           <ul className="suggest" id="suggest-list" role="listbox" aria-label="Öneriler">
             {matches.map((m, i) => (
@@ -886,6 +908,7 @@ export default function App() {
 
   return (
     <FluentProvider theme={themeFor(dark, voicePrefs.elder)}>
+      <ClickSpark sparkColor={ACCENT} sparkCount={8} sparkRadius={18} duration={420}>
       <div
         className={`app ${dark ? 'dark' : 'light'} ${voicePrefs.elder ? 'elder' : ''} ${sidebarOpen ? 'with-sidebar' : ''}`}
       >
@@ -903,14 +926,17 @@ export default function App() {
               />
             </Tooltip>
           </div>
-          <Button
+          <StarBorder
+            as="button"
+            type="button"
             className="new-chat"
-            appearance="primary"
-            icon={<Add20Regular />}
+            color={ACCENT}
+            radius={14}
+            duration={6}
             onClick={newChat}
           >
-            Yeni görev
-          </Button>
+            <Add20Regular aria-hidden /> Yeni görev
+          </StarBorder>
 
           <div className="chat-list">
             {chats.length === 0 && (
@@ -962,11 +988,18 @@ export default function App() {
         {sidebarOpen && <div className="scrim" onClick={() => setSidebarOpen(false)} />}
 
         <div className="main">
-          <div className={`ambient ${busy ? 'paused' : ''}`} aria-hidden>
-            <span />
-            <span />
-            <span />
-          </div>
+          {/* Görev sürerken ve "hareketi azalt" açıkken arka plan durur (işlemci boşta kalsın). */}
+          <DarkVeil
+            className="veil"
+            aria-hidden
+            color="#1f7f8a"
+            speed={0.25}
+            brightness={0.8}
+            grain={0.04}
+            mouseInteraction={false}
+            paused={busy || reduceMotion}
+            quality={0.5}
+          />
           <header className="topbar">
             {!sidebarOpen && (
               <>
@@ -987,7 +1020,16 @@ export default function App() {
               {snap.state !== 'idle' && (
                 <>
                   {busy && <Orb mode={orbModeFor(snap.state)} size={20} />}
-                  {STATE_LABELS[snap.state] ?? snap.state}
+                  {busy ? (
+                    <ShinyText
+                      text={STATE_LABELS[snap.state] ?? snap.state}
+                      color="#a3a8aa"
+                      shineColor="#ecebe7"
+                      speed={2.4}
+                    />
+                  ) : (
+                    (STATE_LABELS[snap.state] ?? snap.state)
+                  )}
                 </>
               )}
             </span>
@@ -1020,13 +1062,27 @@ export default function App() {
               {feed.length === 0 ? (
                 <div className="empty">
                   <p className="greet">{dayPart(new Date().getHours()).greet}</p>
-                  <h1 className="ask">{dayPart(new Date().getHours()).title}</h1>
+                  <h1 className="ask" aria-label={dayPart(new Date().getHours()).title}>
+                    <BlurText
+                      text={dayPart(new Date().getHours()).title}
+                      animateBy="words"
+                      direction="top"
+                      delay={60}
+                    />
+                  </h1>
                   <div className="home-composer">{composer}</div>
                   <div className="examples" role="group" aria-label="Örnek görevler">
                     {HOME_CHIPS.map((ex) => (
-                      <button key={ex} className="example" onClick={() => pick(ex)}>
-                        {ex}
-                      </button>
+                      <SpotlightCard
+                        key={ex}
+                        className="example-card"
+                        spotlightColor="rgba(92, 203, 214, 0.35)"
+                        spotlightSize={180}
+                      >
+                        <button className="example" onClick={() => pick(ex)}>
+                          {ex}
+                        </button>
+                      </SpotlightCard>
                     ))}
                   </div>
                   <button
@@ -1040,14 +1096,16 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <ol className="items">
+                <div className="items" role="list">
                   {feed
                     // Çalışan adım, alttaki "şu an" kartında büyük gösterilir.
                     .filter((it) => !(viewingRun && it.kind === 'step' && it.status === 'running'))
                     .map((it) => (
-                      <FeedRow key={it.id} item={it} />
+                      <FadeContent key={it.id} role="none" trigger="mount" duration={0.35} blur>
+                        <FeedRow item={it} />
+                      </FadeContent>
                     ))}
-                </ol>
+                </div>
               )}
               {viewingRun && (
                 <LiveCard
@@ -1070,6 +1128,7 @@ export default function App() {
           )}
         </div>
       </div>
+      </ClickSpark>
 
       <OverlayDrawer
         position="end"
@@ -1116,16 +1175,18 @@ export default function App() {
           {settings && !advanced && (
             <section>
               <h2>Genel</h2>
-              <Switch
+              <SquishSwitch
+ trackOnColor={ACCENT}
                 className="switch"
                 checked={settings.fast_path}
-                onChange={(_, d) => void saveSettings({ ...settings, fast_path: d.checked })}
+                onChange={(checked) => void saveSettings({ ...settings, fast_path: checked })}
                 label="Basit komutları yapay zekâya sormadan hemen yap (ör. “Not Defteri'ni aç”, “sesi kıs”)"
               />
-              <Switch
+              <SquishSwitch
+ trackOnColor={ACCENT}
                 className="switch"
                 checked={settings.verify_completion}
-                onChange={(_, d) => void saveSettings({ ...settings, verify_completion: d.checked })}
+                onChange={(checked) => void saveSettings({ ...settings, verify_completion: checked })}
                 label="Bitti demeden önce sonucu ekranda kontrol et (önerilen)"
               />
             </section>
@@ -1138,33 +1199,37 @@ export default function App() {
                 Model: MiMo-V2.6-Pro (yanıt vermezse Qwen3-VL-30B). Servis: EVREN. Tüm
                 kurulumlarda aynıdır, değiştirilemez.
               </p>
-              <Switch
+              <SquishSwitch
+ trackOnColor={ACCENT}
                 className="switch"
                 checked={settings.fast_path}
-                onChange={(_, d) => void saveSettings({ ...settings, fast_path: d.checked })}
+                onChange={(checked) => void saveSettings({ ...settings, fast_path: checked })}
                 label="Basit komutları modele sormadan hemen yap (ör. “Not Defteri'ni aç”, “sesi kıs”)"
               />
-              <Switch
+              <SquishSwitch
+ trackOnColor={ACCENT}
                 className="switch"
                 checked={settings.thinking}
-                onChange={(_, d) => void saveSettings({ ...settings, thinking: d.checked })}
+                onChange={(checked) => void saveSettings({ ...settings, thinking: checked })}
                 label="Düşünme modu: daha isabetli, daha yavaş"
               />
-              <Switch
+              <SquishSwitch
+ trackOnColor={ACCENT}
                 className="switch"
                 checked={settings.verify_completion}
-                onChange={(_, d) =>
+                onChange={(checked) =>
                   void saveSettings({
                     ...settings,
-                    verify_completion: d.checked,
+                    verify_completion: checked,
                   })
                 }
                 label="Bitti demeden önce sonucu ekranda doğrula (önerilen)"
               />
-              <Switch
+              <SquishSwitch
+ trackOnColor={ACCENT}
                 className="switch"
                 checked={settings.set_of_marks}
-                onChange={(_, d) => void saveSettings({ ...settings, set_of_marks: d.checked })}
+                onChange={(checked) => void saveSettings({ ...settings, set_of_marks: checked })}
                 label="Ekran görüntüsündeki öğeleri numaralandır (Set-of-Marks, deneysel)"
               />
             </section>
@@ -1172,18 +1237,20 @@ export default function App() {
 
           <section>
             <h2>Görünüm ve ses</h2>
-            <Switch
+            <SquishSwitch
+ trackOnColor={ACCENT}
               className="switch"
               checked={voicePrefs.elder}
-              onChange={(_, d) => setVoicePrefs({ ...voicePrefs, elder: d.checked })}
+              onChange={(checked) => setVoicePrefs({ ...voicePrefs, elder: checked })}
               label="Yaşlı modu: yazılar büyük, ekran sade"
             />
-            <Switch
+            <SquishSwitch
+ trackOnColor={ACCENT}
               className="switch"
               checked={voicePrefs.handsFree}
-              onChange={(_, d) => {
-                if (!d.checked) stopSpeaking();
-                setVoicePrefs({ ...voicePrefs, handsFree: d.checked });
+              onChange={(checked) => {
+                if (!checked) stopSpeaking();
+                setVoicePrefs({ ...voicePrefs, handsFree: checked });
               }}
               label="Eller serbest: yaptığım her adımı, sorularımı ve sonucu sesli söylerim"
             />
@@ -1223,10 +1290,11 @@ export default function App() {
                       <span>{CAP_LABELS[cap]}</span>
                       <Caption1 className="hint">{CAP_HINTS[cap]}</Caption1>
                     </span>
-                    <Switch
-                      aria-label={CAP_LABELS[cap]}
+                    <SquishSwitch
+ trackOnColor={ACCENT}
+                      ariaLabel={CAP_LABELS[cap]}
                       checked={g?.enabled ?? false}
-                      onChange={(_, d) => void togglePermission(cap, d.checked)}
+                      onChange={(checked) => void togglePermission(cap, checked)}
                     />
                   </li>
                 );
@@ -1250,7 +1318,10 @@ export default function App() {
             <p className="usage">
               {budget ? (
                 <>
-                  <strong>{budget.daily_tokens.toLocaleString('tr-TR')}</strong> token
+                  <strong>
+                    <CountUp to={budget.daily_tokens} separator="." duration={1} trigger="load" />
+                  </strong>{' '}
+                  token
                 </>
               ) : (
                 '…'
@@ -1302,19 +1373,6 @@ export default function App() {
             <DialogBody>
               <DialogTitle>{consent.title}</DialogTitle>
               <DialogContent>
-                <Badge
-                  appearance="tint"
-                  shape="rounded"
-                  color={
-                    consent.risk === 'high'
-                      ? 'danger'
-                      : consent.risk === 'medium'
-                        ? 'warning'
-                        : 'informative'
-                  }
-                >
-                  {RISK_LABELS[consent.risk]}
-                </Badge>
                 <p className="pre consent-body">{consent.body}</p>
                 {consent.screenshot && (
                   <img
@@ -1324,18 +1382,21 @@ export default function App() {
                   />
                 )}
               </DialogContent>
-              <DialogActions fluid className="consent-actions">
-                <Button size="large" onClick={() => decide(consent, 'reject')}>
-                  Vazgeç
-                </Button>
-                <Button
-                  size="large"
-                  appearance="primary"
-                  onClick={() => decide(consent, 'approve')}
-                >
-                  İzin ver
-                </Button>
-              </DialogActions>
+              <AgentGate
+                key={consent.requestId}
+                className="consent-gate"
+                title={RISK_LABELS[consent.risk]}
+                description="Karar verene kadar beklerim."
+                icon={<ShieldCheckmark20Regular />}
+                showScope={consent.allowAlways}
+                reversible={false}
+                style={{ width: "100%" }}
+                onDecision={(d, scope) => {
+                  if (d === 'deny') void decide(consent, 'reject');
+                  else if (d === 'allow')
+                    void decide(consent, scope === 'session' ? 'approve_always' : 'approve');
+                }}
+              />
               <div className="consent-more">
                 {/* Mesaj yazıldıysa olduğu gibi bırakıp görevi bitirir; gönderme kullanıcıda kalır. */}
                 {/mesaj|gönder/i.test(`${consent.title} ${consent.body}`) && (
@@ -1346,11 +1407,6 @@ export default function App() {
                     }}
                   >
                     Taslak bırak, ben göndereyim
-                  </button>
-                )}
-                {consent.allowAlways && (
-                  <button className="link-btn" onClick={() => decide(consent, 'approve_always')}>
-                    Bu iş için her zaman izin ver
                   </button>
                 )}
               </div>
@@ -1395,10 +1451,11 @@ export default function App() {
                 </ul>
               )}
               {onboardStep === 0 && (
-                <Switch
+                <SquishSwitch
+ trackOnColor={ACCENT}
                   className="switch onb-elder"
                   checked={voicePrefs.elder}
-                  onChange={(_, d) => setVoicePrefs({ ...voicePrefs, elder: d.checked })}
+                  onChange={(checked) => setVoicePrefs({ ...voicePrefs, elder: checked })}
                   label="Yazılar büyük olsun (yaşlı modu). Sonra Ayarlar’dan değiştirebilirsiniz."
                 />
               )}
@@ -1427,10 +1484,11 @@ export default function App() {
                           <span className="perm-text">
                             <span>{CAP_LABELS[cap]}</span>
                           </span>
-                          <Switch
-                            aria-label={CAP_LABELS[cap]}
+                          <SquishSwitch
+ trackOnColor={ACCENT}
+                            ariaLabel={CAP_LABELS[cap]}
                             checked={g?.enabled ?? false}
-                            onChange={(_, d) => void togglePermission(cap, d.checked)}
+                            onChange={(checked) => void togglePermission(cap, checked)}
                           />
                         </li>
                       );
@@ -1498,10 +1556,28 @@ function LiveCard(props: {
           ? 'Onayınızı bekliyorum'
           : 'Başlıyorum');
   return (
-    <section className="live" aria-live="polite" aria-label="Şu an yapılan">
+    <SpotlightCard
+      className="live"
+      aria-live="polite"
+      aria-label="Şu an yapılan"
+      role="region"
+      spotlightColor="rgba(92, 203, 214, 0.28)"
+      ambient
+    >
       <Orb mode={running ? 'acting' : orbModeFor(props.state)} size={52} className="live-orb" />
       <div className="live-body">
-        <div className="live-headline" key={headline}>{headline}</div>
+        <div className="live-headline">
+          <ThoughtLine
+            label={headline}
+            working
+            glyph="none"
+            collapsible={false}
+            showTimer={false}
+            fontSize={20}
+            className="live-thought"
+          />
+          <span className="sr">{headline}</span>
+        </div>
         <div className="live-meta">
           {STATE_LABELS[props.state]}
           <span aria-hidden> · </span>
@@ -1530,7 +1606,7 @@ function LiveCard(props: {
           Durdur
         </Button>
       </Tooltip>
-    </section>
+    </SpotlightCard>
   );
 }
 
@@ -1586,19 +1662,28 @@ function splitResult(text: string): {
   return { summary: text };
 }
 
+const STEP_MARK: Record<StepStatus, StatusMarkStatus> = {
+  pending: 'pending',
+  running: 'running',
+  done: 'done',
+  failed: 'failed',
+  blocked: 'failed',
+  skipped: 'cancelled',
+};
+
+/** Adım simgesi: React Bits StatusMark. Ekran okuyucu metni yanında ayrıca yazılır. */
 function StepIcon({ status }: { status: StepStatus }) {
-  switch (status) {
-    case 'done':
-      return <CheckmarkCircle20Filled className="ic-done" />;
-    case 'running':
-      return <Cursor20Filled className="ic-running" />;
-    case 'pending':
-      return <Circle20Regular className="ic-muted" />;
-    case 'skipped':
-      return <SubtractCircle20Regular className="ic-muted" />;
-    default:
-      return <DismissCircle20Filled className="ic-failed" />;
-  }
+  return (
+    <span aria-hidden className="step-mark">
+      <StatusMark
+        status={STEP_MARK[status]}
+        size={20}
+        color={ACCENT}
+        doneColor="#3fd08a"
+        errorColor="#ff7a70"
+      />
+    </span>
+  );
 }
 
 const STEP_SR: Record<StepStatus, string> = {
@@ -1613,13 +1698,13 @@ const STEP_SR: Record<StepStatus, string> = {
 function FeedRow({ item }: { item: FeedItem }) {
   switch (item.kind) {
     case 'goal':
-      return <li className="item goal">{item.text}</li>;
+      return <div role="listitem" className="item goal">{item.text}</div>;
     case 'thought':
-      return <li className="item thought">{item.text}</li>;
+      return <div role="listitem" className="item thought">{item.text}</div>;
     case 'step': {
       const showDetail = item.detail && item.status !== 'done' && item.status !== 'running';
       return (
-        <li className={`item step step-${item.status}`}>
+        <div role="listitem" className={`item step step-${item.status}`}>
           <span className="mark">
             <StepIcon status={item.status} />
             <span className="sr">{STEP_SR[item.status]}: </span>
@@ -1628,7 +1713,7 @@ function FeedRow({ item }: { item: FeedItem }) {
             {item.text}
             {showDetail && <span className="step-detail">{item.detail}</span>}
           </span>
-        </li>
+        </div>
       );
     }
     case 'result': {
@@ -1645,7 +1730,17 @@ function FeedRow({ item }: { item: FeedItem }) {
           ? 'Bitti, ama ekrandan kontrol edin'
           : 'Bitti';
       return (
-        <li className="item result">
+        <div role="listitem" className="item result">
+          <SpotlightCard
+            className={`result-card result-${intent}`}
+            spotlightColor={
+              intent === 'error'
+                ? 'rgba(255, 122, 112, 0.3)'
+                : intent === 'warning'
+                  ? 'rgba(240, 190, 90, 0.3)'
+                  : 'rgba(63, 208, 138, 0.3)'
+            }
+          >
           <MessageBar intent={intent} layout="multiline">
             <MessageBarBody>
               <MessageBarTitle>{title}</MessageBarTitle>
@@ -1666,11 +1761,12 @@ function FeedRow({ item }: { item: FeedItem }) {
               )}
             </MessageBarBody>
           </MessageBar>
-        </li>
+          </SpotlightCard>
+        </div>
       );
     }
     case 'note':
-      return <li className="item note">{item.text}</li>;
+      return <div role="listitem" className="item note">{item.text}</div>;
   }
 }
 

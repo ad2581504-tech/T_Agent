@@ -37,8 +37,11 @@
 }
 
 .app.dark {
-  --tg-paper: #191a1a;
-  --tg-rail: #202222;
+  --tg-paper: #07090a;
+  --tg-rail: rgba(18, 22, 24, 0.55);
+  --tg-glass: rgba(22, 27, 29, 0.55);
+  --tg-glass-strong: rgba(18, 22, 24, 0.78);
+  --tg-glass-edge: rgba(255, 255, 255, 0.09);
   --tg-rail-ink: #ecebe7;
   --tg-rail-muted: #b4b7b6;
   --tg-rail-hover: rgba(255, 255, 255, 0.06);
@@ -57,6 +60,9 @@ html,
 body,
 #root {
   margin: 0;
+  /* Uygulama yalnızca koyu tema: light-dark() kullanan React Bits bileşenleri koyu rengi seçer. */
+  color-scheme: dark;
+  background: #07090a;
   height: 100%;
 }
 
@@ -452,33 +458,6 @@ body,
   padding-top: 1px;
 }
 
-.ic-done {
-  color: var(--colorPaletteGreenForeground1);
-}
-
-.ic-failed {
-  color: var(--colorPaletteRedForeground1);
-}
-
-.ic-muted {
-  color: var(--colorNeutralForeground3);
-}
-
-.ic-running {
-  color: var(--colorBrandForeground1);
-  animation: nudge 1.4s ease-in-out infinite;
-}
-
-@keyframes nudge {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(2px, 2px);
-  }
-}
-
 .step-running .step-text {
   font-weight: var(--fontWeightSemibold);
 }
@@ -557,11 +536,6 @@ body,
   color: var(--colorNeutralForeground1);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ic-running {
-    animation: none;
-  }
-}
 
 @media (max-width: 520px) {
   .live {
@@ -861,11 +835,6 @@ kbd {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ic-running {
-    animation: none;
-  }
-}
 
 /* NVIDIA yanıt vermezse: yedek modeller ve yedek servis */
 .settings .fallbacks {
@@ -1352,64 +1321,11 @@ kbd {
   }
 }
 
-/* Arka plan: çok soluk, yavaş kayan üç bulut. Yazının arkasında kalır;
+/* Arka plan: React Bits DarkVeil. Yazının arkasında kalır;
  * görev sürerken ve "hareketi azalt" açıkken durur. */
 .main {
   position: relative;
   isolation: isolate;
-}
-.ambient {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-}
-.ambient span {
-  position: absolute;
-  width: 46vmax;
-  height: 46vmax;
-  border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.55;
-  animation: drift 48s ease-in-out infinite alternate;
-}
-.ambient span:nth-child(1) {
-  left: -12vmax;
-  top: -16vmax;
-  background: #d7ebe9;
-}
-.ambient span:nth-child(2) {
-  right: -14vmax;
-  top: 18vh;
-  background: #dfe8f1;
-  animation-duration: 62s;
-  animation-delay: -20s;
-}
-.ambient span:nth-child(3) {
-  left: 22vw;
-  bottom: -22vmax;
-  background: #f1e8da;
-  animation-duration: 56s;
-  animation-delay: -36s;
-}
-.app.dark .ambient span {
-  opacity: 0.08;
-}
-.ambient.paused span {
-  animation-play-state: paused;
-}
-@keyframes drift {
-  to {
-    transform: translate(6vmax, 4vmax) scale(1.08);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ambient span,
-  .suggest,
-  .suggest-item {
-    animation: none;
-  }
 }
 .feed,
 .composer,
@@ -1417,10 +1333,6 @@ kbd {
   background: transparent;
 }
 
-/* Onay: Vazgeç ve İzin ver eşit; ek seçenekler altta bağlantı. */
-.consent-actions .fui-Button {
-  flex: 1;
-}
 .consent-more {
   display: flex;
   flex-wrap: wrap;
@@ -1443,11 +1355,180 @@ kbd {
   outline: 3px solid var(--colorStrokeFocus2);
   outline-offset: 2px;
 }
-.consent .consent-actions,
 .consent .consent-more {
   grid-column: 1 / -1;
   justify-self: stretch;
 }
-.consent .consent-actions {
+
+/* ============================================================ React Bits yeniden tasarım
+ * Koyu zemin + cam (glassmorphism) yüzeyler. Bileşenlerin kendi CSS'i src/reactbits altında;
+ * burada yalnızca yerleşim ve uygulamanın renkleri var.
+ */
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.veil::after {
+  /* Yazının okunması için perdenin üstüne hafif karartma. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(7, 9, 10, 0.15), rgba(7, 9, 10, 0.65));
+}
+
+.app.dark .sidebar {
+  background: var(--tg-rail);
+  border-right: 1px solid var(--tg-glass-edge);
+  backdrop-filter: blur(22px) saturate(1.2);
+  position: relative;
+  z-index: 2;
+}
+
+/* "Yeni görev": React Bits StarBorder. */
+.sidebar .new-chat {
   display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-size: var(--fontSizeBase400);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sidebar .new-chat:focus-visible {
+  outline: 3px solid var(--tg-teal);
+  outline-offset: 3px;
+}
+
+.chat-item.active {
+  background: rgba(92, 203, 214, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(92, 203, 214, 0.22);
+}
+
+/* Görev kutusu: React Bits GlassSurface. */
+.pill.glass-surface {
+  overflow: visible;
+  border: 1px solid var(--tg-glass-edge);
+  background: var(--tg-glass);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.pill.glass-surface {
+  padding: 0;
+}
+.pill.glass-surface > .glass-surface__content {
+  justify-content: flex-start;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 22px;
+}
+.pill.glass-surface:focus-within {
+  border-color: rgba(92, 203, 214, 0.6);
+  box-shadow:
+    0 0 0 4px rgba(92, 203, 214, 0.14),
+    0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.pill.glass-surface.disabled {
+  opacity: 0.7;
+}
+.suggest {
+  background: var(--tg-glass-strong);
+  backdrop-filter: blur(22px);
+  border-color: var(--tg-glass-edge);
+}
+
+/* Başlık: React Bits BlurText (kelime kelime), selamla aynı hizada. */
+.ask .blur-text,
+.ask > p,
+.ask > span {
+  justify-content: flex-start;
+  margin: 0;
+}
+.greet {
+  color: var(--tg-teal-ink);
+}
+
+/* Örnek kartlar: React Bits SpotlightCard. */
+.example-card.spotlight-card {
+  padding: 0;
+  border-radius: 18px;
+}
+.example-card .example {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+}
+
+/* "Şu an" kartı: SpotlightCard + ThoughtLine; Thinking Orbs aynen yerinde. */
+.live.spotlight-card {
+  position: sticky;
+  border-radius: 22px;
+  background: var(--tg-glass-strong);
+  backdrop-filter: blur(24px) saturate(1.2);
+  border: 1px solid var(--tg-glass-edge);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+.live > * {
+  position: relative;
+  z-index: 1;
+}
+.live-thought {
+  --tl-color: var(--colorNeutralForeground1);
+  font-weight: var(--fontWeightSemibold);
+}
+
+/* Sonuç: SpotlightCard çerçevesinde Fluent mesaj kutusu. */
+.result-card.spotlight-card {
+  padding: 0;
+  border-radius: 16px;
+}
+.result-card .fui-MessageBar {
+  position: relative;
+  z-index: 1;
+  border-radius: 16px;
+  background: rgba(22, 27, 29, 0.6);
+  backdrop-filter: blur(16px);
+}
+
+/* Adım simgesi: React Bits StatusMark. */
+.step-mark {
+  display: inline-flex;
+}
+
+.item.goal {
+  border-top-color: var(--tg-glass-edge);
+}
+
+/* Onay penceresi: cam yüzey + React Bits AgentGate. */
+.app-dialog-glass,
+.consent.consent,
+.onboarding {
+  background: var(--tg-glass-strong, rgba(18, 22, 24, 0.85));
+}
+.consent-gate {
+  margin-top: 16px;
+  grid-column: 1 / -1;
+}
+.consent-gate .agent-gate__art {
+  color: #5ccbd6;
+}
+
+/* Ayarlar: React Bits SquishSwitch. */
+.squish-switch-root.switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 0;
+}
+.squish-switch__label {
+  color: var(--colorNeutralForeground1);
+  font-size: var(--fontSizeBase300);
+  line-height: var(--lineHeightBase300);
 }
