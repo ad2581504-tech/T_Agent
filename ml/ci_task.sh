@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Actions'ta çalışacak görev. Bu dosyayı değiştirip push etmek işi başlatır.
-# Şu anki görev: taban modeli ONNX fp32/INT8'e çevir, uyum ve CPU hızını ölç.
+# Şu anki görev: GroundCUA'daki arşiv (gz) dosyalarını listele.
 set -euo pipefail
 mkdir -p ml/results
-pip install --quiet onnx==1.16.2 onnxruntime==1.19.2
-python ml/export/export_onnx.py --model HongxinLi/GoClick-Base --out /tmp/onnx --check screenspot_v2 --n 60
-cp /tmp/onnx/bench.json ml/results/onnx_bench_base.json
+python - <<'PY'
+from huggingface_hub import HfApi
+fs = HfApi().list_repo_tree("ServiceNow/GroundCUA", repo_type="dataset", recursive=False)
+out = [f"{f.path} {getattr(f, 'size', '')}" for f in fs]
+fs2 = [f for f in HfApi().list_repo_files("ServiceNow/GroundCUA", repo_type="dataset") if not f.endswith((".png", ".json"))]
+open("ml/results/groundcua_files.txt", "w").write("\n".join(out + ["---"] + fs2))
+PY
