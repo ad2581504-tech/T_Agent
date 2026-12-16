@@ -53,8 +53,6 @@ def evaluate(w: Path, model: str, tag: str, a):
     if (w / "data" / "groundcua" / "test.jsonl").exists():
         sets += [("groundcua_en", f"jsonl:{w}/data/groundcua/test.jsonl", "desc", 1.0),
                  ("groundcua_tr", f"jsonl:{w}/data/groundcua/test_tr.jsonl", "tr", 1.0)]
-    for real in Path("/kaggle/input").glob("*/tr_win.jsonl") if Path("/kaggle/input").exists() else []:
-        sets += [("tr_win_real", f"jsonl:{real}", "tr", 1.0), ("tr_win_real_zoom2", f"jsonl:{real}", "tr", 2.0)]
     sets += [("tr_synth_zoom2", f"jsonl:{w}/data/synth_tr_eval/data.jsonl", "tr", 2.0)]
     for name, s, style, zoom in sets:
         if tag == "before":
