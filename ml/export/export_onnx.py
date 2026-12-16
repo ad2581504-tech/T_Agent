@@ -114,7 +114,9 @@ def main():
 
     from onnxruntime.quantization import QuantType, quantize_dynamic
     for n in ("vision_encoder", "text_encoder", "decoder"):
-        quantize_dynamic(os.path.join(a.out, f"{n}.onnx"), os.path.join(a.out, f"{n}_int8.onnx"), weight_type=QuantType.QInt8)
+        # Conv katmanları (ConvInteger) CPU'da desteklenmiyor; yalnız MatMul/Gemm nicemlenir.
+        quantize_dynamic(os.path.join(a.out, f"{n}.onnx"), os.path.join(a.out, f"{n}_int8.onnx"),
+                         weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul", "Gemm"])
     sizes = {f: round(os.path.getsize(os.path.join(a.out, f)) / 2**20, 1) for f in sorted(os.listdir(a.out)) if f.endswith(".onnx")}
     print("boyutlar (MB)", sizes)
 
