@@ -1,0 +1,400 @@
+,{"stream_name":"stdout","time":294.580409332,"data":" \"model\": \"HongxinLi/GoClick-Base\",\r\n"}
+,{"stream_name":"stdout","time":294.580413925,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":294.580423972,"data":" \"style\": \"desc\",\r\n"}
+,{"stream_name":"stdout","time":294.580426951,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":294.580429222,"data":" \"n\": 8,\r\n"}
+,{"stream_name":"stdout","time":294.580431478,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":294.580434311,"data":"  \"ALL\": 37.5,\r\n"}
+,{"stream_name":"stdout","time":294.580468394,"data":"  \"groundcua\": 37.5,\r\n"}
+,{"stream_name":"stdout","time":294.580472505,"data":"  \"groundcua/Button\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":294.580476765,"data":"  \"groundcua/Information Display\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":294.580480615,"data":"  \"groundcua/Input Elements\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":294.580484846,"data":"  \"groundcua/Menu\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":294.580489079,"data":"  \"groundcua/element\": 0.0\r\n"}
+,{"stream_name":"stdout","time":294.580492691,"data":" },\r\n"}
+,{"stream_name":"stdout","time":294.580496091,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":294.580499462,"data":"  \"groundcua/Button\": 2,\r\n"}
+,{"stream_name":"stdout","time":294.580503299,"data":"  \"groundcua\": 8,\r\n"}
+,{"stream_name":"stdout","time":294.580506762,"data":"  \"ALL\": 8,\r\n"}
+,{"stream_name":"stdout","time":294.580510127,"data":"  \"groundcua/Menu\": 1,\r\n"}
+,{"stream_name":"stdout","time":294.580513533,"data":"  \"groundcua/Information Display\": 2,\r\n"}
+,{"stream_name":"stdout","time":294.580517078,"data":"  \"groundcua/Input Elements\": 1,\r\n"}
+,{"stream_name":"stdout","time":294.580520485,"data":"  \"groundcua/element\": 2\r\n"}
+,{"stream_name":"stdout","time":294.580523965,"data":" },\r\n"}
+,{"stream_name":"stdout","time":294.580527275,"data":" \"sec_per_sample\": 0.182,\r\n"}
+,{"stream_name":"stdout","time":294.58053072,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":294.580534302,"data":"}\r\n"}
+,{"stream_name":"stdout","time":296.917208926,"data":"\r\n"}
+,{"stream_name":"stdout","time":296.91725304,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model HongxinLi/GoClick-Base --set jsonl:/tmp/work/data/groundcua/test_tr.jsonl --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/before_groundcua_tr.json --limit 120\r\n"}
+,{"stream_name":"stdout","time":303.155897096,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":303.155931917,"data":"I0000 00:00:1797450749.739701    2766 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":306.902665,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":306.902705262,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":313.177316881,"data":"/usr/local/lib/python3.13/dist-packages/transformers/tokenization_utils_base.py:1617: FutureWarning: `clean_up_tokenization_spaces` was not set. It will be set to `True` by default. This behavior will be deprecated in transformers v4.45, and will be then set to `False` by default. For more details check this issue: https://github.com/huggingface/transformers/issues/31884\r\n"}
+,{"stream_name":"stdout","time":313.177356614,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":314.749721644,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":314.749762796,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":315.004223173,"data":"{\r\n"}
+,{"stream_name":"stdout","time":315.0042635,"data":" \"model\": \"HongxinLi/GoClick-Base\",\r\n"}
+,{"stream_name":"stdout","time":315.004277851,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test_tr.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":315.004283206,"data":" \"style\": \"desc\",\r\n"}
+,{"stream_name":"stdout","time":315.004288018,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":315.004292103,"data":" \"n\": 8,\r\n"}
+,{"stream_name":"stdout","time":315.004296229,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":315.004300306,"data":"  \"ALL\": 37.5,\r\n"}
+,{"stream_name":"stdout","time":315.004304506,"data":"  \"groundcua\": 37.5,\r\n"}
+,{"stream_name":"stdout","time":315.004308596,"data":"  \"groundcua/Button\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":315.004313224,"data":"  \"groundcua/Information Display\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":315.00431743,"data":"  \"groundcua/Input Elements\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":315.004321631,"data":"  \"groundcua/Menu\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":315.004325661,"data":"  \"groundcua/element\": 0.0\r\n"}
+,{"stream_name":"stdout","time":315.004329745,"data":" },\r\n"}
+,{"stream_name":"stdout","time":315.004333668,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":315.004337793,"data":"  \"groundcua/Button\": 2,\r\n"}
+,{"stream_name":"stdout","time":315.004341784,"data":"  \"groundcua\": 8,\r\n"}
+,{"stream_name":"stdout","time":315.004345782,"data":"  \"ALL\": 8,\r\n"}
+,{"stream_name":"stdout","time":315.004356388,"data":"  \"groundcua/Menu\": 1,\r\n"}
+,{"stream_name":"stdout","time":315.004364299,"data":"  \"groundcua/Information Display\": 2,\r\n"}
+,{"stream_name":"stdout","time":315.004376621,"data":"  \"groundcua/Input Elements\": 1,\r\n"}
+,{"stream_name":"stdout","time":315.004378999,"data":"  \"groundcua/element\": 2\r\n"}
+,{"stream_name":"stdout","time":315.004381186,"data":" },\r\n"}
+,{"stream_name":"stdout","time":315.004383319,"data":" \"sec_per_sample\": 0.18,\r\n"}
+,{"stream_name":"stdout","time":315.004385525,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":315.004387754,"data":"}\r\n"}
+,{"stream_name":"stdout","time":317.236371899,"data":"\r\n"}
+,{"stream_name":"stdout","time":317.236399671,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model HongxinLi/GoClick-Base --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style desc --zoom 2.0 --batch 16 --out /tmp/work/results/before_tr_synth_zoom2.json --limit 120\r\n"}
+,{"stream_name":"stdout","time":323.422468353,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":323.422500262,"data":"I0000 00:00:1797450770.030839    2790 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":327.069379988,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":327.069407907,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":333.492236652,"data":"/usr/local/lib/python3.13/dist-packages/transformers/tokenization_utils_base.py:1617: FutureWarning: `clean_up_tokenization_spaces` was not set. It will be set to `True` by default. This behavior will be deprecated in transformers v4.45, and will be then set to `False` by default. For more details check this issue: https://github.com/huggingface/transformers/issues/31884\r\n"}
+,{"stream_name":"stdout","time":333.492287683,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":336.332987251,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":336.333031459,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":351.239868973,"data":"80 örnek, doğruluk 0.525\r\n"}
+,{"stream_name":"stdout","time":358.245488503,"data":"{\r\n"}
+,{"stream_name":"stdout","time":358.245515298,"data":" \"model\": \"HongxinLi/GoClick-Base\",\r\n"}
+,{"stream_name":"stdout","time":358.245520364,"data":" \"set\": \"jsonl:/tmp/work/data/synth_tr_eval/data.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":358.245524976,"data":" \"style\": \"desc\",\r\n"}
+,{"stream_name":"stdout","time":358.245529397,"data":" \"zoom\": 2.0,\r\n"}
+,{"stream_name":"stdout","time":358.245539544,"data":" \"n\": 115,\r\n"}
+,{"stream_name":"stdout","time":358.245557362,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":358.245562442,"data":"  \"ALL\": 55.65,\r\n"}
+,{"stream_name":"stdout","time":358.245567394,"data":"  \"android\": 57.14,\r\n"}
+,{"stream_name":"stdout","time":358.245571743,"data":"  \"android/icon\": 9.09,\r\n"}
+,{"stream_name":"stdout","time":358.245576449,"data":"  \"android/text\": 74.19,\r\n"}
+,{"stream_name":"stdout","time":358.245580673,"data":"  \"win\": 54.79,\r\n"}
+,{"stream_name":"stdout","time":358.245584725,"data":"  \"win/icon\": 8.33,\r\n"}
+,{"stream_name":"stdout","time":358.245598199,"data":"  \"win/text\": 77.55\r\n"}
+,{"stream_name":"stdout","time":358.245602161,"data":" },\r\n"}
+,{"stream_name":"stdout","time":358.245622568,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":358.245626826,"data":"  \"win/icon\": 24,\r\n"}
+,{"stream_name":"stdout","time":358.245630159,"data":"  \"win\": 73,\r\n"}
+,{"stream_name":"stdout","time":358.245633464,"data":"  \"ALL\": 115,\r\n"}
+,{"stream_name":"stdout","time":358.245636643,"data":"  \"win/text\": 49,\r\n"}
+,{"stream_name":"stdout","time":358.245639871,"data":"  \"android/icon\": 11,\r\n"}
+,{"stream_name":"stdout","time":358.245643103,"data":"  \"android\": 42,\r\n"}
+,{"stream_name":"stdout","time":358.245646358,"data":"  \"android/text\": 31\r\n"}
+,{"stream_name":"stdout","time":358.245649674,"data":" },\r\n"}
+,{"stream_name":"stdout","time":358.245652766,"data":" \"sec_per_sample\": 0.212,\r\n"}
+,{"stream_name":"stdout","time":358.245656163,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":358.245659502,"data":"}\r\n"}
+,{"stream_name":"stdout","time":360.57635937,"data":"\r\n"}
+,{"stream_name":"stdout","time":360.576388094,"data":"$ accelerate launch --multi_gpu --num_processes 2 --mixed_precision fp16 ml/train/train.py --model HongxinLi/GoClick-Base --data /tmp/work/data/synth_tr/data.jsonl:1.0 /tmp/work/data/groundcua/train.jsonl:1.0 /tmp/work/data/groundcua/train_tr.jsonl:1.0 --eval /tmp/work/data/synth_tr_eval/data.jsonl --out /tmp/work/ckpt --epochs 0.5 --bs 4 --accum 6 --lr 3e-05 --vision_lr 1e-05 --max_hours 0.2\r\n"}
+,{"stream_name":"stdout","time":364.938745836,"data":"The following values were not passed to `accelerate launch` and had defaults used instead:\r\n"}
+,{"stream_name":"stdout","time":364.938773069,"data":"\t`--num_machines` was set to a value of `1`\r\n"}
+,{"stream_name":"stdout","time":364.9387783,"data":"\t`--dynamo_backend` was set to a value of `'no'`\r\n"}
+,{"stream_name":"stdout","time":364.938782264,"data":"To avoid this warning pass in values for each of the problematic parameters or run `accelerate config`.\r\n"}
+,{"stream_name":"stdout","time":371.536376136,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":371.536415059,"data":"I0000 00:00:1797450818.146153    2826 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":371.637781101,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":371.637807527,"data":"I0000 00:00:1797450818.253874    2827 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":375.545492698,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":375.545522644,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":375.545528631,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":375.545533841,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":378.28313237,"data":"/usr/local/lib/python3.13/dist-packages/transformers/tokenization_utils_base.py:1617: FutureWarning: `clean_up_tokenization_spaces` was not set. It will be set to `True` by default. This behavior will be deprecated in transformers v4.45, and will be then set to `False` by default. For more details check this issue: https://github.com/huggingface/transformers/issues/31884\r\n"}
+,{"stream_name":"stdout","time":378.28319872,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":378.283205431,"data":"/usr/local/lib/python3.13/dist-packages/transformers/tokenization_utils_base.py:1617: FutureWarning: `clean_up_tokenization_spaces` was not set. It will be set to `True` by default. This behavior will be deprecated in transformers v4.45, and will be then set to `False` by default. For more details check this issue: https://github.com/huggingface/transformers/issues/31884\r\n"}
+,{"stream_name":"stdout","time":378.283210695,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":378.689670856,"data":"/tmp/work/data/synth_tr/data.jsonl: 2961 satır, 2961 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":378.689700037,"data":"/tmp/work/data/groundcua/train.jsonl: 495 satır, 495 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":378.689706841,"data":"/tmp/work/data/groundcua/train_tr.jsonl: 252 satır, 252 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":378.68971182,"data":"/tmp/work/data/synth_tr_eval/data.jsonl: 115 satır, 115 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":378.741051299,"data":"/tmp/work/data/synth_tr/data.jsonl: 2961 satır, 2961 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":378.741076843,"data":"/tmp/work/data/groundcua/train.jsonl: 495 satır, 495 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":378.7410816,"data":"/tmp/work/data/groundcua/train_tr.jsonl: 252 satır, 252 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":378.741129661,"data":"/tmp/work/data/synth_tr_eval/data.jsonl: 115 satır, 115 kullanılıyor\r\n"}
+,{"stream_name":"stdout","time":380.061719957,"data":"3708 örnek, 77 optimizasyon adımı, 2 GPU\r\n"}
+,{"stream_name":"stdout","time":384.11324878,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":384.113286622,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":406.936804208,"data":"başlangıç izleme doğruluğu: 53.9\r\n"}
+,{"stream_name":"stdout","time":406.936840005,"data":"huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...\r\n"}
+,{"stream_name":"stdout","time":406.936846761,"data":"To disable this warning, you can either:\r\n"}
+,{"stream_name":"stdout","time":406.936852072,"data":"\t- Avoid using `tokenizers` before the fork if possible\r\n"}
+,{"stream_name":"stdout","time":406.936858026,"data":"\t- Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)\r\n"}
+,{"stream_name":"stdout","time":406.972197719,"data":"huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...\r\n"}
+,{"stream_name":"stdout","time":406.972261122,"data":"To disable this warning, you can either:\r\n"}
+,{"stream_name":"stdout","time":406.972267197,"data":"\t- Avoid using `tokenizers` before the fork if possible\r\n"}
+,{"stream_name":"stdout","time":406.972272307,"data":"\t- Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)\r\n"}
+,{"stream_name":"stdout","time":407.033787732,"data":"huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...\r\n"}
+,{"stream_name":"stdout","time":407.03383519,"data":"To disable this warning, you can either:\r\n"}
+,{"stream_name":"stdout","time":407.0338414,"data":"\t- Avoid using `tokenizers` before the fork if possible\r\n"}
+,{"stream_name":"stdout","time":407.033846263,"data":"\t- Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)\r\n"}
+,{"stream_name":"stdout","time":407.033850962,"data":"huggingface/tokenizers: The current process just got forked, after parallelism has already been used. Disabling parallelism to avoid deadlocks...\r\n"}
+,{"stream_name":"stdout","time":407.084540345,"data":"To disable this warning, you can either:\r\n"}
+,{"stream_name":"stdout","time":407.084583778,"data":"\t- Avoid using `tokenizers` before the fork if possible\r\n"}
+,{"stream_name":"stdout","time":407.084589325,"data":"\t- Explicitly set the environment variable TOKENIZERS_PARALLELISM=(true | false)\r\n"}
+,{"stream_name":"stdout","time":413.723123203,"data":"/usr/local/lib/python3.13/dist-packages/torch/autograd/graph.py:869: UserWarning: Grad strides do not match bucket view strides. This may indicate grad was not created according to the gradient layout contract, or that the param's strides changed since DDP was constructed.  This is not an error, but may impair performance.\r\n"}
+,{"stream_name":"stdout","time":413.723159733,"data":"grad.sizes() = [1024, 1, 3, 3], strides() = [9, 1, 3, 1]\r\n"}
+,{"stream_name":"stdout","time":413.723164158,"data":"bucket_view.sizes() = [1024, 1, 3, 3], strides() = [9, 9, 3, 1] (Triggered internally at /pytorch/torch/csrc/distributed/c10d/reducer.cpp:332.)\r\n"}
+,{"stream_name":"stdout","time":413.723167884,"data":"  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass\r\n"}
+,{"stream_name":"stdout","time":414.178784923,"data":"/usr/local/lib/python3.13/dist-packages/torch/autograd/graph.py:869: UserWarning: Grad strides do not match bucket view strides. This may indicate grad was not created according to the gradient layout contract, or that the param's strides changed since DDP was constructed.  This is not an error, but may impair performance.\r\n"}
+,{"stream_name":"stdout","time":414.178816666,"data":"grad.sizes() = [1024, 1, 3, 3], strides() = [9, 1, 3, 1]\r\n"}
+,{"stream_name":"stdout","time":414.17882115,"data":"bucket_view.sizes() = [1024, 1, 3, 3], strides() = [9, 9, 3, 1] (Triggered internally at /pytorch/torch/csrc/distributed/c10d/reducer.cpp:332.)\r\n"}
+,{"stream_name":"stdout","time":414.178825168,"data":"  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass\r\n"}
+,{"stream_name":"stdout","time":651.53215405,"data":"adım 50/77 kayıp 1.2685 lr 3.65e-06 4.5 dk\r\n"}
+,{"stream_name":"stdout","time":785.489440096,"data":"kaydedildi: /tmp/work/ckpt/final\r\n"}
+,{"stream_name":"stdout","time":786.693650184,"data":"[rank0]:[W1216 20:00:33.320191319 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())\r\n"}
+,{"stream_name":"stdout","time":789.687705871,"data":"\r\n"}
+,{"stream_name":"stdout","time":789.687737723,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_tr_synth.json --limit 120\r\n"}
+,{"stream_name":"stdout","time":795.917623237,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":795.917656753,"data":"I0000 00:00:1797451242.496906    2910 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":799.465515031,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":799.465546187,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":807.812712414,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":807.812750774,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":816.178557368,"data":"80 örnek, doğruluk 0.662\r\n"}
+,{"stream_name":"stdout","time":820.431762085,"data":"{\r\n"}
+,{"stream_name":"stdout","time":820.431797449,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":820.431809316,"data":" \"set\": \"jsonl:/tmp/work/data/synth_tr_eval/data.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":820.431813195,"data":" \"style\": \"tr\",\r\n"}
+,{"stream_name":"stdout","time":820.431816705,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":820.431820021,"data":" \"n\": 115,\r\n"}
+,{"stream_name":"stdout","time":820.431823192,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":820.431826444,"data":"  \"ALL\": 66.96,\r\n"}
+,{"stream_name":"stdout","time":820.431829811,"data":"  \"android\": 85.71,\r\n"}
+,{"stream_name":"stdout","time":820.431833001,"data":"  \"android/icon\": 54.55,\r\n"}
+,{"stream_name":"stdout","time":820.431836243,"data":"  \"android/text\": 96.77,\r\n"}
+,{"stream_name":"stdout","time":820.431839398,"data":"  \"win\": 56.16,\r\n"}
+,{"stream_name":"stdout","time":820.431842506,"data":"  \"win/icon\": 16.67,\r\n"}
+,{"stream_name":"stdout","time":820.431845647,"data":"  \"win/text\": 75.51\r\n"}
+,{"stream_name":"stdout","time":820.431848859,"data":" },\r\n"}
+,{"stream_name":"stdout","time":820.431851958,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":820.43185511,"data":"  \"win/icon\": 24,\r\n"}
+,{"stream_name":"stdout","time":820.431858491,"data":"  \"win\": 73,\r\n"}
+,{"stream_name":"stdout","time":820.431861615,"data":"  \"ALL\": 115,\r\n"}
+,{"stream_name":"stdout","time":820.431864753,"data":"  \"win/text\": 49,\r\n"}
+,{"stream_name":"stdout","time":820.431867858,"data":"  \"android/icon\": 11,\r\n"}
+,{"stream_name":"stdout","time":820.431871013,"data":"  \"android\": 42,\r\n"}
+,{"stream_name":"stdout","time":820.431874146,"data":"  \"android/text\": 31\r\n"}
+,{"stream_name":"stdout","time":820.431877346,"data":" },\r\n"}
+,{"stream_name":"stdout","time":820.431880396,"data":" \"sec_per_sample\": 0.131,\r\n"}
+,{"stream_name":"stdout","time":820.431883626,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":820.431886939,"data":"}\r\n"}
+,{"stream_name":"stdout","time":822.714776795,"data":"\r\n"}
+,{"stream_name":"stdout","time":822.714809221,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set screenspot_v2 --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_ssv2.json --limit 120\r\n"}
+,{"stream_name":"stdout","time":828.894692027,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":828.894725559,"data":"I0000 00:00:1797451275.482807    2934 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":832.493406433,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":832.493437695,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":843.427071691,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":843.427111238,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":849.974927372,"data":"80 örnek, doğruluk 0.812\r\n"}
+,{"stream_name":"stdout","time":854.020204101,"data":"{\r\n"}
+,{"stream_name":"stdout","time":854.020238858,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":854.020245282,"data":" \"set\": \"screenspot_v2\",\r\n"}
+,{"stream_name":"stdout","time":854.020250577,"data":" \"style\": \"desc\",\r\n"}
+,{"stream_name":"stdout","time":854.020263361,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":854.020268476,"data":" \"n\": 120,\r\n"}
+,{"stream_name":"stdout","time":854.020273838,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":854.020278779,"data":"  \"ALL\": 76.67,\r\n"}
+,{"stream_name":"stdout","time":854.020283994,"data":"  \"windows\": 76.67,\r\n"}
+,{"stream_name":"stdout","time":854.020289551,"data":"  \"windows/icon\": 67.86,\r\n"}
+,{"stream_name":"stdout","time":854.020294691,"data":"  \"windows/text\": 84.38\r\n"}
+,{"stream_name":"stdout","time":854.020299843,"data":" },\r\n"}
+,{"stream_name":"stdout","time":854.020304897,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":854.020310283,"data":"  \"windows/icon\": 56,\r\n"}
+,{"stream_name":"stdout","time":854.020315757,"data":"  \"windows\": 120,\r\n"}
+,{"stream_name":"stdout","time":854.02032088,"data":"  \"ALL\": 120,\r\n"}
+,{"stream_name":"stdout","time":854.020326554,"data":"  \"windows/text\": 64\r\n"}
+,{"stream_name":"stdout","time":854.020331713,"data":" },\r\n"}
+,{"stream_name":"stdout","time":854.020336548,"data":" \"sec_per_sample\": 0.131,\r\n"}
+,{"stream_name":"stdout","time":854.020342128,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":854.020347512,"data":"}\r\n"}
+,{"stream_name":"stdout","time":856.402296494,"data":"\r\n"}
+,{"stream_name":"stdout","time":856.402329603,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test.jsonl --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_en.json --limit 120\r\n"}
+,{"stream_name":"stdout","time":862.436408067,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":862.43644016,"data":"I0000 00:00:1797451309.040672    2965 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":865.985982106,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":865.986019275,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":872.973136096,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":872.973169647,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":873.27778595,"data":"{\r\n"}
+,{"stream_name":"stdout","time":873.277815725,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":873.277821417,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":873.277826685,"data":" \"style\": \"desc\",\r\n"}
+,{"stream_name":"stdout","time":873.277831517,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":873.277835417,"data":" \"n\": 8,\r\n"}
+,{"stream_name":"stdout","time":873.277839649,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":873.277843506,"data":"  \"ALL\": 25.0,\r\n"}
+,{"stream_name":"stdout","time":873.277847478,"data":"  \"groundcua\": 25.0,\r\n"}
+,{"stream_name":"stdout","time":873.2778514,"data":"  \"groundcua/Button\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":873.277855351,"data":"  \"groundcua/Information Display\": 50.0,\r\n"}
+,{"stream_name":"stdout","time":873.277859257,"data":"  \"groundcua/Input Elements\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":873.277863048,"data":"  \"groundcua/Menu\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":873.277868881,"data":"  \"groundcua/element\": 0.0\r\n"}
+,{"stream_name":"stdout","time":873.277877622,"data":" },\r\n"}
+,{"stream_name":"stdout","time":873.27788024,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":873.277882962,"data":"  \"groundcua/Button\": 2,\r\n"}
+,{"stream_name":"stdout","time":873.277885663,"data":"  \"groundcua\": 8,\r\n"}
+,{"stream_name":"stdout","time":873.277888235,"data":"  \"ALL\": 8,\r\n"}
+,{"stream_name":"stdout","time":873.277890763,"data":"  \"groundcua/Menu\": 1,\r\n"}
+,{"stream_name":"stdout","time":873.277893332,"data":"  \"groundcua/Information Display\": 2,\r\n"}
+,{"stream_name":"stdout","time":873.277895933,"data":"  \"groundcua/Input Elements\": 1,\r\n"}
+,{"stream_name":"stdout","time":873.277898555,"data":"  \"groundcua/element\": 2\r\n"}
+,{"stream_name":"stdout","time":873.277901128,"data":" },\r\n"}
+,{"stream_name":"stdout","time":873.277903557,"data":" \"sec_per_sample\": 0.188,\r\n"}
+,{"stream_name":"stdout","time":873.277906181,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":873.277908884,"data":"}\r\n"}
+,{"stream_name":"stdout","time":875.510636846,"data":"\r\n"}
+,{"stream_name":"stdout","time":875.510665205,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test_tr.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_tr.json --limit 120\r\n"}
+,{"stream_name":"stdout","time":881.549194323,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":881.549215841,"data":"I0000 00:00:1797451328.146593    2989 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":885.093214699,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":885.093248995,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":892.238028096,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":892.23806639,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":892.543514174,"data":"{\r\n"}
+,{"stream_name":"stdout","time":892.543546562,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":892.543555337,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test_tr.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":892.543558171,"data":" \"style\": \"tr\",\r\n"}
+,{"stream_name":"stdout","time":892.54356061,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":892.54356304,"data":" \"n\": 8,\r\n"}
+,{"stream_name":"stdout","time":892.543565389,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":892.543567804,"data":"  \"ALL\": 25.0,\r\n"}
+,{"stream_name":"stdout","time":892.543570211,"data":"  \"groundcua\": 25.0,\r\n"}
+,{"stream_name":"stdout","time":892.543572515,"data":"  \"groundcua/Button\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":892.543574856,"data":"  \"groundcua/Information Display\": 50.0,\r\n"}
+,{"stream_name":"stdout","time":892.543577311,"data":"  \"groundcua/Input Elements\": 0.0,\r\n"}
+,{"stream_name":"stdout","time":892.543579646,"data":"  \"groundcua/Menu\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":892.543582012,"data":"  \"groundcua/element\": 0.0\r\n"}
+,{"stream_name":"stdout","time":892.543584684,"data":" },\r\n"}
+,{"stream_name":"stdout","time":892.543587003,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":892.543589291,"data":"  \"groundcua/Button\": 2,\r\n"}
+,{"stream_name":"stdout","time":892.543591619,"data":"  \"groundcua\": 8,\r\n"}
+,{"stream_name":"stdout","time":892.543593877,"data":"  \"ALL\": 8,\r\n"}
+,{"stream_name":"stdout","time":892.54362004,"data":"  \"groundcua/Menu\": 1,\r\n"}
+,{"stream_name":"stdout","time":892.543628121,"data":"  \"groundcua/Information Display\": 2,\r\n"}
+,{"stream_name":"stdout","time":892.543632124,"data":"  \"groundcua/Input Elements\": 1,\r\n"}
+,{"stream_name":"stdout","time":892.543635673,"data":"  \"groundcua/element\": 2\r\n"}
+,{"stream_name":"stdout","time":892.54363919,"data":" },\r\n"}
+,{"stream_name":"stdout","time":892.543642525,"data":" \"sec_per_sample\": 0.188,\r\n"}
+,{"stream_name":"stdout","time":892.543646088,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":892.54364963,"data":"}\r\n"}
+,{"stream_name":"stdout","time":894.879970748,"data":"\r\n"}
+,{"stream_name":"stdout","time":894.879999802,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 2.0 --batch 16 --out /tmp/work/results/after_tr_synth_zoom2.json --limit 120\r\n"}
+,{"stream_name":"stdout","time":901.023027845,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":901.023056132,"data":"I0000 00:00:1797451347.645192    3013 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":904.569060775,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":904.569089452,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":912.9217508,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":912.921787643,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":928.32058604,"data":"80 örnek, doğruluk 0.625\r\n"}
+,{"stream_name":"stdout","time":935.566377477,"data":"{\r\n"}
+,{"stream_name":"stdout","time":935.566409596,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":935.566413921,"data":" \"set\": \"jsonl:/tmp/work/data/synth_tr_eval/data.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":935.566417083,"data":" \"style\": \"tr\",\r\n"}
+,{"stream_name":"stdout","time":935.566419928,"data":" \"zoom\": 2.0,\r\n"}
+,{"stream_name":"stdout","time":935.566422685,"data":" \"n\": 115,\r\n"}
+,{"stream_name":"stdout","time":935.566425415,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":935.566428161,"data":"  \"ALL\": 64.35,\r\n"}
+,{"stream_name":"stdout","time":935.566432049,"data":"  \"android\": 73.81,\r\n"}
+,{"stream_name":"stdout","time":935.566450905,"data":"  \"android/icon\": 45.45,\r\n"}
+,{"stream_name":"stdout","time":935.566455842,"data":"  \"android/text\": 83.87,\r\n"}
+,{"stream_name":"stdout","time":935.566460897,"data":"  \"win\": 58.9,\r\n"}
+,{"stream_name":"stdout","time":935.566465755,"data":"  \"win/icon\": 16.67,\r\n"}
+,{"stream_name":"stdout","time":935.566470461,"data":"  \"win/text\": 79.59\r\n"}
+,{"stream_name":"stdout","time":935.566474592,"data":" },\r\n"}
+,{"stream_name":"stdout","time":935.566478629,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":935.56648273,"data":"  \"win/icon\": 24,\r\n"}
+,{"stream_name":"stdout","time":935.566487003,"data":"  \"win\": 73,\r\n"}
+,{"stream_name":"stdout","time":935.566491049,"data":"  \"ALL\": 115,\r\n"}
+,{"stream_name":"stdout","time":935.566495151,"data":"  \"win/text\": 49,\r\n"}
+,{"stream_name":"stdout","time":935.566499171,"data":"  \"android/icon\": 11,\r\n"}
+,{"stream_name":"stdout","time":935.566503329,"data":"  \"android\": 42,\r\n"}
+,{"stream_name":"stdout","time":935.566510594,"data":"  \"android/text\": 31\r\n"}
+,{"stream_name":"stdout","time":935.566514813,"data":" },\r\n"}
+,{"stream_name":"stdout","time":935.566524309,"data":" \"sec_per_sample\": 0.219,\r\n"}
+,{"stream_name":"stdout","time":935.566527424,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":935.566530236,"data":"}\r\n"}
+,{"stream_name":"stdout","time":937.847595086,"data":"\r\n"}
+,{"stream_name":"stdout","time":937.847637759,"data":"$ /usr/bin/python3 ml/export/export_onnx.py --model /tmp/work/ckpt/final --out /tmp/work/onnx --check jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --n 60\r\n"}
+,{"stream_name":"stdout","time":943.979702266,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":943.979735258,"data":"I0000 00:00:1797451390.581006    3037 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":947.269111771,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":947.26914304,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":952.967785644,"data":"meta {'start_ids': [2, 0], 'eos': 2, 'image_size': [768, 768], 'image_mean': [0.485, 0.456, 0.406], 'image_std': [0.229, 0.224, 0.225]}\r\n"}
+,{"stream_name":"stdout","time":952.967814188,"data":"Traceback (most recent call last):\r\n"}
+,{"stream_name":"stdout","time":952.967819395,"data":"  File \"/kaggle/working/t_agent/ml/export/export_onnx.py\", line 148, in \u003cmodule\u003e\r\n"}
+,{"stream_name":"stdout","time":952.967823738,"data":"    main()\r\n"}
+,{"stream_name":"stdout","time":952.9678269,"data":"    ~~~~^^\r\n"}
+,{"stream_name":"stdout","time":952.967831876,"data":"  File \"/kaggle/working/t_agent/ml/export/export_onnx.py\", line 106, in main\r\n"}
+,{"stream_name":"stdout","time":952.967840802,"data":"    torch.onnx.export(VisionEnc(m), (pv,), os.path.join(a.out, \"vision_encoder.onnx\"), input_names=[\"pixel_values\"],\r\n"}
+,{"stream_name":"stdout","time":952.967843657,"data":"    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n"}
+,{"stream_name":"stdout","time":952.967846026,"data":"                      output_names=[\"image_features\"], dynamic_axes={\"pixel_values\": {0: \"b\"}, \"image_features\": {0: \"b\"}}, **kw)\r\n"}
+,{"stream_name":"stdout","time":952.967849023,"data":"                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n"}
+,{"stream_name":"stdout","time":952.967851404,"data":"  File \"/usr/local/lib/python3.13/dist-packages/torch/onnx/__init__.py\", line 286, in export\r\n"}
+,{"stream_name":"stdout","time":952.96785381,"data":"    from torch.onnx._internal.exporter import _compat\r\n"}
+,{"stream_name":"stdout","time":952.967856054,"data":"  File \"/usr/local/lib/python3.13/dist-packages/torch/onnx/_internal/exporter/_compat.py\", line 16, in \u003cmodule\u003e\r\n"}
+,{"stream_name":"stdout","time":952.967858672,"data":"    from torch.onnx._internal.exporter import (\r\n"}
+,{"stream_name":"stdout","time":952.967860951,"data":"    ...\u003c6 lines\u003e...\r\n"}
+,{"stream_name":"stdout","time":952.96786317,"data":"    )\r\n"}
+,{"stream_name":"stdout","time":952.967865326,"data":"  File \"/usr/local/lib/python3.13/dist-packages/torch/onnx/_internal/exporter/_core.py\", line 19, in \u003cmodule\u003e\r\n"}
+,{"stream_name":"stdout","time":952.967867705,"data":"    import onnxscript\r\n"}
+,{"stream_name":"stdout","time":952.967869867,"data":"ModuleNotFoundError: No module named 'onnxscript'\r\n"}
+,{"stream_name":"stdout","time":955.049346886,"data":"Traceback (most recent call last):\r\n"}
+,{"stream_name":"stdout","time":955.049386736,"data":"  File \"/kaggle/working/t_agent/ml/kaggle/pipeline.py\", line 131, in \u003cmodule\u003e\r\n"}
+,{"stream_name":"stdout","time":955.049391736,"data":"    main()\r\n"}
+,{"stream_name":"stdout","time":955.049394589,"data":"    ~~~~^^\r\n"}
+,{"stream_name":"stdout","time":955.049397834,"data":"  File \"/kaggle/working/t_agent/ml/kaggle/pipeline.py\", line 125, in main\r\n"}
+,{"stream_name":"stdout","time":955.049400905,"data":"    sh(f\"{PY} ml/export/export_onnx.py --model {w}/ckpt/final --out {w}/onnx --check jsonl:{w}/data/synth_tr_eval/data.jsonl --n 60\")\r\n"}
+,{"stream_name":"stdout","time":955.049404105,"data":"    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n"}
+,{"stream_name":"stdout","time":955.049423394,"data":"  File \"/kaggle/working/t_agent/ml/kaggle/pipeline.py\", line 24, in sh\r\n"}
+,{"stream_name":"stdout","time":955.049428384,"data":"    subprocess.run(cmd, shell=True, check=True, cwd=REPO, **kw)\r\n"}
+,{"stream_name":"stdout","time":955.049448223,"data":"    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n"}
+,{"stream_name":"stdout","time":955.049453077,"data":"  File \"/usr/lib/python3.13/subprocess.py\", line 578, in run\r\n"}
+,{"stream_name":"stdout","time":955.049457155,"data":"    raise CalledProcessError(retcode, process.args,\r\n"}
+,{"stream_name":"stdout","time":955.049461072,"data":"                             output=stdout, stderr=stderr)\r\n"}
+,{"stream_name":"stdout","time":955.049465125,"data":"subprocess.CalledProcessError: Command '/usr/bin/python3 ml/export/export_onnx.py --model /tmp/work/ckpt/final --out /tmp/work/onnx --check jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --n 60' returned non-zero exit status 1.\r\n"}
+,{"stream_name":"stdout","time":1011.898472625,"data":"-rw-r--r-- 1 root root 949M Dec 16 20:04 /kaggle/working/goclick_tr.zip\r\n"}
+,{"stream_name":"stderr","time":1012.362269439,"data":"Traceback (most recent call last):\n"}
+,{"stream_name":"stderr","time":1012.363089978,"data":"  File \"\u003cstring\u003e\", line 1, in \u003cmodule\u003e\n"}
+,{"stream_name":"stderr","time":1012.363106008,"data":"    import sys;import papermill as pm;pm.execute_notebook(\"__notebook__.ipynb\",\"__notebook__.ipynb\",progress_bar=False,log_output=True,stdout_file=sys.stdout,stderr_file=sys.stderr,allow_errors=False,timeout=43200)\n"}
+,{"stream_name":"stderr","time":1012.363116838,"data":"                                      ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":1012.363120265,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 131, in execute_notebook\n"}
+,{"stream_name":"stderr","time":1012.363123285,"data":"    raise_for_execution_errors(nb, output_path)\n"}
+,{"stream_name":"stderr","time":1012.363126134,"data":"    ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^\n"}
+,{"stream_name":"stderr","time":1012.363129059,"data":"  File \"/usr/local/lib/python3.13/dist-packages/papermill/execute.py\", line 251, in raise_for_execution_errors\n"}
+,{"stream_name":"stderr","time":1012.36313195,"data":"    raise error\n"}
+,{"stream_name":"stderr","time":1012.363724694,"data":"papermill.exceptions.PapermillExecutionError: \n"}
+,{"stream_name":"stderr","time":1012.363736446,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":1012.363741331,"data":"Exception encountered at \"In [4]\":\n"}
+,{"stream_name":"stderr","time":1012.363746573,"data":"---------------------------------------------------------------------------\n"}
+,{"stream_name":"stderr","time":1012.363751609,"data":"FileNotFoundError                         Traceback (most recent call last)\n"}
+,{"stream_name":"stderr","time":1012.363762956,"data":"/tmp/ipykernel_22/3533894643.py in \u003ccell line: 0\u003e()\n"}
+,{"stream_name":"stderr","time":1012.363768271,"data":"      1 get_ipython().system('cd /tmp/work \u0026\u0026 zip -qr /kaggle/working/goclick_tr.zip ckpt/final onnx/*int8.onnx onnx/meta.json onnx/bench.json results \u0026\u0026 ls -lh /kaggle/working/goclick_tr.zip')\n"}
+,{"stream_name":"stderr","time":1012.363773594,"data":"      2 get_ipython().system('cp -r /tmp/work/results /kaggle/working/ \u0026\u0026 rm -rf /kaggle/working/t_agent')\n"}
+,{"stream_name":"stderr","time":1012.363778754,"data":"----\u003e 3 print(open('/kaggle/working/results/RAPOR.md').read())\n"}
+,{"stream_name":"stderr","time":1012.363783327,"data":"\n"}
+,{"stream_name":"stderr","time":1012.363787587,"data":"FileNotFoundError: [Errno 2] No such file or directory: '/kaggle/working/results/RAPOR.md'\n"}
+,{"stream_name":"stderr","time":1012.363806139,"data":"\n"}
+,{"stream_name":"stderr","time":1014.48494908,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1014.484978504,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1014.616046252,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1014.616074165,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1015.379712833,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":1015.472867766,"data":"[NbConvertApp] Writing 44281 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":1017.973077613,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1018.458215379,"data":"[NbConvertApp] Writing 313918 bytes to __results__.html\n"}
+]
