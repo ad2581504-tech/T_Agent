@@ -1,7 +1,7 @@
 """Kaggle (2xT4) üzerinde uçtan uca hat: veri → önce ölçüm → eğitim → sonra ölçüm → ONNX.
 
 Not defteri her aşamayı sırayla çağırır; tek başına da çalışır:
-  python ml/kaggle/pipeline.py --stage all --work /kaggle/working
+  python ml/kaggle/pipeline.py --stage all --work /tmp/work
 Aşamalar: data, before, train, after, export, report (all = hepsi).
 """
 from __future__ import annotations
