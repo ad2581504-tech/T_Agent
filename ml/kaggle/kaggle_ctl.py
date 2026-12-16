@@ -59,13 +59,13 @@ def status():
         for p in d.rglob("*"):
             if p.name.endswith(".log"):
                 lines = p.read_text(errors="replace").splitlines()
-                (OUT / p.name).write_text("\n".join(lines[-400:]))
+                (OUT / (p.name + ".txt")).write_text("\n".join(lines[-400:]))  # *.log gitignore'da
             elif p.parent.name == "results" and p.suffix in (".json", ".md"):
                 (OUT / p.name).write_text(p.read_text(errors="replace"))
             elif p.name == "goclick_tr.zip":
                 with zipfile.ZipFile(p) as z:
                     for n in z.namelist():
-                        if n.startswith("results/") or n.endswith("bench.json"):
+                        if not n.endswith("/") and (n.startswith("results/") or n.endswith("bench.json")):
                             (OUT / Path(n).name).write_bytes(z.read(n))
         (OUT / "files.txt").write_text("\n".join(f"{p.relative_to(d)} {p.stat().st_size}" for p in d.rglob("*") if p.is_file()))
 
