@@ -8,15 +8,15 @@
   "vision_encoder_int8.onnx": 108.2
  },
  "torch": {
-  "acc": 70.0,
-  "ms_median": 2983.8
+  "acc": 75.0,
+  "ms_median": 2339.0
  },
  "onnx_fp32": {
   "acc": 76.7,
-  "ms_median": 1569.5
+  "ms_median": 2542.3
  },
  "onnx_int8": {
   "acc": 78.3,
-  "ms_median": 846.7
+  "ms_median": 1260.7
  }
 }
