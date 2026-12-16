@@ -122,7 +122,10 @@ def main():
     if st in ("after", "all"):
         evaluate(w, f"{w}/ckpt/final", "after", a)
     if st in ("export", "all"):
-        sh(f"{PY} ml/export/export_onnx.py --model {w}/ckpt/final --out {w}/onnx --check jsonl:{w}/data/synth_tr_eval/data.jsonl --n 60")
+        try:  # dışa aktarma hatası eğitilmiş modeli ve raporu kaybettirmesin
+            sh(f"{PY} ml/export/export_onnx.py --model {w}/ckpt/final --out {w}/onnx --check jsonl:{w}/data/synth_tr_eval/data.jsonl --n 60")
+        except subprocess.CalledProcessError as e:
+            print("ONNX dışa aktarma başarısız:", e)
     if st in ("report", "all"):
         stage_report(w)
 

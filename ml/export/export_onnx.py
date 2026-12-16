@@ -103,6 +103,8 @@ def main():
         feats = VisionEnc(m)(pv)
         hid = TextEnc(m)(feats, ids)
     kw = dict(opset_version=17, do_constant_folding=True)
+    if tuple(int(x) for x in torch.__version__.split(".")[:2]) >= (2, 5):
+        kw["dynamo"] = False  # yeni sürümlerde varsayılan dynamo dışa aktarıcı Florence'ın uzak kodunda sorun çıkarıyor
     torch.onnx.export(VisionEnc(m), (pv,), os.path.join(a.out, "vision_encoder.onnx"), input_names=["pixel_values"],
                       output_names=["image_features"], dynamic_axes={"pixel_values": {0: "b"}, "image_features": {0: "b"}}, **kw)
     torch.onnx.export(TextEnc(m), (feats, ids), os.path.join(a.out, "text_encoder.onnx"), input_names=["image_features", "input_ids"],
