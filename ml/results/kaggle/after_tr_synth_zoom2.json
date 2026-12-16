@@ -1,0 +1,767 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/synth_tr_eval/data.jsonl",
+ "style": "tr",
+ "zoom": 2.0,
+ "n": 115,
+ "acc": {
+  "ALL": 64.35,
+  "android": 73.81,
+  "android/icon": 45.45,
+  "android/text": 83.87,
+  "win": 58.9,
+  "win/icon": 16.67,
+  "win/text": 79.59
+ },
+ "count": {
+  "win/icon": 24,
+  "win": 73,
+  "ALL": 115,
+  "win/text": 49,
+  "android/icon": 11,
+  "android": 42,
+  "android/text": 31
+ },
+ "sec_per_sample": 0.219,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "diğer seçenekler simgesi",
+   "box": [
+    525,
+    86,
+    557,
+    118
+   ],
+   "pred": [
+    1803,
+    20
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Yedek.zip\" dosyasına tıkla",
+   "box": [
+    275,
+    478,
+    1920,
+    510
+   ],
+   "pred": [
+    1503,
+    428
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "paylaşma simgesi",
+   "box": [
+    264,
+    105,
+    304,
+    145
+   ],
+   "pred": [
+    70,
+    75
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Pil\" öğesine tıkla",
+   "box": [
+    0,
+    1513,
+    1080,
+    1710
+   ],
+   "pred": [
+    540,
+    1189
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "\"Bildirimler\" öğesine tıkla",
+   "box": [
+    0,
+    2301,
+    1080,
+    2402
+   ],
+   "pred": [
+    510,
+    1449
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "pencereyi kapat simgesi",
+   "box": [
+    3140,
+    8,
+    3190,
+    58
+   ],
+   "pred": [
+    3121,
+    32
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "üç nokta simgesi",
+   "box": [
+    3155,
+    66,
+    3190,
+    101
+   ],
+   "pred": [
+    3060,
+    32
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "zil simgesi simgesi",
+   "box": [
+    1326,
+    730,
+    1354,
+    758
+   ],
+   "pred": [
+    1152,
+    745
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki PowerPoint",
+   "box": [
+    716,
+    724,
+    756,
+    764
+   ],
+   "pred": [
+    816,
+    744
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Devam et\" düğmesine tıkla",
+   "box": [
+    80,
+    354,
+    211,
+    399
+   ],
+   "pred": [
+    3172,
+    84
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "yeni ekle",
+   "box": [
+    265,
+    50,
+    295,
+    80
+   ],
+   "pred": [
+    1419,
+    20
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "kes",
+   "box": [
+    75,
+    84,
+    107,
+    116
+   ],
+   "pred": [
+    88,
+    60
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "pencereyi küçült",
+   "box": [
+    1466,
+    6,
+    1506,
+    46
+   ],
+   "pred": [
+    1526,
+    25
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "Dijital Denge ayarını aç/kapat",
+   "box": [
+    753,
+    1454,
+    1014,
+    1514
+   ],
+   "pred": [
+    540,
+    1483
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "\"Adres çubuğu\" kutusu",
+   "box": [
+    104,
+    52,
+    1336,
+    80
+   ],
+   "pred": [
+    237,
+    254
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "indir simgesi",
+   "box": [
+    1372,
+    52,
+    1400,
+    80
+   ],
+   "pred": [
+    1412,
+    27
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "SIM kartlar ayarını aç/kapat",
+   "box": [
+    774,
+    1891,
+    1018,
+    1948
+   ],
+   "pred": [
+    961,
+    1742
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "mesajı gönder simgesi",
+   "box": [
+    938,
+    2206,
+    1053,
+    2321
+   ],
+   "pred": [
+    80,
+    2263
+   ],
+   "size": [
+    1081,
+    2401
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "ara simgesi",
+   "box": [
+    685,
+    99,
+    800,
+    214
+   ],
+   "pred": [
+    80,
+    2263
+   ],
+   "size": [
+    1081,
+    2401
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "üç nokta simgesi",
+   "box": [
+    656,
+    105,
+    696,
+    145
+   ],
+   "pred": [
+    1775,
+    25
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "yapıştır",
+   "box": [
+    178,
+    105,
+    218,
+    145
+   ],
+   "pred": [
+    156,
+    124
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "yeni öğe oluştur",
+   "box": [
+    411,
+    20,
+    448,
+    58
+   ],
+   "pred": [
+    1904,
+    75
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "artı simgesi",
+   "box": [
+    10,
+    108,
+    91,
+    148
+   ],
+   "pred": [
+    66,
+    77
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Doğum Günü.jpg\" dosyası",
+   "box": [
+    275,
+    260,
+    1920,
+    295
+   ],
+   "pred": [
+    1506,
+    347
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "gönder",
+   "box": [
+    3145,
+    1746,
+    3185,
+    1786
+   ],
+   "pred": [
+    350,
+    81
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "hoparlör simgesi",
+   "box": [
+    1748,
+    1042,
+    1776,
+    1070
+   ],
+   "pred": [
+    855,
+    1057
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Okul Kaydı.txt\" yazan yer",
+   "box": [
+    220,
+    264,
+    1920,
+    292
+   ],
+   "pred": [
+    1488,
+    47
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "düzenle simgesi",
+   "box": [
+    221,
+    108,
+    261,
+    148
+   ],
+   "pred": [
+    66,
+    76
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "yenile simgesi",
+   "box": [
+    90,
+    66,
+    125,
+    101
+   ],
+   "pred": [
+    3121,
+    32
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "pencereyi büyüt",
+   "box": [
+    1352,
+    0,
+    1392,
+    40
+   ],
+   "pred": [
+    1324,
+    20
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "ifade ekle",
+   "box": [
+    817,
+    2214,
+    921,
+    2318
+   ],
+   "pred": [
+    995,
+    2265
+   ],
+   "size": [
+    1081,
+    2401
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "adres çubuğu",
+   "box": [
+    104,
+    52,
+    1496,
+    80
+   ],
+   "pred": [
+    1574,
+    26
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Depolama\" öğesine tıkla",
+   "box": [
+    0,
+    1907,
+    1080,
+    2104
+   ],
+   "pred": [
+    540,
+    2380
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "pencereyi kapat",
+   "box": [
+    1554,
+    6,
+    1594,
+    46
+   ],
+   "pred": [
+    1530,
+    26
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Adres çubuğu\" kutusu",
+   "box": [
+    104,
+    46,
+    1114,
+    76
+   ],
+   "pred": [
+    23,
+    61
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "geri simgesi",
+   "box": [
+    18,
+    108,
+    144,
+    234
+   ],
+   "pred": [
+    999,
+    170
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "ara simgesi",
+   "box": [
+    1788,
+    75,
+    1836,
+    123
+   ],
+   "pred": [
+    43,
+    31
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görüntülü arama simgesi",
+   "box": [
+    830,
+    94,
+    940,
+    205
+   ],
+   "pred": [
+    1010,
+    150
+   ],
+   "size": [
+    1082,
+    2402
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "yeni ekle",
+   "box": [
+    26,
+    2221,
+    126,
+    2320
+   ],
+   "pred": [
+    1011,
+    150
+   ],
+   "size": [
+    1082,
+    2402
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "mesaj yazma kutusu",
+   "box": [
+    428,
+    1038,
+    1832,
+    1072
+   ],
+   "pred": [
+    1899,
+    20
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "arama yap simgesi",
+   "box": [
+    1872,
+    50,
+    1904,
+    82
+   ],
+   "pred": [
+    1892,
+    1055
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  }
+ ]
+}

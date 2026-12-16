@@ -1,0 +1,119 @@
+{
+ "model": "HongxinLi/GoClick-Base",
+ "set": "jsonl:/tmp/work/data/groundcua/test_tr.jsonl",
+ "style": "desc",
+ "zoom": 1.0,
+ "n": 8,
+ "acc": {
+  "ALL": 37.5,
+  "groundcua": 37.5,
+  "groundcua/Button": 0.0,
+  "groundcua/Information Display": 100.0,
+  "groundcua/Input Elements": 0.0,
+  "groundcua/Menu": 100.0,
+  "groundcua/element": 0.0
+ },
+ "count": {
+  "groundcua/Button": 2,
+  "groundcua": 8,
+  "ALL": 8,
+  "groundcua/Menu": 1,
+  "groundcua/Information Display": 2,
+  "groundcua/Input Elements": 1,
+  "groundcua/element": 2
+ },
+ "sec_per_sample": 0.18,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "kesme",
+   "box": [
+    1594,
+    218,
+    1623,
+    244
+   ],
+   "pred": [
+    1410,
+    267
+   ],
+   "size": [
+    1920,
+    1174
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"CREATE NEW DOCUMENT\" (YENİ DOKÜMÜ YARATIN)",
+   "box": [
+    0,
+    63,
+    26,
+    95
+   ],
+   "pred": [
+    16,
+    135
+   ],
+   "size": [
+    1920,
+    1074
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"line\" (satır)",
+   "box": [
+    30,
+    180,
+    62,
+    204
+   ],
+   "pred": [
+    20,
+    192
+   ],
+   "size": [
+    1920,
+    1074
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Başlık",
+   "box": [
+    200,
+    226,
+    347,
+    264
+   ],
+   "pred": [
+    172,
+    31
+   ],
+   "size": [
+    1438,
+    796
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Görünüm\"",
+   "box": [
+    1138,
+    24,
+    1170,
+    40
+   ],
+   "pred": [
+    132,
+    31
+   ],
+   "size": [
+    1438,
+    796
+   ],
+   "group": "groundcua/element"
+  }
+ ]
+}

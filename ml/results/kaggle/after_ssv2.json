@@ -1,0 +1,527 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "screenspot_v2",
+ "style": "desc",
+ "zoom": 1.0,
+ "n": 120,
+ "acc": {
+  "ALL": 76.67,
+  "windows": 76.67,
+  "windows/icon": 67.86,
+  "windows/text": 84.38
+ },
+ "count": {
+  "windows/icon": 56,
+  "windows": 120,
+  "ALL": 120,
+  "windows/text": 64
+ },
+ "sec_per_sample": 0.131,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "open the download page",
+   "box": [
+    843,
+    7,
+    891,
+    46
+   ],
+   "pred": [
+    779,
+    27
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "add this page to favourites",
+   "box": [
+    880,
+    6,
+    916,
+    37
+   ],
+   "pred": [
+    914,
+    78
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "choose language for windows",
+   "box": [
+    458,
+    133,
+    910,
+    169
+   ],
+   "pred": [
+    140,
+    34
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "input method toolbar",
+   "box": [
+    883,
+    496,
+    945,
+    540
+   ],
+   "pred": [
+    264,
+    107
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "fill in red",
+   "box": [
+    605,
+    261,
+    622,
+    278
+   ],
+   "pred": [
+    680,
+    270
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "maximize window",
+   "box": [
+    875,
+    253,
+    916,
+    286
+   ],
+   "pred": [
+    944,
+    270
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "add equation ",
+   "box": [
+    605,
+    15,
+    666,
+    108
+   ],
+   "pred": [
+    733,
+    36
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "Adjust screen timeout",
+   "box": [
+    299,
+    175,
+    481,
+    209
+   ],
+   "pred": [
+    390,
+    345
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "check weather on tuesday",
+   "box": [
+    552,
+    37,
+    710,
+    153
+   ],
+   "pred": [
+    727,
+    217
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "turn on the mixed reality",
+   "box": [
+    732,
+    29,
+    787,
+    66
+   ],
+   "pred": [
+    687,
+    49
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "open the file",
+   "box": [
+    77,
+    0,
+    359,
+    28
+   ],
+   "pred": [
+    648,
+    465
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "search for settings",
+   "box": [
+    392,
+    50,
+    733,
+    86
+   ],
+   "pred": [
+    714,
+    382
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "gradient option",
+   "box": [
+    747,
+    302,
+    920,
+    328
+   ],
+   "pred": [
+    839,
+    127
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "chech visibility",
+   "box": [
+    568,
+    256,
+    650,
+    307
+   ],
+   "pred": [
+    446,
+    22
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "share the current page",
+   "box": [
+    916,
+    455,
+    960,
+    496
+   ],
+   "pred": [
+    156,
+    518
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "multiplicate",
+   "box": [
+    145,
+    13,
+    226,
+    69
+   ],
+   "pred": [
+    187,
+    201
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "go to the desktop",
+   "box": [
+    15,
+    216,
+    155,
+    239
+   ],
+   "pred": [
+    82,
+    133
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "input a url",
+   "box": [
+    97,
+    33,
+    1648,
+    68
+   ],
+   "pred": [
+    940,
+    102
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "open the favourites",
+   "box": [
+    840,
+    11,
+    882,
+    48
+   ],
+   "pred": [
+    765,
+    30
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "set the second photo as wallpaper",
+   "box": [
+    308,
+    203,
+    389,
+    287
+   ],
+   "pred": [
+    552,
+    248
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "play the \"spider solitaire\"",
+   "box": [
+    227,
+    188,
+    415,
+    423
+   ],
+   "pred": [
+    171,
+    58
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "click to play the next track",
+   "box": [
+    181,
+    448,
+    212,
+    500
+   ],
+   "pred": [
+    146,
+    476
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "view windows settings",
+   "box": [
+    0,
+    407,
+    50,
+    452
+   ],
+   "pred": [
+    23,
+    520
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "dismiss the account protection",
+   "box": [
+    412,
+    326,
+    484,
+    371
+   ],
+   "pred": [
+    929,
+    349
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "personal account options",
+   "box": [
+    0,
+    391,
+    47,
+    433
+   ],
+   "pred": [
+    25,
+    18
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "turn off the computer",
+   "box": [
+    1,
+    593,
+    40,
+    634
+   ],
+   "pred": [
+    371,
+    108
+   ],
+   "size": [
+    645,
+    635
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "open fax option",
+   "box": [
+    319,
+    277,
+    560,
+    325
+   ],
+   "pred": [
+    693,
+    303
+   ],
+   "size": [
+    1196,
+    927
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "need some help",
+   "box": [
+    336,
+    794,
+    364,
+    815
+   ],
+   "pred": [
+    1066,
+    382
+   ],
+   "size": [
+    1196,
+    927
+   ],
+   "group": "windows/text"
+  }
+ ]
+}

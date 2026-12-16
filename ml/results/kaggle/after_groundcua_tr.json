@@ -1,0 +1,137 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/groundcua/test_tr.jsonl",
+ "style": "tr",
+ "zoom": 1.0,
+ "n": 8,
+ "acc": {
+  "ALL": 25.0,
+  "groundcua": 25.0,
+  "groundcua/Button": 0.0,
+  "groundcua/Information Display": 50.0,
+  "groundcua/Input Elements": 0.0,
+  "groundcua/Menu": 100.0,
+  "groundcua/element": 0.0
+ },
+ "count": {
+  "groundcua/Button": 2,
+  "groundcua": 8,
+  "ALL": 8,
+  "groundcua/Menu": 1,
+  "groundcua/Information Display": 2,
+  "groundcua/Input Elements": 1,
+  "groundcua/element": 2
+ },
+ "sec_per_sample": 0.188,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "kesme",
+   "box": [
+    1594,
+    218,
+    1623,
+    244
+   ],
+   "pred": [
+    1858,
+    78
+   ],
+   "size": [
+    1920,
+    1174
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"CPU usage label\" (CPU kullanım etiketi)",
+   "box": [
+    70,
+    242,
+    205,
+    262
+   ],
+   "pred": [
+    312,
+    251
+   ],
+   "size": [
+    1920,
+    910
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"CREATE NEW DOCUMENT\" (YENİ DOKÜMÜ YARATIN)",
+   "box": [
+    0,
+    63,
+    26,
+    95
+   ],
+   "pred": [
+    1218,
+    79
+   ],
+   "size": [
+    1920,
+    1074
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"line\" (satır)",
+   "box": [
+    30,
+    180,
+    62,
+    204
+   ],
+   "pred": [
+    1833,
+    188
+   ],
+   "size": [
+    1920,
+    1074
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Başlık",
+   "box": [
+    200,
+    226,
+    347,
+    264
+   ],
+   "pred": [
+    1305,
+    86
+   ],
+   "size": [
+    1438,
+    796
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Görünüm\"",
+   "box": [
+    1138,
+    24,
+    1170,
+    40
+   ],
+   "pred": [
+    249,
+    31
+   ],
+   "size": [
+    1438,
+    796
+   ],
+   "group": "groundcua/element"
+  }
+ ]
+}

@@ -1,0 +1,617 @@
+{
+ "model": "HongxinLi/GoClick-Base",
+ "set": "screenspot_v2",
+ "style": "desc",
+ "zoom": 1.0,
+ "n": 120,
+ "acc": {
+  "ALL": 72.5,
+  "windows": 72.5,
+  "windows/icon": 64.29,
+  "windows/text": 79.69
+ },
+ "count": {
+  "windows/icon": 56,
+  "windows": 120,
+  "ALL": 120,
+  "windows/text": 64
+ },
+ "sec_per_sample": 0.141,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "open the download page",
+   "box": [
+    843,
+    7,
+    891,
+    46
+   ],
+   "pred": [
+    779,
+    28
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "save the file",
+   "box": [
+    9,
+    0,
+    44,
+    31
+   ],
+   "pred": [
+    123,
+    18
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "choose language for windows",
+   "box": [
+    458,
+    133,
+    910,
+    169
+   ],
+   "pred": [
+    286,
+    34
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "input method toolbar",
+   "box": [
+    883,
+    496,
+    945,
+    540
+   ],
+   "pred": [
+    264,
+    107
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "click the file processing menu",
+   "box": [
+    10,
+    84,
+    60,
+    123
+   ],
+   "pred": [
+    928,
+    168
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "view the personal account",
+   "box": [
+    0,
+    0,
+    40,
+    32
+   ],
+   "pred": [
+    125,
+    51
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "open player settings",
+   "box": [
+    6,
+    470,
+    110,
+    511
+   ],
+   "pred": [
+    184,
+    490
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "fill in red",
+   "box": [
+    605,
+    261,
+    622,
+    278
+   ],
+   "pred": [
+    679,
+    270
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "maximize window",
+   "box": [
+    875,
+    253,
+    916,
+    286
+   ],
+   "pred": [
+    587,
+    330
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "Adjust screen timeout",
+   "box": [
+    299,
+    175,
+    481,
+    209
+   ],
+   "pred": [
+    387,
+    345
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "pin to taskbar",
+   "box": [
+    872,
+    40,
+    909,
+    72
+   ],
+   "pred": [
+    792,
+    56
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "check weather on tuesday",
+   "box": [
+    552,
+    37,
+    710,
+    153
+   ],
+   "pred": [
+    728,
+    217
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "turn on the mixed reality",
+   "box": [
+    732,
+    29,
+    787,
+    66
+   ],
+   "pred": [
+    687,
+    49
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "delete the downloaded file",
+   "box": [
+    894,
+    126,
+    937,
+    178
+   ],
+   "pred": [
+    868,
+    148
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "switch to english",
+   "box": [
+    660,
+    401,
+    959,
+    465
+   ],
+   "pred": [
+    692,
+    487
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "open the file",
+   "box": [
+    77,
+    0,
+    359,
+    28
+   ],
+   "pred": [
+    648,
+    466
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "search for settings",
+   "box": [
+    392,
+    50,
+    733,
+    86
+   ],
+   "pred": [
+    604,
+    378
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "gradient option",
+   "box": [
+    747,
+    302,
+    920,
+    328
+   ],
+   "pred": [
+    839,
+    119
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "chech visibility",
+   "box": [
+    568,
+    256,
+    650,
+    307
+   ],
+   "pred": [
+    448,
+    22
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "get help",
+   "box": [
+    503,
+    149,
+    600,
+    186
+   ],
+   "pred": [
+    638,
+    170
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "share the current page",
+   "box": [
+    916,
+    455,
+    960,
+    496
+   ],
+   "pred": [
+    157,
+    519
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "check the shape option",
+   "box": [
+    78,
+    29,
+    125,
+    120
+   ],
+   "pred": [
+    146,
+    56
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "multiplicate",
+   "box": [
+    145,
+    13,
+    226,
+    69
+   ],
+   "pred": [
+    189,
+    201
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "go to the desktop",
+   "box": [
+    15,
+    216,
+    155,
+    239
+   ],
+   "pred": [
+    82,
+    389
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "input a url",
+   "box": [
+    97,
+    33,
+    1648,
+    68
+   ],
+   "pred": [
+    953,
+    103
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "open the favourites",
+   "box": [
+    840,
+    11,
+    882,
+    48
+   ],
+   "pred": [
+    766,
+    31
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "view the file sorting method",
+   "box": [
+    116,
+    22,
+    342,
+    50
+   ],
+   "pred": [
+    233,
+    161
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "click to open the file",
+   "box": [
+    322,
+    67,
+    601,
+    93
+   ],
+   "pred": [
+    470,
+    258
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "set the second photo as wallpaper",
+   "box": [
+    308,
+    203,
+    389,
+    287
+   ],
+   "pred": [
+    511,
+    247
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "dismiss the account protection",
+   "box": [
+    412,
+    326,
+    484,
+    371
+   ],
+   "pred": [
+    209,
+    350
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "turn off the computer",
+   "box": [
+    1,
+    593,
+    40,
+    634
+   ],
+   "pred": [
+    371,
+    112
+   ],
+   "size": [
+    645,
+    635
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "click the \"back to previous page\" button",
+   "box": [
+    4,
+    3,
+    45,
+    33
+   ],
+   "pred": [
+    1083,
+    18
+   ],
+   "size": [
+    1196,
+    927
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "need some help",
+   "box": [
+    336,
+    794,
+    364,
+    815
+   ],
+   "pred": [
+    1079,
+    384
+   ],
+   "size": [
+    1196,
+    927
+   ],
+   "group": "windows/text"
+  }
+ ]
+}

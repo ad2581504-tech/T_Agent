@@ -1,0 +1,137 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/groundcua/test.jsonl",
+ "style": "desc",
+ "zoom": 1.0,
+ "n": 8,
+ "acc": {
+  "ALL": 25.0,
+  "groundcua": 25.0,
+  "groundcua/Button": 0.0,
+  "groundcua/Information Display": 50.0,
+  "groundcua/Input Elements": 0.0,
+  "groundcua/Menu": 100.0,
+  "groundcua/element": 0.0
+ },
+ "count": {
+  "groundcua/Button": 2,
+  "groundcua": 8,
+  "ALL": 8,
+  "groundcua/Menu": 1,
+  "groundcua/Information Display": 2,
+  "groundcua/Input Elements": 1,
+  "groundcua/element": 2
+ },
+ "sec_per_sample": 0.188,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "cut",
+   "box": [
+    1594,
+    218,
+    1623,
+    244
+   ],
+   "pred": [
+    1861,
+    84
+   ],
+   "size": [
+    1920,
+    1174
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "CPU usage label",
+   "box": [
+    70,
+    242,
+    205,
+    262
+   ],
+   "pred": [
+    427,
+    440
+   ],
+   "size": [
+    1920,
+    910
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "CREATE NEW DOCUMENT",
+   "box": [
+    0,
+    63,
+    26,
+    95
+   ],
+   "pred": [
+    28,
+    135
+   ],
+   "size": [
+    1920,
+    1074
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "line",
+   "box": [
+    30,
+    180,
+    62,
+    204
+   ],
+   "pred": [
+    30,
+    603
+   ],
+   "size": [
+    1920,
+    1074
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Title",
+   "box": [
+    200,
+    226,
+    347,
+    264
+   ],
+   "pred": [
+    132,
+    31
+   ],
+   "size": [
+    1438,
+    796
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "View",
+   "box": [
+    1138,
+    24,
+    1170,
+    40
+   ],
+   "pred": [
+    32,
+    120
+   ],
+   "size": [
+    1438,
+    796
+   ],
+   "group": "groundcua/element"
+  }
+ ]
+}
