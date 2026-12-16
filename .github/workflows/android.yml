@@ -10,7 +10,7 @@ on:
   push:
     branches: [ main, "claude/**" ]
     tags: [ "android-v*" ]
-    paths-ignore: [ "ml/**", ".github/workflows/ml.yml" ]
+    paths-ignore: [ "ml/**", ".github/workflows/ml.yml", ".github/workflows/ml-kaggle.yml" ]
   pull_request:
     branches: [ main ]
     paths: [ "android/**", ".github/workflows/android.yml" ]

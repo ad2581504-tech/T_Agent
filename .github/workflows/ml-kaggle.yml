@@ -1,0 +1,39 @@
+name: ML (Kaggle)
+
+# ml/kaggle/control.json değişince Kaggle not defterini başlatır ya da durumunu/çıktısını alır.
+# Gerekli secret'lar: KAGGLE_API_TOKEN, KAGGLE_USERNAME (kaggle.com/settings/api).
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "ml/kaggle/control.json" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ml-kaggle-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  kaggle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install --quiet kaggle
+      - name: Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+        run: |
+          test -n "$KAGGLE_API_TOKEN" || { echo "KAGGLE_API_TOKEN secret yok"; exit 1; }
+          python ml/kaggle/kaggle_ctl.py
+      - name: Sonuçları dala yaz
+        if: always()
+        run: |
+          git config user.name "ml-bot"; git config user.email "ml-bot@users.noreply.github.com"
+          git add ml/results || true
+          git commit -m "ml: Kaggle durumu [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

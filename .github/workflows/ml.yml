@@ -5,7 +5,7 @@ name: ML (GoClick)
 on:
   push:
     branches: [ "claude/**" ]
-    paths: [ "ml/**", ".github/workflows/ml.yml" ]
+    paths: [ "ml/**", ".github/workflows/ml.yml", "!ml/kaggle/control.json", "!ml/results/**" ]
 
 permissions:
   contents: write
