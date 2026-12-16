@@ -99,9 +99,9 @@ def main():
     ap.add_argument("--work", default="/kaggle/working")
     ap.add_argument("--base", default="HongxinLi/GoClick-Base")
     ap.add_argument("--synth_screens", type=int, default=16000)
-    ap.add_argument("--groundcua", type=int, default=12000, help="GroundCUA ekran sayısı (0 = kullanma)")
+    ap.add_argument("--groundcua", type=int, default=8000, help="GroundCUA ekran sayısı (0 = kullanma)")
     ap.add_argument("--translate", type=float, default=0.5, help="GroundCUA talimatlarının Türkçeye çevrilecek oranı")
-    ap.add_argument("--epochs", type=float, default=2.0)
+    ap.add_argument("--epochs", type=float, default=1.0)  # ~8 örnek/sn (2xT4): 1 epok ≈ 7 sa
     ap.add_argument("--bs", type=int, default=4)  # T4 16 GB: 768px DaViT ile 12 sığmıyor
     ap.add_argument("--accum", type=int, default=6)
     ap.add_argument("--lr", type=float, default=3e-5)
