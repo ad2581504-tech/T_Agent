@@ -39,7 +39,7 @@ def stage_data(w: Path, a):
                     fo.write(json.dumps(r, ensure_ascii=False) + "\n")
     ev = w / "data" / "synth_tr_eval"
     if not (ev / "data.jsonl").exists():
-        sh(f"{PY} ml/data/synth/generate.py --out {ev} --n 200 --seed 999 --eval")
+        sh(f"{PY} ml/data/synth/generate.py --out {ev} --n {60 if a.smoke else 200} --seed 999 --eval")
     gc = w / "data" / "groundcua"
     if a.groundcua > 0 and not (gc / "train.jsonl").exists():
         sh(f"{PY} ml/data/groundcua.py --out {gc} --n_screens {a.groundcua} --translate {a.translate}")
@@ -59,7 +59,8 @@ def evaluate(w: Path, model: str, tag: str, a):
             style = "desc"  # taban model Türkçe istem kalıbını hiç görmedi; kendi kalıbıyla ölçülür
         out = res / f"{tag}_{name}.json"
         if not out.exists():
-            sh(f"{PY} -m ml.eval.evaluate --model {model} --set {s} --style {style} --zoom {zoom} --batch 16 --out {out}")
+            lim = " --limit 120" if a.smoke else ""
+            sh(f"{PY} -m ml.eval.evaluate --model {model} --set {s} --style {style} --zoom {zoom} --batch 16 --out {out}{lim}")
 
 
 def stage_train(w: Path, a):
@@ -104,7 +105,10 @@ def main():
     ap.add_argument("--lr", type=float, default=3e-5)
     ap.add_argument("--vision_lr", type=float, default=1e-5)
     ap.add_argument("--max_hours", type=float, default=7.5)
+    ap.add_argument("--smoke", action="store_true", help="20-30 dakikalık küçük deneme")
     a = ap.parse_args()
+    if a.smoke:
+        a.synth_screens, a.groundcua, a.epochs, a.max_hours = 400, 120, 0.5, 0.2
     w = Path(a.work)
     st = a.stage
     if st in ("data", "all"):
