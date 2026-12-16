@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import random
+import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -22,12 +23,28 @@ REPO = "ServiceNow/GroundCUA"
 SKIP_TEXT = {"cursor", "", "image", "icon"}
 
 
+DEADLINE = [float("inf")]
+
+
+def retry(fn, tries=6, deadline=True):
+    """HF anonim istek sınırına (429) takılınca bekleyip yeniden dener."""
+    for i in range(tries):
+        try:
+            return fn()
+        except Exception:
+            if i == tries - 1 or (deadline and time.time() > DEADLINE[0]):
+                raise
+            time.sleep(min(120, 10 * 2 ** i) + random.random() * 5)
+
+
 def fetch(args):
     from huggingface_hub import hf_hub_download
     rel, out = args
+    if time.time() > DEADLINE[0]:  # süre doldu: elimizdekiyle devam
+        return None
     try:
-        ann = json.load(open(hf_hub_download(REPO, f"data/{rel}.json", repo_type="dataset")))
-        png = hf_hub_download(REPO, f"images/{rel}.png", repo_type="dataset")
+        ann = json.load(open(retry(lambda: hf_hub_download(REPO, f"data/{rel}.json", repo_type="dataset"))))
+        png = retry(lambda: hf_hub_download(REPO, f"images/{rel}.png", repo_type="dataset"))
         im = Image.open(png).convert("RGB")
         s = min(1.0, 1920 / max(im.size))
         if s < 1:
@@ -37,7 +54,7 @@ def fetch(args):
         os.remove(os.path.realpath(png))  # önbelleği büyütmesin
         return rel, dst.name, s, im.size, ann
     except Exception as e:  # tek ekran hatası tüm işi durdurmasın
-        print("atlandı", rel, e)
+        print("atlandı", rel, str(e)[:80])
         return None
 
 
@@ -66,9 +83,9 @@ def translate(rows, frac, r):
     import torch
     from transformers import MarianMTModel, MarianTokenizer
     name = "Helsinki-NLP/opus-mt-tc-big-en-tr"
-    tok = MarianTokenizer.from_pretrained(name)
+    tok = retry(lambda: MarianTokenizer.from_pretrained(name), tries=8, deadline=False)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    m = MarianMTModel.from_pretrained(name).to(dev).eval()
+    m = retry(lambda: MarianMTModel.from_pretrained(name), tries=8, deadline=False).to(dev).eval()
     pick = [x for x in rows if r.random() < frac]
     uniq = sorted({x["en"] for x in pick})
     tr = {}
@@ -94,15 +111,17 @@ def main():
     ap.add_argument("--n_screens", type=int, default=8000)
     ap.add_argument("--per_screen", type=int, default=6)
     ap.add_argument("--translate", type=float, default=0.5)
-    ap.add_argument("--workers", type=int, default=16)
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--max_minutes", type=float, default=45, help="indirme süresi sınırı")
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     from huggingface_hub import HfApi
 
     r = random.Random(a.seed)
+    DEADLINE[0] = time.time() + a.max_minutes * 60
     out = Path(a.out)
     (out / "images").mkdir(parents=True, exist_ok=True)
-    files = [f for f in HfApi().list_repo_files(REPO, repo_type="dataset") if f.startswith("data/") and f.endswith(".json")]
+    files = [f for f in retry(lambda: HfApi().list_repo_files(REPO, repo_type="dataset")) if f.startswith("data/") and f.endswith(".json")]
     by_plat = defaultdict(list)
     for f in files:
         by_plat[f.split("/")[1]].append(f[5:-5])
