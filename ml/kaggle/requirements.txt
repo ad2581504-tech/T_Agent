@@ -1,11 +1,13 @@
+# Kaggle'ın Python sürümü değişebildiği için yalnız gerekli olanlar sabit.
+# transformers 4.45: GoClick'in Florence-2 uzak kodu yeni sürümlerde yüklenmiyor.
 transformers==4.45.0
-timm==1.0.9
+huggingface_hub>=0.24,<1.0
+timm
 einops
-accelerate==0.34.2
-datasets==2.21.0
-huggingface_hub>=0.24,<0.27
-playwright==1.48.0
-onnx==1.16.2
-onnxruntime==1.19.2
+accelerate
+datasets
+playwright
+onnx
+onnxruntime
 sentencepiece
 sacremoses
