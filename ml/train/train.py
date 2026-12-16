@@ -171,6 +171,11 @@ def main():
             path = os.path.join(a.out, tag)
             acc.unwrap_model(model).save_pretrained(path, safe_serialization=True)
             processor.save_pretrained(path)
+            # Florence-2 bilinen hata: vision_config.model_type kaydedilirken boş kalıyor, yükleme patlıyor.
+            cfg_path = os.path.join(path, "config.json")
+            cfg = json.load(open(cfg_path))
+            cfg.setdefault("vision_config", {})["model_type"] = "davit"
+            json.dump(cfg, open(cfg_path, "w"), indent=2)
             acc.print(f"kaydedildi: {path}")
 
     t0, step, ema = time.time(), 0, None
