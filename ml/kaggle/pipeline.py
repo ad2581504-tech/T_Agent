@@ -10,6 +10,8 @@ import argparse
 import json
 import os
 import subprocess
+
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import sys
 from pathlib import Path
 
@@ -100,8 +102,8 @@ def main():
     ap.add_argument("--groundcua", type=int, default=12000, help="GroundCUA ekran sayısı (0 = kullanma)")
     ap.add_argument("--translate", type=float, default=0.5, help="GroundCUA talimatlarının Türkçeye çevrilecek oranı")
     ap.add_argument("--epochs", type=float, default=2.0)
-    ap.add_argument("--bs", type=int, default=12)
-    ap.add_argument("--accum", type=int, default=2)
+    ap.add_argument("--bs", type=int, default=4)  # T4 16 GB: 768px DaViT ile 12 sığmıyor
+    ap.add_argument("--accum", type=int, default=6)
     ap.add_argument("--lr", type=float, default=3e-5)
     ap.add_argument("--vision_lr", type=float, default=1e-5)
     ap.add_argument("--max_hours", type=float, default=7.5)
