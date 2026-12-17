@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Şu anki görev: GroundCUA'daki arşiv (gz) dosyalarını listele.
+# Şu anki görev: genel veri adaylarının dosya listesi ve lisansı (OS-Atlas, Wave-UI).
 set -euo pipefail
 mkdir -p ml/results
 python - <<'PY'
 from huggingface_hub import HfApi
-fs = HfApi().list_repo_tree("ServiceNow/GroundCUA", repo_type="dataset", recursive=False)
-out = [f"{f.path} {getattr(f, 'size', '')}" for f in fs]
-fs2 = [f for f in HfApi().list_repo_files("ServiceNow/GroundCUA", repo_type="dataset") if not f.endswith((".png", ".json"))]
-open("ml/results/groundcua_files.txt", "w").write("\n".join(out + ["---"] + fs2))
+api = HfApi(); out = []
+for rid in ["OS-Copilot/OS-Atlas-data", "agentsea/wave-ui-25k", "agentsea/wave-ui"]:
+    try:
+        info = api.dataset_info(rid, files_metadata=True)
+        out.append(f"## {rid} license={getattr(info,'card_data',None) and info.card_data.get('license')}")
+        for s in info.siblings:
+            out.append(f"{s.rfilename} {s.size}")
+    except Exception as e:
+        out.append(f"## {rid} ERR {e}")
+open("ml/results/general_files.txt", "w").write("\n".join(out))
 PY
