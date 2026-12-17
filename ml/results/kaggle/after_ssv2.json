@@ -3,20 +3,62 @@
  "set": "screenspot_v2",
  "style": "desc",
  "zoom": 1.0,
- "n": 120,
+ "n": 1272,
  "acc": {
-  "ALL": 76.67,
-  "windows": 76.67,
-  "windows/icon": 67.86,
-  "windows/text": 84.38
+  "ALL": 71.07,
+  "android": 74.88,
+  "android/icon": 60.44,
+  "android/text": 85.83,
+  "forum": 63.29,
+  "forum/icon": 56.41,
+  "forum/text": 70.0,
+  "gitlab": 72.6,
+  "gitlab/icon": 48.28,
+  "gitlab/text": 88.64,
+  "ios": 76.47,
+  "ios/icon": 59.0,
+  "ios/text": 89.13,
+  "macos": 71.43,
+  "macos/icon": 55.56,
+  "macos/text": 83.33,
+  "shop": 61.63,
+  "shop/icon": 46.96,
+  "shop/text": 74.62,
+  "tool": 66.67,
+  "tool/icon": 61.11,
+  "tool/text": 71.21,
+  "windows": 78.62,
+  "windows/icon": 73.02,
+  "windows/text": 82.29
  },
  "count": {
-  "windows/icon": 56,
-  "windows": 120,
-  "ALL": 120,
-  "windows/text": 64
+  "windows/icon": 63,
+  "windows": 159,
+  "ALL": 1272,
+  "windows/text": 96,
+  "macos/text": 84,
+  "macos": 147,
+  "macos/icon": 63,
+  "shop/icon": 115,
+  "shop": 245,
+  "shop/text": 130,
+  "ios/icon": 100,
+  "ios": 238,
+  "ios/text": 138,
+  "android/text": 120,
+  "android": 211,
+  "android/icon": 91,
+  "gitlab/text": 44,
+  "gitlab": 73,
+  "gitlab/icon": 29,
+  "forum/icon": 39,
+  "forum": 79,
+  "forum/text": 40,
+  "tool/icon": 54,
+  "tool": 120,
+  "tool/text": 66
  },
- "sec_per_sample": 0.131,
+ "sec_per_sample": 0.196,
  "device": "cuda",
  "misses": [
   {
@@ -28,26 +70,8 @@
     46
    ],
    "pred": [
-    779,
-    27
-   ],
-   "size": [
-    960,
-    540
-   ],
-   "group": "windows/icon"
-  },
-  {
-   "q": "add this page to favourites",
-   "box": [
-    880,
-    6,
-    916,
-    37
-   ],
-   "pred": [
-    914,
-    78
+    823,
+    28
    ],
    "size": [
     960,
@@ -64,8 +88,8 @@
     169
    ],
    "pred": [
-    140,
-    34
+    580,
+    105
    ],
    "size": [
     960,
@@ -83,13 +107,31 @@
    ],
    "pred": [
     264,
-    107
+    106
    ],
    "size": [
     960,
     540
    ],
    "group": "windows/icon"
+  },
+  {
+   "q": "click the file processing menu",
+   "box": [
+    10,
+    84,
+    60,
+    123
+   ],
+   "pred": [
+    918,
+    102
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
   },
   {
    "q": "fill in red",
@@ -100,25 +142,7 @@
     278
    ],
    "pred": [
-    680,
-    270
-   ],
-   "size": [
-    960,
-    540
-   ],
-   "group": "windows/icon"
-  },
-  {
-   "q": "maximize window",
-   "box": [
-    875,
-    253,
-    916,
-    286
-   ],
-   "pred": [
-    944,
+    672,
     270
    ],
    "size": [
@@ -136,8 +160,8 @@
     108
    ],
    "pred": [
-    733,
-    36
+    682,
+    46
    ],
    "size": [
     960,
@@ -154,8 +178,44 @@
     209
    ],
    "pred": [
-    390,
-    345
+    393,
+    344
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "add the title",
+   "box": [
+    561,
+    308,
+    1654,
+    597
+   ],
+   "pred": [
+    1109,
+    629
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "click the button to play previous track",
+   "box": [
+    441,
+    458,
+    473,
+    509
+   ],
+   "pred": [
+    508,
+    485
    ],
    "size": [
     960,
@@ -190,8 +250,8 @@
     66
    ],
    "pred": [
-    687,
-    49
+    677,
+    50
    ],
    "size": [
     960,
@@ -200,16 +260,34 @@
    "group": "windows/icon"
   },
   {
-   "q": "open the file",
+   "q": "delete the downloaded file",
    "box": [
-    77,
-    0,
-    359,
-    28
+    894,
+    126,
+    937,
+    178
    ],
    "pred": [
-    648,
+    867,
+    147
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "switch to english",
+   "box": [
+    660,
+    401,
+    959,
     465
+   ],
+   "pred": [
+    686,
+    487
    ],
    "size": [
     960,
@@ -218,34 +296,16 @@
    "group": "windows/text"
   },
   {
-   "q": "search for settings",
+   "q": "share the file",
    "box": [
-    392,
-    50,
-    733,
-    86
-   ],
-   "pred": [
-    714,
-    382
-   ],
-   "size": [
+    872,
+    12,
     960,
-    540
-   ],
-   "group": "windows/icon"
-  },
-  {
-   "q": "gradient option",
-   "box": [
-    747,
-    302,
-    920,
-    328
+    43
    ],
    "pred": [
-    839,
-    127
+    184,
+    58
    ],
    "size": [
     960,
@@ -262,8 +322,8 @@
     307
    ],
    "pred": [
-    446,
-    22
+    950,
+    81
    ],
    "size": [
     960,
@@ -280,8 +340,8 @@
     496
    ],
    "pred": [
-    156,
-    518
+    157,
+    519
    ],
    "size": [
     960,
@@ -298,7 +358,7 @@
     69
    ],
    "pred": [
-    187,
+    27,
     201
    ],
    "size": [
@@ -316,8 +376,8 @@
     239
    ],
    "pred": [
-    82,
-    133
+    65,
+    134
    ],
    "size": [
     960,
@@ -334,8 +394,8 @@
     68
    ],
    "pred": [
-    940,
-    102
+    145,
+    1061
    ],
    "size": [
     1920,
@@ -352,14 +412,32 @@
     48
    ],
    "pred": [
-    765,
-    30
+    766,
+    31
    ],
    "size": [
     960,
     540
    ],
    "group": "windows/icon"
+  },
+  {
+   "q": "click to open the file",
+   "box": [
+    322,
+    67,
+    601,
+    93
+   ],
+   "pred": [
+    388,
+    259
+   ],
+   "size": [
+    960,
+    540
+   ],
+   "group": "windows/text"
   },
   {
    "q": "set the second photo as wallpaper",
@@ -370,8 +448,8 @@
     287
    ],
    "pred": [
-    552,
-    248
+    430,
+    249
    ],
    "size": [
     960,
@@ -389,7 +467,7 @@
    ],
    "pred": [
     171,
-    58
+    55
    ],
    "size": [
     960,
@@ -406,8 +484,8 @@
     500
    ],
    "pred": [
-    146,
-    476
+    144,
+    477
    ],
    "size": [
     960,
@@ -424,86 +502,14 @@
     452
    ],
    "pred": [
-    23,
-    520
-   ],
-   "size": [
-    960,
-    540
-   ],
-   "group": "windows/icon"
-  },
-  {
-   "q": "dismiss the account protection",
-   "box": [
-    412,
-    326,
-    484,
-    371
-   ],
-   "pred": [
-    929,
-    349
-   ],
-   "size": [
-    960,
-    540
-   ],
-   "group": "windows/text"
-  },
-  {
-   "q": "personal account options",
-   "box": [
-    0,
-    391,
-    47,
-    433
-   ],
-   "pred": [
     25,
-    18
+    522
    ],
    "size": [
     960,
     540
    ],
    "group": "windows/icon"
-  },
-  {
-   "q": "turn off the computer",
-   "box": [
-    1,
-    593,
-    40,
-    634
-   ],
-   "pred": [
-    371,
-    108
-   ],
-   "size": [
-    645,
-    635
-   ],
-   "group": "windows/icon"
-  },
-  {
-   "q": "open fax option",
-   "box": [
-    319,
-    277,
-    560,
-    325
-   ],
-   "pred": [
-    693,
-    303
-   ],
-   "size": [
-    1196,
-    927
-   ],
-   "group": "windows/text"
   },
   {
    "q": "need some help",
@@ -514,14 +520,3146 @@
     815
    ],
    "pred": [
-    1066,
-    382
+    988,
+    385
    ],
    "size": [
     1196,
     927
    ],
    "group": "windows/text"
+  },
+  {
+   "q": "view the setting of protection of pc",
+   "box": [
+    615,
+    229,
+    836,
+    448
+   ],
+   "pred": [
+    1881,
+    61
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "the internet icon",
+   "box": [
+    0,
+    181,
+    47,
+    231
+   ],
+   "pred": [
+    26,
+    300
+   ],
+   "size": [
+    1202,
+    935
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "play the Klondike game",
+   "box": [
+    9,
+    232,
+    327,
+    280
+   ],
+   "pred": [
+    599,
+    302
+   ],
+   "size": [
+    1200,
+    934
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "rotate left",
+   "box": [
+    962,
+    544,
+    1001,
+    588
+   ],
+   "pred": [
+    1000,
+    521
+   ],
+   "size": [
+    1198,
+    934
+   ],
+   "group": "windows/icon"
+  },
+  {
+   "q": "empty recycle bin",
+   "box": [
+    2,
+    57,
+    65,
+    128
+   ],
+   "pred": [
+    73,
+    95
+   ],
+   "size": [
+    853,
+    541
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "restore all items",
+   "box": [
+    138,
+    59,
+    187,
+    128
+   ],
+   "pred": [
+    200,
+    92
+   ],
+   "size": [
+    853,
+    541
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "check microphone permissions",
+   "box": [
+    4,
+    450,
+    313,
+    484
+   ],
+   "pred": [
+    429,
+    229
+   ],
+   "size": [
+    1203,
+    932
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "check microphone",
+   "box": [
+    23,
+    96,
+    357,
+    150
+   ],
+   "pred": [
+    50,
+    174
+   ],
+   "size": [
+    399,
+    454
+   ],
+   "group": "windows/text"
+  },
+  {
+   "q": "choose the ken burns as screen saver",
+   "box": [
+    99,
+    425,
+    277,
+    572
+   ],
+   "pred": [
+    97,
+    53
+   ],
+   "size": [
+    1340,
+    1156
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "choose highlight color",
+   "box": [
+    499,
+    396,
+    803,
+    436
+   ],
+   "pred": [
+    388,
+    415
+   ],
+   "size": [
+    1340,
+    1424
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "select default web browser",
+   "box": [
+    500,
+    891,
+    807,
+    937
+   ],
+   "pred": [
+    346,
+    912
+   ],
+   "size": [
+    1340,
+    1424
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "switch to apps",
+   "box": [
+    681,
+    243,
+    794,
+    288
+   ],
+   "pred": [
+    373,
+    53
+   ],
+   "size": [
+    1338,
+    1064
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "check the battery",
+   "box": [
+    635,
+    13,
+    713,
+    64
+   ],
+   "pred": [
+    955,
+    37
+   ],
+   "size": [
+    1316,
+    1050
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "open siri",
+   "box": [
+    987,
+    13,
+    1047,
+    61
+   ],
+   "pred": [
+    520,
+    37
+   ],
+   "size": [
+    1316,
+    1050
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "view files from airdrop",
+   "box": [
+    20,
+    150,
+    237,
+    197
+   ],
+   "pred": [
+    1209,
+    54
+   ],
+   "size": [
+    1600,
+    1116
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "turn off airdrop",
+   "box": [
+    958,
+    98,
+    1040,
+    154
+   ],
+   "pred": [
+    366,
+    33
+   ],
+   "size": [
+    1098,
+    620
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "open work mode ",
+   "box": [
+    470,
+    351,
+    1064,
+    417
+   ],
+   "pred": [
+    143,
+    31
+   ],
+   "size": [
+    1098,
+    698
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "select input method",
+   "box": [
+    328,
+    1,
+    403,
+    67
+   ],
+   "pred": [
+    723,
+    35
+   ],
+   "size": [
+    1098,
+    698
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "search in macos user guide",
+   "box": [
+    720,
+    3,
+    776,
+    82
+   ],
+   "pred": [
+    438,
+    39
+   ],
+   "size": [
+    790,
+    1080
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "remove a network connected device",
+   "box": [
+    88,
+    1091,
+    141,
+    1142
+   ],
+   "pred": [
+    130,
+    54
+   ],
+   "size": [
+    1332,
+    1268
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "create the new service",
+   "box": [
+    905,
+    711,
+    1052,
+    759
+   ],
+   "pred": [
+    65,
+    1116
+   ],
+   "size": [
+    1338,
+    1268
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "disable \"allow notifications\" setting",
+   "box": [
+    585,
+    329,
+    681,
+    394
+   ],
+   "pred": [
+    778,
+    364
+   ],
+   "size": [
+    1336,
+    1454
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "unlock to make changes",
+   "box": [
+    25,
+    887,
+    120,
+    979
+   ],
+   "pred": [
+    298,
+    938
+   ],
+   "size": [
+    1338,
+    1002
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "open anaconda",
+   "box": [
+    473,
+    701,
+    772,
+    987
+   ],
+   "pred": [
+    621,
+    1447
+   ],
+   "size": [
+    2648,
+    1730
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "delete this email",
+   "box": [
+    1284,
+    0,
+    1374,
+    106
+   ],
+   "pred": [
+    1240,
+    50
+   ],
+   "size": [
+    1906,
+    1340
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "forward email",
+   "box": [
+    1667,
+    0,
+    1749,
+    103
+   ],
+   "pred": [
+    1789,
+    52
+   ],
+   "size": [
+    1906,
+    1340
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "view attachment",
+   "box": [
+    561,
+    693,
+    651,
+    745
+   ],
+   "pred": [
+    393,
+    50
+   ],
+   "size": [
+    970,
+    1340
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "open the image in memo",
+   "box": [
+    42,
+    567,
+    1225,
+    1303
+   ],
+   "pred": [
+    835,
+    50
+   ],
+   "size": [
+    1268,
+    1310
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "share throught airdrop",
+   "box": [
+    1103,
+    87,
+    1333,
+    145
+   ],
+   "pred": [
+    753,
+    51
+   ],
+   "size": [
+    1336,
+    1314
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "get the bear markdown notes app",
+   "box": [
+    1054,
+    211,
+    1210,
+    292
+   ],
+   "pred": [
+    886,
+    250
+   ],
+   "size": [
+    1998,
+    1370
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "view the pixelmator app",
+   "box": [
+    517,
+    323,
+    1216,
+    466
+   ],
+   "pred": [
+    1641,
+    397
+   ],
+   "size": [
+    1998,
+    1370
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "show the files in list",
+   "box": [
+    475,
+    248,
+    722,
+    296
+   ],
+   "pred": [
+    596,
+    186
+   ],
+   "size": [
+    1600,
+    898
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "enlarge font size",
+   "box": [
+    513,
+    134,
+    576,
+    191
+   ],
+   "pred": [
+    599,
+    164
+   ],
+   "size": [
+    1710,
+    1554
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "save file",
+   "box": [
+    438,
+    2,
+    499,
+    63
+   ],
+   "pred": [
+    582,
+    1016
+   ],
+   "size": [
+    1710,
+    1554
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "choose the red pen",
+   "box": [
+    352,
+    133,
+    437,
+    244
+   ],
+   "pred": [
+    52,
+    188
+   ],
+   "size": [
+    1714,
+    1558
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "adjust orientation",
+   "box": [
+    221,
+    131,
+    347,
+    251
+   ],
+   "pred": [
+    477,
+    1358
+   ],
+   "size": [
+    1712,
+    1560
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "adjust the left indent",
+   "box": [
+    884,
+    175,
+    1045,
+    219
+   ],
+   "pred": [
+    819,
+    200
+   ],
+   "size": [
+    1712,
+    1560
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "turn on auto save",
+   "box": [
+    283,
+    0,
+    381,
+    61
+   ],
+   "pred": [
+    264,
+    32
+   ],
+   "size": [
+    1710,
+    1558
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "switch to 20 size font",
+   "box": [
+    407,
+    771,
+    534,
+    812
+   ],
+   "pred": [
+    466,
+    814
+   ],
+   "size": [
+    1710,
+    1558
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "choose ms pgothic for heading",
+   "box": [
+    205,
+    420,
+    1017,
+    475
+   ],
+   "pred": [
+    621,
+    506
+   ],
+   "size": [
+    1714,
+    1556
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "switch to design",
+   "box": [
+    358,
+    65,
+    485,
+    126
+   ],
+   "pred": [
+    358,
+    158
+   ],
+   "size": [
+    2190,
+    1706
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "rotate title box",
+   "box": [
+    1316,
+    553,
+    1385,
+    613
+   ],
+   "pred": [
+    260,
+    393
+   ],
+   "size": [
+    2192,
+    1704
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "debug",
+   "box": [
+    1511,
+    55,
+    1569,
+    113
+   ],
+   "pred": [
+    194,
+    589
+   ],
+   "size": [
+    2300,
+    1590
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "select python interpreter",
+   "box": [
+    748,
+    158,
+    1705,
+    209
+   ],
+   "pred": [
+    239,
+    449
+   ],
+   "size": [
+    1802,
+    1402
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "pause the debugger",
+   "box": [
+    38,
+    1009,
+    98,
+    1058
+   ],
+   "pred": [
+    1145,
+    583
+   ],
+   "size": [
+    2292,
+    1590
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "minimize the debug panel",
+   "box": [
+    2192,
+    779,
+    2258,
+    834
+   ],
+   "pred": [
+    77,
+    25
+   ],
+   "size": [
+    2292,
+    1590
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "check the google chrome app",
+   "box": [
+    1,
+    360,
+    1476,
+    411
+   ],
+   "pred": [
+    160,
+    1011
+   ],
+   "size": [
+    1478,
+    1294
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "switch to apps",
+   "box": [
+    1496,
+    204,
+    1753,
+    248
+   ],
+   "pred": [
+    1535,
+    49
+   ],
+   "size": [
+    1776,
+    1392
+   ],
+   "group": "macos/text"
+  },
+  {
+   "q": "run the shortcut",
+   "box": [
+    1144,
+    16,
+    1210,
+    87
+   ],
+   "pred": [
+    1514,
+    1219
+   ],
+   "size": [
+    1774,
+    1392
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "share the shortcut",
+   "box": [
+    1037,
+    13,
+    1118,
+    92
+   ],
+   "pred": [
+    1330,
+    418
+   ],
+   "size": [
+    1774,
+    1392
+   ],
+   "group": "macos/icon"
+  },
+  {
+   "q": "open vscode",
+   "box": [
+    12,
+    433,
+    79,
+    497
+   ],
+   "pred": [
+    35,
+    274
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "adjust font color",
+   "box": [
+    797,
+    128,
+    847,
+    165
+   ],
+   "pred": [
+    787,
+    1202
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "view battery usage of last 10 days",
+   "box": [
+    1370,
+    317,
+    1762,
+    360
+   ],
+   "pred": [
+    1778,
+    382
+   ],
+   "size": [
+    2880,
+    1800
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "empty the trash",
+   "box": [
+    1475,
+    473,
+    1571,
+    508
+   ],
+   "pred": [
+    833,
+    450
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "open google drive",
+   "box": [
+    2425,
+    403,
+    2509,
+    482
+   ],
+   "pred": [
+    183,
+    15
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "install LXD app",
+   "box": [
+    906,
+    181,
+    1015,
+    215
+   ],
+   "pred": [
+    40,
+    536
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "click to restart the computer",
+   "box": [
+    2279,
+    397,
+    2546,
+    428
+   ],
+   "pred": [
+    35,
+    469
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "add current webpage to favourites",
+   "box": [
+    2262,
+    78,
+    2292,
+    106
+   ],
+   "pred": [
+    2397,
+    51
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "select all folders",
+   "box": [
+    707,
+    644,
+    896,
+    674
+   ],
+   "pred": [
+    40,
+    1405
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "center the selected text",
+   "box": [
+    927,
+    130,
+    967,
+    162
+   ],
+   "pred": [
+    787,
+    375
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "open nac client ",
+   "box": [
+    1610,
+    800,
+    1773,
+    963
+   ],
+   "pred": [
+    35,
+    1403
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "select a new time format",
+   "box": [
+    1137,
+    355,
+    1735,
+    413
+   ],
+   "pred": [
+    296,
+    50
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "do not save this file",
+   "box": [
+    996,
+    755,
+    1207,
+    805
+   ],
+   "pred": [
+    787,
+    379
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "open the map app",
+   "box": [
+    553,
+    1688,
+    641,
+    1769
+   ],
+   "pred": [
+    1459,
+    1727
+   ],
+   "size": [
+    2880,
+    1800
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "switch to NAT network connections",
+   "box": [
+    962,
+    740,
+    1477,
+    773
+   ],
+   "pred": [
+    1542,
+    761
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "open the calculator",
+   "box": [
+    1309,
+    526,
+    1423,
+    658
+   ],
+   "pred": [
+    40,
+    1405
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "view more information about bomber",
+   "box": [
+    1466,
+    644,
+    1613,
+    780
+   ],
+   "pred": [
+    1740,
+    225
+   ],
+   "size": [
+    2560,
+    1440
+   ],
+   "group": "shop/text"
+  },
+  {
+   "q": "adjust the options of  \"show previous\"",
+   "box": [
+    1744,
+    281,
+    2002,
+    334
+   ],
+   "pred": [
+    1211,
+    307
+   ],
+   "size": [
+    2880,
+    1800
+   ],
+   "group": "shop/icon"
+  },
+  {
+   "q": "check the weather",
+   "box": [
+    223,
+    78,
+    824,
+    671
+   ],
+   "pred": [
+    969,
+    198
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "view the menu",
+   "box": [
+    40,
+    64,
+    120,
+    130
+   ],
+   "pred": [
+    1181,
+    25
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "select source language",
+   "box": [
+    1077,
+    78,
+    1169,
+    193
+   ],
+   "pred": [
+    820,
+    132
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "translate the input sentence",
+   "box": [
+    1681,
+    1407,
+    1784,
+    1510
+   ],
+   "pred": [
+    1176,
+    1628
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "add a new file",
+   "box": [
+    29,
+    365,
+    101,
+    442
+   ],
+   "pred": [
+    63,
+    266
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "the fifth in this month",
+   "box": [
+    676,
+    631,
+    1013,
+    912
+   ],
+   "pred": [
+    2338,
+    312
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "click to lock rotation",
+   "box": [
+    1678,
+    436,
+    1818,
+    573
+   ],
+   "pred": [
+    1752,
+    1126
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "close do not disturb",
+   "box": [
+    1675,
+    585,
+    1970,
+    728
+   ],
+   "pred": [
+    2210,
+    655
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "adjust the voice",
+   "box": [
+    2134,
+    439,
+    2274,
+    725
+   ],
+   "pred": [
+    1906,
+    1121
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "open the timer",
+   "box": [
+    1835,
+    1046,
+    1967,
+    1181
+   ],
+   "pred": [
+    2210,
+    1114
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "Check handwriting mode options",
+   "box": [
+    2019,
+    55,
+    2105,
+    138
+   ],
+   "pred": [
+    2295,
+    98
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "search in this note",
+   "box": [
+    180,
+    67,
+    257,
+    133
+   ],
+   "pred": [
+    615,
+    193
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "add a new page",
+   "box": [
+    2097,
+    58,
+    2174,
+    135
+   ],
+   "pred": [
+    296,
+    198
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "open the calculator app",
+   "box": [
+    602,
+    1420,
+    823,
+    1634
+   ],
+   "pred": [
+    199,
+    1789
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "open the screen recorder",
+   "box": [
+    606,
+    1679,
+    822,
+    1895
+   ],
+   "pred": [
+    457,
+    1786
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "switch on focus mode",
+   "box": [
+    85,
+    1160,
+    564,
+    1383
+   ],
+   "pred": [
+    456,
+    1027
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "open the wlan",
+   "box": [
+    915,
+    397,
+    1079,
+    496
+   ],
+   "pred": [
+    583,
+    204
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "view detail information about pjlab-office",
+   "box": [
+    993,
+    530,
+    1085,
+    629
+   ],
+   "pred": [
+    507,
+    576
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "turn on low power mode",
+   "box": [
+    915,
+    527,
+    1073,
+    624
+   ],
+   "pred": [
+    521,
+    573
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "invert the lens",
+   "box": [
+    965,
+    2105,
+    1110,
+    2258
+   ],
+   "pred": [
+    587,
+    2184
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "switch to portrait mode",
+   "box": [
+    719,
+    1939,
+    942,
+    2048
+   ],
+   "pred": [
+    1038,
+    2184
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "Check alarm sound settings for timer end",
+   "box": [
+    45,
+    1523,
+    1125,
+    1681
+   ],
+   "pred": [
+    439,
+    2369
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "view more information",
+   "box": [
+    1035,
+    164,
+    1121,
+    250
+   ],
+   "pred": [
+    1079,
+    1799
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "view more information about classical christmas",
+   "box": [
+    976,
+    1591,
+    1123,
+    1665
+   ],
+   "pred": [
+    587,
+    718
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "view ore details",
+   "box": [
+    1039,
+    166,
+    1121,
+    250
+   ],
+   "pred": [
+    586,
+    718
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "login with email",
+   "box": [
+    919,
+    1486,
+    1081,
+    1707
+   ],
+   "pred": [
+    586,
+    1265
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "all clear the calculator",
+   "box": [
+    47,
+    958,
+    282,
+    1195
+   ],
+   "pred": [
+    1000,
+    1082
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "favorite the music",
+   "box": [
+    970,
+    1397,
+    1081,
+    1519
+   ],
+   "pred": [
+    855,
+    1462
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "view comments",
+   "box": [
+    747,
+    1866,
+    884,
+    2003
+   ],
+   "pred": [
+    586,
+    1938
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "play next song",
+   "box": [
+    780,
+    2150,
+    881,
+    2259
+   ],
+   "pred": [
+    588,
+    2204
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "view more information",
+   "box": [
+    858,
+    147,
+    969,
+    263
+   ],
+   "pred": [
+    933,
+    75
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "customize focus time",
+   "box": [
+    796,
+    1704,
+    1040,
+    1928
+   ],
+   "pred": [
+    912,
+    54
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "check tuesday data details",
+   "box": [
+    194,
+    883,
+    296,
+    1330
+   ],
+   "pred": [
+    490,
+    2058
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "switch to focus mode",
+   "box": [
+    503,
+    240,
+    1016,
+    382
+   ],
+   "pred": [
+    980,
+    172
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "turn on earpiece mode",
+   "box": [
+    796,
+    529,
+    1012,
+    651
+   ],
+   "pred": [
+    541,
+    594
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "agree this privacy policy",
+   "box": [
+    548,
+    2075,
+    1024,
+    2287
+   ],
+   "pred": [
+    539,
+    2003
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "display recent opened files",
+   "box": [
+    48,
+    236,
+    382,
+    411
+   ],
+   "pred": [
+    789,
+    486
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "show all documents",
+   "box": [
+    23,
+    565,
+    275,
+    838
+   ],
+   "pred": [
+    982,
+    172
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "create a new folder",
+   "box": [
+    723,
+    1013,
+    829,
+    1102
+   ],
+   "pred": [
+    834,
+    172
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "display recent opened files",
+   "box": [
+    60,
+    220,
+    373,
+    391
+   ],
+   "pred": [
+    834,
+    172
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "Stop the countdown",
+   "box": [
+    223,
+    2038,
+    443,
+    2245
+   ],
+   "pred": [
+    747,
+    2128
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "Turn on the alarm for 3:15",
+   "box": [
+    796,
+    1017,
+    1016,
+    1172
+   ],
+   "pred": [
+    491,
+    1105
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "turn off the opened clock at 6",
+   "box": [
+    837,
+    2042,
+    1012,
+    2156
+   ],
+   "pred": [
+    539,
+    313
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "fold input method",
+   "box": [
+    894,
+    1554,
+    1049,
+    1652
+   ],
+   "pred": [
+    127,
+    1019
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "open notes",
+   "box": [
+    44,
+    260,
+    369,
+    406
+   ],
+   "pred": [
+    979,
+    172
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "turn on airplane mode",
+   "box": [
+    800,
+    447,
+    1028,
+    573
+   ],
+   "pred": [
+    541,
+    517
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "turn off nfc",
+   "box": [
+    776,
+    1111,
+    1036,
+    1233
+   ],
+   "pred": [
+    541,
+    1168
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "change dark mode options",
+   "box": [
+    19,
+    1517,
+    1028,
+    1712
+   ],
+   "pred": [
+    796,
+    1223
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "check battery options",
+   "box": [
+    894,
+    106,
+    1049,
+    248
+   ],
+   "pred": [
+    541,
+    323
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "change battery setting for better performance",
+   "box": [
+    686,
+    842,
+    1060,
+    1054
+   ],
+   "pred": [
+    979,
+    172
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "open ultra battery saver",
+   "box": [
+    804,
+    1131,
+    1028,
+    1277
+   ],
+   "pred": [
+    541,
+    1196
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "clear the result",
+   "box": [
+    80,
+    1102,
+    271,
+    1301
+   ],
+   "pred": [
+    420,
+    1216
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "Tap the division sign in the calculator",
+   "box": [
+    780,
+    1102,
+    1020,
+    1322
+   ],
+   "pred": [
+    903,
+    2183
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "open gmail",
+   "box": [
+    15,
+    476,
+    198,
+    618
+   ],
+   "pred": [
+    99,
+    368
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "start threadmill recordding",
+   "box": [
+    532,
+    740,
+    1053,
+    1139
+   ],
+   "pred": [
+    406,
+    1408
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "show week steps recordings",
+   "box": [
+    402,
+    260,
+    658,
+    463
+   ],
+   "pred": [
+    854,
+    56
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "check sleeping time",
+   "box": [
+    40,
+    232,
+    524,
+    822
+   ],
+   "pred": [
+    136,
+    1859
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "Monitor calorie expenditure",
+   "box": [
+    512,
+    797,
+    1041,
+    1391
+   ],
+   "pred": [
+    1002,
+    150
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "display unread massages",
+   "box": [
+    381,
+    264,
+    621,
+    390
+   ],
+   "pred": [
+    1018,
+    176
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "turn off wifi",
+   "box": [
+    68,
+    423,
+    528,
+    708
+   ],
+   "pred": [
+    816,
+    162
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "change phone settings ",
+   "box": [
+    796,
+    285,
+    890,
+    399
+   ],
+   "pred": [
+    960,
+    340
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "turn on the dark appearance dims wallpaper",
+   "box": [
+    2088,
+    961,
+    2206,
+    1035
+   ],
+   "pred": [
+    1571,
+    993
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "open memo app",
+   "box": [
+    798,
+    1436,
+    944,
+    1584
+   ],
+   "pred": [
+    136,
+    1505
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "open a new private window",
+   "box": [
+    974,
+    54,
+    1137,
+    141
+   ],
+   "pred": [
+    2269,
+    1483
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "remove maps from the desktop",
+   "box": [
+    932,
+    780,
+    986,
+    838
+   ],
+   "pred": [
+    2066,
+    1505
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "remove chrome from the desktop",
+   "box": [
+    928,
+    866,
+    986,
+    922
+   ],
+   "pred": [
+    1016,
+    972
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "disable icloud photos",
+   "box": [
+    2084,
+    543,
+    2255,
+    628
+   ],
+   "pred": [
+    1113,
+    590
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "remove the camera from the included controls",
+   "box": [
+    935,
+    943,
+    1026,
+    1028
+   ],
+   "pred": [
+    2201,
+    993
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "add alarm to the included controls",
+   "box": [
+    947,
+    1496,
+    1021,
+    1578
+   ],
+   "pred": [
+    1061,
+    1541
+   ],
+   "size": [
+    2360,
+    1640
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "allow google maps to send notifications",
+   "box": [
+    912,
+    390,
+    1086,
+    495
+   ],
+   "pred": [
+    587,
+    444
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "choose watercolor brush style",
+   "box": [
+    408,
+    2208,
+    510,
+    2430
+   ],
+   "pred": [
+    226,
+    2323
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "insert from link",
+   "box": [
+    393,
+    1768,
+    1145,
+    1900
+   ],
+   "pred": [
+    739,
+    1705
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "choose the place called \"香港广场\"",
+   "box": [
+    870,
+    857,
+    1125,
+    1055
+   ],
+   "pred": [
+    139,
+    1708
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "turn on an alarm for 7:40",
+   "box": [
+    963,
+    956,
+    1137,
+    1076
+   ],
+   "pred": [
+    587,
+    204
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "open high resolution 50mp mode",
+   "box": [
+    121,
+    390,
+    532,
+    819
+   ],
+   "pred": [
+    757,
+    191
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "display more details of the ai life app",
+   "box": [
+    237,
+    556,
+    623,
+    621
+   ],
+   "pred": [
+    915,
+    527
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "open dynamic shot",
+   "box": [
+    699,
+    134,
+    825,
+    242
+   ],
+   "pred": [
+    539,
+    2039
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "close mic when enter the online meeting room",
+   "box": [
+    883,
+    599,
+    1049,
+    729
+   ],
+   "pred": [
+    1002,
+    323
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "arrange a meeting in schedula",
+   "box": [
+    544,
+    274,
+    746,
+    556
+   ],
+   "pred": [
+    920,
+    421
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "view more functions",
+   "box": [
+    0,
+    105,
+    114,
+    210
+   ],
+   "pred": [
+    1021,
+    157
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "display public ip address",
+   "box": [
+    569,
+    1021,
+    703,
+    1129
+   ],
+   "pred": [
+    765,
+    1079
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "scan qr code",
+   "box": [
+    757,
+    119,
+    883,
+    213
+   ],
+   "pred": [
+    1008,
+    2142
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "open night mode",
+   "box": [
+    674,
+    523,
+    797,
+    581
+   ],
+   "pred": [
+    436,
+    577
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "start speed test",
+   "box": [
+    251,
+    635,
+    865,
+    1310
+   ],
+   "pred": [
+    539,
+    136
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "show policy agreement",
+   "box": [
+    266,
+    1707,
+    818,
+    1812
+   ],
+   "pred": [
+    850,
+    54
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "only allow accessing of approximate location",
+   "box": [
+    92,
+    1245,
+    543,
+    1707
+   ],
+   "pred": [
+    541,
+    2166
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "open my own twitch group",
+   "box": [
+    24,
+    646,
+    1056,
+    855
+   ],
+   "pred": [
+    738,
+    54
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "display more information",
+   "box": [
+    453,
+    1104,
+    738,
+    1173
+   ],
+   "pred": [
+    782,
+    54
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "add status",
+   "box": [
+    56,
+    819,
+    532,
+    985
+   ],
+   "pred": [
+    981,
+    498
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "add a fire emoji in the post",
+   "box": [
+    179,
+    1270,
+    334,
+    1364
+   ],
+   "pred": [
+    212,
+    2080
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "add a emoji",
+   "box": [
+    905,
+    1068,
+    1057,
+    1238
+   ],
+   "pred": [
+    100,
+    1158
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "tap the icon for displaying more functional",
+   "box": [
+    937,
+    97,
+    1063,
+    223
+   ],
+   "pred": [
+    957,
+    959
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "share to weibo",
+   "box": [
+    38,
+    1833,
+    283,
+    2017
+   ],
+   "pred": [
+    541,
+    1751
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "Set to use the largest font size",
+   "box": [
+    868,
+    1346,
+    969,
+    1465
+   ],
+   "pred": [
+    541,
+    2372
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "fold the shown post",
+   "box": [
+    919,
+    473,
+    1042,
+    607
+   ],
+   "pred": [
+    455,
+    172
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "show softwares",
+   "box": [
+    594,
+    278,
+    854,
+    354
+   ],
+   "pred": [
+    987,
+    198
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "tap a button to open table lamp in bedroom",
+   "box": [
+    392,
+    1245,
+    500,
+    1379
+   ],
+   "pred": [
+    629,
+    572
+   ],
+   "size": [
+    1080,
+    2400
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "view social apps",
+   "box": [
+    70,
+    1011,
+    555,
+    1547
+   ],
+   "pred": [
+    424,
+    2323
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "view travel apps",
+   "box": [
+    610,
+    1601,
+    1091,
+    2139
+   ],
+   "pred": [
+    422,
+    2323
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "cancel password input",
+   "box": [
+    940,
+    155,
+    1150,
+    268
+   ],
+   "pred": [
+    587,
+    2508
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "open app automatic download",
+   "box": [
+    915,
+    1565,
+    1081,
+    1676
+   ],
+   "pred": [
+    587,
+    1604
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "turn off the app automatic update",
+   "box": [
+    915,
+    1763,
+    1087,
+    1862
+   ],
+   "pred": [
+    587,
+    1809
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "View AirPods playback setting",
+   "box": [
+    976,
+    389,
+    1079,
+    492
+   ],
+   "pred": [
+    713,
+    1794
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "play this album",
+   "box": [
+    51,
+    1330,
+    555,
+    1488
+   ],
+   "pred": [
+    587,
+    682
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
+  },
+  {
+   "q": "use airplay",
+   "box": [
+    509,
+    2276,
+    660,
+    2417
+   ],
+   "pred": [
+    586,
+    1938
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/icon"
+  },
+  {
+   "q": "view all country musics",
+   "box": [
+    37,
+    786,
+    396,
+    912
+   ],
+   "pred": [
+    118,
+    2369
+   ],
+   "size": [
+    1170,
+    2532
+   ],
+   "group": "ios/text"
   }
  ]
 }

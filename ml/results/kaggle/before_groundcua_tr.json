@@ -3,115 +3,3633 @@
  "set": "jsonl:/tmp/work/data/groundcua/test_tr.jsonl",
  "style": "desc",
  "zoom": 1.0,
- "n": 8,
+ "n": 400,
  "acc": {
-  "ALL": 37.5,
-  "groundcua": 37.5,
-  "groundcua/Button": 0.0,
-  "groundcua/Information Display": 100.0,
-  "groundcua/Input Elements": 0.0,
-  "groundcua/Menu": 100.0,
-  "groundcua/element": 0.0
+  "ALL": 23.0,
+  "groundcua": 23.0,
+  "groundcua/Button": 18.18,
+  "groundcua/Information Display": 30.0,
+  "groundcua/Input Elements": 22.58,
+  "groundcua/Menu": 26.09,
+  "groundcua/Navigation": 21.74,
+  "groundcua/Others": 36.84,
+  "groundcua/Sidebar": 21.43,
+  "groundcua/Visual Elements": 50.0,
+  "groundcua/element": 19.85
  },
  "count": {
-  "groundcua/Button": 2,
-  "groundcua": 8,
-  "ALL": 8,
-  "groundcua/Menu": 1,
-  "groundcua/Information Display": 2,
-  "groundcua/Input Elements": 1,
-  "groundcua/element": 2
+  "groundcua/element": 131,
+  "groundcua": 400,
+  "ALL": 400,
+  "groundcua/Button": 88,
+  "groundcua/Others": 19,
+  "groundcua/Information Display": 40,
+  "groundcua/Input Elements": 31,
+  "groundcua/Menu": 46,
+  "groundcua/Navigation": 23,
+  "groundcua/Visual Elements": 8,
+  "groundcua/Sidebar": 14
  },
- "sec_per_sample": 0.18,
+ "sec_per_sample": 0.114,
  "device": "cuda",
  "misses": [
   {
-   "q": "kesme",
+   "q": "\"Time\" (Zaman)",
    "box": [
-    1594,
-    218,
-    1623,
-    244
+    1007,
+    583,
+    1039,
+    597
    ],
    "pred": [
-    1410,
-    267
+    467,
+    503
    ],
    "size": [
-    1920,
-    1174
+    1092,
+    614
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"İndirmeler\"",
+   "box": [
+    12,
+    161,
+    101,
+    178
+   ],
+   "pred": [
+    519,
+    64
+   ],
+   "size": [
+    1092,
+    614
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "paylaş",
+   "box": [
+    1276,
+    59,
+    1354,
+    97
+   ],
+   "pred": [
+    1102,
+    500
+   ],
+   "size": [
+    1366,
+    722
    ],
    "group": "groundcua/Button"
   },
   {
-   "q": "\"CREATE NEW DOCUMENT\" (YENİ DOKÜMÜ YARATIN)",
+   "q": "\"kenarsız mod\"",
    "box": [
-    0,
-    63,
-    26,
-    95
+    370,
+    86,
+    409,
+    114
    ],
    "pred": [
-    16,
-    135
+    999,
+    1025
    ],
    "size": [
     1920,
-    1074
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"yıldız bizi\"",
+   "box": [
+    35,
+    924,
+    160,
+    956
+   ],
+   "pred": [
+    1692,
+    34
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Yeni sekme ekle",
+   "box": [
+    554,
+    48,
+    595,
+    93
+   ],
+   "pred": [
+    448,
+    150
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Çöp",
+   "box": [
+    43,
+    842,
+    175,
+    881
+   ],
+   "pred": [
+    325,
+    228
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"20 saat önce\"",
+   "box": [
+    1557,
+    622,
+    1653,
+    673
+   ],
+   "pred": [
+    1646,
+    70
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "\"Sync with AFFINE cloud\" (AFFINE bulutuyla senkronize et)",
+   "box": [
+    547,
+    367,
+    1137,
+    412
+   ],
+   "pred": [
+    339,
+    343
+   ],
+   "size": [
+    1440,
+    876
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Kullanıcı1",
+   "box": [
+    711,
+    326,
+    1014,
+    352
+   ],
+   "pred": [
+    865,
+    566
+   ],
+   "size": [
+    1920,
+    1080
    ],
    "group": "groundcua/Input Elements"
   },
   {
-   "q": "\"line\" (satır)",
+   "q": "Bugün 0 saniyede 0 kart okudu",
    "box": [
-    30,
-    180,
-    62,
-    204
+    415,
+    218,
+    676,
+    246
    ],
    "pred": [
-    20,
-    192
+    1003,
+    7
+   ],
+   "size": [
+    1092,
+    614
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Geri takın\"",
+   "box": [
+    321,
+    293,
+    1047,
+    338
+   ],
+   "pred": [
+    678,
+    167
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "seçenekler",
+   "box": [
+    456,
+    154,
+    495,
+    178
+   ],
+   "pred": [
+    1293,
+    11
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Ara\"",
+   "box": [
+    1624,
+    8,
+    1667,
+    44
+   ],
+   "pred": [
+    37,
+    25
    ],
    "size": [
     1920,
-    1074
+    1147
    ],
    "group": "groundcua/Button"
   },
   {
-   "q": "Başlık",
+   "q": "ankii",
    "box": [
-    200,
-    226,
-    347,
-    264
+    52,
+    10,
+    117,
+    41
    ],
    "pred": [
-    172,
-    31
+    999,
+    69
    ],
    "size": [
-    1438,
-    796
+    1920,
+    1147
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"browse\" (göz at)",
+   "box": [
+    911,
+    55,
+    1007,
+    96
+   ],
+   "pred": [
+    961,
+    563
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "düzenleme",
+   "box": [
+    37,
+    32,
+    80,
+    52
+   ],
+   "pred": [
+    1773,
+    15
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "düzenleme",
+   "box": [
+    244,
+    3,
+    290,
+    27
+   ],
+   "pred": [
+    30,
+    227
+   ],
+   "size": [
+    1920,
+    1200
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"folder\" (dizini)",
+   "box": [
+    4,
+    65,
+    54,
+    108
+   ],
+   "pred": [
+    32,
+    223
+   ],
+   "size": [
+    1920,
+    1200
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "dosya sekmesi",
+   "box": [
+    364,
+    58,
+    470,
+    89
+   ],
+   "pred": [
+    30,
+    158
+   ],
+   "size": [
+    1920,
+    1200
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "Paketler",
+   "box": [
+    302,
+    66,
+    382,
+    91
+   ],
+   "pred": [
+    1813,
+    48
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"düzenli ifade (python)\"",
+   "box": [
+    627,
+    358,
+    843,
+    381
+   ],
+   "pred": [
+    1881,
+    1068
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"selection menu\" (seçim menüsü)",
+   "box": [
+    132,
+    37,
+    194,
+    54
+   ],
+   "pred": [
+    1779,
+    17
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"Bir Tema Seçin\"",
+   "box": [
+    1202,
+    470,
+    1850,
+    546
+   ],
+   "pred": [
+    1788,
+    73
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Hoş geldiniz rehberi",
+   "box": [
+    1155,
+    55,
+    1474,
+    91
+   ],
+   "pred": [
+    181,
+    314
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Yardım",
+   "box": [
+    325,
+    32,
+    370,
+    53
+   ],
+   "pred": [
+    118,
+    15
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"Close\" (Kapat)",
+   "box": [
+    1866,
+    5,
+    1912,
+    29
+   ],
+   "pred": [
+    1769,
+    15
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Recording level\" (Kayıt seviyesi)",
+   "box": [
+    1075,
+    59,
+    1375,
+    90
+   ],
+   "pred": [
+    867,
+    79
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"yakınlaştırma toggle\"",
+   "box": [
+    572,
+    46,
+    596,
+    69
+   ],
+   "pred": [
+    150,
+    71
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Enable looping\" (Döngülemeyi etkinleştir)",
+   "box": [
+    452,
+    91,
+    512,
+    157
+   ],
+   "pred": [
+    585,
+    142
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"kapat\"",
+   "box": [
+    1872,
+    12,
+    1901,
+    45
+   ],
+   "pred": [
+    1829,
+    29
+   ],
+   "size": [
+    1906,
+    808
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"new tab\" (yeni sekme)",
+   "box": [
+    2,
+    5,
+    64,
+    52
+   ],
+   "pred": [
+    1829,
+    29
+   ],
+   "size": [
+    1906,
+    808
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "\"yeni sekme\"",
+   "box": [
+    9,
+    4,
+    62,
+    51
+   ],
+   "pred": [
+    1827,
+    26
+   ],
+   "size": [
+    1910,
+    808
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"kapat\"",
+   "box": [
+    1869,
+    9,
+    1902,
+    42
+   ],
+   "pred": [
+    1772,
+    27
+   ],
+   "size": [
+    1910,
+    808
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"güç seçenekleri\"",
+   "box": [
+    1872,
+    4,
+    1920,
+    36
+   ],
+   "pred": [
+    817,
+    159
+   ],
+   "size": [
+    1920,
+    910
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"Restore Down\" (Aşağıya Geri Yükle)",
+   "box": [
+    1774,
+    0,
+    1838,
+    30
+   ],
+   "pred": [
+    1769,
+    291
+   ],
+   "size": [
+    1914,
+    1004
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "S",
+   "box": [
+    1742,
+    782,
+    1793,
+    815
+   ],
+   "pred": [
+    177,
+    488
+   ],
+   "size": [
+    1914,
+    1004
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"şifreyi kopyala\"",
+   "box": [
+    248,
+    463,
+    379,
+    501
+   ],
+   "pred": [
+    31,
+    149
+   ],
+   "size": [
+    1366,
+    596
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"şifre kopyalandı\"",
+   "box": [
+    1085,
+    9,
+    1315,
+    56
+   ],
+   "pred": [
+    312,
+    482
+   ],
+   "size": [
+    1366,
+    596
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "Ayarlar",
+   "box": [
+    8,
+    274,
+    243,
+    315
+   ],
+   "pred": [
+    821,
+    554
+   ],
+   "size": [
+    1868,
+    990
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"Owner\" (Sahibi)",
+   "box": [
+    1434,
+    126,
+    1479,
+    156
+   ],
+   "pred": [
+    935,
+    137
+   ],
+   "size": [
+    1868,
+    990
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"Name\" (İsim)",
+   "box": [
+    442,
+    201,
+    549,
+    243
+   ],
+   "pred": [
+    698,
+    229
+   ],
+   "size": [
+    1868,
+    990
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "OTP giriş kutusu",
+   "box": [
+    990,
+    552,
+    1616,
+    593
+   ],
+   "pred": [
+    1773,
+    15
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"isim giriş kutusu. geçerli ad: test\"",
+   "box": [
+    990,
+    321,
+    1674,
+    363
+   ],
+   "pred": [
+    1788,
+    95
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"camera\" (kamera)",
+   "box": [
+    342,
+    523,
+    623,
+    701
+   ],
+   "pred": [
+    39,
+    230
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "3d küp",
+   "box": [
+    4,
+    548,
+    64,
+    594
+   ],
+   "pred": [
+    39,
+    516
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Düzenle",
+   "box": [
+    75,
+    0,
+    118,
+    26
+   ],
+   "pred": [
+    37,
+    485
+   ],
+   "size": [
+    1918,
+    1048
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"boş\"",
+   "box": [
+    990,
+    956,
+    1216,
+    983
+   ],
+   "pred": [
+    37,
+    280
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"object mode\" (nesne kipi)",
+   "box": [
+    59,
+    87,
+    196,
+    112
+   ],
+   "pred": [
+    101,
+    134
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "yatay kaydırıcı",
+   "box": [
+    25,
+    1011,
+    1583,
+    1026
+   ],
+   "pred": [
+    1602,
+    867
+   ],
+   "size": [
+    1920,
+    1058
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "sistem logosu",
+   "box": [
+    15,
+    0,
+    54,
+    23
+   ],
+   "pred": [
+    1524,
+    117
+   ],
+   "size": [
+    1920,
+    1093
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"pil\"",
+   "box": [
+    1602,
+    0,
+    1693,
+    27
+   ],
+   "pred": [
+    708,
+    308
+   ],
+   "size": [
+    1920,
+    1093
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"çapa/hiperlink\"",
+   "box": [
+    290,
+    140,
+    318,
+    171
+   ],
+   "pred": [
+    767,
+    79
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"fonts\" (yazı tipleri)",
+   "box": [
+    393,
+    85,
+    429,
+    107
+   ],
+   "pred": [
+    654,
+    64
+   ],
+   "size": [
+    1366,
+    726
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"5\" (5)",
+   "box": [
+    7,
+    230,
+    48,
+    246
+   ],
+   "pred": [
+    29,
+    208
+   ],
+   "size": [
+    1366,
+    726
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"açık uygulama menüsü\"",
+   "box": [
+    1326,
+    53,
+    1357,
+    76
+   ],
+   "pred": [
+    1252,
+    22
+   ],
+   "size": [
+    1366,
+    728
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Activate Windows\" (Windows'u Etkinleştir)",
+   "box": [
+    1067,
+    650,
+    1248,
+    672
+   ],
+   "pred": [
+    684,
+    369
+   ],
+   "size": [
+    1366,
+    728
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "kesme",
+   "box": [
+    307,
+    80,
+    341,
+    112
+   ],
+   "pred": [
+    220,
+    98
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"project\" (proje)",
+   "box": [
+    523,
+    1,
+    593,
+    29
+   ],
+   "pred": [
+    817,
+    97
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Video",
+   "box": [
+    770,
+    182,
+    804,
+    210
+   ],
+   "pred": [
+    72,
+    198
+   ],
+   "size": [
+    1920,
+    1080
    ],
    "group": "groundcua/element"
   },
   {
    "q": "\"Görünüm\"",
    "box": [
-    1138,
-    24,
-    1170,
+    105,
+    70,
+    145,
+    90
+   ],
+   "pred": [
+    1254,
+    152
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Görünüm",
+   "box": [
+    123,
+    25,
+    176,
+    53
+   ],
+   "pred": [
+    16,
+    12
+   ],
+   "size": [
+    1920,
+    1028
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Canlı Önizleme",
+   "box": [
+    1891,
+    73,
+    1920,
+    95
+   ],
+   "pred": [
+    120,
+    158
+   ],
+   "size": [
+    1920,
+    1028
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "\"help\" (yardım)",
+   "box": [
+    256,
+    23,
+    290,
     40
    ],
    "pred": [
-    132,
-    31
+    113,
+    238
    ],
    "size": [
-    1438,
-    796
+    1366,
+    704
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "dosya",
+   "box": [
+    2,
+    22,
+    29,
+    40
+   ],
+   "pred": [
+    114,
+    253
+   ],
+   "size": [
+    1366,
+    704
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"view\" (görünüm)",
+   "box": [
+    389,
+    6,
+    449,
+    34
+   ],
+   "pred": [
+    784,
+    275
+   ],
+   "size": [
+    1920,
+    1090
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Fotoğraf: Aurora Tennant",
+   "box": [
+    56,
+    939,
+    246,
+    962
+   ],
+   "pred": [
+    1548,
+    76
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Geçerli sekmeyi kapat\"",
+   "box": [
+    688,
+    8,
+    712,
+    35
+   ],
+   "pred": [
+    1254,
+    698
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Yeni sekme\"",
+   "box": [
+    728,
+    6,
+    749,
+    34
+   ],
+   "pred": [
+    1261,
+    699
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Bookmark\" (Yer İmi)",
+   "box": [
+    278,
+    51,
+    322,
+    86
+   ],
+   "pred": [
+    1543,
+    70
+   ],
+   "size": [
+    1916,
+    1074
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Küçült\"",
+   "box": [
+    1754,
+    0,
+    1799,
+    40
+   ],
+   "pred": [
+    1743,
+    70
+   ],
+   "size": [
+    1916,
+    1074
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Geri dönmek için tıklayın, geçmişi görmek için basılı tutun",
+   "box": [
+    4,
+    60,
+    41,
+    94
+   ],
+   "pred": [
+    1788,
+    76
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "\"Web'i özel olarak ara\"",
+   "box": [
+    620,
+    929,
+    1309,
+    1002
+   ],
+   "pred": [
+    1547,
+    76
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "Boyut",
+   "box": [
+    831,
+    237,
+    922,
+    267
+   ],
+   "pred": [
+    1792,
+    1024
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Arama çubuğu",
+   "box": [
+    174,
+    196,
+    1611,
+    230
+   ],
+   "pred": [
+    940,
+    119
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"diske tek bir klasörde kaydet\"",
+   "box": [
+    628,
+    291,
+    865,
+    310
+   ],
+   "pred": [
+    1120,
+    72
+   ],
+   "size": [
+    1920,
+    1065
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"en üst düzeye çıkar\"",
+   "box": [
+    52,
+    5,
+    80,
+    29
+   ],
+   "pred": [
+    514,
+    200
+   ],
+   "size": [
+    1920,
+    1065
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"görünüm\"",
+   "box": [
+    332,
+    33,
+    407,
+    115
+   ],
+   "pred": [
+    1662,
+    138
+   ],
+   "size": [
+    1920,
+    1059
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"İşler: 0\"",
+   "box": [
+    1850,
+    1032,
+    1920,
+    1059
+   ],
+   "pred": [
+    160,
+    432
+   ],
+   "size": [
+    1920,
+    1059
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "Sağ panel kaydırıcı",
+   "box": [
+    1337,
+    565,
+    1352,
+    592
+   ],
+   "pred": [
+    961,
+    60
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "Hızlı başlangıç kılavuzu Jhon Schremer 15 Ekim 2024",
+   "box": [
+    586,
+    158,
+    961,
+    187
+   ],
+   "pred": [
+    953,
+    61
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"haber getir\"",
+   "box": [
+    584,
+    34,
+    673,
+    114
+   ],
+   "pred": [
+    953,
+    67
+   ],
+   "size": [
+    1920,
+    1065
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "yazarlar",
+   "box": [
+    11,
+    160,
+    316,
+    187
+   ],
+   "pred": [
+    1347,
+    232
+   ],
+   "size": [
+    1920,
+    1065
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "yeni gizli pencere",
+   "box": [
+    1282,
+    242,
+    1903,
+    272
+   ],
+   "pred": [
+    1881,
+    633
+   ],
+   "size": [
+    1920,
+    1014
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "web mağazası",
+   "box": [
+    842,
+    517,
+    936,
+    636
+   ],
+   "pred": [
+    1798,
+    77
+   ],
+   "size": [
+    1920,
+    1014
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "kapat",
+   "box": [
+    1875,
+    9,
+    1909,
+    43
+   ],
+   "pred": [
+    1777,
+    79
+   ],
+   "size": [
+    1920,
+    1012
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"arama paneli\"",
+   "box": [
+    456,
+    477,
+    816,
+    529
+   ],
+   "pred": [
+    1777,
+    80
+   ],
+   "size": [
+    1920,
+    1014
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "Büyüt",
+   "box": [
+    1812,
+    6,
+    1863,
+    42
+   ],
+   "pred": [
+    1875,
+    154
+   ],
+   "size": [
+    1920,
+    1014
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"yakınlaştır\"",
+   "box": [
+    1007,
+    495,
+    1358,
+    534
+   ],
+   "pred": [
+    1253,
+    64
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"add bookmark\" (yer imi ekle)",
+   "box": [
+    1190,
+    50,
+    1217,
+    72
+   ],
+   "pred": [
+    1253,
+    64
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Katlama\"",
+   "box": [
+    348,
+    167,
+    394,
+    216
+   ],
+   "pred": [
+    254,
+    43
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "klasör konumu",
+   "box": [
+    4,
+    992,
+    225,
+    1017
+   ],
+   "pred": [
+    953,
+    134
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "hata ayıklama",
+   "box": [
+    316,
+    29,
+    376,
+    51
+   ],
+   "pred": [
+    994,
+    134
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "debugger kırmak",
+   "box": [
+    886,
+    57,
+    910,
+    85
+   ],
+   "pred": [
+    867,
+    69
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"project\" (proje)",
+   "box": [
+    202,
+    34,
+    259,
+    51
+   ],
+   "pred": [
+    640,
+    914
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"scroll bar\" (kaydırma çubuğu)",
+   "box": [
+    0,
+    704,
+    1366,
+    725
+   ],
+   "pred": [
+    69,
+    128
+   ],
+   "size": [
+    1366,
+    728
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "zaman",
+   "box": [
+    1817,
+    2,
+    1867,
+    29
+   ],
+   "pred": [
+    1758,
+    64
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "tercihler",
+   "box": [
+    20,
+    3,
+    90,
+    19
+   ],
+   "pred": [
+    1338,
+    11
+   ],
+   "size": [
+    1366,
+    716
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "karanlık tablo 4.8.1",
+   "box": [
+    102,
+    16,
+    297,
+    74
+   ],
+   "pred": [
+    953,
+    1033
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "etkisi",
+   "box": [
+    1746,
+    291,
+    1782,
+    322
+   ],
+   "pred": [
+    1756,
+    372
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"quick access for applying any of your styles\" (stillerinden herhangi birini uygulamak için hızlı erişim)",
+   "box": [
+    359,
+    883,
+    384,
+    910
+   ],
+   "pred": [
+    1541,
+    568
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"color\" (renk)",
+   "box": [
+    1548,
+    295,
+    1573,
+    321
+   ],
+   "pred": [
+    1451,
+    414
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"uovo\" (uovo)",
+   "box": [
+    1758,
+    604,
+    1830,
+    627
+   ],
+   "pred": [
+    1838,
+    578
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"1 imge seçildi\"",
+   "box": [
+    700,
+    75,
+    1082,
+    112
+   ],
+   "pred": [
+    1664,
+    24
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "BASE",
+   "box": [
+    1466,
+    218,
+    1493,
+    239
+   ],
+   "pred": [
+    1629,
+    229
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"version\" (sürüm)",
+   "box": [
+    1794,
+    873,
+    1856,
+    892
+   ],
+   "pred": [
+    1858,
+    433
+   ],
+   "size": [
+    1920,
+    1032
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"new tab, new window, bookmark, settings and more\" (yeni sekme, yeni pencere, yer imleri, ayarlar ve daha fazlası)",
+   "box": [
+    1311,
+    45,
+    1361,
+    70
+   ],
+   "pred": [
+    507,
+    18
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"DuckDuckGoo - Korumanız\"",
+   "box": [
+    6,
+    7,
+    258,
+    34
+   ],
+   "pred": [
+    170,
+    116
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"scroll bar\" (kaydırma çubuğu)",
+   "box": [
+    1871,
+    156,
+    1919,
+    998
+   ],
+   "pred": [
+    1804,
+    207
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "geri",
+   "box": [
+    15,
+    43,
+    43,
+    71
+   ],
+   "pred": [
+    1338,
+    57
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Dünya çapında on milyonlarca kişi tarafından güvenilen!\"",
+   "box": [
+    769,
+    632,
+    1143,
+    669
+   ],
+   "pred": [
+    953,
+    855
+   ],
+   "size": [
+    1920,
+    916
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "ayarlar",
+   "box": [
+    1061,
+    651,
+    1298,
+    685
+   ],
+   "pred": [
+    1309,
+    88
+   ],
+   "size": [
+    1364,
+    722
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Favoriler ve son etkinlik\"",
+   "box": [
+    1842,
+    940,
+    1902,
+    993
+   ],
+   "pred": [
+    961,
+    519
+   ],
+   "size": [
+    1920,
+    1012
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Bir sayfaya geri dön\"",
+   "box": [
+    83,
+    58,
+    129,
+    98
+   ],
+   "pred": [
+    1082,
+    791
+   ],
+   "size": [
+    1916,
+    1002
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"sekmeyi kapat ve verileri temizle\"",
+   "box": [
+    1182,
+    3,
+    1228,
+    30
+   ],
+   "pred": [
+    551,
+    193
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "arama veya adres girin",
+   "box": [
+    270,
+    40,
+    1048,
+    79
+   ],
+   "pred": [
+    1203,
+    17
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "Uygulamayı kapat",
+   "box": [
+    1868,
+    3,
+    1916,
+    39
+   ],
+   "pred": [
+    1241,
+    453
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Görevi etkinleştir\"",
+   "box": [
+    865,
+    425,
+    975,
+    448
+   ],
+   "pred": [
+    953,
+    69
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"category\" (kategori)",
+   "box": [
+    1330,
+    285,
+    1422,
+    309
+   ],
+   "pred": [
+    1364,
+    437
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"anasınıf\"",
+   "box": [
+    0,
+    113,
+    134,
+    136
+   ],
+   "pred": [
+    523,
+    784
+   ],
+   "size": [
+    1920,
+    1024
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Paket kâşif",
+   "box": [
+    3,
+    53,
+    23,
+    72
+   ],
+   "pred": [
+    1428,
+    158
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Notification\" (Bildirim)",
+   "box": [
+    1252,
+    0,
+    1286,
+    26
+   ],
+   "pred": [
+    1429,
+    206
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"New options\" (Yeni seçenekler)",
+   "box": [
+    5,
+    89,
+    46,
+    108
+   ],
+   "pred": [
+    1773,
+    44
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"tutorial\" (eğitim)",
+   "box": [
+    1849,
+    994,
+    1873,
+    1020
+   ],
+   "pred": [
+    310,
+    97
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Java uygulaması\"",
+   "box": [
+    250,
+    243,
+    388,
+    258
+   ],
+   "pred": [
+    545,
+    195
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "\"New launch configuration\" (Yeni başlatma yapılandırması)",
+   "box": [
+    250,
+    136,
+    268,
+    163
+   ],
+   "pred": [
+    356,
+    268
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "hızlı ayarlar aracı ipuçları",
+   "box": [
+    52,
+    675,
+    170,
+    716
+   ],
+   "pred": [
+    35,
+    181
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "ekle",
+   "box": [
+    380,
+    112,
+    431,
+    150
+   ],
+   "pred": [
+    35,
+    280
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"A-Z\"",
+   "box": [
+    495,
+    465,
+    541,
+    495
+   ],
+   "pred": [
+    610,
+    482
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "Oda R4",
+   "box": [
+    92,
+    380,
+    219,
+    414
+   ],
+   "pred": [
+    302,
+    397
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "\"hızlı ileri\"",
+   "box": [
+    188,
+    804,
+    231,
+    843
+   ],
+   "pred": [
+    141,
+    823
+   ],
+   "size": [
+    1920,
+    912
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"geri\"",
+   "box": [
+    10,
+    31,
+    58,
+    65
+   ],
+   "pred": [
+    1842,
+    713
+   ],
+   "size": [
+    1920,
+    912
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "\"Emby logo\" (Emby logosu)",
+   "box": [
+    15,
+    7,
+    40,
+    31
+   ],
+   "pred": [
+    76,
+    69
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "Resimler klasörü",
+   "box": [
+    11,
+    228,
+    318,
+    258
+   ],
+   "pred": [
+    1716,
+    19
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "\"stüdyo\"",
+   "box": [
+    238,
+    495,
+    306,
+    521
+   ],
+   "pred": [
+    50,
+    45
+   ],
+   "size": [
+    1274,
+    720
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "filtreyi temizle",
+   "box": [
+    1126,
+    29,
+    1266,
+    64
+   ],
+   "pred": [
+    638,
+    162
+   ],
+   "size": [
+    1274,
+    720
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"araç ayarları\"",
+   "box": [
+    6,
+    390,
+    30,
+    548
+   ],
+   "pred": [
+    880,
+    302
+   ],
+   "size": [
+    1920,
+    912
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "boya aracı olarak seçim",
+   "box": [
+    1078,
+    361,
+    1131,
+    412
+   ],
+   "pred": [
+    880,
+    302
+   ],
+   "size": [
+    1920,
+    912
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "yatay ölçek",
+   "box": [
+    514,
+    239,
+    1452,
+    261
+   ],
+   "pred": [
+    496,
+    623
+   ],
+   "size": [
+    1920,
+    1039
+   ],
+   "group": "groundcua/Visual Elements"
+  },
+  {
+   "q": "ekran kaydedici",
+   "box": [
+    1462,
+    2,
+    1505,
+    33
+   ],
+   "pred": [
+    491,
+    536
+   ],
+   "size": [
+    1920,
+    1039
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Noktalı çizgi grafiği",
+   "box": [
+    825,
+    355,
+    1060,
+    793
+   ],
+   "pred": [
+    55,
+    457
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"imleç koordinatı\"",
+   "box": [
+    10,
+    101,
+    73,
+    124
+   ],
+   "pred": [
+    66,
+    516
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "ortak",
+   "box": [
+    15,
+    251,
+    109,
+    278
+   ],
+   "pred": [
+    1248,
+    60
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "Filtrele",
+   "box": [
+    1723,
+    95,
+    1814,
+    146
+   ],
+   "pred": [
+    1028,
+    50
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "İnşaat modunu aç/kapat",
+   "box": [
+    268,
+    850,
+    289,
+    868
+   ],
+   "pred": [
+    981,
+    21
+   ],
+   "size": [
+    1440,
+    874
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Devre dışı",
+   "box": [
+    109,
+    504,
+    199,
+    522
+   ],
+   "pred": [
+    981,
+    21
+   ],
+   "size": [
+    1440,
+    874
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"Minimize\" (Küçült)",
+   "box": [
+    20,
+    37,
+    38,
+    49
+   ],
+   "pred": [
+    11,
+    44
+   ],
+   "size": [
+    1440,
+    840
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Kenar çubuğu",
+   "box": [
+    0,
+    2,
+    18,
+    25
+   ],
+   "pred": [
+    133,
+    520
+   ],
+   "size": [
+    1440,
+    840
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "\"bölüm\"",
+   "box": [
+    494,
+    12,
+    534,
+    40
+   ],
+   "pred": [
+    1618,
+    25
+   ],
+   "size": [
+    1920,
+    1160
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "pil",
+   "box": [
+    1538,
+    10,
+    1581,
+    41
+   ],
+   "pred": [
+    24,
+    70
+   ],
+   "size": [
+    1920,
+    1160
+   ],
+   "group": "groundcua/Visual Elements"
+  },
+  {
+   "q": "Küçült",
+   "box": [
+    1725,
+    0,
+    1777,
+    30
+   ],
+   "pred": [
+    34,
+    94
+   ],
+   "size": [
+    1920,
+    1006
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Software logo\" (Yazılım logosu)",
+   "box": [
+    0,
+    30,
+    24,
+    58
+   ],
+   "pred": [
+    252,
+    157
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Visual Elements"
+  },
+  {
+   "q": "\"Yenile\"",
+   "box": [
+    247,
+    93,
+    280,
+    125
+   ],
+   "pred": [
+    554,
+    522
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Bir desen uygula",
+   "box": [
+    343,
+    359,
+    635,
+    394
+   ],
+   "pred": [
+    31,
+    159
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "xyz noktaları",
+   "box": [
+    1634,
+    898,
+    1678,
+    964
+   ],
+   "pred": [
+    1652,
+    10
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Visual Elements"
+  },
+  {
+   "q": "\"Doğru\"",
+   "box": [
+    1114,
+    6,
+    1146,
+    40
+   ],
+   "pred": [
+    715,
+    21
+   ],
+   "size": [
+    1440,
+    874
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Alt\"",
+   "box": [
+    1211,
+    7,
+    1249,
+    38
+   ],
+   "pred": [
+    32,
+    146
+   ],
+   "size": [
+    1440,
+    874
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "dikdörtgen seçme aracı",
+   "box": [
+    40,
+    90,
+    76,
+    125
+   ],
+   "pred": [
+    1819,
+    440
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"paths\" (yollar)",
+   "box": [
+    1758,
+    501,
+    1782,
+    526
+   ],
+   "pred": [
+    99,
+    241
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "en aza indir",
+   "box": [
+    1729,
+    9,
+    1753,
+    27
+   ],
+   "pred": [
+    936,
+    289
+   ],
+   "size": [
+    1920,
+    1044
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "yardım",
+   "box": [
+    346,
+    36,
+    394,
+    63
+   ],
+   "pred": [
+    1097,
+    299
+   ],
+   "size": [
+    1920,
+    1044
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Değer",
+   "box": [
+    407,
+    461,
+    474,
+    488
+   ],
+   "pred": [
+    120,
+    44
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Dizin\"",
+   "box": [
+    745,
+    60,
+    779,
+    89
+   ],
+   "pred": [
+    953,
+    138
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Editörde mevcut bir dosyayı açmak",
+   "box": [
+    75,
+    54,
+    130,
+    98
+   ],
+   "pred": [
+    953,
+    197
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"oyun\"",
+   "box": [
+    1448,
+    9,
+    1489,
+    45
+   ],
+   "pred": [
+    241,
+    77
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Sınıf\"",
+   "box": [
+    175,
+    511,
+    227,
+    533
+   ],
+   "pred": [
+    932,
+    113
+   ],
+   "size": [
+    1920,
+    1200
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"Sekme\"",
+   "box": [
+    276,
+    998,
+    317,
+    1018
+   ],
+   "pred": [
+    1276,
+    455
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"close tab\" (sekmeyi kapat)",
+   "box": [
+    75,
+    64,
+    99,
+    80
+   ],
+   "pred": [
+    1276,
+    415
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Sadece bir kelimeyle eşleşin",
+   "box": [
+    972,
+    542,
+    1181,
+    563
+   ],
+   "pred": [
+    1276,
+    455
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "kaçış dizisini kullan",
+   "box": [
+    654,
+    602,
+    832,
+    624
+   ],
+   "pred": [
+    953,
+    498
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "arama açılır",
+   "box": [
+    1250,
+    482,
+    1293,
+    516
+   ],
+   "pred": [
+    1775,
+    15
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"Goto Next Yer İmi\"",
+   "box": [
+    1545,
+    492,
+    1848,
+    522
+   ],
+   "pred": [
+    1798,
+    163
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "*İsimsiz Belge 1",
+   "box": [
+    837,
+    45,
+    1096,
+    86
+   ],
+   "pred": [
+    1197,
+    390
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "\"Görünüm\"",
+   "box": [
+    700,
+    257,
+    777,
+    302
+   ],
+   "pred": [
+    1767,
+    65
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"Belgeler\"",
+   "box": [
+    38,
+    9,
+    174,
+    36
+   ],
+   "pred": [
+    1773,
+    23
+   ],
+   "size": [
+    1918,
+    1002
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"Kaydet\"",
+   "box": [
+    1677,
+    3,
+    1745,
+    40
+   ],
+   "pred": [
+    312,
+    23
+   ],
+   "size": [
+    1918,
+    1002
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"pdf yapmak\"",
+   "box": [
+    1101,
+    63,
+    1178,
+    119
+   ],
+   "pred": [
+    99,
+    423
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Uzlaşma\"",
+   "box": [
+    1263,
+    69,
+    1354,
+    129
+   ],
+   "pred": [
+    1813,
+    18
+   ],
+   "size": [
+    1920,
+    1006
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "\"Yardım\"",
+   "box": [
+    398,
+    27,
+    429,
+    43
+   ],
+   "pred": [
+    55,
+    232
+   ],
+   "size": [
+    1920,
+    994
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"baskı\"",
+   "box": [
+    437,
+    524,
+    511,
+    550
+   ],
+   "pred": [
+    1172,
+    131
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"LIABILITIES\" (YAŞAMLAR)",
+   "box": [
+    3,
+    213,
+    129,
+    234
+   ],
+   "pred": [
+    291,
+    225
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"araç çubuğu\"",
+   "box": [
+    66,
+    45,
+    250,
+    70
+   ],
+   "pred": [
+    1248,
+    11
+   ],
+   "size": [
+    1362,
+    722
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"başlık\"",
+   "box": [
+    2,
+    3,
+    226,
+    23
+   ],
+   "pred": [
+    35,
+    131
+   ],
+   "size": [
+    1362,
+    722
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Eylemler",
+   "box": [
+    107,
+    28,
+    162,
+    48
+   ],
+   "pred": [
+    915,
+    751
+   ],
+   "size": [
+    1920,
+    1146
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "\"Koşullar düşüyor\"",
+   "box": [
+    1500,
+    395,
+    1574,
+    429
+   ],
+   "pred": [
+    229,
+    129
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Restote araçları",
+   "box": [
+    1335,
+    39,
+    1366,
+    84
+   ],
+   "pred": [
+    14,
+    66
+   ],
+   "size": [
+    1366,
+    716
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"config\"",
+   "box": [
+    969,
+    390,
+    1022,
+    417
+   ],
+   "pred": [
+    994,
+    372
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "Müzik klasörü",
+   "box": [
+    534,
+    613,
+    706,
+    640
+   ],
+   "pred": [
+    137,
+    619
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Yardım\"",
+   "box": [
+    404,
+    22,
+    448,
+    48
+   ],
+   "pred": [
+    1251,
+    10
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "Dosya",
+   "box": [
+    0,
+    25,
+    35,
+    48
+   ],
+   "pred": [
+    1294,
+    10
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "\"hizmetler\"",
+   "box": [
+    7,
+    815,
+    45,
+    850
+   ],
+   "pred": [
+    26,
+    70
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"daha fazla eylem\"",
+   "box": [
+    1250,
+    9,
+    1282,
+    34
+   ],
+   "pred": [
+    26,
+    68
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "DEBUG",
+   "box": [
+    1210,
+    8,
+    1238,
+    34
+   ],
+   "pred": [
+    28,
+    69
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Katılımcı Ekle",
+   "box": [
+    1075,
+    891,
+    1135,
+    968
+   ],
+   "pred": [
+    1776,
+    78
+   ],
+   "size": [
+    1868,
+    988
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "Mesaj yazın",
+   "box": [
+    14,
+    904,
+    323,
+    964
+   ],
+   "pred": [
+    909,
+    933
+   ],
+   "size": [
+    1868,
+    990
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "Aşağıya Bırak",
+   "box": [
+    10,
+    219,
+    34,
+    243
+   ],
+   "pred": [
+    840,
+    151
+   ],
+   "size": [
+    1920,
+    1008
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"Başlık 3\"",
+   "box": [
+    1580,
+    135,
+    1618,
+    163
+   ],
+   "pred": [
+    840,
+    151
+   ],
+   "size": [
+    1920,
+    1008
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "\"etiket ekle\"",
+   "box": [
+    508,
+    998,
+    650,
+    1027
+   ],
+   "pred": [
+    37,
+    34
+   ],
+   "size": [
+    1920,
+    1032
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "\"notebooks\" (defterler)",
+   "box": [
+    6,
+    54,
+    178,
+    76
+   ],
+   "pred": [
+    314,
+    68
+   ],
+   "size": [
+    1920,
+    1032
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "toplantı gündemi şablonu",
+   "box": [
+    18,
+    403,
+    327,
+    435
+   ],
+   "pred": [
+    1764,
+    480
+   ],
+   "size": [
+    1920,
+    1080
    ],
    "group": "groundcua/element"
   }
