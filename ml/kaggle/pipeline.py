@@ -45,6 +45,9 @@ def stage_data(w: Path, a):
     gc = w / "data" / "groundcua"
     if a.groundcua > 0 and not (gc / "train.jsonl").exists():
         sh(f"{PY} ml/data/groundcua.py --out {gc} --n_screens {a.groundcua} --translate {a.translate}")
+    oa = w / "data" / "osatlas"
+    if a.osatlas > 0 and not (oa / "train.jsonl").exists():
+        sh(f"{PY} ml/data/osatlas.py --out {oa} --n_screens {a.osatlas}")
 
 
 def evaluate(w: Path, model: str, tag: str, a):
@@ -66,9 +69,11 @@ def evaluate(w: Path, model: str, tag: str, a):
 
 
 def stage_train(w: Path, a):
-    data = [f"{w}/data/synth_tr/data.jsonl:1.0"]
+    data = [f"{w}/data/synth_tr/data.jsonl:{a.synth_weight}"]
     if (w / "data" / "groundcua" / "train.jsonl").exists():
         data += [f"{w}/data/groundcua/train.jsonl:1.0", f"{w}/data/groundcua/train_tr.jsonl:1.0"]
+    if (w / "data" / "osatlas" / "train.jsonl").exists():  # genel mobil/web: v3'teki unutmayı önler
+        data += [f"{w}/data/osatlas/train.jsonl:1.0"]
     ngpu = int(subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_output=True, text=True).stdout.strip() or 0)
     launch = f"accelerate launch --multi_gpu --num_processes {ngpu} --mixed_precision fp16" if ngpu > 1 else f"{PY}"
     sh(f"{launch} ml/train/train.py --model {a.base} --data {' '.join(data)} --eval {w}/data/synth_tr_eval/data.jsonl "
@@ -100,17 +105,19 @@ def main():
     ap.add_argument("--base", default="HongxinLi/GoClick-Base")
     ap.add_argument("--synth_screens", type=int, default=16000)
     ap.add_argument("--groundcua", type=int, default=8000, help="GroundCUA ekran sayısı (0 = kullanma)")
+    ap.add_argument("--osatlas", type=int, default=7000, help="OS-Atlas kaynak (mobil, web) başına ekran (0 = kullanma)")
+    ap.add_argument("--synth_weight", type=float, default=0.5, help="v3'te 1.0: sentetik baskın olunca genel doğruluk düştü")
     ap.add_argument("--translate", type=float, default=0.5, help="GroundCUA talimatlarının Türkçeye çevrilecek oranı")
     ap.add_argument("--epochs", type=float, default=1.0)  # ~8 örnek/sn (2xT4): 1 epok ≈ 7 sa
     ap.add_argument("--bs", type=int, default=4)  # T4 16 GB: 768px DaViT ile 12 sığmıyor
     ap.add_argument("--accum", type=int, default=6)
-    ap.add_argument("--lr", type=float, default=3e-5)
-    ap.add_argument("--vision_lr", type=float, default=1e-5)
+    ap.add_argument("--lr", type=float, default=2e-5)  # v3: 3e-5
+    ap.add_argument("--vision_lr", type=float, default=5e-6)  # v3: 1e-5
     ap.add_argument("--max_hours", type=float, default=7.5)
     ap.add_argument("--smoke", action="store_true", help="20-30 dakikalık küçük deneme")
     a = ap.parse_args()
     if a.smoke:
-        a.synth_screens, a.groundcua, a.epochs, a.max_hours = 400, 120, 0.5, 0.2
+        a.synth_screens, a.groundcua, a.osatlas, a.epochs, a.max_hours = 400, 120, 60, 0.5, 0.2
     w = Path(a.work)
     st = a.stage
     if st in ("data", "all"):

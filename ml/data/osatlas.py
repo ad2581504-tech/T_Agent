@@ -13,6 +13,7 @@ import io
 import json
 import random
 import struct
+import time
 import zlib
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -22,7 +23,7 @@ import requests
 from PIL import Image
 
 BASE = "https://huggingface.co/datasets/OS-Copilot/OS-Atlas-data/resolve/main/"
-SOURCES = {  # ad: (json, [zip parçaları])
+SOURCES = {  # ad: (json, [zip parçaları]); mobile = AndroidWorld, web = SeeClick
     "mobile": ("mobile_domain/aw_mobile.json", ["mobile_domain/mobile_images.zip"]),
     "web": ("web_domain/seeclick_web.json", [f"web_domain/seeclick_web_image_a{c}" for c in "abcd"]),
 }
@@ -124,10 +125,12 @@ def main():
     ap.add_argument("--per_screen", type=int, default=3)
     ap.add_argument("--workers", type=int, default=16)
     ap.add_argument("--probe", action="store_true")
+    ap.add_argument("--max_minutes", type=float, default=40, help="süre dolunca elimizdekiyle devam")
     a = ap.parse_args()
     out = Path(a.out)
     (out / "images").mkdir(parents=True, exist_ok=True)
     rng = random.Random(0)
+    end = time.time() + a.max_minutes * 60
     rows = []
     for name, (js, zips) in SOURCES.items():
         recs = load_json(js, out)
@@ -146,6 +149,8 @@ def main():
 
         def one(rec, name=name, rp=rp, names=names):
             img, items = norm_items(rec)
+            if time.time() > end:
+                return []
             try:
                 im = Image.open(io.BytesIO(rp.member(names[Path(img).name]))).convert("RGB")
             except Exception as e:
