@@ -1,0 +1,353 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/synth_tr_eval/data.jsonl",
+ "style": "tr",
+ "zoom": 1.0,
+ "n": 385,
+ "acc": {
+  "ALL": 95.32,
+  "android": 100.0,
+  "android/icon": 100.0,
+  "android/text": 100.0,
+  "win": 93.0,
+  "win/icon": 89.89,
+  "win/text": 94.64
+ },
+ "count": {
+  "win/icon": 89,
+  "win": 257,
+  "ALL": 385,
+  "win/text": 168,
+  "android/icon": 26,
+  "android": 128,
+  "android/text": 102
+ },
+ "sec_per_sample": 0.144,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "görev çubuğundaki PowerPoint",
+   "box": [
+    716,
+    724,
+    756,
+    764
+   ],
+   "pred": [
+    619,
+    745
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "artı simgesi",
+   "box": [
+    10,
+    108,
+    91,
+    148
+   ],
+   "pred": [
+    114,
+    127
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Serkan Aydın\" yazan yer",
+   "box": [
+    0,
+    325,
+    424,
+    406
+   ],
+   "pred": [
+    213,
+    690
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "Devamını oku",
+   "box": [
+    676,
+    125,
+    814,
+    164
+   ],
+   "pred": [
+    146,
+    505
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "pencereyi kapat",
+   "box": [
+    1554,
+    6,
+    1594,
+    46
+   ],
+   "pred": [
+    1020,
+    421
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "ara simgesi",
+   "box": [
+    1788,
+    75,
+    1836,
+    123
+   ],
+   "pred": [
+    1873,
+    99
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "ileri simgesi",
+   "box": [
+    1364,
+    472,
+    1390,
+    498
+   ],
+   "pred": [
+    1377,
+    347
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "dişli çark simgesi simgesi",
+   "box": [
+    1338,
+    46,
+    1366,
+    74
+   ],
+   "pred": [
+    1324,
+    60
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "ara",
+   "box": [
+    1278,
+    50,
+    1310,
+    82
+   ],
+   "pred": [
+    1334,
+    66
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "ileri git",
+   "box": [
+    1524,
+    601,
+    1550,
+    627
+   ],
+   "pred": [
+    1537,
+    342
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki Posta",
+   "box": [
+    950,
+    1015,
+    1010,
+    1075
+   ],
+   "pred": [
+    1159,
+    1045
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Not Defteri",
+   "box": [
+    1070,
+    1015,
+    1130,
+    1075
+   ],
+   "pred": [
+    919,
+    1045
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Saat",
+   "box": [
+    719,
+    724,
+    759,
+    764
+   ],
+   "pred": [
+    536,
+    745
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "arama yap",
+   "box": [
+    1815,
+    58,
+    1850,
+    92
+   ],
+   "pred": [
+    1867,
+    75
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "kalın",
+   "box": [
+    3095,
+    58,
+    3130,
+    92
+   ],
+   "pred": [
+    3182,
+    75
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki Ayarlar",
+   "box": [
+    776,
+    856,
+    816,
+    896
+   ],
+   "pred": [
+    757,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ileri simgesi",
+   "box": [
+    1364,
+    193,
+    1390,
+    219
+   ],
+   "pred": [
+    1377,
+    138
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki Saat",
+   "box": [
+    876,
+    856,
+    916,
+    896
+   ],
+   "pred": [
+    653,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  }
+ ]
+}

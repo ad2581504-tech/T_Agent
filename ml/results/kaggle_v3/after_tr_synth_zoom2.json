@@ -1,0 +1,803 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/synth_tr_eval/data.jsonl",
+ "style": "tr",
+ "zoom": 2.0,
+ "n": 385,
+ "acc": {
+  "ALL": 88.83,
+  "android": 93.75,
+  "android/icon": 100.0,
+  "android/text": 92.16,
+  "win": 86.38,
+  "win/icon": 92.13,
+  "win/text": 83.33
+ },
+ "count": {
+  "win/icon": 89,
+  "win": 257,
+  "ALL": 385,
+  "win/text": 168,
+  "android/icon": 26,
+  "android": 128,
+  "android/text": 102
+ },
+ "sec_per_sample": 0.242,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "\"TÜBİTAK Başvuru.docx\" dosyasına tıkla",
+   "box": [
+    275,
+    478,
+    1920,
+    510
+   ],
+   "pred": [
+    1506,
+    232
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Pil\" öğesine tıkla",
+   "box": [
+    0,
+    1513,
+    1080,
+    1710
+   ],
+   "pred": [
+    356,
+    1049
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "\"Adres çubuğu\" kutusu",
+   "box": [
+    104,
+    52,
+    1336,
+    80
+   ],
+   "pred": [
+    720,
+    31
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "SIM kartlar ayarını aç/kapat",
+   "box": [
+    774,
+    1891,
+    1018,
+    1948
+   ],
+   "pred": [
+    907,
+    1736
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "Sınav Sonuçları.jpg",
+   "box": [
+    275,
+    295,
+    3200,
+    330
+   ],
+   "pred": [
+    1745,
+    243
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Tatil Fotoğrafları.pptx\" dosyası",
+   "box": [
+    275,
+    260,
+    1920,
+    295
+   ],
+   "pred": [
+    1504,
+    522
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Gelir-Gider\" dosyasına tıkla",
+   "box": [
+    220,
+    376,
+    1600,
+    404
+   ],
+   "pred": [
+    1250,
+    194
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "Ödev_Tarih.jpg",
+   "box": [
+    220,
+    348,
+    1600,
+    376
+   ],
+   "pred": [
+    915,
+    250
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Proje Raporu.txt\" yazan yer",
+   "box": [
+    220,
+    264,
+    1920,
+    292
+   ],
+   "pred": [
+    1489,
+    363
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "adres çubuğu",
+   "box": [
+    104,
+    52,
+    1496,
+    80
+   ],
+   "pred": [
+    800,
+    31
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "pencereyi kapat",
+   "box": [
+    1554,
+    6,
+    1594,
+    46
+   ],
+   "pred": [
+    1020,
+    421
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Adres çubuğu\" kutusu",
+   "box": [
+    104,
+    46,
+    1114,
+    76
+   ],
+   "pred": [
+    609,
+    101
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ara simgesi",
+   "box": [
+    1788,
+    75,
+    1836,
+    123
+   ],
+   "pred": [
+    1872,
+    99
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "mesaj yazma kutusu",
+   "box": [
+    428,
+    1038,
+    1832,
+    1072
+   ],
+   "pred": [
+    1129,
+    810
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Fatura_Aralık.mp3\" yazan yer",
+   "box": [
+    275,
+    260,
+    1920,
+    295
+   ],
+   "pred": [
+    1506,
+    382
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Kira Sözleşmesi\" dosyası",
+   "box": [
+    220,
+    252,
+    1366,
+    278
+   ],
+   "pred": [
+    1077,
+    291
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ileri simgesi",
+   "box": [
+    1364,
+    472,
+    1390,
+    498
+   ],
+   "pred": [
+    1377,
+    346
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Ara\" kutusu",
+   "box": [
+    52,
+    2142,
+    1029,
+    2255
+   ],
+   "pred": [
+    540,
+    2385
+   ],
+   "size": [
+    1082,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "\"Şiirler.xlsx\" dosyasına tıkla",
+   "box": [
+    330,
+    222,
+    1920,
+    261
+   ],
+   "pred": [
+    1485,
+    437
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Hakkında\" öğesi",
+   "box": [
+    330,
+    116,
+    1844,
+    148
+   ],
+   "pred": [
+    1561,
+    282
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ara",
+   "box": [
+    1278,
+    50,
+    1310,
+    82
+   ],
+   "pred": [
+    1334,
+    66
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Renkler\" öğesi",
+   "box": [
+    495,
+    452,
+    1806,
+    496
+   ],
+   "pred": [
+    730,
+    579
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ileri git",
+   "box": [
+    1524,
+    601,
+    1550,
+    627
+   ],
+   "pred": [
+    1537,
+    206
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "Ekran kilidi ayarını aç/kapat",
+   "box": [
+    774,
+    1970,
+    1018,
+    2026
+   ],
+   "pred": [
+    912,
+    1586
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "görev çubuğundaki Posta",
+   "box": [
+    950,
+    1015,
+    1010,
+    1075
+   ],
+   "pred": [
+    1159,
+    1045
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Kısa mesaj\" kutusuna tıkla",
+   "box": [
+    152,
+    2199,
+    793,
+    2323
+   ],
+   "pred": [
+    541,
+    2388
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "Şiirler.mp4",
+   "box": [
+    275,
+    215,
+    1920,
+    246
+   ],
+   "pred": [
+    1506,
+    420
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "Ara",
+   "box": [
+    52,
+    2139,
+    1029,
+    2255
+   ],
+   "pred": [
+    413,
+    1264
+   ],
+   "size": [
+    1082,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "\"Yazı tipleri\" yazan yer",
+   "box": [
+    330,
+    528,
+    1524,
+    564
+   ],
+   "pred": [
+    927,
+    690
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "google arama",
+   "box": [
+    52,
+    2145,
+    1029,
+    2255
+   ],
+   "pred": [
+    532,
+    2379
+   ],
+   "size": [
+    1082,
+    2402
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "görev çubuğundaki Saat",
+   "box": [
+    719,
+    724,
+    759,
+    764
+   ],
+   "pred": [
+    779,
+    745
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "Pil ayarını aç/kapat",
+   "box": [
+    781,
+    1926,
+    1020,
+    1981
+   ],
+   "pred": [
+    915,
+    2170
+   ],
+   "size": [
+    1081,
+    2401
+   ],
+   "group": "android/text"
+  },
+  {
+   "q": "arama yap",
+   "box": [
+    1815,
+    58,
+    1850,
+    92
+   ],
+   "pred": [
+    1902,
+    75
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Kimlik Fotokopisi.txt\" dosyası",
+   "box": [
+    330,
+    354,
+    1920,
+    396
+   ],
+   "pred": [
+    925,
+    546
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "Bildirimler ayarını aç/kapat",
+   "box": [
+    1229,
+    306,
+    1316,
+    326
+   ],
+   "pred": [
+    1275,
+    191
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "Yazı tipleri ayarını aç/kapat",
+   "box": [
+    1303,
+    378,
+    1390,
+    398
+   ],
+   "pred": [
+    1351,
+    197
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Ayarlar",
+   "box": [
+    776,
+    856,
+    816,
+    896
+   ],
+   "pred": [
+    756,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Kilit ekranı\" yazan yer",
+   "box": [
+    330,
+    500,
+    1524,
+    532
+   ],
+   "pred": [
+    558,
+    397
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Proje Raporu.txt\" yazan yer",
+   "box": [
+    275,
+    330,
+    3200,
+    365
+   ],
+   "pred": [
+    2434,
+    313
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Adres çubuğu\" kutusu",
+   "box": [
+    130,
+    65,
+    1790,
+    102
+   ],
+   "pred": [
+    960,
+    263
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ileri simgesi",
+   "box": [
+    1364,
+    193,
+    1390,
+    219
+   ],
+   "pred": [
+    1377,
+    137
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki Saat",
+   "box": [
+    876,
+    856,
+    916,
+    896
+   ],
+   "pred": [
+    576,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Fotoğraflar",
+   "box": [
+    636,
+    856,
+    676,
+    896
+   ],
+   "pred": [
+    576,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  }
+ ]
+}

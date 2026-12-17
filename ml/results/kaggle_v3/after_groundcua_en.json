@@ -1,0 +1,2269 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/groundcua/test.jsonl",
+ "style": "desc",
+ "zoom": 1.0,
+ "n": 423,
+ "acc": {
+  "ALL": 70.69,
+  "groundcua": 70.69,
+  "groundcua/Button": 59.78,
+  "groundcua/Information Display": 70.73,
+  "groundcua/Input Elements": 70.97,
+  "groundcua/Menu": 83.33,
+  "groundcua/Navigation": 88.89,
+  "groundcua/Others": 78.95,
+  "groundcua/Sidebar": 76.47,
+  "groundcua/Visual Elements": 62.5,
+  "groundcua/element": 68.57
+ },
+ "count": {
+  "groundcua/element": 140,
+  "groundcua": 423,
+  "ALL": 423,
+  "groundcua/Button": 92,
+  "groundcua/Others": 19,
+  "groundcua/Information Display": 41,
+  "groundcua/Input Elements": 31,
+  "groundcua/Menu": 48,
+  "groundcua/Navigation": 27,
+  "groundcua/Visual Elements": 8,
+  "groundcua/Sidebar": 17
+ },
+ "sec_per_sample": 0.129,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "info",
+   "box": [
+    898,
+    371,
+    1012,
+    437
+   ],
+   "pred": [
+    223,
+    80
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "edgeless mode",
+   "box": [
+    370,
+    86,
+    409,
+    114
+   ],
+   "pred": [
+    777,
+    1021
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Sync with AFFINE cloud",
+   "box": [
+    547,
+    367,
+    1137,
+    412
+   ],
+   "pred": [
+    338,
+    342
+   ],
+   "size": [
+    1440,
+    876
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "options",
+   "box": [
+    456,
+    154,
+    495,
+    178
+   ],
+   "pred": [
+    779,
+    165
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "PID",
+   "box": [
+    80,
+    212,
+    121,
+    231
+   ],
+   "pred": [
+    130,
+    221
+   ],
+   "size": [
+    1920,
+    910
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "view point",
+   "box": [
+    1698,
+    4,
+    1739,
+    45
+   ],
+   "pred": [
+    1908,
+    610
+   ],
+   "size": [
+    1920,
+    1214
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "S",
+   "box": [
+    1742,
+    782,
+    1793,
+    815
+   ],
+   "pred": [
+    634,
+    500
+   ],
+   "size": [
+    1914,
+    1004
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Owner",
+   "box": [
+    1434,
+    126,
+    1479,
+    156
+   ],
+   "pred": [
+    1817,
+    134
+   ],
+   "size": [
+    1868,
+    990
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "OTP input box",
+   "box": [
+    990,
+    552,
+    1616,
+    593
+   ],
+   "pred": [
+    957,
+    94
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "camera",
+   "box": [
+    342,
+    523,
+    623,
+    701
+   ],
+   "pred": [
+    30,
+    184
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "3d cube",
+   "box": [
+    4,
+    548,
+    64,
+    594
+   ],
+   "pred": [
+    961,
+    646
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "system logo",
+   "box": [
+    15,
+    0,
+    54,
+    23
+   ],
+   "pred": [
+    12,
+    44
+   ],
+   "size": [
+    1920,
+    1093
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "battery",
+   "box": [
+    1602,
+    0,
+    1693,
+    27
+   ],
+   "pred": [
+    640,
+    440
+   ],
+   "size": [
+    1920,
+    1093
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "anchor/hyperlink",
+   "box": [
+    290,
+    140,
+    318,
+    171
+   ],
+   "pred": [
+    82,
+    308
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "open application menu",
+   "box": [
+    1326,
+    53,
+    1357,
+    76
+   ],
+   "pred": [
+    21,
+    22
+   ],
+   "size": [
+    1366,
+    728
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "cut",
+   "box": [
+    307,
+    80,
+    341,
+    112
+   ],
+   "pred": [
+    258,
+    96
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "video",
+   "box": [
+    770,
+    182,
+    804,
+    210
+   ],
+   "pred": [
+    112,
+    94
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Close current tab",
+   "box": [
+    688,
+    8,
+    712,
+    35
+   ],
+   "pred": [
+    1258,
+    20
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Bookmark",
+   "box": [
+    278,
+    51,
+    322,
+    86
+   ],
+   "pred": [
+    1494,
+    70
+   ],
+   "size": [
+    1916,
+    1074
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Search bar",
+   "box": [
+    174,
+    196,
+    1611,
+    230
+   ],
+   "pred": [
+    1656,
+    212
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "save to disk in a single folder",
+   "box": [
+    628,
+    291,
+    865,
+    310
+   ],
+   "pred": [
+    819,
+    273
+   ],
+   "size": [
+    1920,
+    1065
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "search panel",
+   "box": [
+    456,
+    477,
+    816,
+    529
+   ],
+   "pred": [
+    1873,
+    155
+   ],
+   "size": [
+    1920,
+    1014
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "Maximize",
+   "box": [
+    1812,
+    6,
+    1863,
+    42
+   ],
+   "pred": [
+    1781,
+    27
+   ],
+   "size": [
+    1920,
+    1014
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "add bookmark",
+   "box": [
+    1190,
+    50,
+    1217,
+    72
+   ],
+   "pred": [
+    682,
+    494
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Folding",
+   "box": [
+    348,
+    167,
+    394,
+    216
+   ],
+   "pred": [
+    454,
+    144
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "Fortran project",
+   "box": [
+    341,
+    412,
+    399,
+    464
+   ],
+   "pred": [
+    506,
+    704
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "folder location",
+   "box": [
+    4,
+    992,
+    225,
+    1017
+   ],
+   "pred": [
+    203,
+    194
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "break debugger",
+   "box": [
+    886,
+    57,
+    910,
+    85
+   ],
+   "pred": [
+    817,
+    71
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "effect",
+   "box": [
+    1746,
+    291,
+    1782,
+    322
+   ],
+   "pred": [
+    1800,
+    306
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "quick access for applying any of your styles",
+   "box": [
+    359,
+    883,
+    384,
+    910
+   ],
+   "pred": [
+    404,
+    895
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "color",
+   "box": [
+    1548,
+    295,
+    1573,
+    321
+   ],
+   "pred": [
+    1454,
+    415
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "uovo",
+   "box": [
+    1758,
+    604,
+    1830,
+    627
+   ],
+   "pred": [
+    1831,
+    578
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "BASE",
+   "box": [
+    1466,
+    218,
+    1493,
+    239
+   ],
+   "pred": [
+    597,
+    113
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "version",
+   "box": [
+    1794,
+    873,
+    1856,
+    892
+   ],
+   "pred": [
+    759,
+    95
+   ],
+   "size": [
+    1920,
+    1032
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "new tab, new window, bookmark, settings and more",
+   "box": [
+    1311,
+    45,
+    1361,
+    70
+   ],
+   "pred": [
+    510,
+    16
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "new tab dialog box",
+   "box": [
+    261,
+    36,
+    376,
+    78
+   ],
+   "pred": [
+    360,
+    16
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "features",
+   "box": [
+    893,
+    822,
+    999,
+    889
+   ],
+   "pred": [
+    1800,
+    74
+   ],
+   "size": [
+    1920,
+    916
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "close tab and clear data",
+   "box": [
+    1182,
+    3,
+    1228,
+    30
+   ],
+   "pred": [
+    233,
+    16
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "close app",
+   "box": [
+    1868,
+    3,
+    1916,
+    39
+   ],
+   "pred": [
+    293,
+    21
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "activate task",
+   "box": [
+    865,
+    425,
+    975,
+    448
+   ],
+   "pred": [
+    936,
+    390
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "mainclass",
+   "box": [
+    0,
+    113,
+    134,
+    136
+   ],
+   "pred": [
+    1583,
+    98
+   ],
+   "size": [
+    1920,
+    1024
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Package explorer",
+   "box": [
+    3,
+    53,
+    23,
+    72
+   ],
+   "pred": [
+    1428,
+    133
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "New options",
+   "box": [
+    5,
+    89,
+    46,
+    108
+   ],
+   "pred": [
+    1904,
+    98
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "tutorial",
+   "box": [
+    1849,
+    994,
+    1873,
+    1020
+   ],
+   "pred": [
+    1908,
+    1007
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "create a Java EE EAR project",
+   "box": [
+    21,
+    197,
+    238,
+    225
+   ],
+   "pred": [
+    101,
+    266
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "New launch configuration",
+   "box": [
+    250,
+    136,
+    268,
+    163
+   ],
+   "pred": [
+    343,
+    267
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "quick settings tool tips",
+   "box": [
+    52,
+    675,
+    170,
+    716
+   ],
+   "pred": [
+    36,
+    694
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "A-Z",
+   "box": [
+    495,
+    465,
+    541,
+    495
+   ],
+   "pred": [
+    610,
+    483
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "fast forward",
+   "box": [
+    188,
+    804,
+    231,
+    843
+   ],
+   "pred": [
+    41,
+    52
+   ],
+   "size": [
+    1920,
+    912
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "selection as paint tool",
+   "box": [
+    1078,
+    361,
+    1131,
+    412
+   ],
+   "pred": [
+    875,
+    383
+   ],
+   "size": [
+    1920,
+    912
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "horizontal scale",
+   "box": [
+    514,
+    239,
+    1452,
+    261
+   ],
+   "pred": [
+    492,
+    345
+   ],
+   "size": [
+    1920,
+    1039
+   ],
+   "group": "groundcua/Visual Elements"
+  },
+  {
+   "q": "cursor coordinate",
+   "box": [
+    10,
+    101,
+    73,
+    124
+   ],
+   "pred": [
+    64,
+    237
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "Toggle construction mode",
+   "box": [
+    268,
+    850,
+    289,
+    868
+   ],
+   "pred": [
+    338,
+    22
+   ],
+   "size": [
+    1440,
+    874
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Minimize",
+   "box": [
+    20,
+    37,
+    38,
+    49
+   ],
+   "pred": [
+    9,
+    44
+   ],
+   "size": [
+    1440,
+    840
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Sidebar",
+   "box": [
+    0,
+    2,
+    18,
+    25
+   ],
+   "pred": [
+    1431,
+    105
+   ],
+   "size": [
+    1440,
+    840
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "Refresh",
+   "box": [
+    247,
+    93,
+    280,
+    125
+   ],
+   "pred": [
+    272,
+    260
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "xyz points",
+   "box": [
+    1634,
+    898,
+    1678,
+    964
+   ],
+   "pred": [
+    925,
+    159
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/Visual Elements"
+  },
+  {
+   "q": "Right",
+   "box": [
+    1114,
+    6,
+    1146,
+    40
+   ],
+   "pred": [
+    816,
+    22
+   ],
+   "size": [
+    1440,
+    874
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Bottom",
+   "box": [
+    1211,
+    7,
+    1249,
+    38
+   ],
+   "pred": [
+    1431,
+    23
+   ],
+   "size": [
+    1440,
+    874
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "rectangle select tool",
+   "box": [
+    40,
+    90,
+    76,
+    125
+   ],
+   "pred": [
+    176,
+    108
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "paths",
+   "box": [
+    1758,
+    501,
+    1782,
+    526
+   ],
+   "pred": [
+    59,
+    172
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Folder",
+   "box": [
+    745,
+    60,
+    779,
+    89
+   ],
+   "pred": [
+    64,
+    77
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "open an existing file in editor",
+   "box": [
+    75,
+    54,
+    130,
+    98
+   ],
+   "pred": [
+    43,
+    76
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "play",
+   "box": [
+    1448,
+    9,
+    1489,
+    45
+   ],
+   "pred": [
+    1512,
+    26
+   ],
+   "size": [
+    1920,
+    1249
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "close tab",
+   "box": [
+    75,
+    64,
+    99,
+    80
+   ],
+   "pred": [
+    114,
+    71
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "search dropdown",
+   "box": [
+    1250,
+    482,
+    1293,
+    516
+   ],
+   "pred": [
+    1001,
+    499
+   ],
+   "size": [
+    1920,
+    1018
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "LIABILITIES",
+   "box": [
+    3,
+    213,
+    129,
+    234
+   ],
+   "pred": [
+    216,
+    224
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Actions",
+   "box": [
+    107,
+    28,
+    162,
+    48
+   ],
+   "pred": [
+    1904,
+    1096
+   ],
+   "size": [
+    1920,
+    1146
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Conditions drop down",
+   "box": [
+    1500,
+    395,
+    1574,
+    429
+   ],
+   "pred": [
+    1470,
+    267
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "«config",
+   "box": [
+    969,
+    390,
+    1022,
+    417
+   ],
+   "pred": [
+    992,
+    376
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "services",
+   "box": [
+    7,
+    815,
+    45,
+    850
+   ],
+   "pred": [
+    26,
+    136
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "DEBUG",
+   "box": [
+    1210,
+    8,
+    1238,
+    34
+   ],
+   "pred": [
+    1597,
+    21
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Drop Down",
+   "box": [
+    10,
+    219,
+    34,
+    243
+   ],
+   "pred": [
+    1817,
+    93
+   ],
+   "size": [
+    1920,
+    1008
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "notebooks",
+   "box": [
+    6,
+    54,
+    178,
+    76
+   ],
+   "pred": [
+    164,
+    31
+   ],
+   "size": [
+    1920,
+    1032
+   ],
+   "group": "groundcua/Sidebar"
+  },
+  {
+   "q": "toggle editors",
+   "box": [
+    1771,
+    137,
+    1915,
+    191
+   ],
+   "pred": [
+    1333,
+    162
+   ],
+   "size": [
+    1920,
+    1069
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "line: 1 col: 1",
+   "box": [
+    1807,
+    154,
+    1893,
+    176
+   ],
+   "pred": [
+    1854,
+    194
+   ],
+   "size": [
+    1918,
+    1016
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "Ctrl++",
+   "box": [
+    1508,
+    492,
+    1587,
+    511
+   ],
+   "pred": [
+    1556,
+    235
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "text cursor",
+   "box": [
+    51,
+    281,
+    97,
+    315
+   ],
+   "pred": [
+    30,
+    106
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Navigation"
+  },
+  {
+   "q": "size",
+   "box": [
+    951,
+    59,
+    1090,
+    91
+   ],
+   "pred": [
+    1833,
+    676
+   ],
+   "size": [
+    1920,
+    1024
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Assistant tool",
+   "box": [
+    0,
+    498,
+    29,
+    518
+   ],
+   "pred": [
+    12,
+    534
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Measure the distance between two points",
+   "box": [
+    29,
+    498,
+    70,
+    523
+   ],
+   "pred": [
+    41,
+    209
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Smart patch tool",
+   "box": [
+    27,
+    423,
+    51,
+    443
+   ],
+   "pred": [
+    12,
+    235
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Select shapes tool",
+   "box": [
+    0,
+    142,
+    26,
+    166
+   ],
+   "pred": [
+    12,
+    397
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "RSS",
+   "box": [
+    822,
+    151,
+    848,
+    171
+   ],
+   "pred": [
+    817,
+    158
+   ],
+   "size": [
+    1920,
+    868
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "257",
+   "box": [
+    868,
+    340,
+    945,
+    361
+   ],
+   "pred": [
+    893,
+    376
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "data table",
+   "box": [
+    642,
+    50,
+    671,
+    75
+   ],
+   "pred": [
+    375,
+    279
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "snap to grid",
+   "box": [
+    550,
+    45,
+    573,
+    71
+   ],
+   "pred": [
+    532,
+    60
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "paste",
+   "box": [
+    387,
+    47,
+    421,
+    76
+   ],
+   "pred": [
+    305,
+    60
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "arrange",
+   "box": [
+    899,
+    42,
+    934,
+    86
+   ],
+   "pred": [
+    118,
+    67
+   ],
+   "size": [
+    1366,
+    722
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "Current page",
+   "box": [
+    0,
+    702,
+    75,
+    720
+   ],
+   "pred": [
+    20,
+    94
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "Ellipse",
+   "box": [
+    0,
+    254,
+    53,
+    294
+   ],
+   "pred": [
+    18,
+    165
+   ],
+   "size": [
+    1918,
+    1018
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Save",
+   "box": [
+    89,
+    26,
+    142,
+    60
+   ],
+   "pred": [
+    22,
+    42
+   ],
+   "size": [
+    1918,
+    1018
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "SHOW GLUEPOINT FUNCTIONS",
+   "box": [
+    1093,
+    55,
+    1116,
+    82
+   ],
+   "pred": [
+    26,
+    462
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Change zoom",
+   "box": [
+    1082,
+    700,
+    1240,
+    720
+   ],
+   "pred": [
+    1265,
+    711
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "redp",
+   "box": [
+    590,
+    78,
+    647,
+    114
+   ],
+   "pred": [
+    24,
+    518
+   ],
+   "size": [
+    1920,
+    1098
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "shadow",
+   "box": [
+    853,
+    80,
+    888,
+    112
+   ],
+   "pred": [
+    211,
+    98
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "flowchart",
+   "box": [
+    520,
+    82,
+    567,
+    111
+   ],
+   "pred": [
+    870,
+    98
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "decrease paragraph spacing",
+   "box": [
+    1407,
+    98,
+    1436,
+    130
+   ],
+   "pred": [
+    1222,
+    114
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "paste",
+   "box": [
+    320,
+    57,
+    348,
+    93
+   ],
+   "pred": [
+    193,
+    75
+   ],
+   "size": [
+    1920,
+    1022
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "zoom in or zoom out bar",
+   "box": [
+    1208,
+    702,
+    1302,
+    718
+   ],
+   "pred": [
+    1350,
+    711
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/Others"
+  },
+  {
+   "q": "default page style",
+   "box": [
+    456,
+    702,
+    562,
+    720
+   ],
+   "pred": [
+    70,
+    67
+   ],
+   "size": [
+    1366,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "line color",
+   "box": [
+    893,
+    30,
+    928,
+    58
+   ],
+   "pred": [
+    514,
+    77
+   ],
+   "size": [
+    1026,
+    756
+   ],
+   "group": "groundcua/Menu"
+  },
+  {
+   "q": "hold",
+   "box": [
+    746,
+    395,
+    762,
+    418
+   ],
+   "pred": [
+    1089,
+    409
+   ],
+   "size": [
+    1280,
+    720
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Frame Time",
+   "box": [
+    718,
+    558,
+    864,
+    587
+   ],
+   "pred": [
+    784,
+    519
+   ],
+   "size": [
+    1920,
+    1010
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "32.5%",
+   "box": [
+    1774,
+    512,
+    1824,
+    535
+   ],
+   "pred": [
+    241,
+    931
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Undo",
+   "box": [
+    1334,
+    553,
+    1370,
+    592
+   ],
+   "pred": [
+    569,
+    108
+   ],
+   "size": [
+    1920,
+    1010
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Mark Out",
+   "box": [
+    1130,
+    553,
+    1154,
+    592
+   ],
+   "pred": [
+    550,
+    297
+   ],
+   "size": [
+    1920,
+    1010
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "search bar",
+   "box": [
+    172,
+    0,
+    1658,
+    64
+   ],
+   "pred": [
+    984,
+    110
+   ],
+   "size": [
+    1920,
+    992
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "expand",
+   "box": [
+    1791,
+    457,
+    1890,
+    484
+   ],
+   "pred": [
+    1846,
+    502
+   ],
+   "size": [
+    1920,
+    936
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "zoom out",
+   "box": [
+    1578,
+    85,
+    1614,
+    124
+   ],
+   "pred": [
+    1543,
+    103
+   ],
+   "size": [
+    1920,
+    1059
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "logo",
+   "box": [
+    11,
+    76,
+    68,
+    111
+   ],
+   "pred": [
+    12,
+    14
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Visual Elements"
+  },
+  {
+   "q": "separation and purif",
+   "box": [
+    1518,
+    191,
+    1683,
+    222
+   ],
+   "pred": [
+    1602,
+    260
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "ID settings",
+   "box": [
+    1772,
+    632,
+    1830,
+    672
+   ],
+   "pred": [
+    293,
+    44
+   ],
+   "size": [
+    1920,
+    916
+   ],
+   "group": "groundcua/Button"
+  },
+  {
+   "q": "Account name",
+   "box": [
+    1642,
+    83,
+    1695,
+    116
+   ],
+   "pred": [
+    567,
+    100
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "QUARTER NOTE",
+   "box": [
+    271,
+    88,
+    307,
+    125
+   ],
+   "pred": [
+    152,
+    107
+   ],
+   "size": [
+    1680,
+    1044
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Earlier tab",
+   "box": [
+    147,
+    168,
+    226,
+    197
+   ],
+   "pred": [
+    957,
+    49
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Current selection highlighted",
+   "box": [
+    292,
+    361,
+    404,
+    387
+   ],
+   "pred": [
+    1543,
+    90
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Information Display"
+  },
+  {
+   "q": "Typing in number",
+   "box": [
+    693,
+    384,
+    741,
+    408
+   ],
+   "pred": [
+    1706,
+    92
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "groundcua/Input Elements"
+  },
+  {
+   "q": "GMIC",
+   "box": [
+    1,
+    328,
+    25,
+    355
+   ],
+   "pred": [
+    192,
+    66
+   ],
+   "size": [
+    1092,
+    614
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "The operator applied between viewer inputs A and B",
+   "box": [
+    927,
+    92,
+    1076,
+    120
+   ],
+   "pred": [
+    12,
+    437
+   ],
+   "size": [
+    1920,
+    1020
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Gain",
+   "box": [
+    42,
+    77,
+    81,
+    95
+   ],
+   "pred": [
+    13,
+    290
+   ],
+   "size": [
+    1092,
+    614
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Set time display format",
+   "box": [
+    288,
+    596,
+    311,
+    614
+   ],
+   "pred": [
+    365,
+    605
+   ],
+   "size": [
+    1092,
+    614
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Draw",
+   "box": [
+    1,
+    64,
+    25,
+    89
+   ],
+   "pred": [
+    10,
+    129
+   ],
+   "size": [
+    1092,
+    614
+   ],
+   "group": "groundcua/element"
+  },
+  {
+   "q": "Goto first file",
+   "box": [
+    105,
+    87,
+    160,
+    139
+   ],
+   "pred": [
+    91,
+    220
+   ],
+   "size": [
+    1920,
+    1218
+   ],
+   "group": "groundcua/Navigation"
+  }
+ ]
+}
