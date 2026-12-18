@@ -32,6 +32,10 @@ pub trait LocalGrounder: Send + Sync {
         image_w: u32,
         image_h: u32,
     ) -> std::result::Result<Option<(f64, f64)>, String>;
+
+    /// Ekran görüntüsünün pahalı kısmını (görüntü kodlama) önceden yapar;
+    /// çalışma zamanı bunu planlayıcı modeli beklerken arka planda çağırır.
+    fn prepare(&self, _image_png_b64: &str) {}
 }
 
 /// Varsayılan konumlandırıcı modeli (build.nvidia.com, ücretsiz deneme).

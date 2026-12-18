@@ -13,9 +13,10 @@ use crate::error::{AgentError, Result};
 use crate::provider::{ChatMessage, ChatRequest, Provider};
 use crate::types::{Action, Plan, PlanStep, RiskLevel, StepStatus, TokenUsage};
 
-/// Maksimum plan uzunluğu (safety cap). Döngü her turda ekrana yeniden
-/// baktığı için tek turdaki adımlar kısa tutulur.
-pub const MAX_PLAN_STEPS: usize = 5;
+/// Maksimum plan uzunluğu (safety cap). Model görevin tamamını tek seferde
+/// planlar; adımlar modele dönmeden uygulanır, beklenmedik ekranda yeniden
+/// sorulur.
+pub const MAX_PLAN_STEPS: usize = 8;
 
 /// Planlayıcı.
 pub struct TaskPlanner {
@@ -84,6 +85,8 @@ struct RawStep {
     #[serde(default)]
     intent: Option<String>,
     action: Action,
+    #[serde(default)]
+    target: Option<String>,
 }
 
 impl TaskPlanner {
@@ -108,8 +111,12 @@ impl TaskPlanner {
     pub fn system_prompt() -> &'static str {
         "Sen Windows masaüstünü kullanıcı adına fare ve klavyeyle kullanan bir \
 bilgisayar-kullanımı (computer-use) ajanısın. Her turda ekranın güncel görüntüsünü \
-ve ekrandaki öğelerin JSON listesini alırsın; görevi bitirmek için SIRADAKİ \
-1-3 eylemi seçersin. Eylemlerden sonra ekran yeniden yakalanır ve sana tekrar sorulur.\n\
+ve ekrandaki öğelerin JSON listesini alırsın. Görevi BAŞTAN SONA, tahmin edebildiğin \
+kadar tek seferde planla (en çok 8 adım). Adımlar sana sorulmadan sırayla uygulanır; \
+bu ekranda görünmeyen, sonraki ekranlarda çıkacak öğeler için click_target kullan \
+(hedef o anki ekranda bulunur). Bir hedef bulunamazsa, bir adım başarısız olursa veya \
+ekran beklenmedik şekilde değişirse sana yeniden sorulur. Sonucu tahmin edemiyorsan \
+yalnızca emin olduğun adımları ver.\n\
 \n\
 KESİN KURALLAR:\n\
 1. Yalnızca TEK bir geçerli JSON nesnesi üret. Markdown, kod bloğu, açıklama veya \
@@ -120,6 +127,8 @@ ikinci bir JSON nesnesi ekleme.\n\
    - {\"type\":\"click\",\"x\":<sayı>,\"y\":<sayı>,\"button\":\"left|right|middle\",\"element_id\":\"<varsa>\"}\n\
    - {\"type\":\"double_click\",\"x\":..,\"y\":..,\"element_id\":\"<varsa>\"}\n\
    - {\"type\":\"right_click\",\"x\":..,\"y\":..}\n\
+   - {\"type\":\"click_target\",\"target\":\"<öğenin ekranda yazan adı + türü, ör. Kaydet düğmesi>\",\
+\"button\":\"left|right\",\"double\":false}  (henüz ekranda olmayan öğe; koordinat UYDURMA)\n\
    - {\"type\":\"move_mouse\",\"x\":..,\"y\":..}\n\
    - {\"type\":\"type_text\",\"text\":\"...\"}  (odaktaki alana yazar; önce alana tıkla)\n\
    - {\"type\":\"press_keys\",\"keys\":[\"ctrl\",\"s\"]}  (tuş adları: ctrl, alt, shift, win, enter, esc, tab, \
@@ -137,10 +146,10 @@ varsa onun x,y merkezini ve element_id'sini kullan; yoksa görüntüde gördüğ
 5. Listede olan bir uygulamayı açmak için open_app kullan (en hızlı ve en güvenilir \
 yol). Listede olmayan uygulamalar için: press_keys [\"win\"], biraz bekle, uygulama \
 adını type_text ile yaz, sonra press_keys [\"enter\"].\n\
-6. done'u YALNIZCA görevin sonucunu bu turdaki ekran görüntüsünde veya öğe \
-listesindeki değerlerde (value alanı) GÖRDÜYSEN üret. Eylemi yapmış olman yetmez: \
-yazdığın metin alanda görünmüyorsa veya hesap sonucu ekranda yoksa görev bitmemiştir. \
-done'dan sonra ekran bağımsız olarak doğrulanır; kanıtsız done reddedilir. Sonucu \
+6. done'u görevin sonucu ekranda GÖRÜNDÜĞÜNDE veya planının son adımı sonucu kesin \
+olarak ekrana getirecekse (planın sonuna) üret. Eylemi yapmış olman yetmez: yazdığın \
+metin alanda görünmüyorsa veya hesap sonucu ekranda yoksa görev bitmemiştir. done'dan \
+sonra ekran bağımsız olarak doğrulanır; kanıtsız done reddedilir. Sonucu \
 silen/temizleyen eylemleri (CE, Esc, Sil) görev bitince yapma.\n\
 6a. Aynı eylemi sonuç vermeden tekrarlama. Geçmişte 'ekranda değişiklik olmadı', \
 'UYARI' veya 'BAŞARISIZ' görürsen farklı bir yol dene (başka öğe, klavye kısayolu, \
@@ -203,7 +212,7 @@ yüzde için 15*20/100). Yeni hesaptan önce press_keys [\"esc\"] ile temizle; s
             );
         }
 
-        user.push_str("\nSıradaki adımların JSON'unu üret.");
+        user.push_str("\nPlanın JSON'unu üret.");
 
         let user_msg = match observation.image_png_b64 {
             Some(img) => ChatMessage::user_with_image(user, "image/png", img.to_string()),
@@ -269,6 +278,7 @@ yüzde için 15*20/100). Yeni hesaptan önce press_keys [\"esc\"] ile temizle; s
                 action: s.action,
                 risk: RiskLevel::Low,
                 status: StepStatus::Pending,
+                target: s.target.filter(|t| !t.trim().is_empty()),
             })
             .collect();
 
@@ -286,6 +296,7 @@ yüzde için 15*20/100). Yeni hesaptan önce press_keys [\"esc\"] ile temizle; s
                 },
                 risk: RiskLevel::Low,
                 status: StepStatus::Pending,
+                target: None,
             });
         }
 
@@ -320,7 +331,8 @@ fn try_parse(raw: &str) -> std::result::Result<RawPlan, String> {
     let mut pending_thought: Option<String> = None;
     let mut loose_steps: Vec<RawStep> = Vec::new();
     let mut last_err = String::from("plan şemasına uyan nesne yok");
-    for obj in objects {
+    for mut obj in objects {
+        normalize_click_targets(&mut obj);
         if obj.get("steps").is_some() {
             match serde_json::from_value::<RawPlan>(obj) {
                 Ok(mut plan) => {
@@ -346,10 +358,27 @@ fn try_parse(raw: &str) -> std::result::Result<RawPlan, String> {
             continue;
         }
         if obj.get("type").is_some() {
+            if obj.get("target").is_some() {
+                // Çıplak click_target: adım olarak sar (hedef adımda taşınır).
+                let target = obj
+                    .get("target")
+                    .and_then(|t| t.as_str())
+                    .map(str::to_string);
+                match serde_json::from_value::<Action>(obj) {
+                    Ok(action) => loose_steps.push(RawStep {
+                        intent: None,
+                        action,
+                        target,
+                    }),
+                    Err(e) => last_err = e.to_string(),
+                }
+                continue;
+            }
             match serde_json::from_value::<Action>(obj) {
                 Ok(action) => loose_steps.push(RawStep {
                     intent: None,
                     action,
+                    target: None,
                 }),
                 Err(e) => last_err = e.to_string(),
             }
@@ -368,6 +397,48 @@ fn try_parse(raw: &str) -> std::result::Result<RawPlan, String> {
         });
     }
     Err(last_err)
+}
+
+/// `{"type":"click_target","target":"…","button":…,"double":…}` eylemini
+/// koordinatsız bir `click`/`double_click`'e çevirir ve hedefi adıma taşır
+/// (`steps[]`, tek adım veya çıplak eylem). Koordinat 0,0 yer tutucudur:
+/// çalışma zamanı `target` doluyken onu asla kullanmaz.
+fn normalize_click_targets(obj: &mut serde_json::Value) {
+    fn fix_step(step: &mut serde_json::Value) {
+        let Some(action) = step.get_mut("action") else {
+            return;
+        };
+        if let Some(target) = convert(action) {
+            step["target"] = serde_json::Value::String(target);
+        }
+    }
+    fn convert(action: &mut serde_json::Value) -> Option<String> {
+        if action.get("type").and_then(|t| t.as_str()) != Some("click_target") {
+            return None;
+        }
+        let target = action.get("target").and_then(|t| t.as_str())?.to_string();
+        let double = action
+            .get("double")
+            .and_then(|d| d.as_bool())
+            .unwrap_or(false);
+        let button = action
+            .get("button")
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!("left"));
+        *action = if double {
+            serde_json::json!({"type":"double_click","x":0,"y":0})
+        } else {
+            serde_json::json!({"type":"click","x":0,"y":0,"button":button})
+        };
+        Some(target)
+    }
+    if let Some(steps) = obj.get_mut("steps").and_then(|s| s.as_array_mut()) {
+        steps.iter_mut().for_each(fix_step);
+    } else if obj.get("action").is_some() {
+        fix_step(obj);
+    } else if let Some(target) = convert(obj) {
+        obj["target"] = serde_json::Value::String(target);
+    }
 }
 
 fn truncate(s: &str, max: usize) -> String {
@@ -467,6 +538,26 @@ mod tests {
         for key in crate::apps::known_keys().split(", ") {
             assert!(prompt.contains(key), "istemde eksik anahtar: {key}");
         }
+    }
+
+    #[test]
+    fn click_target_becomes_click_with_step_target() {
+        let planner = TaskPlanner::new(Arc::new(StubProvider), "test-model");
+        let raw = r#"{"thought":"plan","steps":[
+            {"intent":"Not Defteri'ni aç","action":{"type":"open_app","app":"notepad"}},
+            {"intent":"Dosya menüsü","action":{"type":"click_target","target":"Dosya menüsü"}},
+            {"intent":"Kaydet","action":{"type":"click_target","target":"Kaydet","double":true}}
+        ]}"#;
+        let plan = planner.parse_plan("g", raw).unwrap();
+        assert_eq!(plan.steps.len(), 3);
+        assert_eq!(plan.steps[0].target, None);
+        assert_eq!(plan.steps[1].target.as_deref(), Some("Dosya menüsü"));
+        assert!(matches!(plan.steps[1].action, Action::Click { .. }));
+        assert!(matches!(plan.steps[2].action, Action::DoubleClick { .. }));
+        let bare = planner
+            .parse_plan("g", r#"{"type":"click_target","target":"Tamam düğmesi"}"#)
+            .unwrap();
+        assert_eq!(bare.steps[0].target.as_deref(), Some("Tamam düğmesi"));
     }
 
     #[test]
