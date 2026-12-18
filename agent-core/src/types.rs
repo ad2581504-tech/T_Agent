@@ -399,6 +399,12 @@ pub struct PlanStep {
     pub risk: RiskLevel,
     #[serde(default)]
     pub status: StepStatus,
+    /// Plan yazılırken ekranda olmayan öğenin tarifi ("Kaydet düğmesi").
+    /// Doluysa eylemin koordinatı geçersizdir; çalışma zamanı hedefi adım
+    /// sırası gelince o anki ekranda bulur (önce erişilebilirlik ağacı, sonra
+    /// konumlandırıcı). Bulamazsa adım uygulanmaz, model yeniden planlar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
 }
 
 /// Planlayıcının ürettiği plan.

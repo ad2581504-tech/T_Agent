@@ -392,12 +392,18 @@ impl AgentRuntime {
 
     /// Yerel konumlandırıcıyı takar ya da (`None`) çıkarır.
     pub fn set_local_grounder(&self, grounder: Option<Arc<dyn LocalGrounder>>) {
-        *self.local_grounder.write().unwrap_or_else(|e| e.into_inner()) = grounder;
+        *self
+            .local_grounder
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = grounder;
     }
 
     /// Yerel konumlandırıcı yüklü mü?
     pub fn has_local_grounder(&self) -> bool {
-        self.local_grounder.read().unwrap_or_else(|e| e.into_inner()).is_some()
+        self.local_grounder
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some()
     }
 
     /// Zaman aşımı / tur ayarlarını değiştirir (testler ve gelişmiş kullanım).
@@ -916,6 +922,7 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
                 action: s.action.clone(),
                 risk: Default::default(),
                 status: Default::default(),
+                target: None,
             });
         }
         self.emit(AgentEvent::Plan { plan: plan.clone() });
@@ -940,7 +947,7 @@ tıklayıp tekrar deneyin.",
                     )));
                 }
             }
-            match self.execute_step(step, &obs).await? {
+            match self.execute_step(step, &obs, false).await? {
                 StepResult::Ok(detail) => {
                     if matches!(step.action, Action::TypeText { .. }) {
                         notes.push(detail);
@@ -1143,18 +1150,28 @@ eylem hedefe ulaşmamış olabilir. Ekran görüntüsünden kontrol et ve gereki
             self.emit(AgentEvent::Plan { plan: plan.clone() });
 
             // --- eylem ---
+            // Plan modele dönmeden uygulanır. Ekranı değiştiren bir adımdan
+            // sonra, nokta isteyen adımdan önce ekran yeniden okunur (model
+            // çağrısı yok): hedefli adım yeni ekranda bulunur; koordinatlı adım
+            // yalnızca ekran plan anındakiyle aynıysa uygulanır, değilse kalan
+            // adımlar yeniden planlanır.
             self.set_state(AgentState::Executing);
             let mut acted = false;
             let mut turn_keys: Vec<String> = Vec::new();
             let mut last_was_click = false;
             let mut claimed_done: Option<String> = None;
+            let mut cur = obs;
+            let mut screen_dirty = false;
             for step in plan.steps.iter_mut() {
                 if self.kill.is_active() {
                     return Err(AgentError::Killed);
                 }
 
                 // Tekrar döngüsü: ekranda etkisi olmadığı görülen aynı eylem.
-                let key = action_key(&step.action);
+                let key = match &step.target {
+                    Some(t) => Some(format!("target:{}", t.trim().to_lowercase())),
+                    None => action_key(&step.action),
+                };
                 if let Some(k) = &key {
                     let n = st.no_effect.get(k).copied().unwrap_or(0);
                     if n >= self.config.max_no_effect_repeats {
@@ -1189,7 +1206,43 @@ uygulanmadı. Farklı bir yol seç (başka öğe, klavye kısayolu veya önce do
                     tokio::time::sleep(self.config.focus_settle).await;
                 }
 
-                let result = self.execute_step(step, &obs).await?;
+                let needs_point = step.target.is_some() || action_point(&step.action).is_some();
+                if screen_dirty && needs_point {
+                    tokio::time::sleep(self.config.settle).await;
+                    let fresh = self.observe(&mut st.guard_approved).await?;
+                    screen_dirty = false;
+                    if step.target.is_none() && fresh.signature() != sig {
+                        st.history.push(
+                            "NOT: ekran değişti; planın kalan adımları yeni ekrana göre \
+yeniden planlanıyor."
+                                .into(),
+                        );
+                        carried = Some(fresh);
+                        break;
+                    }
+                    cur = fresh;
+                }
+                let mut pre_grounded = false;
+                if let Some(target) = step.target.clone() {
+                    if !self.resolve_target(step, &cur).await {
+                        step.status = StepStatus::Skipped;
+                        let detail = format!("'{target}' ekranda bulunamadı");
+                        self.emit(AgentEvent::StepEnd {
+                            step_id: step.id,
+                            status: step.status,
+                            detail: detail.clone(),
+                        });
+                        st.history.push(format!(
+                            "{} → ATLANDI: {detail}; ekrana yeniden bakıp planla",
+                            step.intent
+                        ));
+                        carried = Some(cur);
+                        break;
+                    }
+                    pre_grounded = true;
+                }
+
+                let result = self.execute_step(step, &cur, pre_grounded).await?;
                 match result {
                     StepResult::Done(summary) => {
                         claimed_done = Some(summary);
@@ -1197,6 +1250,7 @@ uygulanmadı. Farklı bir yol seç (başka öğe, klavye kısayolu veya önce do
                     }
                     StepResult::Ok(detail) => {
                         failures = 0;
+                        screen_dirty |= changes_screen(&step.action);
                         if step.action.required_capability().is_some() {
                             acted = true;
                             if let Some(k) = key {
@@ -1370,7 +1424,18 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             image_png_b64: obs.image.as_ref().map(|i| i.png_b64.as_str()),
             elements_json: Some(&elements_json),
         };
+        let started = std::time::Instant::now();
         let first = planner.plan(goal, history, observation, |_| {}).await?;
+        if let Ok(p) = &first.plan {
+            self.emit(AgentEvent::Log {
+                level: "info".into(),
+                message: format!(
+                    "Plan hazır: {} adım, yapay zekâ {:.1} sn",
+                    p.steps.len(),
+                    started.elapsed().as_secs_f64()
+                ),
+            });
+        }
         // Çözümlenemeyen yanıtın token'ları da bütçeye yazılır.
         self.record_usage(&settings.model, &first.usage);
         match first.plan {
@@ -1401,7 +1466,10 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         let settings = self.settings();
         let action = step.action.clone();
         let local = if settings.local_grounder {
-            self.local_grounder.read().unwrap_or_else(|e| e.into_inner()).clone()
+            self.local_grounder
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
         } else {
             None
         };
@@ -1424,33 +1492,7 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         {
             return action;
         }
-        let Some(image) = obs.image.as_ref() else {
-            return action;
-        };
-        let w = (obs.parsed.width as f64 * image.scale).round() as u32;
-        let h = (obs.parsed.height as f64 * image.scale).round() as u32;
-        if w == 0 || h == 0 || self.budget.check().is_err() {
-            return action;
-        }
-        let located = if let Some(local) = local {
-            let (target, png) = (step.intent.clone(), image.png_b64.clone());
-            match tokio::task::spawn_blocking(move || local.locate(&target, &png, w, h)).await {
-                Ok(Ok(point)) => Ok(point),
-                Ok(Err(e)) => Err(AgentError::Other(format!("yerel konumlandırıcı: {e}"))),
-                Err(e) => Err(AgentError::Other(format!("yerel konumlandırıcı: {e}"))),
-            }
-        } else {
-            let model = settings.grounder_model.trim().to_string();
-            let grounder = Grounder::new(Arc::clone(&self.provider), model.clone());
-            grounder
-                .locate(&step.intent, &image.png_b64, w, h)
-                .await
-                .map(|(point, usage)| {
-                    self.record_usage(&model, &usage);
-                    point
-                })
-        };
-        match located {
+        match self.locate_point(&step.intent, obs, local).await {
             Ok(point) => {
                 let Some((gx, gy)) = point else {
                     return action;
@@ -1484,6 +1526,121 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 action
             }
         }
+    }
+
+    /// Hedef tarifini konumlandırıcıya sorar (yerel model varsa o, yoksa
+    /// uzak konumlandırıcı). Nokta görüntü pikselindedir.
+    async fn locate_point(
+        &self,
+        target: &str,
+        obs: &TurnObservation,
+        local: Option<Arc<dyn LocalGrounder>>,
+    ) -> Result<Option<(f64, f64)>> {
+        let Some(image) = obs.image.as_ref() else {
+            return Ok(None);
+        };
+        let w = (obs.parsed.width as f64 * image.scale).round() as u32;
+        let h = (obs.parsed.height as f64 * image.scale).round() as u32;
+        if w == 0 || h == 0 || self.budget.check().is_err() {
+            return Ok(None);
+        }
+        let started = std::time::Instant::now();
+        let located = if let Some(local) = local {
+            let (target, png) = (target.to_string(), image.png_b64.clone());
+            match tokio::task::spawn_blocking(move || local.locate(&target, &png, w, h)).await {
+                Ok(Ok(point)) => Ok(point),
+                Ok(Err(e)) => Err(AgentError::Other(format!("yerel konumlandırıcı: {e}"))),
+                Err(e) => Err(AgentError::Other(format!("yerel konumlandırıcı: {e}"))),
+            }
+        } else {
+            let model = self.settings().grounder_model.trim().to_string();
+            let grounder = Grounder::new(Arc::clone(&self.provider), model.clone());
+            grounder
+                .locate(target, &image.png_b64, w, h)
+                .await
+                .map(|(point, usage)| {
+                    self.record_usage(&model, &usage);
+                    point
+                })
+        };
+        tracing::debug!(
+            ms = started.elapsed().as_millis() as u64,
+            "konumlandırıcı süresi"
+        );
+        located
+    }
+
+    /// Plan adımının hedef tarifini o anki ekranda bulur ve eylemin
+    /// koordinatını (görüntü pikseli) doldurur. Önce erişilebilirlik ağacı
+    /// (model yok, anında), sonra konumlandırıcı. Bulunamazsa `false`.
+    async fn resolve_target(&self, step: &mut PlanStep, obs: &TurnObservation) -> bool {
+        let Some(target) = step.target.clone() else {
+            return true;
+        };
+        let scale = obs.scale();
+        let started = std::time::Instant::now();
+        let (point, id, via) = if let Some(el) = match_element(&target, &obs.parsed.elements) {
+            let (cx, cy) = el.center();
+            (
+                (cx * scale, cy * scale),
+                Some(el.id.clone()),
+                "erişilebilirlik ağacı",
+            )
+        } else {
+            let settings = self.settings();
+            let local = if settings.local_grounder {
+                self.local_grounder
+                    .read()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone()
+            } else {
+                None
+            };
+            if local.is_none()
+                && (!settings.grounding_enabled || settings.grounder_model.trim().is_empty())
+            {
+                return false;
+            }
+            match self.locate_point(&target, obs, local).await {
+                Ok(Some(p)) => (p, None, "konumlandırıcı"),
+                Ok(None) => return false,
+                Err(e) => {
+                    warn!("hedef konumlandırılamadı: {e}");
+                    return false;
+                }
+            }
+        };
+        let ms = started.elapsed().as_millis();
+        self.emit(AgentEvent::Log {
+            level: "info".into(),
+            message: format!("'{target}' bulundu ({via}, {ms} ms)"),
+        });
+        let (px, py) = point;
+        step.action = match step.action.clone() {
+            Action::Click { button, .. } => Action::Click {
+                x: px,
+                y: py,
+                button,
+                element_id: id,
+            },
+            Action::DoubleClick { .. } => Action::DoubleClick {
+                x: px,
+                y: py,
+                element_id: id,
+            },
+            Action::RightClick { .. } => Action::RightClick { x: px, y: py },
+            Action::MoveMouse { .. } => Action::MoveMouse { x: px, y: py },
+            Action::Scroll { dx, dy, .. } => Action::Scroll {
+                x: px,
+                y: py,
+                dx,
+                dy,
+            },
+            // Hedef yalnızca fare eylemlerinde anlamlı.
+            _ => return false,
+        };
+        step.target = None;
+        true
     }
 
     /// Görüntü uzayındaki eylemi ekran koordinatlarına çevirir. `element_id`
@@ -1555,7 +1712,12 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
     }
 
     /// Tek adımı risk/izin/onay katmanlarından geçirip uygular.
-    async fn execute_step(&self, step: &mut PlanStep, obs: &TurnObservation) -> Result<StepResult> {
+    async fn execute_step(
+        &self,
+        step: &mut PlanStep,
+        obs: &TurnObservation,
+        pre_grounded: bool,
+    ) -> Result<StepResult> {
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
@@ -1596,7 +1758,16 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         }
 
         // --- konumlandırma (isteğe bağlı) + koordinat dönüşümü + hedef öğe + risk ---
-        let model_action = self.ground_action(step, obs).await;
+        if step.target.is_some() {
+            // Hedefi bulunmamış adımın koordinatı yer tutucudur: asla tıklanmaz.
+            step.status = StepStatus::Skipped;
+            return Ok(StepResult::Failed("hedef ekranda bulunamadı".into()));
+        }
+        let model_action = if pre_grounded {
+            step.action.clone()
+        } else {
+            self.ground_action(step, obs).await
+        };
         let (action, target) = self.to_screen_action(&model_action, obs.scale());
         let classification = self.risk.classify(&action, target.as_ref());
         step.risk = classification.level;
@@ -1770,6 +1941,120 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
             StepResult::Failed(outcome.detail)
         })
     }
+}
+
+/// Uygulandıktan sonra ekranın düzenini değiştirebilecek eylem mi? (Yazı
+/// yazmak ve beklemek düzeni değiştirmez.)
+fn changes_screen(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Click { .. }
+            | Action::DoubleClick { .. }
+            | Action::RightClick { .. }
+            | Action::PressKeys { .. }
+            | Action::Scroll { .. }
+            | Action::OpenApp { .. }
+    )
+}
+
+/// Hedef tarifini ("Kaydet düğmesi") erişilebilirlik ağacındaki adlarla
+/// eşleştirir. Belirsizse (aynı puanda iç içe olmayan birden çok öğe) `None`:
+/// yanlış yere tıklamaktansa konumlandırıcıya ya da modele dönülür.
+fn match_element<'a>(target: &str, elements: &'a [ScreenElement]) -> Option<&'a ScreenElement> {
+    fn norm(s: &str) -> String {
+        let lower: String = s
+            .chars()
+            .map(|c| match c {
+                'İ' => 'i',
+                'I' => 'ı',
+                c => c,
+            })
+            .collect::<String>()
+            .to_lowercase();
+        let cleaned: String = lower
+            .chars()
+            .map(|c| if c.is_alphanumeric() { c } else { ' ' })
+            .collect();
+        cleaned.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+    const ROLE_WORDS: &[&str] = &[
+        "düğmesi",
+        "düğme",
+        "butonu",
+        "buton",
+        "simgesi",
+        "simge",
+        "sekmesi",
+        "sekme",
+        "menüsü",
+        "menü",
+        "alanı",
+        "kutusu",
+        "bağlantısı",
+        "öğesi",
+        "seçeneği",
+        "button",
+        "tab",
+        "menu",
+        "icon",
+        "link",
+        "field",
+    ];
+    let mut t = norm(target);
+    for w in ROLE_WORDS {
+        if let Some(rest) = t.strip_suffix(w) {
+            if !rest.trim().is_empty() {
+                t = rest.trim().to_string();
+                break;
+            }
+        }
+    }
+    if t.chars().count() < 2 {
+        return None;
+    }
+    let score = |e: &ScreenElement| -> u8 {
+        let mut best = 0;
+        for name in [&e.caption, &e.text] {
+            let n = norm(name);
+            if n.is_empty() {
+                continue;
+            }
+            let s = if n == t {
+                3
+            } else if n.chars().count() >= 3 && (n.starts_with(&t) || t.starts_with(&n)) {
+                2
+            } else if t.chars().count() >= 3 && n.contains(&t) {
+                1
+            } else {
+                0
+            };
+            best = best.max(s);
+        }
+        best
+    };
+    let scored: Vec<(u8, &ScreenElement)> = elements
+        .iter()
+        .filter(|e| e.bbox.area() > 0.0)
+        .map(|e| (score(e), e))
+        .filter(|(s, _)| *s > 0)
+        .collect();
+    let top = scored.iter().map(|(s, _)| *s).max()?;
+    let tied: Vec<&ScreenElement> = scored
+        .iter()
+        .filter(|(s, _)| *s == top)
+        .map(|(_, e)| *e)
+        .collect();
+    let smallest = *tied.iter().min_by(|a, b| {
+        a.bbox
+            .area()
+            .partial_cmp(&b.bbox.area())
+            .unwrap_or(std::cmp::Ordering::Equal)
+    })?;
+    // Düğme ve içindeki yazı gibi iç içe öğeler aynı hedeftir.
+    let (cx, cy) = smallest.center();
+    tied.iter()
+        .all(|e| e.bbox.contains(cx, cy))
+        .then_some(smallest)
 }
 
 /// Eylemin ekran üzerindeki hedef noktası (fare eylemleri).
@@ -2127,6 +2412,96 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn whole_plan_runs_with_one_model_call_and_finds_targets_in_tree() {
+        let (rt, provider, executor, _overlay) = runtime(vec![
+            r#"{"thought":"Tüm plan","steps":[
+                {"intent":"Arama kutusuna tıkla","action":{"type":"click","x":550,"y":215,"element_id":"el-1"}},
+                {"intent":"Metni yaz","action":{"type":"type_text","text":"merhaba"}},
+                {"intent":"Arama kutusuna yeniden tıkla","action":{"type":"click_target","target":"Arama kutusu"}},
+                {"intent":"Bitir","action":{"type":"done","summary":"Yazıldı"}}
+            ]}"#,
+            r#"{"verified":true,"evidence":"merhaba"}"#,
+        ]);
+        rt.run_goal("merhaba yaz".into()).await.unwrap();
+        // Planlama + doğrulama: adımlar arasında modele dönülmedi.
+        assert_eq!(provider.requests.lock().unwrap().len(), 2);
+        let actions = executor.actions.lock().unwrap().clone();
+        assert_eq!(actions.len(), 3);
+        match &actions[2] {
+            Action::Click { x, y, .. } => assert_eq!((*x, *y), (1100.0, 430.0)),
+            other => panic!("beklenmeyen eylem: {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn missing_target_is_never_clicked_and_triggers_replan() {
+        let (rt, provider, executor, _overlay) = runtime(vec![
+            r#"{"steps":[{"intent":"Kaydet","action":{"type":"click_target","target":"Kaydet düğmesi"}}]}"#,
+            r#"{"steps":[{"intent":"vazgeç","action":{"type":"fail","reason":"yok"}}]}"#,
+        ]);
+        let _ = rt.run_goal("kaydet".into()).await;
+        assert!(executor.actions.lock().unwrap().is_empty());
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert!(requests[1].messages[1].text().contains("ATLANDI"));
+    }
+
+    #[tokio::test]
+    async fn coordinate_step_after_screen_change_is_replanned() {
+        let (rt, provider, executor, _overlay, _rx) = runtime_with(
+            vec![
+                r#"{"steps":[
+                    {"intent":"Kutuya tıkla","action":{"type":"click","x":550,"y":215,"element_id":"el-1"}},
+                    {"intent":"Eski yere tıkla","action":{"type":"click","x":10,"y":10}}
+                ]}"#,
+                r#"{"steps":[{"intent":"vazgeç","action":{"type":"fail","reason":"yok"}}]}"#,
+            ],
+            FakeParser::with_values(&["önce", "sonra"]),
+        );
+        let _ = rt.run_goal("dene".into()).await;
+        assert_eq!(executor.actions.lock().unwrap().len(), 1);
+        let requests = provider.requests.lock().unwrap();
+        assert!(requests[1].messages[1].text().contains("ekran değişti"));
+    }
+
+    #[test]
+    fn target_matching_is_exact_first_and_refuses_ambiguity() {
+        let el = |id: &str, caption: &str, x: f64| ScreenElement {
+            id: id.into(),
+            bbox: BBox::new(x, 0.0, 50.0, 20.0),
+            role: ElementRole::Button,
+            caption: caption.into(),
+            confidence: 1.0,
+            text: String::new(),
+            is_password: false,
+            automation_id: String::new(),
+            class_name: String::new(),
+            app: String::new(),
+        };
+        let els = vec![
+            el("a", "Kaydet", 0.0),
+            el("b", "Farklı Kaydet", 100.0),
+            el("c", "Tamam", 200.0),
+            el("d", "Tamam", 300.0),
+        ];
+        assert_eq!(
+            match_element("Kaydet düğmesi", &els).map(|e| e.id.as_str()),
+            Some("a")
+        );
+        assert_eq!(
+            match_element("\"KAYDET\"", &els).map(|e| e.id.as_str()),
+            Some("a")
+        );
+        assert_eq!(
+            match_element("farklı kaydet", &els).map(|e| e.id.as_str()),
+            Some("b")
+        );
+        // İki ayrı "Tamam": tahmin edilmez.
+        assert!(match_element("Tamam", &els).is_none());
+        assert!(match_element("Yazdır", &els).is_none());
+    }
+
+    #[tokio::test]
     async fn coordinates_without_element_are_scaled_to_screen() {
         let (rt, _provider, executor, _overlay) = runtime(vec![
             r#"{"steps":[{"intent":"Tıkla","action":{"type":"click","x":100,"y":50}}]}"#,
@@ -2388,7 +2763,13 @@ mod tests {
 
     struct FixedLocal;
     impl LocalGrounder for FixedLocal {
-        fn locate(&self, target: &str, _png: &str, _w: u32, _h: u32) -> std::result::Result<Option<(f64, f64)>, String> {
+        fn locate(
+            &self,
+            target: &str,
+            _png: &str,
+            _w: u32,
+            _h: u32,
+        ) -> std::result::Result<Option<(f64, f64)>, String> {
             Ok((target == "Kaydet düğmesine tıkla").then_some((300.0, 250.0)))
         }
     }
