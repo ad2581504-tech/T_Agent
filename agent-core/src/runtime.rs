@@ -663,6 +663,20 @@ impl AgentRuntime {
         });
         parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
 
+        // Yerel konumlandırıcı açıksa görüntüyü planlayıcı beklenirken kodlat:
+        // sonradan gelen hedef aramasında yalnızca kısa çözme adımı kalır.
+        if self.settings().local_grounder {
+            let local = self
+                .local_grounder
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone();
+            if let (Some(local), Some(img)) = (local, image.as_ref()) {
+                let png = img.png_b64.clone();
+                std::thread::spawn(move || local.prepare(&png));
+            }
+        }
+
         let verdict = self.guard.scan_observation(&parsed);
         if !verdict.warnings.is_empty() {
             self.audit.log_guard(&verdict.warnings, "warn");
