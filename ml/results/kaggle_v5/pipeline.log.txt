@@ -1,0 +1,400 @@
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+/usr/local/lib/python3.13/dist-packages/torch/autograd/graph.py:869: UserWarning: Grad strides do not match bucket view strides. This may indicate grad was not created according to the gradient layout contract, or that the param's strides changed since DDP was constructed.  This is not an error, but may impair performance.
+grad.sizes() = [1024, 1, 3, 3], strides() = [9, 1, 3, 1]
+bucket_view.sizes() = [1024, 1, 3, 3], strides() = [9, 9, 3, 1] (Triggered internally at /pytorch/torch/csrc/distributed/c10d/reducer.cpp:332.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+adım 50/2825 kayıp 1.0628 lr 1.11e-05 5.5 dk
+adım 100/2825 kayıp 0.9523 lr 2.00e-05 10.1 dk
+adım 150/2825 kayıp 0.8812 lr 2.00e-05 14.6 dk
+adım 200/2825 kayıp 0.7994 lr 1.99e-05 19.0 dk
+adım 250/2825 kayıp 0.7866 lr 1.98e-05 23.5 dk
+adım 300/2825 kayıp 0.7884 lr 1.97e-05 28.0 dk
+adım 350/2825 kayıp 0.7496 lr 1.96e-05 32.5 dk
+adım 400/2825 kayıp 0.7377 lr 1.94e-05 37.0 dk
+adım 450/2825 kayıp 0.7193 lr 1.92e-05 41.4 dk
+adım 500/2825 kayıp 0.6768 lr 1.89e-05 45.9 dk
+adım 550/2825 kayıp 0.6853 lr 1.86e-05 50.4 dk
+adım 600/2825 kayıp 0.6712 lr 1.83e-05 54.9 dk
+adım 650/2825 kayıp 0.6609 lr 1.80e-05 59.4 dk
+adım 700/2825 kayıp 0.6920 lr 1.76e-05 63.9 dk
+adım 750/2825 kayıp 0.6949 lr 1.73e-05 68.3 dk
+adım 800/2825 kayıp 0.6459 lr 1.69e-05 72.8 dk
+adım 850/2825 kayıp 0.6455 lr 1.64e-05 77.3 dk
+adım 900/2825 kayıp 0.6568 lr 1.60e-05 81.8 dk
+adım 950/2825 kayıp 0.6739 lr 1.55e-05 86.2 dk
+adım 1000/2825 kayıp 0.6423 lr 1.50e-05 90.7 dk
+adım 1000: izleme doğruluğu 92.0
+adım 1050/2825 kayıp 0.6272 lr 1.45e-05 96.4 dk
+adım 1100/2825 kayıp 0.5827 lr 1.40e-05 100.9 dk
+adım 1150/2825 kayıp 0.6531 lr 1.35e-05 105.4 dk
+adım 1200/2825 kayıp 0.6300 lr 1.29e-05 109.8 dk
+adım 1250/2825 kayıp 0.6231 lr 1.24e-05 114.3 dk
+adım 1300/2825 kayıp 0.5749 lr 1.18e-05 118.8 dk
+adım 1350/2825 kayıp 0.5982 lr 1.13e-05 123.3 dk
+adım 1400/2825 kayıp 0.6154 lr 1.07e-05 127.7 dk
+adım 1450/2825 kayıp 0.6115 lr 1.01e-05 132.2 dk
+adım 1500/2825 kayıp 0.6183 lr 9.54e-06 136.7 dk
+adım 1550/2825 kayıp 0.5971 lr 8.96e-06 141.1 dk
+adım 1600/2825 kayıp 0.5939 lr 8.40e-06 145.6 dk
+adım 1650/2825 kayıp 0.5906 lr 7.83e-06 150.1 dk
+adım 1700/2825 kayıp 0.5787 lr 7.28e-06 154.6 dk
+adım 1750/2825 kayıp 0.5646 lr 6.73e-06 159.0 dk
+adım 1800/2825 kayıp 0.6057 lr 6.19e-06 163.5 dk
+adım 1850/2825 kayıp 0.5645 lr 5.67e-06 168.0 dk
+adım 1900/2825 kayıp 0.5844 lr 5.16e-06 172.4 dk
+adım 1950/2825 kayıp 0.5949 lr 4.67e-06 176.9 dk
+adım 2000/2825 kayıp 0.5772 lr 4.19e-06 181.4 dk
+adım 2000: izleme doğruluğu 92.0
+adım 2050/2825 kayıp 0.6036 lr 3.74e-06 187.1 dk
+adım 2100/2825 kayıp 0.5588 lr 3.30e-06 191.6 dk
+adım 2150/2825 kayıp 0.5092 lr 2.88e-06 196.0 dk
+adım 2200/2825 kayıp 0.5432 lr 2.49e-06 200.5 dk
+adım 2250/2825 kayıp 0.5522 lr 2.13e-06 205.0 dk
+adım 2300/2825 kayıp 0.5389 lr 1.79e-06 209.4 dk
+adım 2350/2825 kayıp 0.5212 lr 1.47e-06 213.9 dk
+adım 2400/2825 kayıp 0.5535 lr 1.19e-06 218.4 dk
+adım 2450/2825 kayıp 0.5769 lr 9.32e-07 222.9 dk
+adım 2500/2825 kayıp 0.5639 lr 7.05e-07 227.3 dk
+adım 2550/2825 kayıp 0.5656 lr 5.13e-07 231.8 dk
+adım 2600/2825 kayıp 0.5378 lr 3.47e-07 236.4 dk
+adım 2650/2825 kayıp 0.5648 lr 2.13e-07 240.9 dk
+adım 2700/2825 kayıp 0.5386 lr 1.12e-07 245.4 dk
+adım 2750/2825 kayıp 0.5521 lr 4.26e-08 249.9 dk
+adım 2800/2825 kayıp 0.5280 lr 6.11e-09 254.4 dk
+kaydedildi: /tmp/work/ckpt/final
+[rank0]:[W1218 09:14:43.268916431 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+
+$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_tr_synth.json
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797585296.331873   13751 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams>1` or unset `early_stopping`.
+  warnings.warn(
+80 örnek, doğruluk 0.950
+160 örnek, doğruluk 0.956
+240 örnek, doğruluk 0.938
+320 örnek, doğruluk 0.944
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/synth_tr_eval/data.jsonl",
+ "style": "tr",
+ "zoom": 1.0,
+ "n": 385,
+ "acc": {
+  "ALL": 93.51,
+  "android": 100.0,
+  "android/icon": 100.0,
+  "android/text": 100.0,
+  "win": 90.27,
+  "win/icon": 85.39,
+  "win/text": 92.86
+ },
+ "count": {
+  "win/icon": 89,
+  "win": 257,
+  "ALL": 385,
+  "win/text": 168,
+  "android/icon": 26,
+  "android": 128,
+  "android/text": 102
+ },
+ "sec_per_sample": 0.137,
+ "device": "cuda"
+}
+
+$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set screenspot_v2 --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_ssv2.json
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797585368.123487   13775 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams>1` or unset `early_stopping`.
+  warnings.warn(
+80 örnek, doğruluk 0.838
+160 örnek, doğruluk 0.806
+240 örnek, doğruluk 0.800
+320 örnek, doğruluk 0.775
+400 örnek, doğruluk 0.767
+480 örnek, doğruluk 0.781
+560 örnek, doğruluk 0.773
+640 örnek, doğruluk 0.775
+720 örnek, doğruluk 0.772
+800 örnek, doğruluk 0.770
+880 örnek, doğruluk 0.760
+960 örnek, doğruluk 0.761
+1040 örnek, doğruluk 0.753
+1120 örnek, doğruluk 0.749
+1200 örnek, doğruluk 0.746
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "screenspot_v2",
+ "style": "desc",
+ "zoom": 1.0,
+ "n": 1272,
+ "acc": {
+  "ALL": 73.98,
+  "android": 72.99,
+  "android/icon": 62.64,
+  "android/text": 80.83,
+  "forum": 65.82,
+  "forum/icon": 58.97,
+  "forum/text": 72.5,
+  "gitlab": 71.23,
+  "gitlab/icon": 44.83,
+  "gitlab/text": 88.64,
+  "ios": 83.19,
+  "ios/icon": 71.0,
+  "ios/text": 92.03,
+  "macos": 75.51,
+  "macos/icon": 60.32,
+  "macos/text": 86.9,
+  "shop": 66.53,
+  "shop/icon": 56.52,
+  "shop/text": 75.38,
+  "tool": 69.17,
+  "tool/icon": 61.11,
+  "tool/text": 75.76,
+  "windows": 80.5,
+  "windows/icon": 71.43,
+  "windows/text": 86.46
+ },
+ "count": {
+  "windows/icon": 63,
+  "windows": 159,
+  "ALL": 1272,
+  "windows/text": 96,
+  "macos/text": 84,
+  "macos": 147,
+  "macos/icon": 63,
+  "shop/icon": 115,
+  "shop": 245,
+  "shop/text": 130,
+  "ios/icon": 100,
+  "ios": 238,
+  "ios/text": 138,
+  "android/text": 120,
+  "android": 211,
+  "android/icon": 91,
+  "gitlab/text": 44,
+  "gitlab": 73,
+  "gitlab/icon": 29,
+  "forum/icon": 39,
+  "forum": 79,
+  "forum/text": 40,
+  "tool/icon": 54,
+  "tool": 120,
+  "tool/text": 66
+ },
+ "sec_per_sample": 0.178,
+ "device": "cuda"
+}
+
+$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test.jsonl --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_en.json
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797585614.113965   13806 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams>1` or unset `early_stopping`.
+  warnings.warn(
+80 örnek, doğruluk 0.738
+160 örnek, doğruluk 0.738
+240 örnek, doğruluk 0.696
+320 örnek, doğruluk 0.659
+400 örnek, doğruluk 0.655
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/groundcua/test.jsonl",
+ "style": "desc",
+ "zoom": 1.0,
+ "n": 403,
+ "acc": {
+  "ALL": 65.51,
+  "groundcua": 65.51,
+  "groundcua/Button": 62.96,
+  "groundcua/Information Display": 70.73,
+  "groundcua/Input Elements": 68.75,
+  "groundcua/Menu": 86.67,
+  "groundcua/Navigation": 70.37,
+  "groundcua/Others": 66.67,
+  "groundcua/Sidebar": 73.33,
+  "groundcua/Visual Elements": 50.0,
+  "groundcua/element": 56.49
+ },
+ "count": {
+  "groundcua/element": 131,
+  "groundcua": 403,
+  "ALL": 403,
+  "groundcua/Visual Elements": 10,
+  "groundcua/Others": 21,
+  "groundcua/Button": 81,
+  "groundcua/Information Display": 41,
+  "groundcua/Input Elements": 32,
+  "groundcua/Menu": 45,
+  "groundcua/Navigation": 27,
+  "groundcua/Sidebar": 15
+ },
+ "sec_per_sample": 0.118,
+ "device": "cuda"
+}
+
+$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test_tr.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_tr.json
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797585680.123209   13830 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams>1` or unset `early_stopping`.
+  warnings.warn(
+80 örnek, doğruluk 0.438
+160 örnek, doğruluk 0.444
+240 örnek, doğruluk 0.412
+320 örnek, doğruluk 0.403
+400 örnek, doğruluk 0.403
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/groundcua/test_tr.jsonl",
+ "style": "tr",
+ "zoom": 1.0,
+ "n": 400,
+ "acc": {
+  "ALL": 40.25,
+  "groundcua": 40.25,
+  "groundcua/Button": 45.68,
+  "groundcua/Information Display": 42.5,
+  "groundcua/Input Elements": 28.12,
+  "groundcua/Menu": 64.44,
+  "groundcua/Navigation": 30.77,
+  "groundcua/Others": 42.86,
+  "groundcua/Sidebar": 57.14,
+  "groundcua/Visual Elements": 30.0,
+  "groundcua/element": 31.3
+ },
+ "count": {
+  "groundcua/element": 131,
+  "groundcua": 400,
+  "ALL": 400,
+  "groundcua/Visual Elements": 10,
+  "groundcua/Others": 21,
+  "groundcua/Button": 81,
+  "groundcua/Information Display": 40,
+  "groundcua/Input Elements": 32,
+  "groundcua/Menu": 45,
+  "groundcua/Navigation": 26,
+  "groundcua/Sidebar": 14
+ },
+ "sec_per_sample": 0.117,
+ "device": "cuda"
+}
+
+$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 2.0 --batch 16 --out /tmp/work/results/after_tr_synth_zoom2.json
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797585745.280051   13854 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams>1` or unset `early_stopping`.
+  warnings.warn(
+80 örnek, doğruluk 0.850
+160 örnek, doğruluk 0.875
+240 örnek, doğruluk 0.863
+320 örnek, doğruluk 0.866
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/synth_tr_eval/data.jsonl",
+ "style": "tr",
+ "zoom": 2.0,
+ "n": 385,
+ "acc": {
+  "ALL": 86.49,
+  "android": 92.97,
+  "android/icon": 100.0,
+  "android/text": 91.18,
+  "win": 83.27,
+  "win/icon": 85.39,
+  "win/text": 82.14
+ },
+ "count": {
+  "win/icon": 89,
+  "win": 257,
+  "ALL": 385,
+  "win/text": 168,
+  "android/icon": 26,
+  "android": 128,
+  "android/text": 102
+ },
+ "sec_per_sample": 0.226,
+ "device": "cuda"
+}
+
+$ /usr/bin/python3 ml/export/export_onnx.py --model /tmp/work/ckpt/final --out /tmp/work/onnx --check jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --n 60
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1797585850.615260   13878 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.
+/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers
+  warnings.warn(f"Importing from {__name__} is deprecated, please import via timm.layers", FutureWarning)
+/kaggle/working/t_agent/ml/export/export_onnx.py:108: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
+  torch.onnx.export(VisionEnc(m), (pv,), os.path.join(a.out, "vision_encoder.onnx"), input_names=["pixel_values"],
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:278: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  assert N == H * W
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:428: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  assert L == H * W, "input feature has wrong size"
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:461: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if pad_r > 0 or pad_b > 0:
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:350: TracerWarning: Converting a tensor to a Python float might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  q = q * (float(N) ** -0.5)
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:2611: TracerWarning: Converting a tensor to a Python integer might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  h, w = int(num_tokens ** 0.5), int(num_tokens ** 0.5)
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:2612: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  assert h * w == num_tokens, 'only support square feature maps for now'
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:152: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  assert len_seq <= self.max_seq_len
+/kaggle/working/t_agent/ml/export/export_onnx.py:110: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
+  torch.onnx.export(TextEnc(m), (feats, ids), os.path.join(a.out, "text_encoder.onnx"), input_names=["image_features", "input_ids"],
+/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:1219: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if attn_output.size() != (bsz, self.num_heads, tgt_len, self.head_dim):
+/kaggle/working/t_agent/ml/export/export_onnx.py:114: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
+  torch.onnx.export(Dec(m), (dids, hid), os.path.join(a.out, "decoder.onnx"), input_names=["decoder_input_ids", "encoder_hidden_states"],
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_attn_mask_utils.py:88: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if input_shape[-1] > 1 or self.sliding_window is not None:
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_attn_mask_utils.py:164: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!
+  if past_key_values_length > 0:
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md 
+/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams>1` or unset `early_stopping`.
+  warnings.warn(
+meta {'start_ids': [2, 0], 'eos': 2, 'image_size': [768, 768], 'image_mean': [0.485, 0.456, 0.406], 'image_std': [0.229, 0.224, 0.225]}
+boyutlar (MB) {'decoder.onnx': 520.2, 'decoder_int8.onnx': 245.7, 'text_encoder.onnx': 315.6, 'text_encoder_int8.onnx': 194.2, 'vision_encoder.onnx': 349.5, 'vision_encoder_int8.onnx': 108.2}
+torch {'acc': 88.3, 'ms_median': 3480.0}
+onnx_fp32 {'acc': 90.0, 'ms_median': 3334.2}
+onnx_int8 {'acc': 91.7, 'ms_median': 2488.2}
+| Set | Önce | Sonra | n |
+|---|---|---|---|
+| groundcua_en | 51.4 | 65.5 | 403 |
+| groundcua_tr | 24.2 | 40.2 | 400 |
+| ssv2 | 76.9 | 74.0 | 1272 |
+| tr_synth | 57.4 | 93.5 | 385 |
+| tr_synth_zoom2 | 60.3 | 86.5 | 385 |
+
+ONNX (CPU):
+```
+{
+ "sizes_mb": {
+  "decoder.onnx": 520.2,
+  "decoder_int8.onnx": 245.7,
+  "text_encoder.onnx": 315.6,
+  "text_encoder_int8.onnx": 194.2,
+  "vision_encoder.onnx": 349.5,
+  "vision_encoder_int8.onnx": 108.2
+ },
+ "torch": {
+  "acc": 88.3,
+  "ms_median": 3480.0
+ },
+ "onnx_fp32": {
+  "acc": 90.0,
+  "ms_median": 3334.2
+ },
+ "onnx_int8": {
+  "acc": 91.7,
+  "ms_median": 2488.2
+ }
+}
+```

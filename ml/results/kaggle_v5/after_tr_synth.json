@@ -1,0 +1,479 @@
+{
+ "model": "/tmp/work/ckpt/final",
+ "set": "jsonl:/tmp/work/data/synth_tr_eval/data.jsonl",
+ "style": "tr",
+ "zoom": 1.0,
+ "n": 385,
+ "acc": {
+  "ALL": 93.51,
+  "android": 100.0,
+  "android/icon": 100.0,
+  "android/text": 100.0,
+  "win": 90.27,
+  "win/icon": 85.39,
+  "win/text": 92.86
+ },
+ "count": {
+  "win/icon": 89,
+  "win": 257,
+  "ALL": 385,
+  "win/text": 168,
+  "android/icon": 26,
+  "android": 128,
+  "android/text": 102
+ },
+ "sec_per_sample": 0.137,
+ "device": "cuda",
+ "misses": [
+  {
+   "q": "görev çubuğundaki PowerPoint",
+   "box": [
+    716,
+    724,
+    756,
+    764
+   ],
+   "pred": [
+    656,
+    745
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "artı simgesi",
+   "box": [
+    10,
+    108,
+    91,
+    148
+   ],
+   "pred": [
+    610,
+    127
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "hoparlör simgesi",
+   "box": [
+    1748,
+    1042,
+    1776,
+    1070
+   ],
+   "pred": [
+    1790,
+    1057
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "düzenle simgesi",
+   "box": [
+    221,
+    108,
+    261,
+    148
+   ],
+   "pred": [
+    107,
+    76
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "pencereyi kapat",
+   "box": [
+    1554,
+    6,
+    1594,
+    46
+   ],
+   "pred": [
+    1018,
+    421
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "ara simgesi",
+   "box": [
+    1788,
+    75,
+    1836,
+    123
+   ],
+   "pred": [
+    1873,
+    99
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "dişli çark simgesi simgesi",
+   "box": [
+    1338,
+    46,
+    1366,
+    74
+   ],
+   "pred": [
+    1324,
+    60
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "ara",
+   "box": [
+    1278,
+    50,
+    1310,
+    82
+   ],
+   "pred": [
+    1334,
+    66
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "makas simgesi simgesi",
+   "box": [
+    94,
+    105,
+    134,
+    145
+   ],
+   "pred": [
+    107,
+    75
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "metni kalın yap simgesi",
+   "box": [
+    1282,
+    46,
+    1310,
+    74
+   ],
+   "pred": [
+    1324,
+    60
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Kübra Kara\" yazan yer",
+   "box": [
+    0,
+    40,
+    280,
+    120
+   ],
+   "pred": [
+    809,
+    130
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ileri git",
+   "box": [
+    1524,
+    601,
+    1550,
+    627
+   ],
+   "pred": [
+    1537,
+    206
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki Posta",
+   "box": [
+    950,
+    1015,
+    1010,
+    1075
+   ],
+   "pred": [
+    919,
+    1045
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Not Defteri",
+   "box": [
+    1070,
+    1015,
+    1130,
+    1075
+   ],
+   "pred": [
+    919,
+    1045
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Sınav Sonuçları.txt\" sekmesine tıkla",
+   "box": [
+    119,
+    21,
+    279,
+    58
+   ],
+   "pred": [
+    59,
+    1785
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Saat",
+   "box": [
+    719,
+    724,
+    759,
+    764
+   ],
+   "pred": [
+    580,
+    745
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "arama yap",
+   "box": [
+    1815,
+    58,
+    1850,
+    92
+   ],
+   "pred": [
+    1867,
+    75
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "kalın",
+   "box": [
+    3095,
+    58,
+    3130,
+    92
+   ],
+   "pred": [
+    1848,
+    723
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki Ayarlar",
+   "box": [
+    776,
+    856,
+    816,
+    896
+   ],
+   "pred": [
+    757,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "yeni ekle",
+   "box": [
+    10,
+    108,
+    91,
+    148
+   ],
+   "pred": [
+    69,
+    76
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "ileri simgesi",
+   "box": [
+    1364,
+    193,
+    1390,
+    219
+   ],
+   "pred": [
+    1377,
+    274
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki Saat",
+   "box": [
+    876,
+    856,
+    916,
+    896
+   ],
+   "pred": [
+    616,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Fotoğraflar",
+   "box": [
+    636,
+    856,
+    676,
+    896
+   ],
+   "pred": [
+    616,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "hesap",
+   "box": [
+    1251,
+    1678,
+    1357,
+    1697
+   ],
+   "pred": [
+    1243,
+    1770
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "Wi-Fi simgesi",
+   "box": [
+    1173,
+    730,
+    1201,
+    758
+   ],
+   "pred": [
+    1215,
+    745
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  }
+ ]
+}
