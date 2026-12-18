@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -123,6 +124,8 @@ class AgentRuntime(
         var repeats = 0
         var lastOpened: String? = null
         var lastTyped: Pair<String?, String?>? = null // (öğe, uygulama)
+        // Modelin "next" ile verdiği sonraki adımlar: modele sormadan, her biri o anki ekranda bulunarak uygulanır.
+        val planned = ArrayDeque<Action>()
 
         for (turn in 1..maxTurns) {
             checkStop()
@@ -138,30 +141,52 @@ class AgentRuntime(
                 emptyRetries++
             }
             log("tur $turn: önde ${obs.packageName ?: "?"} · ${obs.elements.size} öğe")
-            val withImage = needsScreenshot(obs, cfg)
-            val observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
-            val screen = Prompts.describeScreen(observation, cfg.privacy)
-
-            val askedAt = clock()
-            val raw = model.complete(
-                cfg.plannerModel,
-                listOf(
-                    ChatMessage("system", Prompts.PLANNER_SYSTEM),
-                    ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
-                ),
-                maxTokens = 600,
-            )
-            checkStop()
-            note = null
-            val decision = parseDecision(raw)
-            log("  yapay zekâ ${(clock() - askedAt) / 1000} sn: ${decision?.second?.let { it::class.simpleName } ?: "anlaşılamadı"}")
-            if (decision == null) {
-                parseFailures++
-                if (parseFailures >= 3) throw Stop(AgentState.Failed, "Yapay zekânın yanıtı üç kez anlaşılamadı; görevi durdurdum.")
-                note = "Önceki yanıtın JSON olarak çözülemedi. Yalnızca {\"thought\":...,\"action\":{...}} biçiminde yanıt ver."
-                continue
+            val next = planned.removeFirstOrNull()
+            val fromPlan = next?.let { resolvePlanned(it, obs) }
+            if (next != null && fromPlan == null) {
+                log("  plandaki ${next::class.simpleName} bu ekranda bulunamadı; yapay zekâya soruluyor")
+                planned.clear()
+                note = "Planladığın sıradaki adım (${next.describeTr()}) bu ekranda bulunamadı. Ekrana yeniden bak."
             }
-            val (thought, action) = decision
+            val observation: ScreenObservation
+            val thought: String
+            val action: Action
+            if (fromPlan != null) {
+                log("  plandan: ${fromPlan::class.simpleName} (yapay zekâya sorulmadı)")
+                observation = obs
+                thought = fromPlan.describeTr()
+                action = fromPlan
+            } else {
+                val withImage = needsScreenshot(obs, cfg)
+                observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
+                val screen = Prompts.describeScreen(observation, cfg.privacy)
+
+                val askedAt = clock()
+                val raw = model.complete(
+                    cfg.plannerModel,
+                    listOf(
+                        ChatMessage("system", Prompts.PLANNER_SYSTEM),
+                        ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
+                    ),
+                    maxTokens = 900,
+                )
+                checkStop()
+                note = null
+                val decision = parseDecision(raw)
+                if (decision != null) planned.addAll(parseNext(raw))
+                log(
+                    "  yapay zekâ ${(clock() - askedAt) / 1000} sn: ${decision?.second?.let { it::class.simpleName } ?: "anlaşılamadı"}" +
+                        if (planned.isEmpty()) "" else " + ${planned.size} adım plan",
+                )
+                if (decision == null) {
+                    parseFailures++
+                    if (parseFailures >= 3) throw Stop(AgentState.Failed, "Yapay zekânın yanıtı üç kez anlaşılamadı; görevi durdurdum.")
+                    note = "Önceki yanıtın JSON olarak çözülemedi. Yalnızca {\"thought\":...,\"action\":{...}} biçiminde yanıt ver."
+                    continue
+                }
+                thought = decision.first
+                action = decision.second
+            }
 
             when (action) {
                 is Action.Done -> {
@@ -210,6 +235,7 @@ class AgentRuntime(
                 )
             }
             if (repeats >= 1) {
+                planned.clear()
                 note = "Bu eylemi az önce yaptın ve ekran değişmedi. Aynı şeyi tekrarlama; ekrandaki öğelerden farklı bir yol seç."
             }
 
@@ -218,6 +244,7 @@ class AgentRuntime(
                 obs.packageName != null && obs.packageName != ownPackage
             ) {
                 log("  ${action.app} zaten açık, yeniden açılmadı")
+                planned.clear()
                 history += "${action.app} zaten açık (önde: ${obs.appLabel ?: obs.packageName}) → tekrar açmaya gerek yok"
                 note = "${action.app} zaten açık ve ekranda (önde: ${obs.appLabel ?: obs.packageName}). " +
                     "open_app kullanma; ekrandaki öğelerden birine dokunarak devam et."
@@ -305,6 +332,7 @@ class AgentRuntime(
                 is Action.Tap, is Action.LongPress -> device.perform(grounded(action, observation))
                 else -> device.perform(action)
             }
+            if (!outcome.success) planned.clear()
             if (action is Action.OpenApp && outcome.success) lastOpened = action.app
             if (action is Action.TypeText && outcome.success && action.text.isNotEmpty()) lastTyped = action.elementId to pkg
             log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.take(80)}"}")
@@ -332,6 +360,24 @@ class AgentRuntime(
             else -> null
         }?.toIntOrNull() ?: return null
         return obs.elements.firstOrNull { it.id == id }
+    }
+
+    /**
+     * Plandaki adımı o anki ekrana bağlar: hedef tarifi erişilebilirlik ağacında aranır (model yok, anında).
+     * Eski ekranın öğe kimliği ve koordinatı geçersiz sayılır. Bulunamazsa `null` (model yeniden sorulur).
+     * Bilerek yalnızca ağaçta arar: yanlış öğeye dokunmaktansa modele dönmek güvenlidir, risk kontrolü de
+     * öğenin gerçek adına bakabilir.
+     */
+    private fun resolvePlanned(action: Action, obs: ScreenObservation): Action? = when (action) {
+        is Action.Tap -> TargetMatch.find(action.target, obs.elements)?.let { Action.Tap(elementId = it.id.toString(), target = action.target) }
+        is Action.LongPress -> TargetMatch.find(action.target, obs.elements)?.let { Action.LongPress(elementId = it.id.toString(), target = action.target) }
+        is Action.TypeText -> (
+            TargetMatch.find(action.target, obs.elements.filter { it.editable })
+                ?: obs.elements.singleOrNull { it.editable }
+            )?.let { action.copy(elementId = it.id.toString()) }
+        is Action.Scroll -> action.copy(elementId = null)
+        is Action.SystemCommand -> null
+        else -> action
     }
 
     private data class Verdict(val verified: Boolean, val evidence: String, val missing: String)
@@ -431,6 +477,28 @@ class AgentRuntime(
                 return thought to action
             }
             return null
+        }
+
+        /** En çok bu kadar plan adımı kabul edilir. */
+        const val MAX_PLANNED = 5
+
+        /** Yanıttaki `"next"` listesi (modele sormadan uygulanacak sonraki adımlar). Çözülemeyen adımda liste orada kesilir. */
+        fun parseNext(raw: String): List<Action> {
+            val obj = JsonExtract.objects(raw).firstOrNull { it["action"] is JsonObject || "type" in it } ?: return emptyList()
+            val list = obj["next"] as? JsonArray ?: return emptyList()
+            val out = mutableListOf<Action>()
+            for (item in list.take(MAX_PLANNED)) {
+                val o = item as? JsonObject ?: break
+                val a = try {
+                    AgentJson.decodeFromJsonElement(Action.serializer(), JsonObject(o - "element_id"))
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    null
+                } ?: break
+                out += a
+                if (a is Action.Done || a is Action.Fail) break
+            }
+            return out
         }
 
         private fun parseVerdict(raw: String): Verdict {

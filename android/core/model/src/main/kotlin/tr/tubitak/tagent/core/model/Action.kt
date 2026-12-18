@@ -47,6 +47,8 @@ sealed interface Action {
     data class TypeText(
         val text: String,
         @SerialName("element_id") val elementId: String? = null,
+        /** Plandaki sonraki adımlarda yazı alanının tarifi ("Mesaj alanı"); alan o anki ekranda bulunur. */
+        val target: String? = null,
     ) : Action
 
     /** Kaydır: `up`, `down`, `left`, `right`. */

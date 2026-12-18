@@ -260,4 +260,52 @@ class AgentRuntimeTest {
         assertThat(asked).containsExactly("kedi fotoğrafı")
         assertThat(device.performed.first()).isEqualTo(Action.Tap(x = 540.0, y = 600.0, target = "kedi fotoğrafı"))
     }
+
+    @Test
+    fun `planned next steps run without asking the model again`() = runTest {
+        val device = FakeDevice(chat)
+        val model = ScriptedModel(
+            """{"thought":"Yazıp gönderiyorum","action":{"type":"type_text","element_id":1,"text":"Geliyorum"},
+               "next":[{"type":"tap","target":"Gönder düğmesi"},{"type":"done","summary":"Gönderildi."}]}""",
+            """{"verified":true,"evidence":"Geliyorum görünüyor"}""",
+        )
+        val rt = runtime(device, model)
+        val job = launch {
+            rt.start("Ahmet'e geliyorum yaz").collect { e ->
+                if (e is AgentEvent.ConsentRequested) rt.resolveConsent(e.request.id, ConsentDecision.Approve)
+            }
+        }
+        job.join()
+        assertThat(model.prompts).hasSize(2) // plan + doğrulama
+        assertThat(device.performed).containsExactly(
+            Action.TypeText("Geliyorum", "1"),
+            Action.Tap(elementId = "2", target = "Gönder düğmesi"),
+        ).inOrder()
+    }
+
+    @Test
+    fun `planned step missing on screen goes back to the model`() = runTest {
+        val device = FakeDevice(chat)
+        val model = ScriptedModel(
+            """{"thought":"","action":{"type":"back"},"next":[{"type":"tap","target":"Ayarlar"}]}""",
+            """{"thought":"","action":{"type":"fail","reason":"yok"}}""",
+        )
+        runtime(device, model).start("ayarlar").toList()
+        assertThat(model.prompts).hasSize(2)
+        assertThat(model.prompts[1][1].text).contains("bulunamadı")
+        assertThat(device.performed).containsExactly(Action.Back)
+    }
+
+    @Test
+    fun `target matching refuses ambiguity and old element ids are dropped`() {
+        val els = listOf(
+            UiElement(1, "Düğme", "Tamam", left = 0, right = 10, top = 0, bottom = 10),
+            UiElement(2, "Düğme", "Tamam", left = 50, right = 60, top = 0, bottom = 10),
+            UiElement(3, "Düğme", "Gönder", left = 100, right = 110, top = 0, bottom = 10),
+        )
+        assertThat(TargetMatch.find("Tamam", els)).isNull()
+        assertThat(TargetMatch.find("gönder düğmesi", els)?.id).isEqualTo(3)
+        val next = AgentRuntime.parseNext("""{"action":{"type":"back"},"next":[{"type":"tap","element_id":9,"target":"Gönder"}]}""")
+        assertThat(next).containsExactly(Action.Tap(target = "Gönder"))
+    }
 }

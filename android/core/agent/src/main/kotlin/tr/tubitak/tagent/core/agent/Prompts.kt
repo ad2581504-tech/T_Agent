@@ -41,8 +41,14 @@ Kurallar:
   düğmesine dokun. Mikrofon, ataç, kamera ve emoji düğmelerine dokunma. 5) Mesaj sohbette balon olarak görünmeden done verme.
   Kişi bulunamazsa başka bir kişiye yazma, fail ver.
 
+Hız için plan: sıradaki eylemden SONRA gelecek adımları tahmin edebiliyorsan "next" listesine yaz (en çok 5).
+Bu adımlar sana sorulmadan, her biri o anki ekranda bulunarak sırayla uygulanır. "next" içinde element_id ve
+koordinat KULLANMA (ekran değişecek); öğeyi ekranda yazan adıyla "target" alanında tarif et:
+  {"type":"tap","target":"Ara"}, {"type":"type_text","target":"Mesaj","text":"..."}, {"type":"back"}, {"type":"done","summary":"..."}
+Hedef bulunamazsa ya da ekran beklenmedik değişirse sana yeniden sorulur. Emin olmadığın adımı "next"e koyma.
+
 Yanıtın YALNIZCA tek bir JSON nesnesi olsun:
-{"thought":"<kullanıcıya gösterilecek, kısa ve sade Türkçe: şimdi ne yapıyorum>","action":{...}}
+{"thought":"<kullanıcıya gösterilecek, kısa ve sade Türkçe: şimdi ne yapıyorum>","action":{...},"next":[{...}, ...]}
 """.trimIndent()
 
     val VERIFIER_SYSTEM: String = """
@@ -102,7 +108,7 @@ Yalnızca TEK bir JSON nesnesi üret:
         append('\n').append(screen)
         note?.let { append("\nNOT: ").append(it).append('\n') }
         append("\nBilinen uygulama adları: ").append(AppAllowlist.apps.filterNot { it.isSettingsPage }.joinToString { it.labelTr })
-        append(" (başka uygulamalar da adıyla açılabilir).\nSıradaki tek eylemi JSON olarak ver.")
+        append(" (başka uygulamalar da adıyla açılabilir).\nSıradaki eylemi (ve tahmin edebildiğin sonraki adımları \"next\" içinde) JSON olarak ver.")
     }
 
     fun verifierUser(goal: String, claim: String, screen: String): String =
