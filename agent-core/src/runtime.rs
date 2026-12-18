@@ -22,7 +22,7 @@ use crate::action_executor::ActionExecutor;
 use crate::audit::{AuditEntry, AuditLog};
 use crate::budget::Budget;
 use crate::error::{AgentError, Result};
-use crate::grounder::Grounder;
+use crate::grounder::{Grounder, LocalGrounder};
 use crate::guard_model::GuardModel;
 use crate::overlay_renderer::{CursorStyle, HighlightStyle, OverlayRenderer};
 use crate::permission::PermissionManager;
@@ -109,6 +109,10 @@ pub struct RuntimeSettings {
     /// Konumlandırıcı model (varsayılan Nemotron 3 Nano Omni).
     #[serde(default = "default_grounder_model")]
     pub grounder_model: String,
+    /// Öğe kimliği olmayan tıklamalarda noktayı cihazdaki yerel modele sor
+    /// (GoClick-TR). Model yüklü değilse etkisizdir.
+    #[serde(default)]
+    pub local_grounder: bool,
     /// Set-of-Marks: ekran görüntüsünde etkileşimli öğelere numaralı
     /// çerçeve çiz; model koordinat yerine numara (element_id) seçer.
     #[serde(default)]
@@ -165,6 +169,7 @@ impl Default for RuntimeSettings {
             verifier_model: String::new(),
             grounding_enabled: false,
             grounder_model: default_grounder_model(),
+            local_grounder: false,
             set_of_marks: false,
             fast_path: true,
             fallback_models: default_fallback_models(),
@@ -271,6 +276,8 @@ pub struct AgentRuntime {
     running: AtomicBool,
     /// Sanal imlecin son konumu (klavye eylemlerinde ipucu için).
     last_cursor: Mutex<Option<(f64, f64)>>,
+    /// Cihazdaki konumlandırıcı (model indirilip yüklendiyse).
+    local_grounder: RwLock<Option<Arc<dyn LocalGrounder>>>,
     config: RuntimeConfig,
 }
 
@@ -378,8 +385,19 @@ impl AgentRuntime {
             pending: Mutex::new(HashMap::new()),
             running: AtomicBool::new(false),
             last_cursor: Mutex::new(None),
+            local_grounder: RwLock::new(None),
             config: RuntimeConfig::default(),
         }
+    }
+
+    /// Yerel konumlandırıcıyı takar ya da (`None`) çıkarır.
+    pub fn set_local_grounder(&self, grounder: Option<Arc<dyn LocalGrounder>>) {
+        *self.local_grounder.write().unwrap_or_else(|e| e.into_inner()) = grounder;
+    }
+
+    /// Yerel konumlandırıcı yüklü mü?
+    pub fn has_local_grounder(&self) -> bool {
+        self.local_grounder.read().unwrap_or_else(|e| e.into_inner()).is_some()
     }
 
     /// Zaman aşımı / tur ayarlarını değiştirir (testler ve gelişmiş kullanım).
@@ -1382,7 +1400,14 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
     async fn ground_action(&self, step: &PlanStep, obs: &TurnObservation) -> Action {
         let settings = self.settings();
         let action = step.action.clone();
-        if !settings.grounding_enabled || settings.grounder_model.trim().is_empty() {
+        let local = if settings.local_grounder {
+            self.local_grounder.read().unwrap_or_else(|e| e.into_inner()).clone()
+        } else {
+            None
+        };
+        if local.is_none()
+            && (!settings.grounding_enabled || settings.grounder_model.trim().is_empty())
+        {
             return action;
         }
         let (x, y, element_id) = match &action {
@@ -1407,11 +1432,26 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         if w == 0 || h == 0 || self.budget.check().is_err() {
             return action;
         }
-        let model = settings.grounder_model.trim().to_string();
-        let grounder = Grounder::new(Arc::clone(&self.provider), model.clone());
-        match grounder.locate(&step.intent, &image.png_b64, w, h).await {
-            Ok((point, usage)) => {
-                self.record_usage(&model, &usage);
+        let located = if let Some(local) = local {
+            let (target, png) = (step.intent.clone(), image.png_b64.clone());
+            match tokio::task::spawn_blocking(move || local.locate(&target, &png, w, h)).await {
+                Ok(Ok(point)) => Ok(point),
+                Ok(Err(e)) => Err(AgentError::Other(format!("yerel konumlandırıcı: {e}"))),
+                Err(e) => Err(AgentError::Other(format!("yerel konumlandırıcı: {e}"))),
+            }
+        } else {
+            let model = settings.grounder_model.trim().to_string();
+            let grounder = Grounder::new(Arc::clone(&self.provider), model.clone());
+            grounder
+                .locate(&step.intent, &image.png_b64, w, h)
+                .await
+                .map(|(point, usage)| {
+                    self.record_usage(&model, &usage);
+                    point
+                })
+        };
+        match located {
+            Ok(point) => {
                 let Some((gx, gy)) = point else {
                     return action;
                 };
@@ -2344,6 +2384,34 @@ mod tests {
         assert!(requests[1].messages[1]
             .text()
             .contains("Metin alanının içine tıkla"));
+    }
+
+    struct FixedLocal;
+    impl LocalGrounder for FixedLocal {
+        fn locate(&self, target: &str, _png: &str, _w: u32, _h: u32) -> std::result::Result<Option<(f64, f64)>, String> {
+            Ok((target == "Kaydet düğmesine tıkla").then_some((300.0, 250.0)))
+        }
+    }
+
+    #[tokio::test]
+    async fn local_grounder_point_is_used_without_a_model_request() {
+        let (rt, provider, executor, _o) = runtime(vec![
+            r#"{"steps":[{"intent":"Kaydet düğmesine tıkla","action":{"type":"click","x":168,"y":76}}]}"#,
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"ok"}}]}"#,
+            r#"{"verified":true}"#,
+        ]);
+        rt.set_local_grounder(Some(Arc::new(FixedLocal)));
+        rt.set_settings(RuntimeSettings {
+            local_grounder: true,
+            ..rt.settings()
+        });
+        rt.run_goal("x".into()).await.unwrap();
+        match &executor.actions.lock().unwrap()[0] {
+            Action::Click { x, y, .. } => assert_eq!((*x, *y), (600.0, 500.0)),
+            other => panic!("beklenmeyen eylem: {other:?}"),
+        }
+        // Planlayıcı + doğrulayıcı: konumlandırma için uzak istek yok.
+        assert_eq!(provider.requests.lock().unwrap().len(), 3);
     }
 
     #[tokio::test]

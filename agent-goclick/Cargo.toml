@@ -1,0 +1,17 @@
+[package]
+name = "agent-goclick"
+description = "Cihazda çalışan GUI konumlandırıcı: GoClick-TR (Florence-2) ONNX INT8"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+agent-core = { workspace = true }
+base64 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+# onnxruntime kitaplığı model paketiyle gelir (onnxruntime.dll); derlemede indirme/bağlama yok.
+ort = { version = "=2.0.0-rc.10", default-features = false, features = ["std", "ndarray", "load-dynamic"] }
+tokenizers = { version = "0.22", default-features = false, features = ["fancy-regex"] }

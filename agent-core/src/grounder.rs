@@ -21,6 +21,19 @@ use crate::error::Result;
 use crate::provider::{ChatMessage, ChatRequest, Provider, ProviderChunk};
 use crate::types::TokenUsage;
 
+/// Cihazda çalışan konumlandırıcı (ör. GoClick-TR ONNX). Ağ ve kredi kullanmaz;
+/// engelleyici çalışır, çalışma zamanı onu ayrı bir iş parçacığında çağırır.
+pub trait LocalGrounder: Send + Sync {
+    /// Hedefin merkezi, görüntü pikselinde; bulunamazsa `None`.
+    fn locate(
+        &self,
+        target: &str,
+        image_png_b64: &str,
+        image_w: u32,
+        image_h: u32,
+    ) -> std::result::Result<Option<(f64, f64)>, String>;
+}
+
 /// Varsayılan konumlandırıcı modeli (build.nvidia.com, ücretsiz deneme).
 pub const DEFAULT_GROUNDER_MODEL: &str = "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning";
 

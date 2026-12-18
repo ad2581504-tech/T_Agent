@@ -5,6 +5,7 @@ members = [
     "agent-core",
     "agent-providers-nim",
     "agent-windows",
+    "agent-goclick",
     "src-tauri",
 ]
 
@@ -19,6 +20,7 @@ rust-version = "1.83.0"
 agent-core = { path = "agent-core" }
 agent-providers-nim = { path = "agent-providers-nim" }
 agent-windows = { path = "agent-windows" }
+agent-goclick = { path = "agent-goclick" }
 
 async-trait = "0.1"
 base64 = "0.22"

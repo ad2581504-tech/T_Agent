@@ -88,6 +88,11 @@ def fetch(version: int, name: str):
         assert want <= names, f"eksik: {want - names}"
         for n in sorted(want):
             o.writestr(Path(n).name, z.read(n))  # düz klasör: uygulama dosyaları adlarıyla bulur
+    # Windows uygulaması onnxruntime'ı paketten yükler (ort load-dynamic, API 1.22).
+    w = Path("/tmp/ortwhl")
+    run(f"pip download -q onnxruntime==1.22.0 --no-deps --only-binary=:all: --python-version 3.11 --platform win_amd64 -d {w}")
+    with zipfile.ZipFile(next(w.glob("*.whl"))) as z, zipfile.ZipFile(dist / f"{name}.zip", "a") as o:
+        o.writestr("onnxruntime.dll", z.read("onnxruntime/capi/onnxruntime.dll"))
     with open(OUT / "fetch.txt", "a") as f:
         f.write(f"\npaket {name}.zip {(dist / f'{name}.zip').stat().st_size}\n")
 
