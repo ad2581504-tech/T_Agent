@@ -1,400 +1,400 @@
-,{"stream_name":"stdout","time":26995.712639186,"data":"adım 4450/6632 kayıp 0.4110 lr 8.22e-06 372.9 dk\r\n"}
-,{"stream_name":"stdout","time":27243.064315595,"data":"adım 4500/6632 kayıp 0.3663 lr 8.88e-06 377.1 dk\r\n"}
-,{"stream_name":"stdout","time":27490.102254711,"data":"adım 4550/6632 kayıp 0.3978 lr 9.55e-06 381.2 dk\r\n"}
-,{"stream_name":"stdout","time":27736.689638295,"data":"adım 4600/6632 kayıp 0.3830 lr 1.02e-05 385.3 dk\r\n"}
-,{"stream_name":"stdout","time":27983.348897877,"data":"adım 4650/6632 kayıp 0.3905 lr 1.09e-05 389.4 dk\r\n"}
-,{"stream_name":"stdout","time":28230.129220807,"data":"adım 4700/6632 kayıp 0.3475 lr 1.17e-05 393.5 dk\r\n"}
-,{"stream_name":"stdout","time":28477.387698155,"data":"adım 4750/6632 kayıp 0.3729 lr 1.24e-05 397.6 dk\r\n"}
-,{"stream_name":"stdout","time":28725.217350741,"data":"adım 4800/6632 kayıp 0.3931 lr 1.31e-05 401.8 dk\r\n"}
-,{"stream_name":"stdout","time":28973.596269588,"data":"adım 4850/6632 kayıp 0.3828 lr 1.38e-05 405.9 dk\r\n"}
-,{"stream_name":"stdout","time":29221.568821085,"data":"adım 4900/6632 kayıp 0.3795 lr 1.46e-05 410.0 dk\r\n"}
-,{"stream_name":"stdout","time":29469.126732923,"data":"adım 4950/6632 kayıp 0.4071 lr 1.53e-05 414.2 dk\r\n"}
-,{"stream_name":"stdout","time":29716.638179493,"data":"adım 5000/6632 kayıp 0.4252 lr 1.60e-05 418.3 dk\r\n"}
-,{"stream_name":"stdout","time":29797.273533205,"data":"adım 5000: izleme doğruluğu 96.3\r\n"}
-,{"stream_name":"stdout","time":30045.059251479,"data":"adım 5050/6632 kayıp 0.4117 lr 1.67e-05 423.8 dk\r\n"}
-,{"stream_name":"stdout","time":30291.6134934,"data":"adım 5100/6632 kayıp 0.4156 lr 1.75e-05 427.9 dk\r\n"}
-,{"stream_name":"stdout","time":30538.344512257,"data":"adım 5150/6632 kayıp 0.4245 lr 1.82e-05 432.0 dk\r\n"}
-,{"stream_name":"stdout","time":30785.320271467,"data":"adım 5200/6632 kayıp 0.4228 lr 1.89e-05 436.1 dk\r\n"}
-,{"stream_name":"stdout","time":31031.417435422,"data":"adım 5250/6632 kayıp 0.4288 lr 1.96e-05 440.2 dk\r\n"}
-,{"stream_name":"stdout","time":31278.143329749,"data":"adım 5300/6632 kayıp 0.3862 lr 2.03e-05 444.3 dk\r\n"}
-,{"stream_name":"stdout","time":31524.518776761,"data":"adım 5350/6632 kayıp 0.4014 lr 2.10e-05 448.4 dk\r\n"}
-,{"stream_name":"stdout","time":31625.166769365,"data":"kaydedildi: /tmp/work/ckpt/final\r\n"}
-,{"stream_name":"stdout","time":31626.783299177,"data":"[rank0]:[W1217 06:33:46.834107872 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())\r\n"}
-,{"stream_name":"stdout","time":31630.239220683,"data":"\r\n"}
-,{"stream_name":"stdout","time":31630.239257822,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_tr_synth.json\r\n"}
-,{"stream_name":"stdout","time":31637.405291648,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
-,{"stream_name":"stdout","time":31637.40534659,"data":"I0000 00:00:1797489237.355862   12583 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
-,{"stream_name":"stdout","time":31641.524787915,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
-,{"stream_name":"stdout","time":31641.524822909,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
-,{"stream_name":"stdout","time":31651.022924379,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
-,{"stream_name":"stdout","time":31651.02298374,"data":"  warnings.warn(\r\n"}
-,{"stream_name":"stdout","time":31660.389549328,"data":"80 örnek, doğruluk 0.950\r\n"}
-,{"stream_name":"stdout","time":31671.348572988,"data":"160 örnek, doğruluk 0.950\r\n"}
-,{"stream_name":"stdout","time":31682.479326043,"data":"240 örnek, doğruluk 0.950\r\n"}
-,{"stream_name":"stdout","time":31693.206745196,"data":"320 örnek, doğruluk 0.953\r\n"}
-,{"stream_name":"stdout","time":31703.507956389,"data":"{\r\n"}
-,{"stream_name":"stdout","time":31703.507992042,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
-,{"stream_name":"stdout","time":31703.507999807,"data":" \"set\": \"jsonl:/tmp/work/data/synth_tr_eval/data.jsonl\",\r\n"}
-,{"stream_name":"stdout","time":31703.508005493,"data":" \"style\": \"tr\",\r\n"}
-,{"stream_name":"stdout","time":31703.50801065,"data":" \"zoom\": 1.0,\r\n"}
-,{"stream_name":"stdout","time":31703.508017865,"data":" \"n\": 385,\r\n"}
-,{"stream_name":"stdout","time":31703.50802761,"data":" \"acc\": {\r\n"}
-,{"stream_name":"stdout","time":31703.508031305,"data":"  \"ALL\": 95.32,\r\n"}
-,{"stream_name":"stdout","time":31703.50803518,"data":"  \"android\": 100.0,\r\n"}
-,{"stream_name":"stdout","time":31703.508038737,"data":"  \"android/icon\": 100.0,\r\n"}
-,{"stream_name":"stdout","time":31703.508042357,"data":"  \"android/text\": 100.0,\r\n"}
-,{"stream_name":"stdout","time":31703.50804583,"data":"  \"win\": 93.0,\r\n"}
-,{"stream_name":"stdout","time":31703.508049278,"data":"  \"win/icon\": 89.89,\r\n"}
-,{"stream_name":"stdout","time":31703.508052759,"data":"  \"win/text\": 94.64\r\n"}
-,{"stream_name":"stdout","time":31703.508056154,"data":" },\r\n"}
-,{"stream_name":"stdout","time":31703.508059554,"data":" \"count\": {\r\n"}
-,{"stream_name":"stdout","time":31703.508063005,"data":"  \"win/icon\": 89,\r\n"}
-,{"stream_name":"stdout","time":31703.508066382,"data":"  \"win\": 257,\r\n"}
-,{"stream_name":"stdout","time":31703.508069745,"data":"  \"ALL\": 385,\r\n"}
-,{"stream_name":"stdout","time":31703.508073139,"data":"  \"win/text\": 168,\r\n"}
-,{"stream_name":"stdout","time":31703.508089523,"data":"  \"android/icon\": 26,\r\n"}
-,{"stream_name":"stdout","time":31703.50809282,"data":"  \"android\": 128,\r\n"}
-,{"stream_name":"stdout","time":31703.508096109,"data":"  \"android/text\": 102\r\n"}
-,{"stream_name":"stdout","time":31703.50809938,"data":" },\r\n"}
-,{"stream_name":"stdout","time":31703.50810254,"data":" \"sec_per_sample\": 0.144,\r\n"}
-,{"stream_name":"stdout","time":31703.508105892,"data":" \"device\": \"cuda\"\r\n"}
-,{"stream_name":"stdout","time":31703.508109268,"data":"}\r\n"}
-,{"stream_name":"stdout","time":31706.249933,"data":"\r\n"}
-,{"stream_name":"stdout","time":31706.249965514,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set screenspot_v2 --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_ssv2.json\r\n"}
-,{"stream_name":"stdout","time":31713.366309346,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
-,{"stream_name":"stdout","time":31713.366355661,"data":"I0000 00:00:1797489313.340430   12607 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
-,{"stream_name":"stdout","time":31717.381329114,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
-,{"stream_name":"stdout","time":31717.381377991,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
-,{"stream_name":"stdout","time":31731.11174223,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
-,{"stream_name":"stdout","time":31731.111780774,"data":"  warnings.warn(\r\n"}
-,{"stream_name":"stdout","time":31738.421645491,"data":"80 örnek, doğruluk 0.800\r\n"}
-,{"stream_name":"stdout","time":31747.613416755,"data":"160 örnek, doğruluk 0.787\r\n"}
-,{"stream_name":"stdout","time":31759.857028776,"data":"240 örnek, doğruluk 0.775\r\n"}
-,{"stream_name":"stdout","time":31775.202019902,"data":"320 örnek, doğruluk 0.734\r\n"}
-,{"stream_name":"stdout","time":31792.366667811,"data":"400 örnek, doğruluk 0.715\r\n"}
-,{"stream_name":"stdout","time":31806.949636176,"data":"480 örnek, doğruluk 0.731\r\n"}
-,{"stream_name":"stdout","time":31820.704791713,"data":"560 örnek, doğruluk 0.729\r\n"}
-,{"stream_name":"stdout","time":31842.598693584,"data":"640 örnek, doğruluk 0.739\r\n"}
-,{"stream_name":"stdout","time":31857.067176974,"data":"720 örnek, doğruluk 0.743\r\n"}
-,{"stream_name":"stdout","time":31872.828246877,"data":"800 örnek, doğruluk 0.733\r\n"}
-,{"stream_name":"stdout","time":31890.227364639,"data":"880 örnek, doğruluk 0.728\r\n"}
-,{"stream_name":"stdout","time":31907.599942075,"data":"960 örnek, doğruluk 0.730\r\n"}
-,{"stream_name":"stdout","time":31924.399534523,"data":"1040 örnek, doğruluk 0.722\r\n"}
-,{"stream_name":"stdout","time":31943.40771133,"data":"1120 örnek, doğruluk 0.720\r\n"}
-,{"stream_name":"stdout","time":31960.674428012,"data":"1200 örnek, doğruluk 0.717\r\n"}
-,{"stream_name":"stdout","time":31973.319398735,"data":"{\r\n"}
-,{"stream_name":"stdout","time":31973.319432513,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
-,{"stream_name":"stdout","time":31973.319439414,"data":" \"set\": \"screenspot_v2\",\r\n"}
-,{"stream_name":"stdout","time":31973.319444539,"data":" \"style\": \"desc\",\r\n"}
-,{"stream_name":"stdout","time":31973.319450056,"data":" \"zoom\": 1.0,\r\n"}
-,{"stream_name":"stdout","time":31973.319455785,"data":" \"n\": 1272,\r\n"}
-,{"stream_name":"stdout","time":31973.31946057,"data":" \"acc\": {\r\n"}
-,{"stream_name":"stdout","time":31973.319465913,"data":"  \"ALL\": 71.07,\r\n"}
-,{"stream_name":"stdout","time":31973.319471178,"data":"  \"android\": 74.88,\r\n"}
-,{"stream_name":"stdout","time":31973.31947659,"data":"  \"android/icon\": 60.44,\r\n"}
-,{"stream_name":"stdout","time":31973.319481758,"data":"  \"android/text\": 85.83,\r\n"}
-,{"stream_name":"stdout","time":31973.319487055,"data":"  \"forum\": 63.29,\r\n"}
-,{"stream_name":"stdout","time":31973.319492059,"data":"  \"forum/icon\": 56.41,\r\n"}
-,{"stream_name":"stdout","time":31973.319497388,"data":"  \"forum/text\": 70.0,\r\n"}
-,{"stream_name":"stdout","time":31973.319502362,"data":"  \"gitlab\": 72.6,\r\n"}
-,{"stream_name":"stdout","time":31973.319508532,"data":"  \"gitlab/icon\": 48.28,\r\n"}
-,{"stream_name":"stdout","time":31973.319513766,"data":"  \"gitlab/text\": 88.64,\r\n"}
-,{"stream_name":"stdout","time":31973.31951873,"data":"  \"ios\": 76.47,\r\n"}
-,{"stream_name":"stdout","time":31973.319524156,"data":"  \"ios/icon\": 59.0,\r\n"}
-,{"stream_name":"stdout","time":31973.3195291,"data":"  \"ios/text\": 89.13,\r\n"}
-,{"stream_name":"stdout","time":31973.319533715,"data":"  \"macos\": 71.43,\r\n"}
-,{"stream_name":"stdout","time":31973.31955291,"data":"  \"macos/icon\": 55.56,\r\n"}
-,{"stream_name":"stdout","time":31973.319557943,"data":"  \"macos/text\": 83.33,\r\n"}
-,{"stream_name":"stdout","time":31973.319562292,"data":"  \"shop\": 61.63,\r\n"}
-,{"stream_name":"stdout","time":31973.319566521,"data":"  \"shop/icon\": 46.96,\r\n"}
-,{"stream_name":"stdout","time":31973.31957047,"data":"  \"shop/text\": 74.62,\r\n"}
-,{"stream_name":"stdout","time":31973.319574962,"data":"  \"tool\": 66.67,\r\n"}
-,{"stream_name":"stdout","time":31973.31957934,"data":"  \"tool/icon\": 61.11,\r\n"}
-,{"stream_name":"stdout","time":31973.319584115,"data":"  \"tool/text\": 71.21,\r\n"}
-,{"stream_name":"stdout","time":31973.319588596,"data":"  \"windows\": 78.62,\r\n"}
-,{"stream_name":"stdout","time":31973.31959288,"data":"  \"windows/icon\": 73.02,\r\n"}
-,{"stream_name":"stdout","time":31973.319596853,"data":"  \"windows/text\": 82.29\r\n"}
-,{"stream_name":"stdout","time":31973.319601278,"data":" },\r\n"}
-,{"stream_name":"stdout","time":31973.319605318,"data":" \"count\": {\r\n"}
-,{"stream_name":"stdout","time":31973.319609436,"data":"  \"windows/icon\": 63,\r\n"}
-,{"stream_name":"stdout","time":31973.319613502,"data":"  \"windows\": 159,\r\n"}
-,{"stream_name":"stdout","time":31973.319617885,"data":"  \"ALL\": 1272,\r\n"}
-,{"stream_name":"stdout","time":31973.319621684,"data":"  \"windows/text\": 96,\r\n"}
-,{"stream_name":"stdout","time":31973.319625855,"data":"  \"macos/text\": 84,\r\n"}
-,{"stream_name":"stdout","time":31973.319629768,"data":"  \"macos\": 147,\r\n"}
-,{"stream_name":"stdout","time":31973.319633557,"data":"  \"macos/icon\": 63,\r\n"}
-,{"stream_name":"stdout","time":31973.319638284,"data":"  \"shop/icon\": 115,\r\n"}
-,{"stream_name":"stdout","time":31973.319642662,"data":"  \"shop\": 245,\r\n"}
-,{"stream_name":"stdout","time":31973.319647346,"data":"  \"shop/text\": 130,\r\n"}
-,{"stream_name":"stdout","time":31973.319651236,"data":"  \"ios/icon\": 100,\r\n"}
-,{"stream_name":"stdout","time":31973.319655225,"data":"  \"ios\": 238,\r\n"}
-,{"stream_name":"stdout","time":31973.319659132,"data":"  \"ios/text\": 138,\r\n"}
-,{"stream_name":"stdout","time":31973.319662953,"data":"  \"android/text\": 120,\r\n"}
-,{"stream_name":"stdout","time":31973.319667385,"data":"  \"android\": 211,\r\n"}
-,{"stream_name":"stdout","time":31973.31967129,"data":"  \"android/icon\": 91,\r\n"}
-,{"stream_name":"stdout","time":31973.319675412,"data":"  \"gitlab/text\": 44,\r\n"}
-,{"stream_name":"stdout","time":31973.31967989,"data":"  \"gitlab\": 73,\r\n"}
-,{"stream_name":"stdout","time":31973.319683701,"data":"  \"gitlab/icon\": 29,\r\n"}
-,{"stream_name":"stdout","time":31973.319687662,"data":"  \"forum/icon\": 39,\r\n"}
-,{"stream_name":"stdout","time":31973.31969175,"data":"  \"forum\": 79,\r\n"}
-,{"stream_name":"stdout","time":31973.319696171,"data":"  \"forum/text\": 40,\r\n"}
-,{"stream_name":"stdout","time":31973.31970061,"data":"  \"tool/icon\": 54,\r\n"}
-,{"stream_name":"stdout","time":31973.319704405,"data":"  \"tool\": 120,\r\n"}
-,{"stream_name":"stdout","time":31973.319708231,"data":"  \"tool/text\": 66\r\n"}
-,{"stream_name":"stdout","time":31973.319712333,"data":" },\r\n"}
-,{"stream_name":"stdout","time":31973.319716544,"data":" \"sec_per_sample\": 0.196,\r\n"}
-,{"stream_name":"stdout","time":31973.319720821,"data":" \"device\": \"cuda\"\r\n"}
-,{"stream_name":"stdout","time":31973.319724902,"data":"}\r\n"}
-,{"stream_name":"stdout","time":31976.184747986,"data":"\r\n"}
-,{"stream_name":"stdout","time":31976.184778576,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test.jsonl --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_en.json\r\n"}
-,{"stream_name":"stdout","time":31983.275790785,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
-,{"stream_name":"stdout","time":31983.275826308,"data":"I0000 00:00:1797489583.222643   12638 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
-,{"stream_name":"stdout","time":31987.19304941,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
-,{"stream_name":"stdout","time":31987.193088889,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
-,{"stream_name":"stdout","time":31996.186436169,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
-,{"stream_name":"stdout","time":31996.186487314,"data":"  warnings.warn(\r\n"}
-,{"stream_name":"stdout","time":32004.66588761,"data":"80 örnek, doğruluk 0.800\r\n"}
-,{"stream_name":"stdout","time":32014.687263598,"data":"160 örnek, doğruluk 0.762\r\n"}
-,{"stream_name":"stdout","time":32024.98540335,"data":"240 örnek, doğruluk 0.721\r\n"}
-,{"stream_name":"stdout","time":32035.140752544,"data":"320 örnek, doğruluk 0.703\r\n"}
-,{"stream_name":"stdout","time":32045.263383636,"data":"400 örnek, doğruluk 0.703\r\n"}
-,{"stream_name":"stdout","time":32048.191832217,"data":"{\r\n"}
-,{"stream_name":"stdout","time":32048.191877928,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
-,{"stream_name":"stdout","time":32048.191886157,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test.jsonl\",\r\n"}
-,{"stream_name":"stdout","time":32048.191892532,"data":" \"style\": \"desc\",\r\n"}
-,{"stream_name":"stdout","time":32048.191897786,"data":" \"zoom\": 1.0,\r\n"}
-,{"stream_name":"stdout","time":32048.191902843,"data":" \"n\": 423,\r\n"}
-,{"stream_name":"stdout","time":32048.191907767,"data":" \"acc\": {\r\n"}
-,{"stream_name":"stdout","time":32048.191912744,"data":"  \"ALL\": 70.69,\r\n"}
-,{"stream_name":"stdout","time":32048.191917879,"data":"  \"groundcua\": 70.69,\r\n"}
-,{"stream_name":"stdout","time":32048.191922809,"data":"  \"groundcua/Button\": 59.78,\r\n"}
-,{"stream_name":"stdout","time":32048.191927857,"data":"  \"groundcua/Information Display\": 70.73,\r\n"}
-,{"stream_name":"stdout","time":32048.191933014,"data":"  \"groundcua/Input Elements\": 70.97,\r\n"}
-,{"stream_name":"stdout","time":32048.191940137,"data":"  \"groundcua/Menu\": 83.33,\r\n"}
-,{"stream_name":"stdout","time":32048.191956011,"data":"  \"groundcua/Navigation\": 88.89,\r\n"}
-,{"stream_name":"stdout","time":32048.191977303,"data":"  \"groundcua/Others\": 78.95,\r\n"}
-,{"stream_name":"stdout","time":32048.191983254,"data":"  \"groundcua/Sidebar\": 76.47,\r\n"}
-,{"stream_name":"stdout","time":32048.191989272,"data":"  \"groundcua/Visual Elements\": 62.5,\r\n"}
-,{"stream_name":"stdout","time":32048.191995459,"data":"  \"groundcua/element\": 68.57\r\n"}
-,{"stream_name":"stdout","time":32048.192001266,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32048.192006153,"data":" \"count\": {\r\n"}
-,{"stream_name":"stdout","time":32048.192011148,"data":"  \"groundcua/element\": 140,\r\n"}
-,{"stream_name":"stdout","time":32048.192016106,"data":"  \"groundcua\": 423,\r\n"}
-,{"stream_name":"stdout","time":32048.192021052,"data":"  \"ALL\": 423,\r\n"}
-,{"stream_name":"stdout","time":32048.192043387,"data":"  \"groundcua/Button\": 92,\r\n"}
-,{"stream_name":"stdout","time":32048.192047992,"data":"  \"groundcua/Others\": 19,\r\n"}
-,{"stream_name":"stdout","time":32048.192052237,"data":"  \"groundcua/Information Display\": 41,\r\n"}
-,{"stream_name":"stdout","time":32048.192058203,"data":"  \"groundcua/Input Elements\": 31,\r\n"}
-,{"stream_name":"stdout","time":32048.192066051,"data":"  \"groundcua/Menu\": 48,\r\n"}
-,{"stream_name":"stdout","time":32048.192084202,"data":"  \"groundcua/Navigation\": 27,\r\n"}
-,{"stream_name":"stdout","time":32048.19208938,"data":"  \"groundcua/Visual Elements\": 8,\r\n"}
-,{"stream_name":"stdout","time":32048.192094632,"data":"  \"groundcua/Sidebar\": 17\r\n"}
-,{"stream_name":"stdout","time":32048.192099329,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32048.192103208,"data":" \"sec_per_sample\": 0.129,\r\n"}
-,{"stream_name":"stdout","time":32048.192107242,"data":" \"device\": \"cuda\"\r\n"}
-,{"stream_name":"stdout","time":32048.192111373,"data":"}\r\n"}
-,{"stream_name":"stdout","time":32050.892507034,"data":"\r\n"}
-,{"stream_name":"stdout","time":32050.89254235,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test_tr.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_tr.json\r\n"}
-,{"stream_name":"stdout","time":32058.063469902,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
-,{"stream_name":"stdout","time":32058.063515743,"data":"I0000 00:00:1797489658.041580   12662 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
-,{"stream_name":"stdout","time":32062.028728602,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
-,{"stream_name":"stdout","time":32062.028768108,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
-,{"stream_name":"stdout","time":32071.067270232,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
-,{"stream_name":"stdout","time":32071.067318622,"data":"  warnings.warn(\r\n"}
-,{"stream_name":"stdout","time":32079.522874645,"data":"80 örnek, doğruluk 0.600\r\n"}
-,{"stream_name":"stdout","time":32089.462292951,"data":"160 örnek, doğruluk 0.588\r\n"}
-,{"stream_name":"stdout","time":32099.713959956,"data":"240 örnek, doğruluk 0.521\r\n"}
-,{"stream_name":"stdout","time":32109.835706371,"data":"320 örnek, doğruluk 0.478\r\n"}
-,{"stream_name":"stdout","time":32119.867762928,"data":"400 örnek, doğruluk 0.475\r\n"}
-,{"stream_name":"stdout","time":32119.919127656,"data":"{\r\n"}
-,{"stream_name":"stdout","time":32119.919179772,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
-,{"stream_name":"stdout","time":32119.919186534,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test_tr.jsonl\",\r\n"}
-,{"stream_name":"stdout","time":32119.919198036,"data":" \"style\": \"tr\",\r\n"}
-,{"stream_name":"stdout","time":32119.919202051,"data":" \"zoom\": 1.0,\r\n"}
-,{"stream_name":"stdout","time":32119.919205321,"data":" \"n\": 400,\r\n"}
-,{"stream_name":"stdout","time":32119.919208521,"data":" \"acc\": {\r\n"}
-,{"stream_name":"stdout","time":32119.919211834,"data":"  \"ALL\": 47.5,\r\n"}
-,{"stream_name":"stdout","time":32119.919215123,"data":"  \"groundcua\": 47.5,\r\n"}
-,{"stream_name":"stdout","time":32119.919266603,"data":"  \"groundcua/Button\": 47.73,\r\n"}
-,{"stream_name":"stdout","time":32119.919271888,"data":"  \"groundcua/Information Display\": 45.0,\r\n"}
-,{"stream_name":"stdout","time":32119.919275896,"data":"  \"groundcua/Input Elements\": 32.26,\r\n"}
-,{"stream_name":"stdout","time":32119.919279779,"data":"  \"groundcua/Menu\": 69.57,\r\n"}
-,{"stream_name":"stdout","time":32119.919283726,"data":"  \"groundcua/Navigation\": 60.87,\r\n"}
-,{"stream_name":"stdout","time":32119.919287618,"data":"  \"groundcua/Others\": 57.89,\r\n"}
-,{"stream_name":"stdout","time":32119.919291543,"data":"  \"groundcua/Sidebar\": 28.57,\r\n"}
-,{"stream_name":"stdout","time":32119.919295438,"data":"  \"groundcua/Visual Elements\": 62.5,\r\n"}
-,{"stream_name":"stdout","time":32119.919299311,"data":"  \"groundcua/element\": 41.22\r\n"}
-,{"stream_name":"stdout","time":32119.919303137,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32119.919306924,"data":" \"count\": {\r\n"}
-,{"stream_name":"stdout","time":32119.919319938,"data":"  \"groundcua/element\": 131,\r\n"}
-,{"stream_name":"stdout","time":32119.919323203,"data":"  \"groundcua\": 400,\r\n"}
-,{"stream_name":"stdout","time":32119.919325833,"data":"  \"ALL\": 400,\r\n"}
-,{"stream_name":"stdout","time":32119.919328464,"data":"  \"groundcua/Button\": 88,\r\n"}
-,{"stream_name":"stdout","time":32119.919344518,"data":"  \"groundcua/Others\": 19,\r\n"}
-,{"stream_name":"stdout","time":32119.919349311,"data":"  \"groundcua/Information Display\": 40,\r\n"}
-,{"stream_name":"stdout","time":32119.919353884,"data":"  \"groundcua/Input Elements\": 31,\r\n"}
-,{"stream_name":"stdout","time":32119.919358456,"data":"  \"groundcua/Menu\": 46,\r\n"}
-,{"stream_name":"stdout","time":32119.919363013,"data":"  \"groundcua/Navigation\": 23,\r\n"}
-,{"stream_name":"stdout","time":32119.919367502,"data":"  \"groundcua/Visual Elements\": 8,\r\n"}
-,{"stream_name":"stdout","time":32119.919371376,"data":"  \"groundcua/Sidebar\": 14\r\n"}
-,{"stream_name":"stdout","time":32119.919375279,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32119.919378984,"data":" \"sec_per_sample\": 0.128,\r\n"}
-,{"stream_name":"stdout","time":32119.919382975,"data":" \"device\": \"cuda\"\r\n"}
-,{"stream_name":"stdout","time":32119.919386897,"data":"}\r\n"}
-,{"stream_name":"stdout","time":32122.617251761,"data":"\r\n"}
-,{"stream_name":"stdout","time":32122.617284363,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 2.0 --batch 16 --out /tmp/work/results/after_tr_synth_zoom2.json\r\n"}
-,{"stream_name":"stdout","time":32129.582076228,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
-,{"stream_name":"stdout","time":32129.58211464,"data":"I0000 00:00:1797489729.552872   12686 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
-,{"stream_name":"stdout","time":32133.548169689,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
-,{"stream_name":"stdout","time":32133.548206983,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
-,{"stream_name":"stdout","time":32142.954779756,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
-,{"stream_name":"stdout","time":32142.954826972,"data":"  warnings.warn(\r\n"}
-,{"stream_name":"stdout","time":32160.10225633,"data":"80 örnek, doğruluk 0.887\r\n"}
-,{"stream_name":"stdout","time":32179.165453212,"data":"160 örnek, doğruluk 0.881\r\n"}
-,{"stream_name":"stdout","time":32198.506435913,"data":"240 örnek, doğruluk 0.887\r\n"}
-,{"stream_name":"stdout","time":32216.915083964,"data":"320 örnek, doğruluk 0.887\r\n"}
-,{"stream_name":"stdout","time":32233.415034113,"data":"{\r\n"}
-,{"stream_name":"stdout","time":32233.415073214,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
-,{"stream_name":"stdout","time":32233.41508029,"data":" \"set\": \"jsonl:/tmp/work/data/synth_tr_eval/data.jsonl\",\r\n"}
-,{"stream_name":"stdout","time":32233.415085964,"data":" \"style\": \"tr\",\r\n"}
-,{"stream_name":"stdout","time":32233.415091139,"data":" \"zoom\": 2.0,\r\n"}
-,{"stream_name":"stdout","time":32233.415103253,"data":" \"n\": 385,\r\n"}
-,{"stream_name":"stdout","time":32233.415107496,"data":" \"acc\": {\r\n"}
-,{"stream_name":"stdout","time":32233.415111002,"data":"  \"ALL\": 88.83,\r\n"}
-,{"stream_name":"stdout","time":32233.415114396,"data":"  \"android\": 93.75,\r\n"}
-,{"stream_name":"stdout","time":32233.41511779,"data":"  \"android/icon\": 100.0,\r\n"}
-,{"stream_name":"stdout","time":32233.415121204,"data":"  \"android/text\": 92.16,\r\n"}
-,{"stream_name":"stdout","time":32233.415124633,"data":"  \"win\": 86.38,\r\n"}
-,{"stream_name":"stdout","time":32233.415127948,"data":"  \"win/icon\": 92.13,\r\n"}
-,{"stream_name":"stdout","time":32233.415131295,"data":"  \"win/text\": 83.33\r\n"}
-,{"stream_name":"stdout","time":32233.415173597,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32233.415181779,"data":" \"count\": {\r\n"}
-,{"stream_name":"stdout","time":32233.415186973,"data":"  \"win/icon\": 89,\r\n"}
-,{"stream_name":"stdout","time":32233.415191973,"data":"  \"win\": 257,\r\n"}
-,{"stream_name":"stdout","time":32233.415196847,"data":"  \"ALL\": 385,\r\n"}
-,{"stream_name":"stdout","time":32233.415201876,"data":"  \"win/text\": 168,\r\n"}
-,{"stream_name":"stdout","time":32233.415225233,"data":"  \"android/icon\": 26,\r\n"}
-,{"stream_name":"stdout","time":32233.415229099,"data":"  \"android\": 128,\r\n"}
-,{"stream_name":"stdout","time":32233.415232325,"data":"  \"android/text\": 102\r\n"}
-,{"stream_name":"stdout","time":32233.415235727,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32233.415238879,"data":" \"sec_per_sample\": 0.242,\r\n"}
-,{"stream_name":"stdout","time":32233.415242232,"data":" \"device\": \"cuda\"\r\n"}
-,{"stream_name":"stdout","time":32233.415245608,"data":"}\r\n"}
-,{"stream_name":"stdout","time":32236.108115176,"data":"\r\n"}
-,{"stream_name":"stdout","time":32236.108172737,"data":"$ /usr/bin/python3 ml/export/export_onnx.py --model /tmp/work/ckpt/final --out /tmp/work/onnx --check jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --n 60\r\n"}
-,{"stream_name":"stdout","time":32243.118232442,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
-,{"stream_name":"stdout","time":32243.118274022,"data":"I0000 00:00:1797489843.074474   12710 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
-,{"stream_name":"stdout","time":32246.77758478,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
-,{"stream_name":"stdout","time":32246.777643423,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
-,{"stream_name":"stdout","time":32253.215308617,"data":"/kaggle/working/t_agent/ml/export/export_onnx.py:108: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\r\n"}
-,{"stream_name":"stdout","time":32253.215354862,"data":"  torch.onnx.export(VisionEnc(m), (pv,), os.path.join(a.out, \"vision_encoder.onnx\"), input_names=[\"pixel_values\"],\r\n"}
-,{"stream_name":"stdout","time":32253.354961661,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:278: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32253.354999839,"data":"  assert N == H * W\r\n"}
-,{"stream_name":"stdout","time":32253.406578153,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:428: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32253.406617924,"data":"  assert L == H * W, \"input feature has wrong size\"\r\n"}
-,{"stream_name":"stdout","time":32253.662276339,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:461: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32253.662322499,"data":"  if pad_r \u003e 0 or pad_b \u003e 0:\r\n"}
-,{"stream_name":"stdout","time":32254.021273368,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:350: TracerWarning: Converting a tensor to a Python float might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32254.021320636,"data":"  q = q * (float(N) ** -0.5)\r\n"}
-,{"stream_name":"stdout","time":32257.939762723,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:2611: TracerWarning: Converting a tensor to a Python integer might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32257.939791919,"data":"  h, w = int(num_tokens ** 0.5), int(num_tokens ** 0.5)\r\n"}
-,{"stream_name":"stdout","time":32257.939796137,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:2612: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32257.939800597,"data":"  assert h * w == num_tokens, 'only support square feature maps for now'\r\n"}
-,{"stream_name":"stdout","time":32257.990744405,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:152: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32257.990778491,"data":"  assert len_seq \u003c= self.max_seq_len\r\n"}
-,{"stream_name":"stdout","time":32263.639999532,"data":"/kaggle/working/t_agent/ml/export/export_onnx.py:110: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\r\n"}
-,{"stream_name":"stdout","time":32263.64004161,"data":"  torch.onnx.export(TextEnc(m), (feats, ids), os.path.join(a.out, \"text_encoder.onnx\"), input_names=[\"image_features\", \"input_ids\"],\r\n"}
-,{"stream_name":"stdout","time":32263.691601386,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:1219: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32263.691677247,"data":"  if attn_output.size() != (bsz, self.num_heads, tgt_len, self.head_dim):\r\n"}
-,{"stream_name":"stdout","time":32265.986130423,"data":"/kaggle/working/t_agent/ml/export/export_onnx.py:114: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\r\n"}
-,{"stream_name":"stdout","time":32265.986214636,"data":"  torch.onnx.export(Dec(m), (dids, hid), os.path.join(a.out, \"decoder.onnx\"), input_names=[\"decoder_input_ids\", \"encoder_hidden_states\"],\r\n"}
-,{"stream_name":"stdout","time":32265.986219502,"data":"/usr/local/lib/python3.13/dist-packages/transformers/modeling_attn_mask_utils.py:88: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32265.98622367,"data":"  if input_shape[-1] \u003e 1 or self.sliding_window is not None:\r\n"}
-,{"stream_name":"stdout","time":32265.986227392,"data":"/usr/local/lib/python3.13/dist-packages/transformers/modeling_attn_mask_utils.py:164: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
-,{"stream_name":"stdout","time":32265.986231416,"data":"  if past_key_values_length \u003e 0:\r\n"}
-,{"stream_name":"stdout","time":32271.179988167,"data":"WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md \r\n"}
-,{"stream_name":"stdout","time":32275.402296823,"data":"WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md \r\n"}
-,{"stream_name":"stdout","time":32278.354909102,"data":"WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md \r\n"}
-,{"stream_name":"stdout","time":32284.231055603,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
-,{"stream_name":"stdout","time":32284.231116551,"data":"  warnings.warn(\r\n"}
-,{"stream_name":"stdout","time":32514.772560711,"data":"meta {'start_ids': [2, 0], 'eos': 2, 'image_size': [768, 768], 'image_mean': [0.485, 0.456, 0.406], 'image_std': [0.229, 0.224, 0.225]}\r\n"}
-,{"stream_name":"stdout","time":32514.77260552,"data":"boyutlar (MB) {'decoder.onnx': 520.2, 'decoder_int8.onnx': 245.7, 'text_encoder.onnx': 315.6, 'text_encoder_int8.onnx': 194.2, 'vision_encoder.onnx': 349.5, 'vision_encoder_int8.onnx': 108.2}\r\n"}
-,{"stream_name":"stdout","time":32514.772615595,"data":"torch {'acc': 91.7, 'ms_median': 3796.9}\r\n"}
-,{"stream_name":"stdout","time":32739.840078712,"data":"onnx_fp32 {'acc': 96.7, 'ms_median': 3611.0}\r\n"}
-,{"stream_name":"stdout","time":32913.860591786,"data":"onnx_int8 {'acc': 95.0, 'ms_median': 2775.6}\r\n"}
-,{"stream_name":"stdout","time":32916.673048668,"data":"| Set | Önce | Sonra | n |\r\n"}
-,{"stream_name":"stdout","time":32916.67308723,"data":"|---|---|---|---|\r\n"}
-,{"stream_name":"stdout","time":32916.673093639,"data":"| groundcua_en | 53.7 | 70.7 | 423 |\r\n"}
-,{"stream_name":"stdout","time":32916.673098877,"data":"| groundcua_tr | 23.0 | 47.5 | 400 |\r\n"}
-,{"stream_name":"stdout","time":32916.673104011,"data":"| ssv2 | 76.9 | 71.1 | 1272 |\r\n"}
-,{"stream_name":"stdout","time":32916.673109111,"data":"| tr_synth | 57.7 | 95.3 | 385 |\r\n"}
-,{"stream_name":"stdout","time":32916.673114037,"data":"| tr_synth_zoom2 | 60.8 | 88.8 | 385 |\r\n"}
-,{"stream_name":"stdout","time":32916.673118953,"data":"\r\n"}
-,{"stream_name":"stdout","time":32916.673123821,"data":"ONNX (CPU):\r\n"}
-,{"stream_name":"stdout","time":32916.673128744,"data":"```\r\n"}
-,{"stream_name":"stdout","time":32916.673150171,"data":"{\r\n"}
-,{"stream_name":"stdout","time":32916.673158606,"data":" \"sizes_mb\": {\r\n"}
-,{"stream_name":"stdout","time":32916.6731639,"data":"  \"decoder.onnx\": 520.2,\r\n"}
-,{"stream_name":"stdout","time":32916.673168927,"data":"  \"decoder_int8.onnx\": 245.7,\r\n"}
-,{"stream_name":"stdout","time":32916.673173919,"data":"  \"text_encoder.onnx\": 315.6,\r\n"}
-,{"stream_name":"stdout","time":32916.673178975,"data":"  \"text_encoder_int8.onnx\": 194.2,\r\n"}
-,{"stream_name":"stdout","time":32916.673184068,"data":"  \"vision_encoder.onnx\": 349.5,\r\n"}
-,{"stream_name":"stdout","time":32916.673189155,"data":"  \"vision_encoder_int8.onnx\": 108.2\r\n"}
-,{"stream_name":"stdout","time":32916.673194125,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32916.673198889,"data":" \"torch\": {\r\n"}
-,{"stream_name":"stdout","time":32916.673203857,"data":"  \"acc\": 91.7,\r\n"}
-,{"stream_name":"stdout","time":32916.673208856,"data":"  \"ms_median\": 3796.9\r\n"}
-,{"stream_name":"stdout","time":32916.673213911,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32916.673220784,"data":" \"onnx_fp32\": {\r\n"}
-,{"stream_name":"stdout","time":32916.673242394,"data":"  \"acc\": 96.7,\r\n"}
-,{"stream_name":"stdout","time":32916.673245548,"data":"  \"ms_median\": 3611.0\r\n"}
-,{"stream_name":"stdout","time":32916.673248269,"data":" },\r\n"}
-,{"stream_name":"stdout","time":32916.673250869,"data":" \"onnx_int8\": {\r\n"}
-,{"stream_name":"stdout","time":32916.67325375,"data":"  \"acc\": 95.0,\r\n"}
-,{"stream_name":"stdout","time":32916.673256422,"data":"  \"ms_median\": 2775.6\r\n"}
-,{"stream_name":"stdout","time":32916.673259585,"data":" }\r\n"}
-,{"stream_name":"stdout","time":32916.673262339,"data":"}\r\n"}
-,{"stream_name":"stdout","time":32916.673264994,"data":"```\r\n"}
-,{"stream_name":"stdout","time":33018.46541439,"data":"-rw-r--r-- 1 root root 1.4G Dec 17 06:56 /kaggle/working/goclick_tr.zip\r\n"}
-,{"stream_name":"stdout","time":33018.682947182,"data":"| Set | Önce | Sonra | n |\n"}
-,{"stream_name":"stdout","time":33018.682980144,"data":"|---|---|---|---|\n"}
-,{"stream_name":"stdout","time":33018.682986471,"data":"| groundcua_en | 53.7 | 70.7 | 423 |\n"}
-,{"stream_name":"stdout","time":33018.682991476,"data":"| groundcua_tr | 23.0 | 47.5 | 400 |\n"}
-,{"stream_name":"stdout","time":33018.682996355,"data":"| ssv2 | 76.9 | 71.1 | 1272 |\n"}
-,{"stream_name":"stdout","time":33018.683001116,"data":"| tr_synth | 57.7 | 95.3 | 385 |\n"}
-,{"stream_name":"stdout","time":33018.683006254,"data":"| tr_synth_zoom2 | 60.8 | 88.8 | 385 |\n"}
-,{"stream_name":"stdout","time":33018.683011346,"data":"\n"}
-,{"stream_name":"stdout","time":33018.683016001,"data":"ONNX (CPU):\n"}
-,{"stream_name":"stdout","time":33018.683020455,"data":"```\n"}
-,{"stream_name":"stdout","time":33018.683025937,"data":"{\n"}
-,{"stream_name":"stdout","time":33018.683030904,"data":" \"sizes_mb\": {\n"}
-,{"stream_name":"stdout","time":33018.683036026,"data":"  \"decoder.onnx\": 520.2,\n"}
-,{"stream_name":"stdout","time":33018.683041275,"data":"  \"decoder_int8.onnx\": 245.7,\n"}
-,{"stream_name":"stdout","time":33018.683046225,"data":"  \"text_encoder.onnx\": 315.6,\n"}
-,{"stream_name":"stdout","time":33018.683050642,"data":"  \"text_encoder_int8.onnx\": 194.2,\n"}
-,{"stream_name":"stdout","time":33018.683055289,"data":"  \"vision_encoder.onnx\": 349.5,\n"}
-,{"stream_name":"stdout","time":33018.683060657,"data":"  \"vision_encoder_int8.onnx\": 108.2\n"}
-,{"stream_name":"stdout","time":33018.683065846,"data":" },\n"}
-,{"stream_name":"stdout","time":33018.683070178,"data":" \"torch\": {\n"}
-,{"stream_name":"stdout","time":33018.6830761,"data":"  \"acc\": 91.7,\n"}
-,{"stream_name":"stdout","time":33018.683084977,"data":"  \"ms_median\": 3796.9\n"}
-,{"stream_name":"stdout","time":33018.683088274,"data":" },\n"}
-,{"stream_name":"stdout","time":33018.683091285,"data":" \"onnx_fp32\": {\n"}
-,{"stream_name":"stdout","time":33018.6830943,"data":"  \"acc\": 96.7,\n"}
-,{"stream_name":"stdout","time":33018.683097385,"data":"  \"ms_median\": 3611.0\n"}
-,{"stream_name":"stdout","time":33018.683100416,"data":" },\n"}
-,{"stream_name":"stdout","time":33018.683103827,"data":" \"onnx_int8\": {\n"}
-,{"stream_name":"stdout","time":33018.683106982,"data":"  \"acc\": 95.0,\n"}
-,{"stream_name":"stdout","time":33018.683110009,"data":"  \"ms_median\": 2775.6\n"}
-,{"stream_name":"stdout","time":33018.683113049,"data":" }\n"}
-,{"stream_name":"stdout","time":33018.683116022,"data":"}\n"}
-,{"stream_name":"stdout","time":33018.683119364,"data":"```\n"}
-,{"stream_name":"stderr","time":33021.382422314,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
-,{"stream_name":"stderr","time":33021.382464383,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
-,{"stream_name":"stderr","time":33021.554267473,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
-,{"stream_name":"stderr","time":33021.554294386,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
-,{"stream_name":"stderr","time":33022.449178831,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
-,{"stream_name":"stderr","time":33022.590702178,"data":"[NbConvertApp] Writing 67575 bytes to __notebook__.ipynb\n"}
-,{"stream_name":"stderr","time":33025.331743095,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
-,{"stream_name":"stderr","time":33025.884592453,"data":"[NbConvertApp] Writing 332742 bytes to __results__.html\n"}
+,{"stream_name":"stdout","time":27043.673851264,"data":"adım 4300/5464 kayıp 0.5005 lr 1.28e-05 364.3 dk\r\n"}
+,{"stream_name":"stdout","time":27293.642307069,"data":"adım 4350/5464 kayıp 0.5286 lr 1.33e-05 368.5 dk\r\n"}
+,{"stream_name":"stdout","time":27543.766843775,"data":"adım 4400/5464 kayıp 0.5352 lr 1.39e-05 372.7 dk\r\n"}
+,{"stream_name":"stdout","time":27793.683507084,"data":"adım 4450/5464 kayıp 0.5351 lr 1.44e-05 376.8 dk\r\n"}
+,{"stream_name":"stdout","time":28043.873193445,"data":"adım 4500/5464 kayıp 0.5295 lr 1.50e-05 381.0 dk\r\n"}
+,{"stream_name":"stdout","time":28293.811084775,"data":"adım 4550/5464 kayıp 0.5377 lr 1.55e-05 385.2 dk\r\n"}
+,{"stream_name":"stdout","time":28543.859322775,"data":"adım 4600/5464 kayıp 0.5457 lr 1.60e-05 389.4 dk\r\n"}
+,{"stream_name":"stdout","time":28794.260269171,"data":"adım 4650/5464 kayıp 0.5147 lr 1.64e-05 393.5 dk\r\n"}
+,{"stream_name":"stdout","time":29044.069775641,"data":"adım 4700/5464 kayıp 0.5117 lr 1.69e-05 397.7 dk\r\n"}
+,{"stream_name":"stdout","time":29293.609254587,"data":"adım 4750/5464 kayıp 0.4986 lr 1.73e-05 401.8 dk\r\n"}
+,{"stream_name":"stdout","time":29543.382320449,"data":"adım 4800/5464 kayıp 0.5571 lr 1.77e-05 406.0 dk\r\n"}
+,{"stream_name":"stdout","time":29793.330273574,"data":"adım 4850/5464 kayıp 0.5463 lr 1.80e-05 410.2 dk\r\n"}
+,{"stream_name":"stdout","time":30043.031266724,"data":"adım 4900/5464 kayıp 0.5269 lr 1.84e-05 414.3 dk\r\n"}
+,{"stream_name":"stdout","time":30292.586252604,"data":"adım 4950/5464 kayıp 0.5277 lr 1.87e-05 418.5 dk\r\n"}
+,{"stream_name":"stdout","time":30542.218448155,"data":"adım 5000/5464 kayıp 0.5337 lr 1.90e-05 422.7 dk\r\n"}
+,{"stream_name":"stdout","time":30615.527592781,"data":"adım 5000: izleme doğruluğu 92.3\r\n"}
+,{"stream_name":"stdout","time":30864.135844135,"data":"adım 5050/5464 kayıp 0.4966 lr 1.92e-05 428.0 dk\r\n"}
+,{"stream_name":"stdout","time":31114.184834308,"data":"adım 5100/5464 kayıp 0.5032 lr 1.94e-05 432.2 dk\r\n"}
+,{"stream_name":"stdout","time":31363.824242477,"data":"adım 5150/5464 kayıp 0.5420 lr 1.96e-05 436.4 dk\r\n"}
+,{"stream_name":"stdout","time":31613.324375549,"data":"adım 5200/5464 kayıp 0.5243 lr 1.98e-05 440.5 dk\r\n"}
+,{"stream_name":"stdout","time":31862.925619022,"data":"adım 5250/5464 kayıp 0.5369 lr 1.99e-05 444.7 dk\r\n"}
+,{"stream_name":"stdout","time":32112.571234772,"data":"adım 5300/5464 kayıp 0.5367 lr 1.99e-05 448.8 dk\r\n"}
+,{"stream_name":"stdout","time":32190.172828865,"data":"kaydedildi: /tmp/work/ckpt/final\r\n"}
+,{"stream_name":"stdout","time":32191.493319233,"data":"[rank0]:[W1218 01:02:24.392597591 ProcessGroupNCCL.cpp:1575] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())\r\n"}
+,{"stream_name":"stdout","time":32194.532560628,"data":"\r\n"}
+,{"stream_name":"stdout","time":32194.532589397,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_tr_synth.json\r\n"}
+,{"stream_name":"stdout","time":32204.244955558,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":32204.244984694,"data":"I0000 00:00:1797555757.059024   11544 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":32207.740173789,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":32207.740212591,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":32215.781136269,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":32215.781203915,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":32224.150746467,"data":"80 örnek, doğruluk 0.963\r\n"}
+,{"stream_name":"stdout","time":32233.874688605,"data":"160 örnek, doğruluk 0.981\r\n"}
+,{"stream_name":"stdout","time":32243.861877189,"data":"240 örnek, doğruluk 0.958\r\n"}
+,{"stream_name":"stdout","time":32253.587515749,"data":"320 örnek, doğruluk 0.953\r\n"}
+,{"stream_name":"stdout","time":32262.666062691,"data":"{\r\n"}
+,{"stream_name":"stdout","time":32262.666092515,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":32262.666098499,"data":" \"set\": \"jsonl:/tmp/work/data/synth_tr_eval/data.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":32262.666103174,"data":" \"style\": \"tr\",\r\n"}
+,{"stream_name":"stdout","time":32262.666109119,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":32262.666118083,"data":" \"n\": 385,\r\n"}
+,{"stream_name":"stdout","time":32262.666122554,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":32262.666125451,"data":"  \"ALL\": 94.55,\r\n"}
+,{"stream_name":"stdout","time":32262.666128231,"data":"  \"android\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":32262.666130966,"data":"  \"android/icon\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":32262.666133877,"data":"  \"android/text\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":32262.666136577,"data":"  \"win\": 91.83,\r\n"}
+,{"stream_name":"stdout","time":32262.666139269,"data":"  \"win/icon\": 91.01,\r\n"}
+,{"stream_name":"stdout","time":32262.666141962,"data":"  \"win/text\": 92.26\r\n"}
+,{"stream_name":"stdout","time":32262.666144714,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32262.666147342,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":32262.666149998,"data":"  \"win/icon\": 89,\r\n"}
+,{"stream_name":"stdout","time":32262.666152691,"data":"  \"win\": 257,\r\n"}
+,{"stream_name":"stdout","time":32262.666155411,"data":"  \"ALL\": 385,\r\n"}
+,{"stream_name":"stdout","time":32262.666158037,"data":"  \"win/text\": 168,\r\n"}
+,{"stream_name":"stdout","time":32262.666160657,"data":"  \"android/icon\": 26,\r\n"}
+,{"stream_name":"stdout","time":32262.666197781,"data":"  \"android\": 128,\r\n"}
+,{"stream_name":"stdout","time":32262.666203832,"data":"  \"android/text\": 102\r\n"}
+,{"stream_name":"stdout","time":32262.666208881,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32262.66621366,"data":" \"sec_per_sample\": 0.128,\r\n"}
+,{"stream_name":"stdout","time":32262.666218167,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":32262.666222612,"data":"}\r\n"}
+,{"stream_name":"stdout","time":32264.88971649,"data":"\r\n"}
+,{"stream_name":"stdout","time":32264.889749268,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set screenspot_v2 --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_ssv2.json\r\n"}
+,{"stream_name":"stdout","time":32270.818913279,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":32270.818979391,"data":"I0000 00:00:1797555823.657385   11568 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":32274.314386149,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":32274.314431999,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":32285.084142235,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":32285.084191249,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":32291.775617995,"data":"80 örnek, doğruluk 0.838\r\n"}
+,{"stream_name":"stdout","time":32300.087883396,"data":"160 örnek, doğruluk 0.769\r\n"}
+,{"stream_name":"stdout","time":32310.822009622,"data":"240 örnek, doğruluk 0.762\r\n"}
+,{"stream_name":"stdout","time":32323.994629926,"data":"320 örnek, doğruluk 0.722\r\n"}
+,{"stream_name":"stdout","time":32339.016052911,"data":"400 örnek, doğruluk 0.730\r\n"}
+,{"stream_name":"stdout","time":32351.462675891,"data":"480 örnek, doğruluk 0.750\r\n"}
+,{"stream_name":"stdout","time":32363.219059966,"data":"560 örnek, doğruluk 0.745\r\n"}
+,{"stream_name":"stdout","time":32381.011542644,"data":"640 örnek, doğruluk 0.747\r\n"}
+,{"stream_name":"stdout","time":32393.316464038,"data":"720 örnek, doğruluk 0.742\r\n"}
+,{"stream_name":"stdout","time":32406.639660025,"data":"800 örnek, doğruluk 0.739\r\n"}
+,{"stream_name":"stdout","time":32421.894733503,"data":"880 örnek, doğruluk 0.733\r\n"}
+,{"stream_name":"stdout","time":32436.829671165,"data":"960 örnek, doğruluk 0.734\r\n"}
+,{"stream_name":"stdout","time":32451.426425216,"data":"1040 örnek, doğruluk 0.727\r\n"}
+,{"stream_name":"stdout","time":32467.923894105,"data":"1120 örnek, doğruluk 0.725\r\n"}
+,{"stream_name":"stdout","time":32482.893420675,"data":"1200 örnek, doğruluk 0.720\r\n"}
+,{"stream_name":"stdout","time":32493.633234852,"data":"{\r\n"}
+,{"stream_name":"stdout","time":32493.633261595,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":32493.633267383,"data":" \"set\": \"screenspot_v2\",\r\n"}
+,{"stream_name":"stdout","time":32493.633272406,"data":" \"style\": \"desc\",\r\n"}
+,{"stream_name":"stdout","time":32493.633277068,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":32493.633281262,"data":" \"n\": 1272,\r\n"}
+,{"stream_name":"stdout","time":32493.633285786,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":32493.633289993,"data":"  \"ALL\": 71.38,\r\n"}
+,{"stream_name":"stdout","time":32493.633294447,"data":"  \"android\": 72.04,\r\n"}
+,{"stream_name":"stdout","time":32493.633298909,"data":"  \"android/icon\": 68.13,\r\n"}
+,{"stream_name":"stdout","time":32493.633303797,"data":"  \"android/text\": 75.0,\r\n"}
+,{"stream_name":"stdout","time":32493.633308364,"data":"  \"forum\": 64.56,\r\n"}
+,{"stream_name":"stdout","time":32493.633312939,"data":"  \"forum/icon\": 58.97,\r\n"}
+,{"stream_name":"stdout","time":32493.633317889,"data":"  \"forum/text\": 70.0,\r\n"}
+,{"stream_name":"stdout","time":32493.633322733,"data":"  \"gitlab\": 72.6,\r\n"}
+,{"stream_name":"stdout","time":32493.633327028,"data":"  \"gitlab/icon\": 55.17,\r\n"}
+,{"stream_name":"stdout","time":32493.633331466,"data":"  \"gitlab/text\": 84.09,\r\n"}
+,{"stream_name":"stdout","time":32493.633335854,"data":"  \"ios\": 81.51,\r\n"}
+,{"stream_name":"stdout","time":32493.63334007,"data":"  \"ios/icon\": 70.0,\r\n"}
+,{"stream_name":"stdout","time":32493.633344627,"data":"  \"ios/text\": 89.86,\r\n"}
+,{"stream_name":"stdout","time":32493.633349258,"data":"  \"macos\": 70.07,\r\n"}
+,{"stream_name":"stdout","time":32493.633354061,"data":"  \"macos/icon\": 55.56,\r\n"}
+,{"stream_name":"stdout","time":32493.633368843,"data":"  \"macos/text\": 80.95,\r\n"}
+,{"stream_name":"stdout","time":32493.633372539,"data":"  \"shop\": 62.45,\r\n"}
+,{"stream_name":"stdout","time":32493.633375864,"data":"  \"shop/icon\": 50.43,\r\n"}
+,{"stream_name":"stdout","time":32493.633379053,"data":"  \"shop/text\": 73.08,\r\n"}
+,{"stream_name":"stdout","time":32493.633383619,"data":"  \"tool\": 66.67,\r\n"}
+,{"stream_name":"stdout","time":32493.633386978,"data":"  \"tool/icon\": 59.26,\r\n"}
+,{"stream_name":"stdout","time":32493.63339049,"data":"  \"tool/text\": 72.73,\r\n"}
+,{"stream_name":"stdout","time":32493.633394099,"data":"  \"windows\": 76.73,\r\n"}
+,{"stream_name":"stdout","time":32493.633397724,"data":"  \"windows/icon\": 71.43,\r\n"}
+,{"stream_name":"stdout","time":32493.633401045,"data":"  \"windows/text\": 80.21\r\n"}
+,{"stream_name":"stdout","time":32493.633404436,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32493.633407546,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":32493.633411225,"data":"  \"windows/icon\": 63,\r\n"}
+,{"stream_name":"stdout","time":32493.633414723,"data":"  \"windows\": 159,\r\n"}
+,{"stream_name":"stdout","time":32493.633418187,"data":"  \"ALL\": 1272,\r\n"}
+,{"stream_name":"stdout","time":32493.633421913,"data":"  \"windows/text\": 96,\r\n"}
+,{"stream_name":"stdout","time":32493.633425378,"data":"  \"macos/text\": 84,\r\n"}
+,{"stream_name":"stdout","time":32493.633428951,"data":"  \"macos\": 147,\r\n"}
+,{"stream_name":"stdout","time":32493.633432198,"data":"  \"macos/icon\": 63,\r\n"}
+,{"stream_name":"stdout","time":32493.633435798,"data":"  \"shop/icon\": 115,\r\n"}
+,{"stream_name":"stdout","time":32493.633438825,"data":"  \"shop\": 245,\r\n"}
+,{"stream_name":"stdout","time":32493.633442641,"data":"  \"shop/text\": 130,\r\n"}
+,{"stream_name":"stdout","time":32493.633446218,"data":"  \"ios/icon\": 100,\r\n"}
+,{"stream_name":"stdout","time":32493.633449618,"data":"  \"ios\": 238,\r\n"}
+,{"stream_name":"stdout","time":32493.63345304,"data":"  \"ios/text\": 138,\r\n"}
+,{"stream_name":"stdout","time":32493.633456343,"data":"  \"android/text\": 120,\r\n"}
+,{"stream_name":"stdout","time":32493.633459753,"data":"  \"android\": 211,\r\n"}
+,{"stream_name":"stdout","time":32493.633463301,"data":"  \"android/icon\": 91,\r\n"}
+,{"stream_name":"stdout","time":32493.633466848,"data":"  \"gitlab/text\": 44,\r\n"}
+,{"stream_name":"stdout","time":32493.633470922,"data":"  \"gitlab\": 73,\r\n"}
+,{"stream_name":"stdout","time":32493.633474429,"data":"  \"gitlab/icon\": 29,\r\n"}
+,{"stream_name":"stdout","time":32493.633478101,"data":"  \"forum/icon\": 39,\r\n"}
+,{"stream_name":"stdout","time":32493.633481554,"data":"  \"forum\": 79,\r\n"}
+,{"stream_name":"stdout","time":32493.63348528,"data":"  \"forum/text\": 40,\r\n"}
+,{"stream_name":"stdout","time":32493.633488769,"data":"  \"tool/icon\": 54,\r\n"}
+,{"stream_name":"stdout","time":32493.63349223,"data":"  \"tool\": 120,\r\n"}
+,{"stream_name":"stdout","time":32493.633495738,"data":"  \"tool/text\": 66\r\n"}
+,{"stream_name":"stdout","time":32493.633499392,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32493.633503093,"data":" \"sec_per_sample\": 0.168,\r\n"}
+,{"stream_name":"stdout","time":32493.633506474,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":32493.633510199,"data":"}\r\n"}
+,{"stream_name":"stdout","time":32496.015527487,"data":"\r\n"}
+,{"stream_name":"stdout","time":32496.015563866,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test.jsonl --style desc --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_en.json\r\n"}
+,{"stream_name":"stdout","time":32502.000095426,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":32502.000126871,"data":"I0000 00:00:1797556054.823013   11599 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":32505.431757083,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":32505.431787194,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":32513.175477722,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":32513.175515421,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":32520.626796975,"data":"80 örnek, doğruluk 0.787\r\n"}
+,{"stream_name":"stdout","time":32529.543690459,"data":"160 örnek, doğruluk 0.775\r\n"}
+,{"stream_name":"stdout","time":32538.723694666,"data":"240 örnek, doğruluk 0.733\r\n"}
+,{"stream_name":"stdout","time":32547.728314755,"data":"320 örnek, doğruluk 0.719\r\n"}
+,{"stream_name":"stdout","time":32554.571384383,"data":"{\r\n"}
+,{"stream_name":"stdout","time":32554.571414419,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":32554.571420696,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":32554.57142601,"data":" \"style\": \"desc\",\r\n"}
+,{"stream_name":"stdout","time":32554.571430245,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":32554.571434459,"data":" \"n\": 381,\r\n"}
+,{"stream_name":"stdout","time":32554.571438568,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":32554.571442674,"data":"  \"ALL\": 71.13,\r\n"}
+,{"stream_name":"stdout","time":32554.571446842,"data":"  \"groundcua\": 71.13,\r\n"}
+,{"stream_name":"stdout","time":32554.57145143,"data":"  \"groundcua/Button\": 57.65,\r\n"}
+,{"stream_name":"stdout","time":32554.571457288,"data":"  \"groundcua/Information Display\": 79.49,\r\n"}
+,{"stream_name":"stdout","time":32554.571466582,"data":"  \"groundcua/Input Elements\": 73.33,\r\n"}
+,{"stream_name":"stdout","time":32554.57146996,"data":"  \"groundcua/Menu\": 84.09,\r\n"}
+,{"stream_name":"stdout","time":32554.571473213,"data":"  \"groundcua/Navigation\": 83.33,\r\n"}
+,{"stream_name":"stdout","time":32554.571476173,"data":"  \"groundcua/Others\": 72.22,\r\n"}
+,{"stream_name":"stdout","time":32554.571478884,"data":"  \"groundcua/Sidebar\": 90.91,\r\n"}
+,{"stream_name":"stdout","time":32554.571481756,"data":"  \"groundcua/Visual Elements\": 70.0,\r\n"}
+,{"stream_name":"stdout","time":32554.571484576,"data":"  \"groundcua/element\": 68.33\r\n"}
+,{"stream_name":"stdout","time":32554.57148734,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32554.571489946,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":32554.571492628,"data":"  \"groundcua/element\": 120,\r\n"}
+,{"stream_name":"stdout","time":32554.571495363,"data":"  \"groundcua\": 381,\r\n"}
+,{"stream_name":"stdout","time":32554.571498061,"data":"  \"ALL\": 381,\r\n"}
+,{"stream_name":"stdout","time":32554.571500724,"data":"  \"groundcua/Visual Elements\": 10,\r\n"}
+,{"stream_name":"stdout","time":32554.571503425,"data":"  \"groundcua/Others\": 18,\r\n"}
+,{"stream_name":"stdout","time":32554.571517768,"data":"  \"groundcua/Button\": 85,\r\n"}
+,{"stream_name":"stdout","time":32554.57152015,"data":"  \"groundcua/Information Display\": 39,\r\n"}
+,{"stream_name":"stdout","time":32554.57152237,"data":"  \"groundcua/Input Elements\": 30,\r\n"}
+,{"stream_name":"stdout","time":32554.571524715,"data":"  \"groundcua/Menu\": 44,\r\n"}
+,{"stream_name":"stdout","time":32554.571526899,"data":"  \"groundcua/Navigation\": 24,\r\n"}
+,{"stream_name":"stdout","time":32554.571529111,"data":"  \"groundcua/Sidebar\": 11\r\n"}
+,{"stream_name":"stdout","time":32554.571531412,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32554.571534006,"data":" \"sec_per_sample\": 0.114,\r\n"}
+,{"stream_name":"stdout","time":32554.571536245,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":32554.571538611,"data":"}\r\n"}
+,{"stream_name":"stdout","time":32556.854052722,"data":"\r\n"}
+,{"stream_name":"stdout","time":32556.854086224,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/groundcua/test_tr.jsonl --style tr --zoom 1.0 --batch 16 --out /tmp/work/results/after_groundcua_tr.json\r\n"}
+,{"stream_name":"stdout","time":32562.879881528,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":32562.879917534,"data":"I0000 00:00:1797556115.681185   11623 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":32566.269449489,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":32566.269476834,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":32574.02425709,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":32574.024290154,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":32581.363280915,"data":"80 örnek, doğruluk 0.525\r\n"}
+,{"stream_name":"stdout","time":32590.229845082,"data":"160 örnek, doğruluk 0.556\r\n"}
+,{"stream_name":"stdout","time":32599.196095567,"data":"240 örnek, doğruluk 0.512\r\n"}
+,{"stream_name":"stdout","time":32607.975050768,"data":"320 örnek, doğruluk 0.484\r\n"}
+,{"stream_name":"stdout","time":32614.602368401,"data":"{\r\n"}
+,{"stream_name":"stdout","time":32614.602397451,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":32614.602407054,"data":" \"set\": \"jsonl:/tmp/work/data/groundcua/test_tr.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":32614.602412232,"data":" \"style\": \"tr\",\r\n"}
+,{"stream_name":"stdout","time":32614.602416636,"data":" \"zoom\": 1.0,\r\n"}
+,{"stream_name":"stdout","time":32614.602420824,"data":" \"n\": 381,\r\n"}
+,{"stream_name":"stdout","time":32614.602424877,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":32614.602429077,"data":"  \"ALL\": 46.98,\r\n"}
+,{"stream_name":"stdout","time":32614.602434294,"data":"  \"groundcua\": 46.98,\r\n"}
+,{"stream_name":"stdout","time":32614.602438411,"data":"  \"groundcua/Button\": 43.53,\r\n"}
+,{"stream_name":"stdout","time":32614.602442465,"data":"  \"groundcua/Information Display\": 43.59,\r\n"}
+,{"stream_name":"stdout","time":32614.60244661,"data":"  \"groundcua/Input Elements\": 33.33,\r\n"}
+,{"stream_name":"stdout","time":32614.602467762,"data":"  \"groundcua/Menu\": 59.09,\r\n"}
+,{"stream_name":"stdout","time":32614.602484132,"data":"  \"groundcua/Navigation\": 66.67,\r\n"}
+,{"stream_name":"stdout","time":32614.602488234,"data":"  \"groundcua/Others\": 44.44,\r\n"}
+,{"stream_name":"stdout","time":32614.602492151,"data":"  \"groundcua/Sidebar\": 81.82,\r\n"}
+,{"stream_name":"stdout","time":32614.602496094,"data":"  \"groundcua/Visual Elements\": 50.0,\r\n"}
+,{"stream_name":"stdout","time":32614.602500021,"data":"  \"groundcua/element\": 42.5\r\n"}
+,{"stream_name":"stdout","time":32614.602503846,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32614.602507332,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":32614.602510584,"data":"  \"groundcua/element\": 120,\r\n"}
+,{"stream_name":"stdout","time":32614.602513828,"data":"  \"groundcua\": 381,\r\n"}
+,{"stream_name":"stdout","time":32614.602516993,"data":"  \"ALL\": 381,\r\n"}
+,{"stream_name":"stdout","time":32614.602520183,"data":"  \"groundcua/Visual Elements\": 10,\r\n"}
+,{"stream_name":"stdout","time":32614.6025235,"data":"  \"groundcua/Others\": 18,\r\n"}
+,{"stream_name":"stdout","time":32614.602526745,"data":"  \"groundcua/Button\": 85,\r\n"}
+,{"stream_name":"stdout","time":32614.602530021,"data":"  \"groundcua/Information Display\": 39,\r\n"}
+,{"stream_name":"stdout","time":32614.602533259,"data":"  \"groundcua/Input Elements\": 30,\r\n"}
+,{"stream_name":"stdout","time":32614.602536669,"data":"  \"groundcua/Menu\": 44,\r\n"}
+,{"stream_name":"stdout","time":32614.602539873,"data":"  \"groundcua/Navigation\": 24,\r\n"}
+,{"stream_name":"stdout","time":32614.602543212,"data":"  \"groundcua/Sidebar\": 11\r\n"}
+,{"stream_name":"stdout","time":32614.602546485,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32614.602549646,"data":" \"sec_per_sample\": 0.112,\r\n"}
+,{"stream_name":"stdout","time":32614.602552974,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":32614.602556297,"data":"}\r\n"}
+,{"stream_name":"stdout","time":32616.885719468,"data":"\r\n"}
+,{"stream_name":"stdout","time":32616.885749515,"data":"$ /usr/bin/python3 -m ml.eval.evaluate --model /tmp/work/ckpt/final --set jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --style tr --zoom 2.0 --batch 16 --out /tmp/work/results/after_tr_synth_zoom2.json\r\n"}
+,{"stream_name":"stdout","time":32622.913115622,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":32622.913148934,"data":"I0000 00:00:1797556175.709207   11647 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":32626.305005904,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":32626.305036361,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":32634.249033029,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":32634.249070353,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":32649.902620105,"data":"80 örnek, doğruluk 0.863\r\n"}
+,{"stream_name":"stdout","time":32667.120347209,"data":"160 örnek, doğruluk 0.881\r\n"}
+,{"stream_name":"stdout","time":32684.512492973,"data":"240 örnek, doğruluk 0.871\r\n"}
+,{"stream_name":"stdout","time":32701.053148363,"data":"320 örnek, doğruluk 0.866\r\n"}
+,{"stream_name":"stdout","time":32715.922765607,"data":"{\r\n"}
+,{"stream_name":"stdout","time":32715.9227971,"data":" \"model\": \"/tmp/work/ckpt/final\",\r\n"}
+,{"stream_name":"stdout","time":32715.922802773,"data":" \"set\": \"jsonl:/tmp/work/data/synth_tr_eval/data.jsonl\",\r\n"}
+,{"stream_name":"stdout","time":32715.922807236,"data":" \"style\": \"tr\",\r\n"}
+,{"stream_name":"stdout","time":32715.922817041,"data":" \"zoom\": 2.0,\r\n"}
+,{"stream_name":"stdout","time":32715.922821905,"data":" \"n\": 385,\r\n"}
+,{"stream_name":"stdout","time":32715.922824906,"data":" \"acc\": {\r\n"}
+,{"stream_name":"stdout","time":32715.92282763,"data":"  \"ALL\": 87.01,\r\n"}
+,{"stream_name":"stdout","time":32715.922830448,"data":"  \"android\": 92.19,\r\n"}
+,{"stream_name":"stdout","time":32715.922833188,"data":"  \"android/icon\": 100.0,\r\n"}
+,{"stream_name":"stdout","time":32715.922836025,"data":"  \"android/text\": 90.2,\r\n"}
+,{"stream_name":"stdout","time":32715.922838751,"data":"  \"win\": 84.44,\r\n"}
+,{"stream_name":"stdout","time":32715.922841412,"data":"  \"win/icon\": 86.52,\r\n"}
+,{"stream_name":"stdout","time":32715.922844148,"data":"  \"win/text\": 83.33\r\n"}
+,{"stream_name":"stdout","time":32715.922846905,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32715.922849728,"data":" \"count\": {\r\n"}
+,{"stream_name":"stdout","time":32715.922852445,"data":"  \"win/icon\": 89,\r\n"}
+,{"stream_name":"stdout","time":32715.922855097,"data":"  \"win\": 257,\r\n"}
+,{"stream_name":"stdout","time":32715.922857837,"data":"  \"ALL\": 385,\r\n"}
+,{"stream_name":"stdout","time":32715.92286043,"data":"  \"win/text\": 168,\r\n"}
+,{"stream_name":"stdout","time":32715.922863098,"data":"  \"android/icon\": 26,\r\n"}
+,{"stream_name":"stdout","time":32715.922865752,"data":"  \"android\": 128,\r\n"}
+,{"stream_name":"stdout","time":32715.9228685,"data":"  \"android/text\": 102\r\n"}
+,{"stream_name":"stdout","time":32715.922871147,"data":" },\r\n"}
+,{"stream_name":"stdout","time":32715.922873755,"data":" \"sec_per_sample\": 0.219,\r\n"}
+,{"stream_name":"stdout","time":32715.922876484,"data":" \"device\": \"cuda\"\r\n"}
+,{"stream_name":"stdout","time":32715.92287928,"data":"}\r\n"}
+,{"stream_name":"stdout","time":32718.18302779,"data":"\r\n"}
+,{"stream_name":"stdout","time":32718.183057728,"data":"$ /usr/bin/python3 ml/export/export_onnx.py --model /tmp/work/ckpt/final --out /tmp/work/onnx --check jsonl:/tmp/work/data/synth_tr_eval/data.jsonl --n 60\r\n"}
+,{"stream_name":"stdout","time":32724.21462963,"data":"WARNING: All log messages before absl::InitializeLog() is called are written to STDERR\r\n"}
+,{"stream_name":"stdout","time":32724.214662644,"data":"I0000 00:00:1797556277.032049   11671 cudart_stub.cc:31] Could not find cuda drivers on your machine, GPU will not be used.\r\n"}
+,{"stream_name":"stdout","time":32728.424694236,"data":"/usr/local/lib/python3.13/dist-packages/timm/models/layers/__init__.py:49: FutureWarning: Importing from timm.models.layers is deprecated, please import via timm.layers\r\n"}
+,{"stream_name":"stdout","time":32728.424733264,"data":"  warnings.warn(f\"Importing from {__name__} is deprecated, please import via timm.layers\", FutureWarning)\r\n"}
+,{"stream_name":"stdout","time":32733.916154307,"data":"/kaggle/working/t_agent/ml/export/export_onnx.py:108: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\r\n"}
+,{"stream_name":"stdout","time":32733.916215917,"data":"  torch.onnx.export(VisionEnc(m), (pv,), os.path.join(a.out, \"vision_encoder.onnx\"), input_names=[\"pixel_values\"],\r\n"}
+,{"stream_name":"stdout","time":32734.018539319,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:278: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32734.018597539,"data":"  assert N == H * W\r\n"}
+,{"stream_name":"stdout","time":32734.069081147,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:428: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32734.069112655,"data":"  assert L == H * W, \"input feature has wrong size\"\r\n"}
+,{"stream_name":"stdout","time":32734.325037413,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:461: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32734.325070326,"data":"  if pad_r \u003e 0 or pad_b \u003e 0:\r\n"}
+,{"stream_name":"stdout","time":32734.580391388,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:350: TracerWarning: Converting a tensor to a Python float might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32734.5804715,"data":"  q = q * (float(N) ** -0.5)\r\n"}
+,{"stream_name":"stdout","time":32737.891935568,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:2611: TracerWarning: Converting a tensor to a Python integer might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32737.891966933,"data":"  h, w = int(num_tokens ** 0.5), int(num_tokens ** 0.5)\r\n"}
+,{"stream_name":"stdout","time":32737.891971151,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:2612: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32737.891975565,"data":"  assert h * w == num_tokens, 'only support square feature maps for now'\r\n"}
+,{"stream_name":"stdout","time":32737.891979026,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:152: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32737.891997356,"data":"  assert len_seq \u003c= self.max_seq_len\r\n"}
+,{"stream_name":"stdout","time":32742.814099397,"data":"/kaggle/working/t_agent/ml/export/export_onnx.py:110: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\r\n"}
+,{"stream_name":"stdout","time":32742.814129699,"data":"  torch.onnx.export(TextEnc(m), (feats, ids), os.path.join(a.out, \"text_encoder.onnx\"), input_names=[\"image_features\", \"input_ids\"],\r\n"}
+,{"stream_name":"stdout","time":32742.865560452,"data":"/root/.cache/huggingface/modules/transformers_modules/HongxinLi/GoClick-Base/05633a495f9d2ce823372d0c7fd9b0b4bb67c6fa/modeling_florence2.py:1219: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32742.865597814,"data":"  if attn_output.size() != (bsz, self.num_heads, tgt_len, self.head_dim):\r\n"}
+,{"stream_name":"stdout","time":32744.849010908,"data":"/kaggle/working/t_agent/ml/export/export_onnx.py:114: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html\r\n"}
+,{"stream_name":"stdout","time":32744.849042259,"data":"  torch.onnx.export(Dec(m), (dids, hid), os.path.join(a.out, \"decoder.onnx\"), input_names=[\"decoder_input_ids\", \"encoder_hidden_states\"],\r\n"}
+,{"stream_name":"stdout","time":32744.849047358,"data":"/usr/local/lib/python3.13/dist-packages/transformers/modeling_attn_mask_utils.py:88: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32744.849051961,"data":"  if input_shape[-1] \u003e 1 or self.sliding_window is not None:\r\n"}
+,{"stream_name":"stdout","time":32744.900334089,"data":"/usr/local/lib/python3.13/dist-packages/transformers/modeling_attn_mask_utils.py:164: TracerWarning: Converting a tensor to a Python boolean might cause the trace to be incorrect. We can't record the data flow of Python values, so this value will be treated as a constant in the future. This means that the trace might not generalize to other inputs!\r\n"}
+,{"stream_name":"stdout","time":32744.900357874,"data":"  if past_key_values_length \u003e 0:\r\n"}
+,{"stream_name":"stdout","time":32751.04989743,"data":"WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md \r\n"}
+,{"stream_name":"stdout","time":32754.088310544,"data":"WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md \r\n"}
+,{"stream_name":"stdout","time":32757.393779604,"data":"WARNING:root:Please consider to run pre-processing before quantization. Refer to example: https://github.com/microsoft/onnxruntime-inference-examples/blob/main/quantization/image_classification/cpu/ReadMe.md \r\n"}
+,{"stream_name":"stdout","time":32762.75866619,"data":"/usr/local/lib/python3.13/dist-packages/transformers/generation/configuration_utils.py:649: UserWarning: `num_beams` is set to 1. However, `early_stopping` is set to `True` -- this flag is only used in beam-based generation modes. You should set `num_beams\u003e1` or unset `early_stopping`.\r\n"}
+,{"stream_name":"stdout","time":32762.758699786,"data":"  warnings.warn(\r\n"}
+,{"stream_name":"stdout","time":32964.723335631,"data":"meta {'start_ids': [2, 0], 'eos': 2, 'image_size': [768, 768], 'image_mean': [0.485, 0.456, 0.406], 'image_std': [0.229, 0.224, 0.225]}\r\n"}
+,{"stream_name":"stdout","time":32964.723372337,"data":"boyutlar (MB) {'decoder.onnx': 520.2, 'decoder_int8.onnx': 245.7, 'text_encoder.onnx': 315.6, 'text_encoder_int8.onnx': 194.2, 'vision_encoder.onnx': 349.5, 'vision_encoder_int8.onnx': 108.2}\r\n"}
+,{"stream_name":"stdout","time":32964.723376482,"data":"torch {'acc': 95.0, 'ms_median': 3303.3}\r\n"}
+,{"stream_name":"stdout","time":33153.588798103,"data":"onnx_fp32 {'acc': 95.0, 'ms_median': 3045.4}\r\n"}
+,{"stream_name":"stdout","time":33299.828815497,"data":"onnx_int8 {'acc': 93.3, 'ms_median': 2349.2}\r\n"}
+,{"stream_name":"stdout","time":33302.276859626,"data":"| Set | Önce | Sonra | n |\r\n"}
+,{"stream_name":"stdout","time":33302.276891717,"data":"|---|---|---|---|\r\n"}
+,{"stream_name":"stdout","time":33302.276896808,"data":"| groundcua_en | 53.3 | 71.1 | 381 |\r\n"}
+,{"stream_name":"stdout","time":33302.276901144,"data":"| groundcua_tr | 21.8 | 47.0 | 381 |\r\n"}
+,{"stream_name":"stdout","time":33302.27690523,"data":"| ssv2 | 76.9 | 71.4 | 1272 |\r\n"}
+,{"stream_name":"stdout","time":33302.27690975,"data":"| tr_synth | 57.1 | 94.5 | 385 |\r\n"}
+,{"stream_name":"stdout","time":33302.276913942,"data":"| tr_synth_zoom2 | 60.8 | 87.0 | 385 |\r\n"}
+,{"stream_name":"stdout","time":33302.276918279,"data":"\r\n"}
+,{"stream_name":"stdout","time":33302.276923988,"data":"ONNX (CPU):\r\n"}
+,{"stream_name":"stdout","time":33302.276931384,"data":"```\r\n"}
+,{"stream_name":"stdout","time":33302.276934059,"data":"{\r\n"}
+,{"stream_name":"stdout","time":33302.276936784,"data":" \"sizes_mb\": {\r\n"}
+,{"stream_name":"stdout","time":33302.276939522,"data":"  \"decoder.onnx\": 520.2,\r\n"}
+,{"stream_name":"stdout","time":33302.276942292,"data":"  \"decoder_int8.onnx\": 245.7,\r\n"}
+,{"stream_name":"stdout","time":33302.276945019,"data":"  \"text_encoder.onnx\": 315.6,\r\n"}
+,{"stream_name":"stdout","time":33302.276947865,"data":"  \"text_encoder_int8.onnx\": 194.2,\r\n"}
+,{"stream_name":"stdout","time":33302.276950719,"data":"  \"vision_encoder.onnx\": 349.5,\r\n"}
+,{"stream_name":"stdout","time":33302.2769536,"data":"  \"vision_encoder_int8.onnx\": 108.2\r\n"}
+,{"stream_name":"stdout","time":33302.27695636,"data":" },\r\n"}
+,{"stream_name":"stdout","time":33302.27695912,"data":" \"torch\": {\r\n"}
+,{"stream_name":"stdout","time":33302.276961829,"data":"  \"acc\": 95.0,\r\n"}
+,{"stream_name":"stdout","time":33302.276964859,"data":"  \"ms_median\": 3303.3\r\n"}
+,{"stream_name":"stdout","time":33302.276967559,"data":" },\r\n"}
+,{"stream_name":"stdout","time":33302.27697014,"data":" \"onnx_fp32\": {\r\n"}
+,{"stream_name":"stdout","time":33302.276972782,"data":"  \"acc\": 95.0,\r\n"}
+,{"stream_name":"stdout","time":33302.276975528,"data":"  \"ms_median\": 3045.4\r\n"}
+,{"stream_name":"stdout","time":33302.276978175,"data":" },\r\n"}
+,{"stream_name":"stdout","time":33302.276991472,"data":" \"onnx_int8\": {\r\n"}
+,{"stream_name":"stdout","time":33302.27699384,"data":"  \"acc\": 93.3,\r\n"}
+,{"stream_name":"stdout","time":33302.276996,"data":"  \"ms_median\": 2349.2\r\n"}
+,{"stream_name":"stdout","time":33302.276998168,"data":" }\r\n"}
+,{"stream_name":"stdout","time":33302.277000294,"data":"}\r\n"}
+,{"stream_name":"stdout","time":33302.277002395,"data":"```\r\n"}
+,{"stream_name":"stdout","time":33391.738395443,"data":"-rw-r--r-- 1 root root 1.4G Dec 18 01:22 /kaggle/working/goclick_tr.zip\r\n"}
+,{"stream_name":"stdout","time":33391.960079429,"data":"| Set | Önce | Sonra | n |\n"}
+,{"stream_name":"stdout","time":33391.960100907,"data":"|---|---|---|---|\n"}
+,{"stream_name":"stdout","time":33391.960106194,"data":"| groundcua_en | 53.3 | 71.1 | 381 |\n"}
+,{"stream_name":"stdout","time":33391.96011056,"data":"| groundcua_tr | 21.8 | 47.0 | 381 |\n"}
+,{"stream_name":"stdout","time":33391.960114885,"data":"| ssv2 | 76.9 | 71.4 | 1272 |\n"}
+,{"stream_name":"stdout","time":33391.96011917,"data":"| tr_synth | 57.1 | 94.5 | 385 |\n"}
+,{"stream_name":"stdout","time":33391.960123448,"data":"| tr_synth_zoom2 | 60.8 | 87.0 | 385 |\n"}
+,{"stream_name":"stdout","time":33391.96012782,"data":"\n"}
+,{"stream_name":"stdout","time":33391.960132137,"data":"ONNX (CPU):\n"}
+,{"stream_name":"stdout","time":33391.96013734,"data":"```\n"}
+,{"stream_name":"stdout","time":33391.96014197,"data":"{\n"}
+,{"stream_name":"stdout","time":33391.960147152,"data":" \"sizes_mb\": {\n"}
+,{"stream_name":"stdout","time":33391.960151459,"data":"  \"decoder.onnx\": 520.2,\n"}
+,{"stream_name":"stdout","time":33391.960155847,"data":"  \"decoder_int8.onnx\": 245.7,\n"}
+,{"stream_name":"stdout","time":33391.960179391,"data":"  \"text_encoder.onnx\": 315.6,\n"}
+,{"stream_name":"stdout","time":33391.960186254,"data":"  \"text_encoder_int8.onnx\": 194.2,\n"}
+,{"stream_name":"stdout","time":33391.960190444,"data":"  \"vision_encoder.onnx\": 349.5,\n"}
+,{"stream_name":"stdout","time":33391.960194431,"data":"  \"vision_encoder_int8.onnx\": 108.2\n"}
+,{"stream_name":"stdout","time":33391.960198739,"data":" },\n"}
+,{"stream_name":"stdout","time":33391.96020323,"data":" \"torch\": {\n"}
+,{"stream_name":"stdout","time":33391.960207534,"data":"  \"acc\": 95.0,\n"}
+,{"stream_name":"stdout","time":33391.960212274,"data":"  \"ms_median\": 3303.3\n"}
+,{"stream_name":"stdout","time":33391.960216373,"data":" },\n"}
+,{"stream_name":"stdout","time":33391.960221292,"data":" \"onnx_fp32\": {\n"}
+,{"stream_name":"stdout","time":33391.96022595,"data":"  \"acc\": 95.0,\n"}
+,{"stream_name":"stdout","time":33391.96023064,"data":"  \"ms_median\": 3045.4\n"}
+,{"stream_name":"stdout","time":33391.960234729,"data":" },\n"}
+,{"stream_name":"stdout","time":33391.960238772,"data":" \"onnx_int8\": {\n"}
+,{"stream_name":"stdout","time":33391.960243422,"data":"  \"acc\": 93.3,\n"}
+,{"stream_name":"stdout","time":33391.960247381,"data":"  \"ms_median\": 2349.2\n"}
+,{"stream_name":"stdout","time":33391.960251449,"data":" }\n"}
+,{"stream_name":"stdout","time":33391.960255237,"data":"}\n"}
+,{"stream_name":"stdout","time":33391.960259082,"data":"```\n"}
+,{"stream_name":"stderr","time":33394.54910783,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":33394.549153332,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":33394.704367196,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":33394.704404747,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":33395.487803328,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":33395.614848125,"data":"[NbConvertApp] Writing 67374 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":33398.087005146,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":33398.618686813,"data":"[NbConvertApp] Writing 332562 bytes to __results__.html\n"}
 ]

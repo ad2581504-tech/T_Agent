@@ -1,10 +1,10 @@
 | Set | Önce | Sonra | n |
 |---|---|---|---|
-| groundcua_en | 53.7 | 70.7 | 423 |
-| groundcua_tr | 23.0 | 47.5 | 400 |
-| ssv2 | 76.9 | 71.1 | 1272 |
-| tr_synth | 57.7 | 95.3 | 385 |
-| tr_synth_zoom2 | 60.8 | 88.8 | 385 |
+| groundcua_en | 53.3 | 71.1 | 381 |
+| groundcua_tr | 21.8 | 47.0 | 381 |
+| ssv2 | 76.9 | 71.4 | 1272 |
+| tr_synth | 57.1 | 94.5 | 385 |
+| tr_synth_zoom2 | 60.8 | 87.0 | 385 |
 
 ONNX (CPU):
 ```
@@ -18,16 +18,16 @@ ONNX (CPU):
   "vision_encoder_int8.onnx": 108.2
  },
  "torch": {
-  "acc": 91.7,
-  "ms_median": 3796.9
+  "acc": 95.0,
+  "ms_median": 3303.3
  },
  "onnx_fp32": {
-  "acc": 96.7,
-  "ms_median": 3611.0
+  "acc": 95.0,
+  "ms_median": 3045.4
  },
  "onnx_int8": {
-  "acc": 95.0,
-  "ms_median": 2775.6
+  "acc": 93.3,
+  "ms_median": 2349.2
  }
 }
 ```

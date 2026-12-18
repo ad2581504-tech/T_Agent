@@ -5,13 +5,13 @@
  "zoom": 1.0,
  "n": 385,
  "acc": {
-  "ALL": 95.32,
+  "ALL": 94.55,
   "android": 100.0,
   "android/icon": 100.0,
   "android/text": 100.0,
-  "win": 93.0,
-  "win/icon": 89.89,
-  "win/text": 94.64
+  "win": 91.83,
+  "win/icon": 91.01,
+  "win/text": 92.26
  },
  "count": {
   "win/icon": 89,
@@ -22,7 +22,7 @@
   "android": 128,
   "android/text": 102
  },
- "sec_per_sample": 0.144,
+ "sec_per_sample": 0.128,
  "device": "cuda",
  "misses": [
   {
@@ -34,7 +34,7 @@
     764
    ],
    "pred": [
-    619,
+    615,
     745
    ],
    "size": [
@@ -52,7 +52,7 @@
     148
    ],
    "pred": [
-    114,
+    610,
     127
    ],
    "size": [
@@ -62,130 +62,94 @@
    "group": "win/text"
   },
   {
-   "q": "\"Serkan Aydın\" yazan yer",
+   "q": "düzenle simgesi",
    "box": [
-    0,
-    325,
-    424,
-    406
+    221,
+    108,
+    261,
+    148
    ],
    "pred": [
-    213,
-    690
+    200,
+    127
    ],
    "size": [
     3200,
     1800
-   ],
-   "group": "win/text"
-  },
-  {
-   "q": "Devamını oku",
-   "box": [
-    676,
-    125,
-    814,
-    164
-   ],
-   "pred": [
-    146,
-    505
-   ],
-   "size": [
-    3200,
-    1800
-   ],
-   "group": "win/text"
-  },
-  {
-   "q": "pencereyi kapat",
-   "box": [
-    1554,
-    6,
-    1594,
-    46
-   ],
-   "pred": [
-    1020,
-    421
-   ],
-   "size": [
-    1600,
-    900
    ],
    "group": "win/icon"
   },
   {
-   "q": "ara simgesi",
+   "q": "makas simgesi simgesi",
    "box": [
-    1788,
-    75,
-    1836,
-    123
+    94,
+    105,
+    134,
+    145
    ],
    "pred": [
-    1873,
-    99
+    3176,
+    24
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "pencereyi büyüt simgesi",
+   "box": [
+    3090,
+    0,
+    3140,
+    50
+   ],
+   "pred": [
+    3176,
+    24
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Videolar\" yazan yer",
+   "box": [
+    0,
+    345,
+    219,
+    373
+   ],
+   "pred": [
+    110,
+    387
    ],
    "size": [
     1920,
     1080
    ],
-   "group": "win/icon"
+   "group": "win/text"
   },
   {
-   "q": "ileri simgesi",
+   "q": "\"Kübra Kara\" yazan yer",
    "box": [
-    1364,
-    472,
-    1390,
-    498
+    0,
+    40,
+    280,
+    120
    ],
    "pred": [
-    1377,
-    347
-   ],
-   "size": [
-    1440,
-    900
-   ],
-   "group": "win/icon"
-  },
-  {
-   "q": "dişli çark simgesi simgesi",
-   "box": [
-    1338,
-    46,
-    1366,
-    74
-   ],
-   "pred": [
-    1324,
-    60
+    809,
+    130
    ],
    "size": [
     1366,
     768
    ],
-   "group": "win/icon"
-  },
-  {
-   "q": "ara",
-   "box": [
-    1278,
-    50,
-    1310,
-    82
-   ],
-   "pred": [
-    1334,
-    66
-   ],
-   "size": [
-    1366,
-    768
-   ],
-   "group": "win/icon"
+   "group": "win/text"
   },
   {
    "q": "ileri git",
@@ -214,7 +178,7 @@
     1075
    ],
    "pred": [
-    1159,
+    919,
     1045
    ],
    "size": [
@@ -232,7 +196,7 @@
     1075
    ],
    "pred": [
-    919,
+    800,
     1045
    ],
    "size": [
@@ -250,7 +214,7 @@
     764
    ],
    "pred": [
-    536,
+    619,
     745
    ],
    "size": [
@@ -268,7 +232,7 @@
     92
    ],
    "pred": [
-    1867,
+    1902,
     75
    ],
    "size": [
@@ -286,12 +250,48 @@
     92
    ],
    "pred": [
-    3182,
-    75
+    1848,
+    724
    ],
    "size": [
     3200,
     1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Çıkış yap\" bağlantısı",
+   "box": [
+    869,
+    98,
+    950,
+    126
+   ],
+   "pred": [
+    610,
+    112
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "pencereyi kapat simgesi",
+   "box": [
+    1174,
+    489,
+    1217,
+    532
+   ],
+   "pred": [
+    1888,
+    33
+   ],
+   "size": [
+    1920,
+    1080
    ],
    "group": "win/icon"
   },
@@ -314,6 +314,42 @@
    "group": "win/text"
   },
   {
+   "q": "\"Görüntüle\" yazan yer",
+   "box": [
+    444,
+    108,
+    565,
+    148
+   ],
+   "pred": [
+    136,
+    248
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "yeni ekle",
+   "box": [
+    10,
+    108,
+    91,
+    148
+   ],
+   "pred": [
+    107,
+    76
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
    "q": "ileri simgesi",
    "box": [
     1364,
@@ -323,7 +359,7 @@
    ],
    "pred": [
     1377,
-    138
+    342
    ],
    "size": [
     1440,
@@ -340,7 +376,25 @@
     896
    ],
    "pred": [
-    653,
+    617,
+    876
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "görev çubuğundaki Fotoğraflar",
+   "box": [
+    636,
+    856,
+    676,
+    896
+   ],
+   "pred": [
+    616,
     876
    ],
    "size": [
