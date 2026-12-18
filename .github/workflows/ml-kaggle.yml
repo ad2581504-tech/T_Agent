@@ -30,6 +30,14 @@ jobs:
         run: |
           test -n "$KAGGLE_API_TOKEN" || { echo "KAGGLE_API_TOKEN secret yok"; exit 1; }
           python ml/kaggle/kaggle_ctl.py
+      - name: Model paketini taslak sürüme yükle (herkese açık değil)
+        if: hashFiles('dist/*.zip') != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          f=$(ls dist/*.zip | head -1); tag="model-$(basename "$f" .zip)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --draft --title "$tag" --notes "Yerel konumlandırıcı modeli (taslak, uygulama onayı bekliyor)" --target "${GITHUB_SHA}"
+          gh release upload "$tag" "$f" --clobber
+          sha256sum "$f" > ml/results/kaggle/model_sha256.txt
       - name: Sonuçları dala yaz
         if: always()
         run: |

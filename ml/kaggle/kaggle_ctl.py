@@ -70,6 +70,28 @@ def status():
         (OUT / "files.txt").write_text("\n".join(f"{p.relative_to(d)} {p.stat().st_size}" for p in d.rglob("*") if p.is_file()))
 
 
+def fetch(version: int, name: str):
+    """Belirli sürümün çıktısından uygulamanın kullanacağı model paketini (dist/<name>.zip) çıkarır."""
+    d = Path("/tmp/kout")
+    shutil.rmtree(d, ignore_errors=True)
+    run(f"kaggle kernels output {kid()}/{version} -p {d}")
+    OUT.mkdir(parents=True, exist_ok=True)
+    zips = list(d.rglob("goclick_tr.zip"))
+    (OUT / "fetch.txt").write_text(f"version={version}\n" + "\n".join(f"{p.relative_to(d)} {p.stat().st_size}" for p in d.rglob("*") if p.is_file()))
+    assert zips, "goclick_tr.zip yok"
+    want = {"onnx/vision_encoder_int8.onnx", "onnx/text_encoder_int8.onnx", "onnx/decoder_int8.onnx", "onnx/meta.json",
+            "ckpt/final/tokenizer.json", "results/RAPOR.md"}
+    dist = ROOT / "dist"
+    dist.mkdir(exist_ok=True)
+    with zipfile.ZipFile(zips[0]) as z, zipfile.ZipFile(dist / f"{name}.zip", "w", zipfile.ZIP_STORED) as o:
+        names = set(z.namelist())
+        assert want <= names, f"eksik: {want - names}"
+        for n in sorted(want):
+            o.writestr(Path(n).name, z.read(n))  # düz klasör: uygulama dosyaları adlarıyla bulur
+    with open(OUT / "fetch.txt", "a") as f:
+        f.write(f"\npaket {name}.zip {(dist / f'{name}.zip').stat().st_size}\n")
+
+
 if __name__ == "__main__":
     ctl = json.load(open(ROOT / "ml/kaggle/control.json"))
     act = sys.argv[1] if len(sys.argv) > 1 else ctl["action"]
@@ -77,3 +99,5 @@ if __name__ == "__main__":
         push(bool(ctl.get("smoke", True)))
     elif act == "status":
         status()
+    elif act == "fetch":
+        fetch(int(ctl["version"]), ctl["name"])
