@@ -210,7 +210,8 @@ mod tests {
             parse_locs(&t(&["</s>", "<s>", "(", "<loc_500>", ",", "<loc_250>", ")", "</s>"])),
             Some((0.5005, 0.2505))
         );
-        assert_eq!(parse_locs(&t(&["<loc_1000>", "<loc_3>"])), Some((0.9995, 0.0035)));
+        let (x, y) = parse_locs(&t(&["<loc_1000>", "<loc_3>"])).unwrap();
+        assert!((x - 0.9995).abs() < 1e-9 && (y - 0.0035).abs() < 1e-9);
         assert_eq!(parse_locs(&t(&["<loc_12>", "x"])), None);
     }
 
