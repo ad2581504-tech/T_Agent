@@ -24,7 +24,8 @@ jobs:
           id=$(gh api repos/${{ github.repository }}/releases --jq '.[]|select(.tag_name=="model-goclick-tr-r2")|.assets[0].id')
           gh api -H "Accept: application/octet-stream" repos/${{ github.repository }}/releases/assets/$id > m.zip
           ls -la m.zip
-          mkdir -p model && tar -xf m.zip -C model && ls -la model
+          powershell -NoProfile -Command "Expand-Archive -Path m.zip -DestinationPath model -Force"
+          ls -la model
       - name: Gerçek modelle test
         shell: bash
         run: |
