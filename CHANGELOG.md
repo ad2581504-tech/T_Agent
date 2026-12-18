@@ -3,6 +3,11 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [Windows 0.10.1] - 2026-12-18
+
+### Düzeltme
+- Windows: Ayarlar > Gelişmiş'te yerel konumlandırıcı bölümü görünmüyordu (Tauri komut izni eksikti)
+
 ## [0.10.0] - 2026-12-18
 
 ### Yerel konumlandırıcı (deneysel, iki uygulamada)

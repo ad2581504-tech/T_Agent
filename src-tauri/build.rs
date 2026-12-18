@@ -19,6 +19,8 @@ fn main() {
         "agent_models",
         "agent_budget_status",
         "agent_audit_view",
+        "local_model_status",
+        "local_model_download",
     ];
 
     tauri_build::try_build(
