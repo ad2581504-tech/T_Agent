@@ -163,6 +163,9 @@ def main():
     steps = int(len(dl) * a.epochs / a.accum)
     sched = get_cosine_schedule_with_warmup(opt, int(steps * a.warmup), steps)
     model, opt, dl, sched = acc.prepare(model, opt, dl, sched)
+    # prepare veriyi GPU'lara böler ve sched her adımda num_processes kez ilerler: bitiş süreç başına steps/num_processes.
+    # (v4'te bu yoktu: kosinüs yarıda sıfırlanıp yeniden yükseldi, eğitim yüksek lr ile max_hours'ta kesildi.)
+    steps = math.ceil(steps / acc.num_processes)
     acc.print(f"{len(rows)} örnek, {steps} optimizasyon adımı, {acc.num_processes} GPU")
 
     def save(tag):

@@ -1,0 +1,443 @@
+{
+ "model": "/tmp/w/ckpt/final",
+ "set": "jsonl:/tmp/w/synth_eval/data.jsonl",
+ "style": "tr",
+ "zoom": 1.0,
+ "n": 39,
+ "acc": {
+  "ALL": 41.03,
+  "android": 76.47,
+  "android/icon": 0.0,
+  "android/text": 100.0,
+  "win": 13.64,
+  "win/icon": 7.69,
+  "win/text": 22.22
+ },
+ "count": {
+  "win/icon": 13,
+  "win": 22,
+  "ALL": 39,
+  "win/text": 9,
+  "android/icon": 4,
+  "android": 17,
+  "android/text": 13
+ },
+ "sec_per_sample": 3.544,
+ "device": "cpu",
+ "misses": [
+  {
+   "q": "diğer seçenekler simgesi",
+   "box": [
+    525,
+    86,
+    557,
+    118
+   ],
+   "pred": [
+    1806,
+    21
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Boyut\" düğmesine tıkla",
+   "box": [
+    1828,
+    129,
+    1908,
+    146
+   ],
+   "pred": [
+    276,
+    588
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "diğer seçenekler",
+   "box": [
+    945,
+    101,
+    1063,
+    219
+   ],
+   "pred": [
+    82,
+    2259
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "telefon simgesi simgesi",
+   "box": [
+    675,
+    101,
+    793,
+    219
+   ],
+   "pred": [
+    80,
+    2259
+   ],
+   "size": [
+    1080,
+    2402
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "\"Bütçe 2026.zip\" dosyasına tıkla",
+   "box": [
+    275,
+    478,
+    1920,
+    510
+   ],
+   "pred": [
+    1775,
+    24
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "paylaşma simgesi",
+   "box": [
+    264,
+    105,
+    304,
+    145
+   ],
+   "pred": [
+    1779,
+    24
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "pencereyi kapat simgesi",
+   "box": [
+    3140,
+    8,
+    3190,
+    58
+   ],
+   "pred": [
+    267,
+    332
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "üç nokta simgesi",
+   "box": [
+    3155,
+    66,
+    3190,
+    101
+   ],
+   "pred": [
+    3128,
+    84
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "zil simgesi simgesi",
+   "box": [
+    1326,
+    730,
+    1354,
+    758
+   ],
+   "pred": [
+    1154,
+    746
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "görev çubuğundaki PowerPoint",
+   "box": [
+    716,
+    724,
+    756,
+    764
+   ],
+   "pred": [
+    577,
+    746
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Devam et\" düğmesine tıkla",
+   "box": [
+    80,
+    354,
+    211,
+    399
+   ],
+   "pred": [
+    267,
+    266
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "pencereyi küçült",
+   "box": [
+    3035,
+    8,
+    3085,
+    58
+   ],
+   "pred": [
+    267,
+    266
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "telefon simgesi",
+   "box": [
+    1352,
+    50,
+    1384,
+    82
+   ],
+   "pred": [
+    1327,
+    20
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "yeni ekle",
+   "box": [
+    265,
+    50,
+    295,
+    80
+   ],
+   "pred": [
+    1364,
+    19
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Ana Sayfa\" klasörüne tıkla",
+   "box": [
+    0,
+    121,
+    219,
+    149
+   ],
+   "pred": [
+    295,
+    99
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "kes",
+   "box": [
+    75,
+    84,
+    107,
+    116
+   ],
+   "pred": [
+    22,
+    61
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "\"Kes\" menü öğesine tıkla",
+   "box": [
+    28,
+    109,
+    238,
+    143
+   ],
+   "pred": [
+    1486,
+    23
+   ],
+   "size": [
+    1600,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "\"Adres çubuğu\" kutusu",
+   "box": [
+    104,
+    52,
+    1336,
+    80
+   ],
+   "pred": [
+    1331,
+    24
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/text"
+  },
+  {
+   "q": "indir simgesi",
+   "box": [
+    1372,
+    52,
+    1400,
+    80
+   ],
+   "pred": [
+    1364,
+    24
+   ],
+   "size": [
+    1440,
+    900
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "mesajı gönder simgesi",
+   "box": [
+    938,
+    2206,
+    1053,
+    2321
+   ],
+   "pred": [
+    79,
+    2258
+   ],
+   "size": [
+    1081,
+    2401
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "ara simgesi",
+   "box": [
+    685,
+    99,
+    800,
+    214
+   ],
+   "pred": [
+    79,
+    2258
+   ],
+   "size": [
+    1081,
+    2401
+   ],
+   "group": "android/icon"
+  },
+  {
+   "q": "üç nokta simgesi",
+   "box": [
+    656,
+    105,
+    696,
+    145
+   ],
+   "pred": [
+    1779,
+    25
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  },
+  {
+   "q": "yapıştır",
+   "box": [
+    178,
+    105,
+    218,
+    145
+   ],
+   "pred": [
+    1775,
+    25
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/icon"
+  }
+ ]
+}
