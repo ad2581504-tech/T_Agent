@@ -3,6 +3,13 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.10.0] - 2026-12-18
+
+### Yerel konumlandırıcı (deneysel, iki uygulamada)
+- Ayarlar > Gelişmiş: GoClick-TR modelini indir (593 MB, SHA-256 doğrulamalı) ve "Tıklanacak yeri yerel modele sor" anahtarı (varsayılan kapalı)
+- Model GoClick-Base'ten (MIT) T-Agent için Türkçe ekranlarla ince ayarlandı; gerçek Türkçe masaüstü ekranlarında %23 → %47
+- Windows: ONNX Runtime ile ~1 sn/tıklama; Android: ONNX Runtime Android, model çalışmazsa ana modelin noktası kullanılır
+
 ## [Android 0.9.1] - 2026-12-15
 
 ### Düzeltme
