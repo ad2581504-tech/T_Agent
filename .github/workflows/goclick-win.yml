@@ -31,6 +31,11 @@ jobs:
         run: |
           export GOCLICK_DIR="$PWD/model" ORT_DYLIB_PATH="$PWD/model/onnxruntime.dll"
           set -o pipefail; cargo test --release -p agent-goclick -- --nocapture 2>&1 | tee goclick-win.txt
-      - uses: actions/upload-artifact@v4
+      - name: Çıktıyı dala yaz
         if: always()
-        with: { name: goclick-win, path: goclick-win.txt }
+        shell: bash
+        run: |
+          mkdir -p ml/results && grep -vE "^\s+(Compiling|Downloaded|Downloading|Fresh) " goclick-win.txt | tail -150 > ml/results/goclick-win.txt || true
+          git config user.name "ml-bot"; git config user.email "ml-bot@users.noreply.github.com"
+          git add ml/results/goclick-win.txt; git commit -m "goclick-win sonucu [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
