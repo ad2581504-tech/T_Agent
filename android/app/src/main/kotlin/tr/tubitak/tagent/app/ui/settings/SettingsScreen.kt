@@ -61,6 +61,10 @@ data class SettingsUiState(
     /** Model indirilemediyse "Yeniden dene" gösterilir. */
     val voiceModelFailed: Boolean = false,
     val micGranted: Boolean = false,
+    /** Yerel konumlandırıcı (GoClick-TR): indirme yüzdesi, hazır mı, indirilemedi mi. */
+    val localModelPercent: Int? = null,
+    val localModelReady: Boolean = false,
+    val localModelFailed: Boolean = false,
 )
 
 data class SettingsActions(
@@ -102,6 +106,8 @@ data class SettingsActions(
     val onOpenElevenWebsite: () -> Unit = {},
     val onElevenVoice: (String) -> Unit = {},
     val onGeminiTts: (String) -> Unit = {},
+    val onDownloadLocalModel: () -> Unit = {},
+    val onLocalGrounder: (Boolean) -> Unit = {},
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -214,6 +220,8 @@ fun SettingsScreen(
                     textStyle = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                HorizontalDivider()
+                LocalModelSection(state, actions)
             }
             HorizontalDivider()
             BigOutlinedButton(stringResource(R.string.settings_rerun_onboarding), onClick = actions.onRerunOnboarding)
@@ -234,6 +242,34 @@ fun SettingsScreen(
             )
         }
     }
+}
+
+/** Telefonda çalışan konumlandırıcı modeli: indirme ve aç/kapa (yalnız gelişmiş görünüm). */
+@Composable
+internal fun LocalModelSection(state: SettingsUiState, actions: SettingsActions) {
+    val mb = (tr.tubitak.tagent.app.agent.LocalModel.MODEL_BYTES / 1_000_000).toInt()
+    Section(stringResource(R.string.settings_local_title))
+    Text(stringResource(R.string.settings_local_body, mb), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val percent = state.localModelPercent
+    when {
+        state.localModelReady -> Text(stringResource(R.string.settings_local_ready), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        percent != null -> {
+            Text(stringResource(R.string.settings_local_downloading, percent), style = MaterialTheme.typography.bodyMedium)
+            androidx.compose.material3.LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
+        }
+        else -> {
+            if (state.localModelFailed) {
+                Text(stringResource(R.string.settings_local_failed), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+            }
+            BigOutlinedButton(stringResource(R.string.settings_local_download, mb), onClick = actions.onDownloadLocalModel)
+        }
+    }
+    SwitchRow(
+        title = stringResource(R.string.settings_local_switch),
+        body = stringResource(R.string.settings_local_switch_body),
+        checked = state.localModelReady && state.settings.localGrounder,
+        onChange = if (state.localModelReady) actions.onLocalGrounder else null,
+    )
 }
 
 /** Yaşlı modu, eller serbest, uyandırma sözü ve konuşan ses. */

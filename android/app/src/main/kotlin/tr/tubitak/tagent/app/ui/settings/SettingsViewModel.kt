@@ -93,6 +93,7 @@ class SettingsViewModel(
     fun onWakeWord(v: Boolean) = edit { it.copy(wakeWord = v) }
     fun onVoice(v: String) = edit { it.copy(voice = v) }
     fun onElevenVoice(v: String) = edit { it.copy(elevenVoiceId = v.trim()) }
+    fun onLocalGrounder(v: Boolean) = edit { it.copy(localGrounder = v) }
     fun onGeminiTts(v: String) = edit { it.copy(geminiTtsModel = v.trim()) }
     fun onElevenKeyDraft(value: String) = drafts.update { it.copy(elevenKey = value) }
 

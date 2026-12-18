@@ -278,12 +278,16 @@ fun TAgentNavHost(container: AppContainer) {
                 is tr.tubitak.tagent.app.speech.Listener.ModelState.Failed -> androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.settings_voice_model_failed)
             }
             val sample = androidx.compose.ui.res.stringResource(tr.tubitak.tagent.app.R.string.voice_sample)
+            val localState by container.localModel.state.collectAsStateWithLifecycle()
             SettingsScreen(
                 state = state.copy(
                     contactsGranted = contactsGranted,
                     micGranted = micGranted,
                     voiceModelStatus = modelText,
                     voiceModelFailed = modelState is tr.tubitak.tagent.app.speech.Listener.ModelState.Failed,
+                    localModelPercent = (localState as? tr.tubitak.tagent.app.agent.LocalModel.State.Downloading)?.percent,
+                    localModelReady = localState is tr.tubitak.tagent.app.agent.LocalModel.State.Ready,
+                    localModelFailed = localState is tr.tubitak.tagent.app.agent.LocalModel.State.Failed,
                 ),
                 diagnostics = diagnostics,
                 fixSteps = fixSteps,
@@ -301,6 +305,8 @@ fun TAgentNavHost(container: AppContainer) {
                     onOpenElevenWebsite = { context.openWebPage(ELEVEN_KEY_URL) },
                     onElevenVoice = vm::onElevenVoice,
                     onGeminiTts = vm::onGeminiTts,
+                    onDownloadLocalModel = { container.downloadLocalModel() },
+                    onLocalGrounder = vm::onLocalGrounder,
                     onAdvanced = vm::onAdvanced,
                     onGrantContacts = { runCatching { contactsLauncher.launch(android.Manifest.permission.READ_CONTACTS) } },
                     onBack = { nav.popBackStack() },

@@ -64,6 +64,8 @@ class AgentRuntime(
     private val killSwitch: KillSwitch = KillSwitch(),
     /** Görev günlüğü (Tanılama'da gösterilir): her turda önde ne vardı, model ne dedi, ne oldu. Kişisel bilgi yazılmaz. */
     private val log: (String) -> Unit = {},
+    /** Telefonda çalışan konumlandırıcı (GoClick-TR); ayarda kapalı ya da model yoksa `null`. */
+    private val localGrounder: suspend () -> LocalGrounder? = { null },
 ) : AgentSession {
 
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
@@ -300,6 +302,7 @@ class AgentRuntime(
                     delay(action.ms.coerceIn(200, 5_000))
                     ActionOutcome(true)
                 }
+                is Action.Tap, is Action.LongPress -> device.perform(grounded(action, observation))
                 else -> device.perform(action)
             }
             if (action is Action.OpenApp && outcome.success) lastOpened = action.app
@@ -332,6 +335,29 @@ class AgentRuntime(
     }
 
     private data class Verdict(val verified: Boolean, val evidence: String, val missing: String)
+
+    /** Öğe kimliği olmayan dokunuşta noktayı yerel modele sorar; model yoksa ya da bulamazsa planlayıcının noktası kalır. */
+    private suspend fun grounded(action: Action, obs: ScreenObservation): Action {
+        val (id, target) = when (action) {
+            is Action.Tap -> action.elementId to action.target
+            is Action.LongPress -> action.elementId to action.target
+            else -> return action
+        }
+        if (id != null || target.isNullOrBlank()) return action
+        val grounder = localGrounder() ?: return action
+        val shot = obs.screenshotJpegB64 ?: device.observe(includeScreenshot = true)?.screenshotJpegB64 ?: return action
+        val started = clock()
+        val p = runCatching { grounder.locate(target, shot) }
+            .onFailure { if (it is CancellationException) throw it; log("  yerel konumlandırıcı hatası: ${it.javaClass.simpleName}") }
+            .getOrNull() ?: return action
+        val (x, y) = p.first * obs.screenWidth to p.second * obs.screenHeight
+        log("  yerel konumlandırıcı ${clock() - started} ms")
+        return when (action) {
+            is Action.Tap -> action.copy(x = x, y = y)
+            is Action.LongPress -> action.copy(x = x, y = y)
+            else -> action
+        }
+    }
 
     private suspend fun verify(goal: String, claim: String, cfg: RuntimeConfig): Verdict {
         val plain = device.observe(includeScreenshot = false) ?: return Verdict(false, "", "Ekran okunamadı.")

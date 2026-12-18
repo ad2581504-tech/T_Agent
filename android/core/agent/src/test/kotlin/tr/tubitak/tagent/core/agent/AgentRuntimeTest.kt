@@ -243,4 +243,21 @@ class AgentRuntimeTest {
         assertThat(opened).containsExactly("WhatsApp")
         assertThat(events.filterIsInstance<AgentEvent.StepFinished>().first().status).isEqualTo(tr.tubitak.tagent.core.model.StepStatus.Succeeded)
     }
+
+    @Test
+    fun `local grounder moves a coordinate tap to the model's point`() = runTest {
+        val device = FakeDevice(chat.copy(screenshotJpegB64 = "aGVsbG8="))
+        val model = ScriptedModel(
+            """{"thought":"Resme dokunuyorum","action":{"type":"tap","x":10,"y":20,"target":"kedi fotoğrafı"}}""",
+        )
+        val asked = mutableListOf<String>()
+        val rt = AgentRuntime(
+            device = device, model = model, opener = { FastOutcome(true) },
+            config = { RuntimeConfig("planner", "verifier") }, settleMs = 0, consentTimeoutMs = 5_000, clock = { 0L },
+            localGrounder = { LocalGrounder { target, _ -> asked += target; 0.5 to 0.25 } },
+        )
+        rt.start("x").collect { e -> if (e is AgentEvent.ConsentRequested) rt.resolveConsent(e.request.id, ConsentDecision.Approve) }
+        assertThat(asked).containsExactly("kedi fotoğrafı")
+        assertThat(device.performed.first()).isEqualTo(Action.Tap(x = 540.0, y = 600.0, target = "kedi fotoğrafı"))
+    }
 }

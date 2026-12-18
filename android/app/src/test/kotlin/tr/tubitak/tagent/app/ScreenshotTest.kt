@@ -6,6 +6,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.padding
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -103,6 +105,21 @@ class ScreenshotTest {
             SettingsActions(),
         )
     }
+
+    // Yerel konumlandırıcı (GoClick-TR): Ayarlar > Gelişmiş'in alt bölümü.
+    private fun local(state: SettingsUiState) = @Composable {
+        androidx.compose.material3.Surface {
+            androidx.compose.foundation.layout.Column(
+                androidx.compose.ui.Modifier.padding(16.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp),
+            ) { tr.tubitak.tagent.app.ui.settings.LocalModelSection(state, SettingsActions()) }
+        }
+    }
+    private val advancedOn = tr.tubitak.tagent.data.store.AppSettings(advancedSettings = true, localGrounder = true)
+    @Test fun local_missing() = shot("40_yerel_model_indirilmedi", content = local(SettingsUiState()))
+    @Test fun local_downloading() = shot("41_yerel_model_iniyor", content = local(SettingsUiState(localModelPercent = 42)))
+    @Test fun local_ready() = shot("42_yerel_model_hazir_acik", content = local(SettingsUiState(settings = advancedOn, localModelReady = true)))
+    @Test fun local_ready_dark() = shot("43_yerel_model_hazir_koyu", dark = true, content = local(SettingsUiState(settings = advancedOn, localModelReady = true)))
 
     // 0.4.0: yaşlı modu ve sesli kullanım.
     @Test fun elder_home() = shot("25_yasli_modu_ana_ekran", elder = true, content = home(SampleStates.idle, recent = recent))

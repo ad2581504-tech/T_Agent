@@ -87,6 +87,8 @@ dependencies {
     // Vosk, JNA'nın masaüstü jar'ını ister; Android'de JNA'nın aar sürümü (yerel kitaplıklarıyla) gerekir.
     implementation(libs.vosk.android) { exclude(group = "net.java.dev.jna") }
     implementation("net.java.dev.jna:jna:5.18.1@aar")
+    implementation(libs.onnxruntime.android)
+    implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.activity.compose)
     implementation(libs.thinking.orbs)
     implementation(libs.androidx.lifecycle.runtime.compose)

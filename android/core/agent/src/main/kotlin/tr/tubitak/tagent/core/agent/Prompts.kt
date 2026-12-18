@@ -26,7 +26,8 @@ Eylemler (yalnızca bunlar):
 - {"type":"fail","reason":"..."}                       görev yapılamıyor
 
 Kurallar:
-- Önce element_id ile çalış; koordinat yalnızca öğe listesinde olmayan içerik için: {"type":"tap","x":540,"y":1200}.
+- Önce element_id ile çalış; koordinat yalnızca öğe listesinde olmayan içerik için. Koordinatla dokunurken hedefi
+  "target" alanında kısaca tarif et: {"type":"tap","x":540,"y":1200,"target":"Gönder düğmesi"}.
 - Uygulama açmak için menüde arama yapma, open_app kullan.
 - "done" yalnızca görevin istediği sonuç ekranda AÇIKÇA görünüyorsa. Emin değilsen bir adım daha at.
 - Mesaj göndermek, arama yapmak, silmek, satın almak gibi adımları da öner; telefon kullanıcıya ayrıca sorar.

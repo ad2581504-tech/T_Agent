@@ -32,6 +32,8 @@ data class AppSettings(
     val voice: String = VOICE_DEVICE,
     val elevenVoiceId: String = DEFAULT_ELEVEN_VOICE,
     val geminiTtsModel: String = DEFAULT_GEMINI_TTS,
+    /** Tıklanacak yeri telefonda çalışan GoClick-TR modeline sor (model indirilmişse). */
+    val localGrounder: Boolean = false,
 ) {
     companion object {
         /** Windows testlerinde hızlı ve kararlı çıkan görsel dil modeli. */

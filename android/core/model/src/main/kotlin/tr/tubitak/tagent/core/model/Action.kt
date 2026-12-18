@@ -22,6 +22,8 @@ sealed interface Action {
         @SerialName("element_id") val elementId: String? = null,
         val x: Double? = null,
         val y: Double? = null,
+        /** Koordinatla dokunurken hedefin kısa tarifi; yerel konumlandırıcı noktayı bundan bulur. */
+        val target: String? = null,
     ) : Action
 
     /** Bir öğeye uzun bas. */
@@ -31,6 +33,8 @@ sealed interface Action {
         @SerialName("element_id") val elementId: String? = null,
         val x: Double? = null,
         val y: Double? = null,
+        /** Koordinatla dokunurken hedefin kısa tarifi; yerel konumlandırıcı noktayı bundan bulur. */
+        val target: String? = null,
     ) : Action
 
     /**

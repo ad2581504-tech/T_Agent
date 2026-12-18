@@ -35,6 +35,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
         val voice = stringPreferencesKey("voice")
         val elevenVoiceId = stringPreferencesKey("eleven_voice_id")
         val geminiTtsModel = stringPreferencesKey("gemini_tts_model")
+        val localGrounder = booleanPreferencesKey("local_grounder")
     }
 
     private fun read(p: androidx.datastore.preferences.core.Preferences): AppSettings {
@@ -60,6 +61,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             voice = p[Keys.voice] ?: d.voice,
             elevenVoiceId = p[Keys.elevenVoiceId] ?: d.elevenVoiceId,
             geminiTtsModel = p[Keys.geminiTtsModel] ?: d.geminiTtsModel,
+            localGrounder = p[Keys.localGrounder] ?: d.localGrounder,
         )
     }
 
@@ -89,6 +91,7 @@ class DataStoreSettingsRepository(private val context: Context) : SettingsReposi
             p[Keys.voice] = next.voice
             p[Keys.elevenVoiceId] = next.elevenVoiceId
             p[Keys.geminiTtsModel] = next.geminiTtsModel
+            p[Keys.localGrounder] = next.localGrounder
         }
     }
 

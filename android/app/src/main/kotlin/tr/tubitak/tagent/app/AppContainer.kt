@@ -75,6 +75,13 @@ class AppContainer(context: Context) {
             kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.e("TAgent", "arka plan hatası", e) },
     )
 
+    /** Telefonda çalışan konumlandırıcı (GoClick-TR); Ayarlar > Gelişmiş'ten indirilir, varsayılan kapalı. */
+    val localModel = tr.tubitak.tagent.app.agent.LocalModel(appContext, log = { taskLog.add(it) })
+
+    fun downloadLocalModel() {
+        appScope.launch { localModel.download() }
+    }
+
     private val runtime = AgentRuntime(
         device = AccessibilityDevice,
         model = ProviderRouter {
@@ -90,6 +97,7 @@ class AppContainer(context: Context) {
         },
         ownPackage = appContext.packageName,
         log = { taskLog.add(it) },
+        localGrounder = { if (settings.settings.first().localGrounder) localModel.grounder() else null },
     )
 
     /** Uygulama boyunca tek görev denetleyicisi: önce hazır komutlar, sonra gerçek ajan. */
