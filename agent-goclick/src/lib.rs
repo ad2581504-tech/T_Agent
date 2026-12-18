@@ -69,7 +69,15 @@ impl GoClick {
     /// yüklenir (Windows'ta paketteki `onnxruntime.dll`); süreç başına bir kez.
     pub fn load(dir: &Path, runtime_lib: Option<PathBuf>) -> Result<Self, String> {
         if let Some(lib) = runtime_lib {
-            ort::init_from(lib.to_string_lossy()).commit().map_err(err)?;
+            // onnxruntime süreç başına bir kez yüklenir; yeniden yüklemede ilk kitaplık kalır.
+            static INIT: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+            INIT.get_or_init(|| {
+                ort::init_from(lib.to_string_lossy())
+                    .commit()
+                    .map(|_| ())
+                    .map_err(err)
+            })
+            .clone()?;
         }
         let threads = std::thread::available_parallelism().map_or(4, |n| n.get().min(8));
         let open = |name: &str| -> Result<Mutex<Session>, String> {

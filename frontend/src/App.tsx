@@ -19,6 +19,7 @@ import {
   MessageBarBody,
   MessageBarTitle,
   OverlayDrawer,
+  ProgressBar,
   Switch,
   Tab,
   TabList,
@@ -113,6 +114,7 @@ interface RuntimeSettings {
   verifier_model: string;
   grounding_enabled: boolean;
   grounder_model: string;
+  local_grounder: boolean;
   set_of_marks: boolean;
   fast_path: boolean;
   fallback_models: string[];
@@ -120,6 +122,15 @@ interface RuntimeSettings {
   backup_base_url: string;
   backup_model: string;
   backup_first: boolean;
+}
+
+interface LocalModelStatus {
+  installed: boolean;
+  loaded: boolean;
+  downloading: boolean;
+  progress: number;
+  size_mb: number;
+  error?: string | null;
 }
 
 interface BudgetStatus {
@@ -412,6 +423,7 @@ export default function App() {
   const [grants, setGrants] = useState<Grant[]>([]);
   const [hasKey, setHasKey] = useState<boolean | null>(null);
   const [settings, setSettings] = useState<RuntimeSettings | null>(null);
+  const [localModel, setLocalModel] = useState<LocalModelStatus | null>(null);
   const [budget, setBudget] = useState<BudgetStatus | null>(null);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [notice, setNotice] = useState('');
@@ -749,6 +761,35 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('tagent.advanced', advanced ? '1' : '0');
   }, [advanced]);
+
+  // Yerel konumlandırıcı durumu: ayarlar açıkken okunur, indirme sürerken saniyede bir.
+  useEffect(() => {
+    if (!showSettings) return;
+    let alive = true;
+    const poll = async () => {
+      try {
+        const st = await invoke<LocalModelStatus>('local_model_status');
+        if (alive) setLocalModel(st);
+      } catch {
+        /* eski çekirdek: bölüm gizli kalır */
+      }
+    };
+    void poll();
+    const id = window.setInterval(poll, 1000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [showSettings]);
+
+  const downloadLocalModel = async () => {
+    setLocalModel((m) => (m ? { ...m, downloading: true, progress: 0, error: null } : m));
+    try {
+      await invoke('local_model_download');
+    } catch (e) {
+      setNotice(`Model indirilemedi: ${String(e)}`);
+    }
+  };
 
   const finishOnboarding = () => {
     localStorage.setItem('tagent.onboarded', '1');
@@ -1166,6 +1207,44 @@ export default function App() {
                 checked={settings.set_of_marks}
                 onChange={(_, d) => void saveSettings({ ...settings, set_of_marks: d.checked })}
                 label="Ekran görüntüsündeki öğeleri numaralandır (Set-of-Marks, deneysel)"
+              />
+            </section>
+          )}
+
+          {settings && advanced && localModel && (
+            <section>
+              <h2>Yerel konumlandırıcı (deneysel)</h2>
+              <p className="hint">
+                Nereye tıklanacağını bu bilgisayarda çalışan küçük bir model bulur (GoClick-TR). İnternete
+                ekran görüntüsü göndermez, tıklama başına yaklaşık 1 saniye sürer.
+              </p>
+              {!localModel.installed && !localModel.downloading && (
+                <div className="row">
+                  <Button appearance="primary" onClick={() => void downloadLocalModel()}>
+                    Modeli indir ({localModel.size_mb} MB)
+                  </Button>
+                </div>
+              )}
+              {localModel.downloading && (
+                <>
+                  <ProgressBar value={localModel.progress} thickness="large" aria-label="Model indiriliyor" />
+                  <p className="hint">İndiriliyor: %{Math.round(localModel.progress * 100)}</p>
+                </>
+              )}
+              {localModel.installed && !localModel.loaded && !localModel.error && (
+                <p className="hint">Model yükleniyor…</p>
+              )}
+              {localModel.error && (
+                <MessageBar intent="error">
+                  <MessageBarBody>{localModel.error}</MessageBarBody>
+                </MessageBar>
+              )}
+              <Switch
+                className="switch"
+                disabled={!localModel.loaded}
+                checked={settings.local_grounder && localModel.loaded}
+                onChange={(_, d) => void saveSettings({ ...settings, local_grounder: d.checked })}
+                label="Tıklanacak yeri yerel modele sor"
               />
             </section>
           )}

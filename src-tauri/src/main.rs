@@ -47,6 +47,8 @@ fn main() {
             src_tauri::commands::agent_set_eleven_key,
             src_tauri::commands::agent_eleven_key_present,
             src_tauri::commands::agent_tts,
+            src_tauri::commands::local_model_status,
+            src_tauri::commands::local_model_download,
         ])
         .run(tauri::generate_context!())
         .expect("Tauri uygulaması başlatılamadı");

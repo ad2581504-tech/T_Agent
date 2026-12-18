@@ -1,0 +1,35 @@
+name: GoClick (Windows)
+
+# Yerel konumlandırıcının Windows'ta gerçek modelle (paketteki onnxruntime.dll) çalıştığını dener.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "agent-goclick/**", ".github/workflows/goclick-win.yml" ]
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Model paketini al (taslak sürüm)
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          id=$(gh api repos/${{ github.repository }}/releases --jq '.[]|select(.tag_name=="model-goclick-tr-r2")|.assets[0].id')
+          gh api -H "Accept: application/octet-stream" repos/${{ github.repository }}/releases/assets/$id > m.zip
+          sha256sum m.zip
+          mkdir -p model && unzip -q m.zip -d model && ls -la model
+      - name: Gerçek modelle test
+        shell: bash
+        run: |
+          export GOCLICK_DIR="$PWD/model" ORT_DYLIB_PATH="$PWD/model/onnxruntime.dll"
+          cargo test --release -p agent-goclick -- --nocapture 2>&1 | tee goclick-win.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: goclick-win, path: goclick-win.txt }

@@ -307,3 +307,20 @@ pub fn agent_audit_view(state: State<'_, AppState>, limit: usize) -> AuditView {
         entries: state.audit.tail(limit),
     }
 }
+
+// ---------------------------------------------------------------------------
+// Yerel konumlandırıcı (GoClick-TR)
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn local_model_status(state: State<'_, AppState>) -> crate::local_model::LocalModelStatus {
+    state.local_model.status()
+}
+
+/// Modeli indirir ve yükler; ilerleme `local_model_status` ile okunur.
+#[tauri::command]
+pub async fn local_model_download(state: State<'_, AppState>) -> CommandResult<()> {
+    std::sync::Arc::clone(&state.local_model)
+        .download(std::sync::Arc::clone(&state.runtime))
+        .await
+}

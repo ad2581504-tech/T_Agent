@@ -5,4 +5,5 @@
 
 pub mod commands;
 pub mod ipc;
+pub mod local_model;
 pub mod state;

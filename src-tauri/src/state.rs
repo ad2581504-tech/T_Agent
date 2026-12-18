@@ -38,6 +38,8 @@ pub struct AppState {
     pub audit: Arc<AuditLog>,
     pub permissions: Arc<PermissionManager>,
     pub budget: Arc<Budget>,
+    /// Cihazdaki konumlandırıcı modeli (GoClick-TR).
+    pub local_model: Arc<crate::local_model::LocalModel>,
 }
 
 impl AppState {
@@ -136,6 +138,13 @@ impl AppState {
             });
         }));
 
+        // Yerel konumlandırıcı kuruluysa arka planda yüklenir (birkaç saniye).
+        let local_model = crate::local_model::LocalModel::new(&app_dir);
+        {
+            let (lm, rt) = (Arc::clone(&local_model), Arc::clone(&runtime));
+            std::thread::spawn(move || lm.load_into(&rt));
+        }
+
         // Global kill switch: Ctrl+Alt+Shift+K (uygulama odakta olmasa da).
         let hotkey_runtime = Arc::clone(&runtime);
         agent_windows::spawn_kill_hotkey(Arc::new(move || {
@@ -155,6 +164,7 @@ impl AppState {
                 audit,
                 permissions,
                 budget,
+                local_model,
             },
             event_rx,
         ))
