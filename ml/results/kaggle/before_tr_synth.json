@@ -5,13 +5,13 @@
  "zoom": 1.0,
  "n": 385,
  "acc": {
-  "ALL": 57.14,
+  "ALL": 57.4,
   "android": 78.12,
   "android/icon": 23.08,
   "android/text": 92.16,
-  "win": 46.69,
+  "win": 47.08,
   "win/icon": 4.49,
-  "win/text": 69.05
+  "win/text": 69.64
  },
  "count": {
   "win/icon": 89,
@@ -22,7 +22,7 @@
   "android": 128,
   "android/text": 102
  },
- "sec_per_sample": 0.132,
+ "sec_per_sample": 0.136,
  "device": "cuda",
  "misses": [
   {
@@ -53,7 +53,7 @@
    ],
    "pred": [
     276,
-    307
+    334
    ],
    "size": [
     1920,
@@ -106,8 +106,8 @@
     145
    ],
    "pred": [
-    396,
-    126
+    383,
+    429
    ],
    "size": [
     1920,
@@ -394,8 +394,8 @@
     145
    ],
    "pred": [
-    1775,
-    26
+    393,
+    293
    ],
    "size": [
     1920,
@@ -456,6 +456,24 @@
     2401
    ],
    "group": "android/icon"
+  },
+  {
+   "q": "artı simgesi",
+   "box": [
+    10,
+    108,
+    91,
+    148
+   ],
+   "pred": [
+    62,
+    204
+   ],
+   "size": [
+    3200,
+    1800
+   ],
+   "group": "win/text"
   },
   {
    "q": "gönder",
@@ -530,7 +548,7 @@
    "group": "android/text"
   },
   {
-   "q": "Fatura_Aralık.mp3",
+   "q": "İndirilenler.jpg",
    "box": [
     220,
     348,
@@ -538,8 +556,8 @@
     376
    ],
    "pred": [
-    284,
-    195
+    111,
+    260
    ],
    "size": [
     1600,
@@ -575,7 +593,7 @@
    ],
    "pred": [
     287,
-    251
+    223
    ],
    "size": [
     1920,
@@ -592,8 +610,8 @@
     148
    ],
    "pred": [
-    136,
-    316
+    347,
+    208
    ],
    "size": [
     3200,
@@ -760,24 +778,6 @@
    "size": [
     1600,
     900
-   ],
-   "group": "win/text"
-  },
-  {
-   "q": "\"Adres çubuğu\" kutusu",
-   "box": [
-    104,
-    46,
-    1114,
-    76
-   ],
-   "pred": [
-    114,
-    136
-   ],
-   "size": [
-    1366,
-    768
    ],
    "group": "win/text"
   },
@@ -1124,6 +1124,24 @@
    "group": "win/icon"
   },
   {
+   "q": "\"Tatil Fotoğrafları\" dosyasına tıkla",
+   "box": [
+    330,
+    222,
+    1920,
+    261
+   ],
+   "pred": [
+    429,
+    320
+   ],
+   "size": [
+    1920,
+    1080
+   ],
+   "group": "win/text"
+  },
+  {
    "q": "Pil ayarını aç/kapat",
    "box": [
     753,
@@ -1402,8 +1420,8 @@
     145
    ],
    "pred": [
-    2437,
-    395
+    2440,
+    433
    ],
    "size": [
     3200,
@@ -1502,6 +1520,24 @@
    "group": "win/icon"
   },
   {
+   "q": "sırala",
+   "box": [
+    279,
+    84,
+    353,
+    116
+   ],
+   "pred": [
+    251,
+    285
+   ],
+   "size": [
+    1366,
+    768
+   ],
+   "group": "win/text"
+  },
+  {
    "q": "pencereyi büyüt simgesi",
    "box": [
     3090,
@@ -1518,24 +1554,6 @@
     1800
    ],
    "group": "win/icon"
-  },
-  {
-   "q": "\"Videolar\" yazan yer",
-   "box": [
-    0,
-    345,
-    219,
-    373
-   ],
-   "pred": [
-    101,
-    388
-   ],
-   "size": [
-    1920,
-    1080
-   ],
-   "group": "win/text"
   },
   {
    "q": "metni kalın yap simgesi",
@@ -2438,24 +2456,6 @@
    "group": "win/text"
   },
   {
-   "q": "\"Görüntüle\" yazan yer",
-   "box": [
-    444,
-    108,
-    565,
-    148
-   ],
-   "pred": [
-    62,
-    129
-   ],
-   "size": [
-    3200,
-    1800
-   ],
-   "group": "win/text"
-  },
-  {
    "q": "güç düğmesi",
    "box": [
     1906,
@@ -2578,24 +2578,6 @@
    "size": [
     1920,
     1080
-   ],
-   "group": "win/text"
-  },
-  {
-   "q": "\"Alışveriş Listesi.pdf\" yazan yer",
-   "box": [
-    275,
-    330,
-    3200,
-    365
-   ],
-   "pred": [
-    366,
-    314
-   ],
-   "size": [
-    3200,
-    1800
    ],
    "group": "win/text"
   },
