@@ -43,7 +43,8 @@ jobs:
           want = os.environ.get("PICK") or ""
           flash = [n for n in names if re.fullmatch(r"gemini-[0-9.]+-flash", n)]
           flash.sort(key=lambda n: [int(x) for x in re.findall(r"\d+", n)], reverse=True)
-          cands = ([want] if want else []) + flash + [n for n in ("gemini-flash-latest",) if n in names]
+          extra = ("gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemma-4-31b-it")
+          cands = ([want] if want else []) + flash + [n for n in extra if n in names]
           import urllib.request, time
           def ok(m):
               req = urllib.request.Request(
@@ -51,7 +52,7 @@ jobs:
                   data=json.dumps({"contents": [{"parts": [{"text": "ping"}]}]}).encode(),
                   headers={"x-goog-api-key": os.environ["K"], "Content-Type": "application/json"})
               try:
-                  urllib.request.urlopen(req, timeout=60); return True
+                  urllib.request.urlopen(req, timeout=150); return True
               except Exception as e:
                   print(f"{m}: {getattr(e, 'code', e)}"); return False
           pick = next((m for m in cands if ok(m)), None)
