@@ -315,6 +315,22 @@ pub fn draw(
         }
     }
 
+    // --- Ajan imleci: turkuaz ok, beyaz kenar, yumuşak gölge ve parıltı.
+    // Gerçek imlecin üstüne biraz büyük çizilir; görev boyunca hep görünür.
+    let press = if state.click_at.is_some() { 0.9 } else { 1.0 };
+    let scale = ARROW_SCALE * press;
+    if let Some(halo) = circle_path(cx, cy, 14.0) {
+        fill(pixmap, &halo, GLOW.0, GLOW.1, GLOW.2, a(0.16));
+    }
+    if let Some(shadow) = arrow_path(cx + 1.5, cy + 3.0, scale) {
+        fill(pixmap, &shadow, COAL.0, COAL.1, COAL.2, a(0.35));
+    }
+    if let Some(arrow) = arrow_path(cx, cy, scale) {
+        stroke(pixmap, &arrow, (255, 255, 255, a(1.0)), 3.0);
+        fill(pixmap, &arrow, GLOW.0, GLOW.1, GLOW.2, a(1.0));
+        stroke(pixmap, &arrow, (LINE.0, LINE.1, LINE.2, a(0.9)), 1.0);
+    }
+
     // --- Klavye rozeti: ne yazıldığı / hangi tuşa basıldığı ---
     let typing = state.cursor_style == CursorStyle::Typing && state.typing_since.is_some();
     if !typing && state.cursor_style != CursorStyle::Alert {
@@ -398,6 +414,30 @@ pub fn draw(
             }
         }
     }
+}
+
+/// Ok imleci çokgeni (uç 0,0; piksel).
+const ARROW: [(f32, f32); 7] = [
+    (0.0, 0.0),
+    (0.0, 22.0),
+    (5.6, 17.2),
+    (9.6, 25.6),
+    (13.4, 23.9),
+    (9.5, 15.8),
+    (16.6, 15.8),
+];
+/// Ok ölçeği: sistem imlecini örtecek kadar büyük.
+const ARROW_SCALE: f32 = 1.9;
+
+/// Ok imleci yolu (uç `x, y`, `scale` ölçekli).
+fn arrow_path(x: f32, y: f32, scale: f32) -> Option<Path> {
+    let mut pb = PathBuilder::new();
+    pb.move_to(x, y);
+    for (px, py) in ARROW.iter().skip(1) {
+        pb.line_to(x + px * scale, y + py * scale);
+    }
+    pb.close();
+    pb.finish()
 }
 
 fn circle_path(cx: f32, cy: f32, r: f32) -> Option<Path> {
@@ -491,8 +531,13 @@ mod tests {
         let i = (60 * 200 + 120) * 4;
         assert!(pixmap.data()[i + 3] > 60, "iz çizilmeli");
         assert!(pixmap.data()[i + 1] > pixmap.data()[i], "iz turkuaz olmalı");
-        // Ok imleci yok: gerçek imleç kullanılır, imlecin altı boş.
-        assert_eq!(alpha_at(&pixmap, 150, 80), 0);
+        // Ucun sağ altında turkuaz ajan oku görünür; uzak köşe boş.
+        let (x, y) = (
+            state.cursor_pos.0 as usize + 4,
+            state.cursor_pos.1 as usize + 14,
+        );
+        assert_eq!(alpha_at(&pixmap, x, y), 255, "ajan oku çizilmeli");
+        assert_eq!(alpha_at(&pixmap, 100, 30), 0);
     }
 
     #[test]
