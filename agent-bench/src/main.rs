@@ -35,6 +35,11 @@ struct Args {
     allow_kill: bool,
     /// Hızlı komutlar (modele sormadan doğrudan çalıştırma) kapalı mı?
     no_fast_path: bool,
+    /// GoClick-TR model klasörü (verilirse yerel konumlandırıcı açılır).
+    local_grounder: Option<PathBuf>,
+    /// `compare` için iki perf.json.
+    before: Option<PathBuf>,
+    after: Option<PathBuf>,
 }
 
 fn parse_args() -> Result<Args, String> {
@@ -61,6 +66,9 @@ fn parse_args() -> Result<Args, String> {
             "--out" => a.out = PathBuf::from(val()?),
             "--results" => a.results = Some(PathBuf::from(val()?)),
             "--allow-kill" => a.allow_kill = true,
+            "--local-grounder" => a.local_grounder = Some(PathBuf::from(val()?)),
+            "--before" => a.before = Some(PathBuf::from(val()?)),
+            "--after" => a.after = Some(PathBuf::from(val()?)),
             "--fast-path" => {
                 a.no_fast_path = match val()?.as_str() {
                     "on" | "açık" | "acik" => false,
@@ -88,7 +96,9 @@ kullanım:\n  tr-winbench validate [--tasks DOSYA]\n  \
 tr-winbench run [--tasks DOSYA] [--model MODEL]... [--verifier-model MODEL] [--no-verify]\n                  \
 [--only id1,id2] [--category KATEGORİ] [--repeat N] [--out KLASÖR] [--allow-kill]\n                  \
 [--fast-path on|off]\n  \
-tr-winbench report --results results.jsonl [--tasks DOSYA]\n\n\
+tr-winbench report --results results.jsonl [--tasks DOSYA]\n  \
+tr-winbench compare --before perf.json --after perf.json\n\n\
+--local-grounder KLASÖR: GoClick-TR modelini yükleyip yerel konumlandırıcıyı açar.\n\
 --allow-kill: görev öncesi Not Defteri/Hesap Makinesi gibi uygulamaları kapatır\n\
 (kaydedilmemiş verileriniz kaybolabilir; önce kaydedin).\n\
 --fast-path off: basit komutlar da modele sorulur (karşılaştırma için; raporda\n\
@@ -116,6 +126,7 @@ fn main() -> ExitCode {
             println!("{} {}: {} görev geçerli", s.name, s.version, s.tasks.len());
         }),
         "report" => report(&args),
+        "compare" => compare(&args),
         "run" => run(&args),
         _ => {
             usage();
@@ -144,6 +155,19 @@ fn report(args: &Args) -> Result<(), String> {
         .map(|l| serde_json::from_str(l).map_err(|e| e.to_string()))
         .collect::<Result<_, _>>()?;
     println!("{}", markdown_report(&suite, &results));
+    Ok(())
+}
+
+/// İki hız ölçümünü (perf.json) karşılaştırır: önce/sonra tablosu + karar.
+fn compare(args: &Args) -> Result<(), String> {
+    let load =
+        |p: &Option<PathBuf>, name: &str| -> Result<agent_bench::perf::PerfSummary, String> {
+            let p = p.as_ref().ok_or(format!("--{name} gerekli"))?;
+            let t = std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
+            serde_json::from_str(&t).map_err(|e| format!("{}: {e}", p.display()))
+        };
+    let (b, a) = (load(&args.before, "before")?, load(&args.after, "after")?);
+    println!("{}", agent_bench::perf::compare_markdown(&b, &a));
     Ok(())
 }
 
@@ -180,6 +204,7 @@ mod windows_run {
     use agent_core::audit::AuditLog;
     use agent_core::budget::Budget;
     use agent_core::error::AgentError;
+    use agent_core::failover::{FailoverConfig, FailoverProvider};
     use agent_core::guard_model::GuardModel;
     use agent_core::permission::PermissionManager;
     use agent_core::provider::Provider;
@@ -233,21 +258,32 @@ mod windows_run {
                 .set(cap, true, false)
                 .map_err(|e| e.to_string())?;
         }
+        // Uygulamayla aynı sağlayıcı: EVREN (EVREN_API_KEY) + aynı yedek
+        // model zinciri. NIM_API_KEY / kayıtlı anahtar eski kurulumlar içindir.
         let store = agent_windows::create_secure_store().map_err(|e| e.to_string())?;
         let mut config = NimConfig::from_env();
-        if let Ok(Some(k)) = store.get("nim_api_key") {
+        if let Ok(k) = std::env::var("EVREN_API_KEY") {
             if !k.trim().is_empty() {
-                config.api_key = k;
+                config.api_key = k.trim().to_string();
             }
         }
         if config.api_key.trim().is_empty() {
-            return Err(
-                "NVIDIA NIM API anahtarı yok: uygulamada kaydedin veya NIM_API_KEY ayarlayın"
-                    .into(),
-            );
+            if let Ok(Some(k)) = store.get("nim_api_key") {
+                config.api_key = k.trim().to_string();
+            }
         }
-        let provider: Arc<dyn Provider> =
-            Arc::new(NimProvider::new(config).map_err(|e| e.to_string())?);
+        if config.api_key.trim().is_empty() {
+            return Err("API anahtarı yok: EVREN_API_KEY ortam değişkenini ayarlayın".into());
+        }
+        let failover = FailoverProvider::new(
+            Arc::new(NimProvider::new(config).map_err(|e| e.to_string())?),
+            None,
+        );
+        failover.configure(FailoverConfig {
+            fallback_models: RuntimeSettings::default().fallback_models,
+            ..FailoverConfig::default()
+        });
+        let provider: Arc<dyn Provider> = Arc::new(failover);
 
         let (tx, mut rx) = mpsc::unbounded_channel::<AgentEvent>();
         let runtime = Arc::new(AgentRuntime::new(RuntimeDeps {
@@ -263,6 +299,19 @@ mod windows_run {
             risk: Arc::new(RiskClassifier::new(Vec::new())),
             events: tx,
         }));
+        // Uygulamanın varsayılan ayarları (EVREN modeli, doğrulama, hızlı komut).
+        runtime.set_settings(RuntimeSettings {
+            local_grounder: args.local_grounder.is_some(),
+            ..RuntimeSettings::default()
+        });
+        if let Some(dir) = &args.local_grounder {
+            let lib = dir.join("onnxruntime.dll");
+            let g = agent_goclick::GoClick::load(dir, lib.is_file().then_some(lib))
+                .map_err(|e| format!("yerel konumlandırıcı yüklenemedi: {e}"))?;
+            runtime.set_local_grounder(Some(Arc::new(g)));
+            eprintln!("Yerel konumlandırıcı (GoClick-TR) yüklendi.");
+        }
+
         let kill_rt = Arc::clone(&runtime);
         let aborted = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let abort_flag = Arc::clone(&aborted);
@@ -425,6 +474,7 @@ mod windows_run {
                         summary: summary.chars().take(300).collect(),
                         checks,
                         started_at,
+                        stages: runtime.stage_timings(),
                     };
                     eprintln!(
                         "  {} | ajan: {:?}{} | {} tur, {:.0} sn, {} token",
@@ -457,6 +507,32 @@ mod windows_run {
                 }
             }
         }
+
+        let label = format!(
+            "{}{}",
+            models.join(","),
+            if args.local_grounder.is_some() {
+                " + GoClick-TR"
+            } else {
+                ""
+            }
+        );
+        let perf = agent_bench::perf::summarize(&label, &all);
+        std::fs::write(
+            args.out.join("perf.json"),
+            serde_json::to_string_pretty(&perf).map_err(|e| e.to_string())?,
+        )
+        .map_err(|e| e.to_string())?;
+        for t in &perf.tasks {
+            println!(
+                "{}: medyan {:.1} sn ({:.1}-{:.1}), başarı {}/{}",
+                t.task_id, t.median_s, t.min_s, t.max_s, t.success, t.runs
+            );
+        }
+        println!(
+            "Toplam medyan {:.1} sn, başarı {}/{}; aşamalar (ms): {:?}",
+            perf.total_median_s, perf.success, perf.runs, perf.stages_total_ms
+        );
 
         let md = markdown_report(&suite, &all);
         let md_path = args.out.join("summary.md");

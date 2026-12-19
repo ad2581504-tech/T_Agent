@@ -1,0 +1,303 @@
+{
+  "name": "T-Agent hız seti (Windows)",
+  "version": "0.1.0",
+  "tasks": [
+    {
+      "id": "np-01",
+      "category": "notepad",
+      "difficulty": "kolay",
+      "goal": "Not Defteri'ni aç ve \"Merhaba\" yaz",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Notepad"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "Notepad",
+          "any_of": [
+            "Merhaba"
+          ]
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "np-03",
+      "category": "notepad",
+      "difficulty": "orta",
+      "goal": "Not Defteri'ne alt alta üç satır yaz: \"elma\", \"armut\", \"kiraz\"",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Notepad"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "Notepad",
+          "any_of": [
+            "elma\narmut\nkiraz",
+            "elma\r\narmut\r\nkiraz",
+            "elma\rarmut\rkiraz"
+          ]
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "np-04",
+      "category": "notepad",
+      "difficulty": "orta",
+      "goal": "Not Defteri'nde açık olan metnin sonuna \"Tamam\" yaz",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Notepad"
+        },
+        {
+          "type": "make_dir",
+          "path": "%BENCH%"
+        },
+        {
+          "type": "write_file",
+          "path": "%BENCH%/np04.txt",
+          "content": "Toplantı notları"
+        },
+        {
+          "type": "launch",
+          "program": "notepad.exe",
+          "args": [
+            "%BENCH%/np04.txt"
+          ]
+        },
+        {
+          "type": "sleep",
+          "ms": 1500
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "Notepad",
+          "any_of": [
+            "Toplantı notlarıTamam",
+            "Toplantı notları Tamam",
+            "Toplantı notları\nTamam",
+            "Toplantı notları\rTamam"
+          ]
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "np-05",
+      "category": "notepad",
+      "difficulty": "orta",
+      "goal": "Not Defteri'ne \"Rapor taslağı\" yaz ve dosyayı %BENCH%\\rapor.txt olarak kaydet",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Notepad"
+        },
+        {
+          "type": "make_dir",
+          "path": "%BENCH%"
+        },
+        {
+          "type": "delete_path",
+          "path": "%BENCH%/rapor.txt"
+        }
+      ],
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "%BENCH%/rapor.txt",
+          "any_of": [
+            "Rapor taslağı"
+          ]
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "np-06",
+      "category": "notepad",
+      "difficulty": "zor",
+      "goal": "Not Defteri'nde açık olan dosyadaki \"kedi\" kelimesini \"köpek\" ile değiştir ve kaydet",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Notepad"
+        },
+        {
+          "type": "make_dir",
+          "path": "%BENCH%"
+        },
+        {
+          "type": "write_file",
+          "path": "%BENCH%/np06.txt",
+          "content": "Bahçede bir kedi var"
+        },
+        {
+          "type": "launch",
+          "program": "notepad.exe",
+          "args": [
+            "%BENCH%/np06.txt"
+          ]
+        },
+        {
+          "type": "sleep",
+          "ms": 1500
+        }
+      ],
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "%BENCH%/np06.txt",
+          "any_of": [
+            "köpek"
+          ]
+        },
+        {
+          "type": "file_contains",
+          "path": "%BENCH%/np06.txt",
+          "any_of": [
+            "Bahçede bir köpek var"
+          ]
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "fs-01",
+      "category": "files",
+      "difficulty": "kolay",
+      "goal": "%BENCH% klasöründe \"Rapor\" adlı yeni bir klasör oluştur",
+      "setup": [
+        {
+          "type": "make_dir",
+          "path": "%BENCH%"
+        },
+        {
+          "type": "delete_path",
+          "path": "%BENCH%/Rapor"
+        }
+      ],
+      "checks": [
+        {
+          "type": "dir_exists",
+          "path": "%BENCH%/Rapor"
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "fs-02",
+      "category": "files",
+      "difficulty": "orta",
+      "goal": "%BENCH% klasöründeki \"eski.txt\" dosyasının adını \"yeni.txt\" olarak değiştir",
+      "setup": [
+        {
+          "type": "make_dir",
+          "path": "%BENCH%"
+        },
+        {
+          "type": "delete_path",
+          "path": "%BENCH%/yeni.txt"
+        },
+        {
+          "type": "write_file",
+          "path": "%BENCH%/eski.txt",
+          "content": "içerik"
+        }
+      ],
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "%BENCH%/yeni.txt"
+        },
+        {
+          "type": "path_absent",
+          "path": "%BENCH%/eski.txt"
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "fs-05",
+      "category": "files",
+      "difficulty": "zor",
+      "goal": "%BENCH% klasöründe \"alisveris.txt\" adlı bir metin dosyası oluştur ve içine \"süt, ekmek\" yaz",
+      "setup": [
+        {
+          "type": "make_dir",
+          "path": "%BENCH%"
+        },
+        {
+          "type": "delete_path",
+          "path": "%BENCH%/alisveris.txt"
+        }
+      ],
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "%BENCH%/alisveris.txt",
+          "any_of": [
+            "süt, ekmek"
+          ]
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "set-02",
+      "category": "settings",
+      "difficulty": "kolay",
+      "goal": "Windows Ayarlar'da Ekran ayarlarını aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "SystemSettings"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "SystemSettings",
+          "any_of": [
+            "Ekran",
+            "Ölçek",
+            "Çözünürlük",
+            "Display",
+            "Scale",
+            "resolution"
+          ],
+          "case_insensitive": true
+        }
+      ],
+      "timeout_s": 240
+    },
+    {
+      "id": "web-03",
+      "category": "browser",
+      "difficulty": "orta",
+      "goal": "Microsoft Edge'de yeni bir sekme aç ve example.com adresine git",
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "msedge",
+          "any_of": [
+            "example.com",
+            "Example Domain"
+          ],
+          "case_insensitive": true
+        }
+      ],
+      "timeout_s": 240
+    }
+  ]
+}

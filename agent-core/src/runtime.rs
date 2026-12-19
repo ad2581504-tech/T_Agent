@@ -8,10 +8,10 @@
 //! 5. Guard model taraması (prompt injection → engelle + uyarı)
 //! 6. Eylem yürütme + denetim kaydı
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -278,7 +278,16 @@ pub struct AgentRuntime {
     last_cursor: Mutex<Option<(f64, f64)>>,
     /// Cihazdaki konumlandırıcı (model indirilip yüklendiyse).
     local_grounder: RwLock<Option<Arc<dyn LocalGrounder>>>,
+    /// Son görevin aşama süreleri (ölçüm için; her görevin başında sıfırlanır).
+    stage_times: Mutex<BTreeMap<&'static str, StageTiming>>,
     config: RuntimeConfig,
+}
+
+/// Bir aşamanın görev içindeki toplam süresi ve kaç kez çalıştığı.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct StageTiming {
+    pub total_ms: f64,
+    pub count: u32,
 }
 
 /// Modele giden ekran görüntüsü ve ölçeği.
@@ -386,6 +395,7 @@ impl AgentRuntime {
             running: AtomicBool::new(false),
             last_cursor: Mutex::new(None),
             local_grounder: RwLock::new(None),
+            stage_times: Mutex::new(BTreeMap::new()),
             config: RuntimeConfig::default(),
         }
     }
@@ -407,6 +417,35 @@ impl AgentRuntime {
     }
 
     /// Zaman aşımı / tur ayarlarını değiştirir (testler ve gelişmiş kullanım).
+    /// Aşama süresini ekler. Aşamalar: capture, parse (UIA + metin
+    /// maskeleme), redact (parola karartma + işaretler), encode, guard,
+    /// model_first_token / model (planlayıcı), grounding, action, wait, verify.
+    fn add_stage(&self, stage: &'static str, elapsed: Duration) {
+        if let Ok(mut m) = self.stage_times.lock() {
+            let t = m.entry(stage).or_default();
+            t.total_ms += elapsed.as_secs_f64() * 1000.0;
+            t.count += 1;
+        }
+    }
+
+    /// Bekleme (yerleşme, odak, imleç süzülmesi) süresini ölçerek uyur.
+    async fn pause(&self, d: Duration) {
+        if d.is_zero() {
+            return;
+        }
+        let t = Instant::now();
+        tokio::time::sleep(d).await;
+        self.add_stage("wait", t.elapsed());
+    }
+
+    /// Son görevin aşama sürelerini verir (ölçüm aracı için).
+    pub fn stage_timings(&self) -> BTreeMap<String, StageTiming> {
+        self.stage_times
+            .lock()
+            .map(|m| m.iter().map(|(k, v)| (k.to_string(), *v)).collect())
+            .unwrap_or_default()
+    }
+
     pub fn with_config(mut self, config: RuntimeConfig) -> Self {
         self.config = config;
         self
@@ -621,13 +660,18 @@ impl AgentRuntime {
             .capture
             .lock()
             .map_err(|_| AgentError::Capture("yakalama kilidi bozuk".into()))?;
+        let t = Instant::now();
         let mut frame = cap.capture()?;
+        self.add_stage("capture", t.elapsed());
         let backend = cap.backend_name().to_string();
 
+        let t = Instant::now();
         let mut parsed = self.parser.parse(&frame)?;
+        self.add_stage("parse", t.elapsed());
         parsed.backend = format!("{backend}+{}", parsed.backend);
 
         // KVKK: parola alanları modele giden görüntüde karartılır.
+        let t = Instant::now();
         let redacted = redact_password_fields(&mut frame, &parsed.elements);
         if redacted > 0 {
             tracing::debug!(redacted, "parola alanları görüntüde karartıldı");
@@ -644,7 +688,10 @@ impl AgentRuntime {
             crate::som::draw_marks(&mut frame, &marks, scale) > 0
         };
 
+        self.add_stage("redact", t.elapsed());
+
         // Aynı kare küçültülüp kodlanır; ekran ikinci kez yakalanmaz.
+        let t = Instant::now();
         let png = cap
             .encode_png(&frame, self.config.screenshot_max_width)
             .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
@@ -662,6 +709,7 @@ impl AgentRuntime {
             })
         });
         parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
+        self.add_stage("encode", t.elapsed());
 
         // Yerel konumlandırıcı açıksa görüntüyü planlayıcı beklenirken kodlat:
         // sonradan gelen hedef aramasında yalnızca kısa çözme adımı kalır.
@@ -677,7 +725,9 @@ impl AgentRuntime {
             }
         }
 
+        let t = Instant::now();
         let verdict = self.guard.scan_observation(&parsed);
+        self.add_stage("guard", t.elapsed());
         if !verdict.warnings.is_empty() {
             self.audit.log_guard(&verdict.warnings, "warn");
             self.emit(AgentEvent::GuardAlert {
@@ -871,6 +921,10 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             ));
         }
 
+        if let Ok(mut m) = self.stage_times.lock() {
+            m.clear();
+        }
+
         // Acil durdurma, beklemede olan model çağrısını da keser: görev
         // geleceği bırakılır (HTTP isteği iptal olur), adımlar arası kontrolü
         // beklemeden döner.
@@ -980,8 +1034,10 @@ tıklayıp tekrar deneyin.",
                 if self.kill.is_active() {
                     return Err(AgentError::Killed);
                 }
-                tokio::time::sleep(Duration::from_millis(40)).await;
+                self.pause(Duration::from_millis(40)).await;
+                let t = Instant::now();
                 let outcome = self.executor.execute(&step.action).await?;
+                self.add_stage("action", t.elapsed());
                 if !outcome.success {
                     return Err(AgentError::Action(outcome.detail));
                 }
@@ -1030,7 +1086,7 @@ tıklayıp tekrar deneyin.",
             {
                 return true;
             }
-            tokio::time::sleep(Duration::from_millis(200)).await;
+            self.pause(Duration::from_millis(200)).await;
         }
         false
     }
@@ -1041,7 +1097,8 @@ tıklayıp tekrar deneyin.",
             return None;
         }
         for attempt in 0..3 {
-            tokio::time::sleep(Duration::from_millis(if attempt == 0 { 400 } else { 700 })).await;
+            self.pause(Duration::from_millis(if attempt == 0 { 400 } else { 700 }))
+                .await;
             let obs = self.observe_blocking().ok()?;
             let mut texts: Vec<&str> = vec![obs.parsed.text_dump.as_str()];
             for e in &obs.parsed.elements {
@@ -1217,12 +1274,12 @@ uygulanmadı. Farklı bir yol seç (başka öğe, klavye kısayolu veya önce do
                     Action::TypeText { .. } | Action::PressKeys { .. }
                 );
                 if is_keyboard && last_was_click {
-                    tokio::time::sleep(self.config.focus_settle).await;
+                    self.pause(self.config.focus_settle).await;
                 }
 
                 let needs_point = step.target.is_some() || action_point(&step.action).is_some();
                 if screen_dirty && needs_point {
-                    tokio::time::sleep(self.config.settle).await;
+                    self.pause(self.config.settle).await;
                     let fresh = self.observe(&mut st.guard_approved).await?;
                     screen_dirty = false;
                     if step.target.is_none() && fresh.signature() != sig {
@@ -1238,7 +1295,10 @@ yeniden planlanıyor."
                 }
                 let mut pre_grounded = false;
                 if let Some(target) = step.target.clone() {
-                    if !self.resolve_target(step, &cur).await {
+                    let t = Instant::now();
+                    let found = self.resolve_target(step, &cur).await;
+                    self.add_stage("grounding", t.elapsed());
+                    if !found {
                         step.status = StepStatus::Skipped;
                         let detail = format!("'{target}' ekranda bulunamadı");
                         self.emit(AgentEvent::StepEnd {
@@ -1293,7 +1353,7 @@ yeniden planlanıyor."
             }
 
             if acted {
-                tokio::time::sleep(self.config.settle).await;
+                self.pause(self.config.settle).await;
             }
 
             if let Some(summary) = claimed_done {
@@ -1303,7 +1363,10 @@ yeniden planlanıyor."
                 // Bu turda eylem yapıldıysa ekran değişmiştir; her durumda
                 // doğrulama TAZE bir gözlemle yapılır.
                 let fresh = self.observe(&mut st.guard_approved).await?;
-                let verdict = match self.verify_completion(goal, &summary, &fresh).await {
+                let t = Instant::now();
+                let verified = self.verify_completion(goal, &summary, &fresh).await;
+                self.add_stage("verify", t.elapsed());
+                let verdict = match verified {
                     Ok(v) => v,
                     // Doğrulama servisine ulaşılamadı (ör. NIM 503 "Overloaded"):
                     // yapılmış iş çöpe atılmaz, ama sonuç "doğrulandı" diye de
@@ -1438,8 +1501,18 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             image_png_b64: obs.image.as_ref().map(|i| i.png_b64.as_str()),
             elements_json: Some(&elements_json),
         };
-        let started = std::time::Instant::now();
-        let first = planner.plan(goal, history, observation, |_| {}).await?;
+        let started = Instant::now();
+        let mut first_token: Option<Duration> = None;
+        let first = planner
+            .plan(goal, history, observation, |_| {
+                first_token.get_or_insert_with(|| started.elapsed());
+            })
+            .await;
+        self.add_stage("model", started.elapsed());
+        if let Some(d) = first_token {
+            self.add_stage("model_first_token", d);
+        }
+        let first = first?;
         if let Ok(p) = &first.plan {
             self.emit(AgentEvent::Log {
                 level: "info".into(),
@@ -1463,9 +1536,12 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
 döndür: {\"thought\":\"...\",\"steps\":[...]}"
                         .into(),
                 );
+                let t = Instant::now();
                 let second = planner
                     .plan(goal, &retry_history, observation, |_| {})
-                    .await?;
+                    .await;
+                self.add_stage("model", t.elapsed());
+                let second = second?;
                 self.record_usage(&settings.model, &second.usage);
                 second.plan
             }
@@ -1780,7 +1856,10 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         let model_action = if pre_grounded {
             step.action.clone()
         } else {
-            self.ground_action(step, obs).await
+            let t = Instant::now();
+            let a = self.ground_action(step, obs).await;
+            self.add_stage("grounding", t.elapsed());
+            a
         };
         let (action, target) = self.to_screen_action(&model_action, obs.scale());
         let classification = self.risk.classify(&action, target.as_ref());
@@ -1899,7 +1978,7 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 if let Ok(mut c) = self.last_cursor.lock() {
                     *c = Some((x, y));
                 }
-                tokio::time::sleep(self.config.cursor_glide).await;
+                self.pause(self.config.cursor_glide).await;
             } else if action.required_capability().is_some() {
                 // Klavye eylemi: imleç olduğu yerde kalır, niyet balonu güncellenir.
                 let at = self.last_cursor.lock().ok().and_then(|c| *c);
@@ -1921,7 +2000,10 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
-        let outcome = match self.executor.execute(&action).await {
+        let t = Instant::now();
+        let executed = self.executor.execute(&action).await;
+        self.add_stage("action", t.elapsed());
+        let outcome = match executed {
             Ok(o) => o,
             Err(AgentError::Killed) => return Err(AgentError::Killed),
             Err(e) => ActionOutcome {
@@ -2423,6 +2505,22 @@ mod tests {
         // Sanal imleç hedefe gitti ve görev sonunda söndü.
         assert!(overlay.moves.lock().unwrap().contains(&(1100.0, 430.0)));
         assert!(overlay.hidden.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn stage_timings_are_recorded_per_task() {
+        let (rt, _provider, _executor, _overlay) = runtime(vec![
+            r#"{"steps":[{"intent":"Tıkla","action":{"type":"click","x":10,"y":10}}]}"#,
+            r#"{"steps":[{"intent":"Bitir","action":{"type":"done","summary":"Tamam"}}]}"#,
+            r#"{"verified":true,"evidence":"görüldü"}"#,
+        ]);
+        rt.run_goal("tıkla".into()).await.unwrap();
+        let t = rt.stage_timings();
+        assert_eq!(t["model"].count, 2);
+        assert_eq!(t["action"].count, 1);
+        assert_eq!(t["verify"].count, 1);
+        assert!(t["capture"].count >= 3);
+        assert!(t.contains_key("model_first_token"));
     }
 
     #[tokio::test]

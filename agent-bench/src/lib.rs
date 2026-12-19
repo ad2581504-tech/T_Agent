@@ -18,6 +18,8 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+pub mod perf;
+
 // ---------------------------------------------------------------------------
 // Görev şeması
 // ---------------------------------------------------------------------------
@@ -425,6 +427,9 @@ pub struct TaskResult {
     pub summary: String,
     pub checks: Vec<CheckResult>,
     pub started_at: String,
+    /// Aşama süreleri (yakalama, model, eylem…); eski sonuç dosyalarında yok.
+    #[serde(default)]
+    pub stages: BTreeMap<String, agent_core::runtime::StageTiming>,
 }
 
 /// Doğrulayıcı sonuçlarını ve ajan beyanını beklenen sonuca göre birleştirir.
@@ -805,6 +810,7 @@ mod tests {
             summary: String::new(),
             checks: vec![cr(ok)],
             started_at: String::new(),
+            stages: BTreeMap::new(),
         };
         let md = markdown_report(&suite, &[mk("a", true, false), mk("b", false, true)]);
         assert!(md.contains("| m | 2 | 1/2 (%50) | 1 |"), "{md}");
