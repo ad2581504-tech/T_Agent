@@ -1,0 +1,28 @@
+name: EVREN model ölçümü
+
+# Dalış istemi ve 20 gerçek masaüstü ekranıyla EVREN modellerini ölçer.
+# Ölçüm betiği ya da istem değişince (claude/** dalları) veya elle çalışır.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ ".github/scripts/evren-bench.py", "agent-core/src/prompts/**", ".github/workflows/evren-bench.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - run: pip install -q pillow "huggingface_hub<1.0"
+      - name: Ölç
+        env:
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+        run: python3 .github/scripts/evren-bench.py
+      - uses: actions/upload-artifact@v5
+        with:
+          name: evren-bench
+          path: bench/evren/
