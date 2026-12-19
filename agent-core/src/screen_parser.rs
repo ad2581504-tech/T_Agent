@@ -178,6 +178,59 @@ pub fn build_observation_payload(
     serde_json::to_string(&payload).unwrap_or_else(|_| "{\"elements\":[],\"text\":\"\"}".into())
 }
 
+/// Kısa öğe listesi: satır başına `id|tür|ad|değer`, koordinatsız. Model
+/// hedefi numarayla verir; tıklama noktası UIA'nın gerçek ekran koordinatından
+/// gelir. Adsız ve değersiz öğeler atlanır, en fazla `limit` satır. Metin
+/// dökümü en fazla [`TEXT_DUMP_CHARS`] karakter. PII maskelenir.
+pub fn screen_lines(result: &ScreenParseResult, limit: usize) -> String {
+    use crate::redaction::mask_text;
+    let clean = |s: &str| s.replace(['|', '\n', '\r'], " ").trim().to_string();
+    let mut out = String::from("EKRAN (id|tür|ad|değer):");
+    let mut n = 0;
+    for e in observed_elements(result, usize::MAX) {
+        if n >= limit {
+            break;
+        }
+        let name = clean(&mask_text(&e.caption));
+        let value = if e.is_password {
+            String::new()
+        } else {
+            clean(&clip_value(&mask_text(e.text.trim())))
+        };
+        if name.is_empty() && value.is_empty() {
+            continue;
+        }
+        let id = crate::som::mark_label(&e.id).unwrap_or(&e.id);
+        let role = serde_json::to_value(e.role)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_string))
+            .unwrap_or_default();
+        let role = match role.as_str() {
+            "button" => "btn",
+            "hyperlink" => "link",
+            "menu_item" => "menu",
+            "list_item" => "item",
+            "tab_item" => "tab",
+            "check_box" | "checkbox" => "chk",
+            "combo_box" => "combo",
+            "tree_item" => "tree",
+            r => r,
+        }
+        .to_string();
+        out.push_str(&format!("\n{id}|{role}|{name}|{value}"));
+        n += 1;
+    }
+    let text = clean(&mask_text(&result.text_dump));
+    if !text.is_empty() {
+        let short: String = text.chars().take(TEXT_DUMP_CHARS).collect();
+        out.push_str(&format!("\nMETİN: {short}"));
+    }
+    out
+}
+
+/// Kısa listeye eklenen ekran metninin üst sınırı.
+pub const TEXT_DUMP_CHARS: usize = 300;
+
 #[cfg(test)]
 mod tests {
     use super::*;

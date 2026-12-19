@@ -233,6 +233,12 @@ impl Default for RuntimeConfig {
     }
 }
 
+/// Dalış turunda modele giden en fazla öğe satırı.
+const SCREEN_LINES: usize = 40;
+/// Kısa şemada yanıt sınırı ve kesilince tek tekrar sınırı.
+const SHORT_MAX_TOKENS: u32 = 160;
+const SHORT_MAX_TOKENS_RETRY: u32 = 300;
+
 // ---------------------------------------------------------------------------
 // Bağımlılıklar
 // ---------------------------------------------------------------------------
@@ -1444,9 +1450,10 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             session = dive::DiveSession::new();
         }
         let mut pending = if session.is_empty() {
-            format!("Görev: {goal}")
+            session.start(goal);
+            String::new()
         } else {
-            format!("Yeni istek: {goal}")
+            format!("YENİ İSTEK: {goal}")
         };
 
         let mut st = LoopState::default();
@@ -1469,7 +1476,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     .map(|mut i| std::mem::take(&mut *i))
                     .unwrap_or_default();
                 for text in extra {
-                    pending.push_str(&format!("\nKullanıcı ekledi: {text}"));
+                    pending.push_str(&format!("\nKULLANICI EKLEDİ: {text}"));
                 }
 
                 // --- gözlem: yalnızca ekran görüntüsü modele gider ---
@@ -1490,50 +1497,45 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     }
                 }
                 let app = self.executor.foreground_app().unwrap_or_default();
-                let note = if app.is_empty() {
-                    "Güncel ekran ektedir.".to_string()
-                } else {
-                    format!("Güncel ekran ektedir. Ön plandaki uygulama: {app}.")
-                };
+                let mut notes = pending.trim().to_string();
+                if !app.is_empty() {
+                    notes.push_str(&format!("\nUYGULAMA: {app}"));
+                }
+                let notes = notes.trim().to_string();
                 let image = obs.image.as_ref().map(|i| ("image/png", i.png_b64.clone()));
-                // Görüntüdeki numaralı öğeler (Set-of-Marks) ve adları: model
-                // koordinat tahmin etmek yerine kimlikle hedef verir.
-                let elements = crate::screen_parser::build_observation_payload(
-                    &obs.parsed,
-                    self.config.observation_element_limit,
-                    obs.scale(),
-                );
-                session.push_user(
-                    format!(
-                        "{pending}\n\n{note}{} (JSON; x,y görüntü pikseli, yalnızca bilgi için):\n{elements}",
-                        dive::SCREEN_MARK
-                    ),
-                    image,
-                );
+                // Kısa satır listesi (id|tür|ad|değer): model koordinat yerine
+                // numara verir; nokta UIA'nın gerçek koordinatından gelir.
+                let screen = crate::screen_parser::screen_lines(&obs.parsed, SCREEN_LINES);
 
                 // --- karar: tek model çağrısı ---
                 self.set_state(AgentState::Planning);
                 let settings = self.settings();
-                let grounded = settings.local_grounder && self.has_local_grounder();
-                let request = ChatRequest::new(
-                    settings.model.clone(),
-                    session.request(&dive::system_prompt(grounded)),
-                )
-                .with_temperature(0.1)
-                .with_max_tokens(900)
-                .with_json_mode(true)
-                .with_thinking(settings.thinking);
+                let messages = session.request(&notes, &screen, image);
                 let started = std::time::Instant::now();
-                let response = self.provider.chat(request).await?;
+                let mut response = None;
+                // Kısa şemada 160 jeton yeter; kesilirse bir kez 300 ile.
+                for max_tokens in [SHORT_MAX_TOKENS, SHORT_MAX_TOKENS_RETRY] {
+                    let request = ChatRequest::new(settings.model.clone(), messages.clone())
+                        .with_temperature(0.0)
+                        .with_max_tokens(max_tokens)
+                        .with_json_mode(true);
+                    let r = self.provider.chat(request).await?;
+                    self.record_usage(&settings.model, &r.usage);
+                    let cut = r.finish_reason.as_deref() == Some("length");
+                    response = Some(r);
+                    if !cut {
+                        break;
+                    }
+                }
+                let response = response.expect("en az bir istek");
                 self.add_stage("model", started.elapsed());
-                self.record_usage(&settings.model, &response.usage);
                 tracing::debug!(
                     turn,
                     ms = started.elapsed().as_millis() as u64,
                     "dalış turu yanıtı"
                 );
                 let raw = response.content.trim().to_string();
-                session.push_assistant(raw.chars().take(4000).collect());
+                session.record(&notes, &raw);
                 let reply = match dive::parse_reply(&raw) {
                     Ok(r) => {
                         parse_failures = 0;
@@ -1546,8 +1548,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                             break 'run Err(AgentError::PlanParse(e));
                         }
                         pending = format!(
-                            "ÖNCEKİ YANITIN ÇÖZÜMLENEMEDİ ({e}). Yalnızca tek bir JSON nesnesi döndür: \
-{{\"say\":\"…\",\"calls\":[…]}}"
+                            "ÖNCEKİ YANITIN ÇÖZÜMLENEMEDİ ({e}). Yalnızca tek satır JSON: \
+{{\"a\":[…],\"end\":false}}"
                         );
                         carried = Some(obs);
                         continue;
@@ -1557,6 +1559,10 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     self.emit(AgentEvent::Say {
                         text: reply.say.clone(),
                     });
+                }
+                if reply.calls.is_empty() && reply.look && !reply.end {
+                    pending = "Görüntü eklendi.".into();
+                    continue;
                 }
                 if reply.calls.is_empty() {
                     // DeskDive: araç çağırmayan yanıt oturumu bitirir.
@@ -1570,7 +1576,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 // --- çağrıları adımlara çevir ---
                 let mut results: Vec<String> = Vec::new();
                 let mut steps: Vec<(DiveStep, PlanStep, bool)> = Vec::new();
-                let single_finish = reply.calls.len() == 1 && reply.calls[0].finish_on_success;
+                let single_finish =
+                    reply.end || (reply.calls.len() == 1 && reply.calls[0].finish_on_success);
                 let mut stop = false;
                 for call in &reply.calls {
                     match dive::steps_of(call) {
@@ -1727,7 +1734,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     carried = Some(fresh_obs);
                 }
 
-                pending = format!("Araç sonuçları:\n{}", results.join("\n"));
+                pending = format!("SONUÇ: {}", results.join(" | "));
                 prev = Some((sig, turn_keys));
             }
             Err(AgentError::Action(format!(
@@ -3195,10 +3202,10 @@ mod tests {
             assert!(req.messages[0].text().contains("T-Agent"));
         }
         let last = requests[1].messages.last().unwrap().text();
-        assert!(last.contains("Araç sonuçları"), "{last}");
+        assert!(last.contains("SONUÇ"), "{last}");
         assert!(last.contains("tamam"));
         assert_eq!(
-            requests[1].messages[2].role,
+            requests[1].messages[3].role,
             crate::provider::Role::Assistant,
             "sohbet geçmişi sürer"
         );
@@ -3223,12 +3230,12 @@ mod tests {
         let requests = provider.requests.lock().unwrap();
         let last = requests[2].messages.last().unwrap().text();
         assert!(
-            last.contains("EKRAN ÖĞELERİ") && last.contains("el-1"),
+            last.contains("EKRAN (id|") && last.contains("\n1|"),
             "{last}"
         );
-        // Eski turlardaki öğe listesi budanır: yalnızca son ekranınki gider.
+        // Eski turlardaki öğe listesi geçmişe girmez: yalnızca son ekranınki gider.
         let all: String = requests[2].messages[1..].iter().map(|m| m.text()).collect();
-        assert_eq!(all.matches("EKRAN ÖĞELERİ").count(), 1, "{all}");
+        assert_eq!(all.matches("EKRAN (id|").count(), 1, "{all}");
     }
 
     #[tokio::test]
@@ -3245,6 +3252,25 @@ mod tests {
             executor.actions.lock().unwrap()[0],
             Action::PressKeys {
                 keys: vec!["enter".into()]
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn dive_short_schema_end_finishes_in_one_turn() {
+        let (rt, provider, executor, _rx) =
+            dive_runtime(vec![r#"{"a":[{"key":"ctrl+s"}],"end":true}"#]);
+        assert_eq!(rt.run_goal("kaydet".into()).await.unwrap(), "Tuş: ctrl+s");
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 1, "ikinci 'bitti' turu yok");
+        assert_eq!(requests[0].temperature, 0.0);
+        assert_eq!(requests[0].max_tokens, Some(160));
+        assert_eq!(requests[0].messages[0].text(), crate::dive::SYSTEM_V2);
+        assert_eq!(requests[0].messages[1].text(), "GÖREV: kaydet");
+        assert_eq!(
+            executor.actions.lock().unwrap()[0],
+            Action::PressKeys {
+                keys: vec!["ctrl".into(), "s".into()]
             }
         );
     }
@@ -3322,9 +3348,9 @@ mod tests {
         );
         let requests = provider.requests.lock().unwrap();
         let msgs = &requests[1].messages;
-        assert!(msgs[1].text().starts_with("Görev: birinci"));
-        assert_eq!(msgs[2].role, crate::provider::Role::Assistant);
-        assert!(msgs.last().unwrap().text().contains("Yeni istek: ikinci"));
+        assert_eq!(msgs[1].text(), "GÖREV: birinci");
+        assert_eq!(msgs[3].role, crate::provider::Role::Assistant);
+        assert!(msgs.last().unwrap().text().contains("YENİ İSTEK: ikinci"));
         assert_eq!(image_count(&requests[1]), 1);
         // Ana ekrandan yeni görev oturumu sıfırlar.
         drop(requests);
