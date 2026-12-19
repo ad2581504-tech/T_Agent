@@ -3,7 +3,9 @@
   "identifier": "default",
   "description": "Ana pencere (main): ajan komutları ve arka uç olaylarını dinleme izinleri.",
   "local": true,
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:event:allow-listen",
     "core:event:allow-unlisten",
@@ -24,6 +26,9 @@
     "allow-agent-budget-status",
     "allow-agent-audit-view",
     "allow-local-model-status",
-    "allow-local-model-download"
+    "allow-local-model-download",
+    "allow-agent-follow-up",
+    "allow-agent-resume",
+    "allow-agent-close-box"
   ]
 }

@@ -5,9 +5,10 @@
 //! render iş parçacığı 125 Hz'de (8 ms) **yalnızca durum değiştiğinde**
 //! yeniden boyar (`dirty` bayrağı) ve boşaldığında pencereyi gizler.
 
+use std::collections::VecDeque;
 #[cfg_attr(not(windows), allow(unused_imports))]
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use agent_core::error::{AgentError, Result};
 #[cfg(windows)]
@@ -36,14 +37,21 @@ const CURVE_RATIO: f64 = 0.18;
 const CURVE_MAX: f64 = 90.0;
 /// Tıklama dalgası süresi (ms).
 pub const RIPPLE_MS: u128 = 520;
+/// İz (trail) noktalarının ömrü ve en fazla sayısı (DeskDive: 700 ms, 64).
+pub const TRAIL_LIFE: Duration = Duration::from_millis(700);
+const TRAIL_CAPACITY: usize = 64;
+/// Varış halkasının süresi (ms).
+pub const LANDING_MS: u128 = 420;
+/// Son örnekten bu kadar sonra hareket bitmiş sayılır ve varış halkası çıkar.
+const SETTLE_GAP: Duration = Duration::from_millis(60);
 
 /// Mesafeye göre hareket süresi (ms).
-fn move_duration_ms(dist: f64) -> f64 {
+pub fn move_duration_ms(dist: f64) -> f64 {
     (MOVE_MIN_MS + dist * 0.35).clamp(MOVE_MIN_MS, MOVE_MAX_MS)
 }
 
 /// Yumuşak başlayıp yumuşak biten eğri (ease-in-out cubic).
-fn ease_in_out(t: f64) -> f64 {
+pub fn ease_in_out(t: f64) -> f64 {
     if t < 0.5 {
         4.0 * t * t * t
     } else {
@@ -52,7 +60,7 @@ fn ease_in_out(t: f64) -> f64 {
 }
 
 /// Başlangıçtan hedefe hafif kavisli (ikinci derece Bezier) yol üzerindeki nokta.
-fn curved_point(from: (f64, f64), to: (f64, f64), t: f64) -> (f64, f64) {
+pub fn curved_point(from: (f64, f64), to: (f64, f64), t: f64) -> (f64, f64) {
     let (dx, dy) = (to.0 - from.0, to.1 - from.1);
     let dist = (dx * dx + dy * dy).sqrt();
     if dist < 1.0 {
@@ -102,6 +110,12 @@ pub struct OverlayState {
     pub alpha: u8,
     /// Yeniden çizim gerekli.
     pub dirty: bool,
+    /// İmlecin arkasında sönen iz: (nokta, an). DeskDive'daki hareket izi.
+    pub trail: VecDeque<((f64, f64), Instant)>,
+    /// Hareket bitince hedefte genişleyen varış halkası.
+    pub landing: Option<((f64, f64), Instant)>,
+    /// Son iz örneğinin anı (hareketin bittiğini anlamak için).
+    pub last_sample: Option<Instant>,
 }
 
 impl OverlayState {
@@ -120,7 +134,35 @@ impl OverlayState {
             fade_start: None,
             alpha: 255,
             dirty: false,
+            trail: VecDeque::new(),
+            landing: None,
+            last_sample: None,
         }
+    }
+
+    /// Gerçek imlecin yeni konumunu iz örneği olarak ekler (yürütücü imleci
+    /// adım adım taşırken her adımda çağrılır; overlay ayrıca canlandırmaz).
+    pub fn push_sample(&mut self, pos: (f64, f64), now: Instant) {
+        let moved = self.cursor.is_none()
+            || (pos.0 - self.cursor_pos.0).abs() > CURSOR_EPS
+            || (pos.1 - self.cursor_pos.1).abs() > CURSOR_EPS;
+        self.cursor = Some(pos);
+        self.movement = None;
+        if !moved {
+            return;
+        }
+        if self.trail.is_empty() {
+            // İz, imlecin bir önceki yerinden başlasın.
+            self.trail.push_back((self.cursor_pos, now));
+        }
+        self.cursor_pos = pos;
+        if self.trail.len() == TRAIL_CAPACITY {
+            self.trail.pop_front();
+        }
+        self.trail.push_back((pos, now));
+        self.last_sample = Some(now);
+        self.landing = None;
+        self.dirty = true;
     }
 
     /// İmleci yeni hedefe kavisli bir yolla götürmeye başlar.
@@ -160,13 +202,44 @@ impl OverlayState {
         if let Some(m) = self.movement {
             let elapsed = now.saturating_duration_since(m.start).as_secs_f64() * 1000.0;
             let t = (elapsed / m.duration_ms).clamp(0.0, 1.0);
+            if self.trail.is_empty() {
+                self.trail.push_back((self.cursor_pos, now));
+            }
             self.cursor_pos = if t >= 1.0 {
                 m.to
             } else {
                 curved_point(m.from, m.to, ease_in_out(t))
             };
+            if self.trail.len() == TRAIL_CAPACITY {
+                self.trail.pop_front();
+            }
+            self.trail.push_back((self.cursor_pos, now));
+            self.last_sample = Some(now);
             if t >= 1.0 {
                 self.movement = None;
+            }
+            self.dirty = true;
+        }
+        // İz: eski örnekler söner.
+        let before = self.trail.len();
+        self.trail
+            .retain(|&(_, at)| now.saturating_duration_since(at) < TRAIL_LIFE);
+        if before > 0 {
+            self.dirty = true;
+        }
+        // Hareket bitti → hedefte varış halkası.
+        if self.movement.is_none() {
+            if let Some(at) = self.last_sample {
+                if now.saturating_duration_since(at) >= SETTLE_GAP {
+                    self.last_sample = None;
+                    self.landing = Some((self.cursor_pos, now));
+                    self.dirty = true;
+                }
+            }
+        }
+        if let Some((_, at)) = self.landing {
+            if now.saturating_duration_since(at).as_millis() >= LANDING_MS {
+                self.landing = None;
             }
             self.dirty = true;
         }
@@ -202,6 +275,9 @@ impl OverlayState {
                 self.click_at = None;
                 self.typing_since = None;
                 self.movement = None;
+                self.trail.clear();
+                self.landing = None;
+                self.last_sample = None;
                 self.dirty = true;
             }
         }
@@ -246,11 +322,13 @@ impl OverlayRenderer for WindowsOverlay {
     fn move_cursor(&self, x: f64, y: f64) -> Result<()> {
         let mut s = lock_state(&self.state)?;
         if s.cursor.is_none() || !s.visible {
-            // İlk görünüş: gerçek imlecin olduğu yerden süzülmeye başla.
+            // İlk görünüş: iz gerçek imlecin olduğu yerden başlasın.
             s.cursor_pos = window::real_cursor_pos().unwrap_or((x, y));
+            s.cursor = Some(s.cursor_pos);
             s.movement = None;
         }
-        s.start_move((x, y), Instant::now());
+        // Gerçek imleci yürütücü taşır; overlay her adımı iz olarak çizer.
+        s.push_sample((x, y), Instant::now());
         s.fade_start = None;
         s.visible = true;
         s.alpha = 255;
@@ -365,8 +443,11 @@ mod tests {
         state.advance_at(t0 + Duration::from_millis(dur as u64 + 20));
         assert_eq!(state.cursor_pos, (400.0, 0.0));
         assert!(state.movement.is_none());
+        // İz ve varış halkası söndükten sonra yeniden çizim durur.
+        state.advance_at(t0 + Duration::from_millis(dur as u64 + 100));
+        state.advance_at(t0 + Duration::from_millis(dur as u64 + 1500));
         state.dirty = false;
-        state.advance_at(t0 + Duration::from_millis(dur as u64 + 40));
+        state.advance_at(t0 + Duration::from_millis(dur as u64 + 1520));
         assert!(!state.dirty, "hedefe vardıktan sonra dirty kalmamalı");
     }
 
@@ -400,6 +481,28 @@ mod tests {
         state.dirty = false;
         state.advance();
         assert!(state.dirty, "yazma noktaları canlandırılmalı");
+    }
+
+    #[test]
+    fn samples_leave_a_fading_trail_then_a_landing_ring() {
+        let mut state = OverlayState::initial();
+        state.visible = true;
+        let t0 = Instant::now();
+        state.cursor = Some((0.0, 0.0));
+        for i in 1..=5 {
+            state.push_sample((i as f64 * 20.0, 0.0), t0 + Duration::from_millis(i * 10));
+        }
+        assert_eq!(state.cursor_pos, (100.0, 0.0));
+        assert_eq!(state.trail.len(), 6, "başlangıç noktası + 5 örnek");
+        // Aynı noktaya tekrar örnek iz eklemez (klavye eylemleri).
+        state.push_sample((100.0, 0.0), t0 + Duration::from_millis(60));
+        assert_eq!(state.trail.len(), 6);
+        state.advance_at(t0 + Duration::from_millis(200));
+        assert!(state.landing.is_some(), "hareket bitince varış halkası");
+        state.advance_at(t0 + TRAIL_LIFE + Duration::from_millis(100));
+        assert!(state.trail.is_empty(), "iz söner");
+        state.advance_at(t0 + Duration::from_millis(1500));
+        assert!(state.landing.is_none());
     }
 
     #[test]

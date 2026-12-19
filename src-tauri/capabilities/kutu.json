@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "kutu",
+  "description": "Yüzen görev kutusu (kutu): ek talimat, onay, devam ve durdurma.",
+  "local": true,
+  "windows": ["kutu"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-set-size",
+    "core:window:allow-start-dragging",
+    "allow-agent-follow-up",
+    "allow-agent-resume",
+    "allow-agent-close-box",
+    "allow-agent-resolve-consent",
+    "allow-agent-trigger-kill",
+    "allow-agent-reset-kill",
+    "allow-agent-state"
+  ]
+}

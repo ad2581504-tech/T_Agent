@@ -48,10 +48,13 @@ use windows::UI::Input::Preview::Injection::{
 #[cfg(feature = "uwp-injector")]
 use windows_collections::IIterable;
 
-/// Animasyon adımı sayısı (gerçek imleç overlay ile birlikte hareket eder).
-const MOVE_STEPS: u32 = 8;
-/// Adım arası süre (ms).
-const MOVE_STEP_MS: u64 = 15;
+/// Gerçek imleç hareketi (DeskDive'daki gibi zamanlı, kavisli süzülme):
+/// adım arası süre ve mesafeye göre toplam süre sınırları (ms).
+const MOVE_STEP_MS: u64 = 10;
+const GLIDE_MIN_MS: f64 = 160.0;
+const GLIDE_MAX_MS: f64 = 420.0;
+/// Varıştan sonra tıklamadan önce kısa sakinlik (DeskDive "Calm" koruması).
+const CALM_MS: u64 = 90;
 /// Tıkla basılı tutma süresi (ms).
 const CLICK_HOLD_MS: u64 = 30;
 /// Çift tık aralığı (ms).
@@ -73,6 +76,10 @@ pub struct WindowsExecutor {
     /// Son sol tıklamanın ekran noktası; ardından gelen yazma bu noktadaki
     /// pencereye gitmelidir. Klavye eylemi gelince tüketilir.
     last_click: Mutex<Option<(i32, i32)>>,
+    /// Ajanın çalıştığı son "dış" ön plan penceresi (HWND değeri). Kullanıcı
+    /// yüzen kutuya tıklayınca odak T-Agent'a geçer; klavye eylemi gelmeden
+    /// önce odak bu pencereye geri verilir (tuşlar kutuya yazılmasın).
+    last_external: Mutex<Option<isize>>,
 }
 
 impl WindowsExecutor {
@@ -81,6 +88,7 @@ impl WindowsExecutor {
             kill: AtomicBool::new(false),
             overlay,
             last_click: Mutex::new(None),
+            last_external: Mutex::new(None),
         }
     }
 
@@ -102,19 +110,23 @@ impl WindowsExecutor {
         }
     }
 
-    /// İmleci hedefe animasyonla taşır (gerçek imleç + overlay).
+    /// Gerçek imleci hedefe kavisli ve yumuşak bir yolla taşır; overlay her
+    /// adımı iz olarak çizer (DeskDive imleç hareketi).
     async fn animate_to(&self, x: f64, y: f64) -> Result<()> {
-        let (cx, cy) = cursor_pos()?;
-        for step in 1..=MOVE_STEPS {
-            self.check_kill()?;
-            let t = step as f64 / MOVE_STEPS as f64;
-            let px = cx + (x - cx) * t;
-            let py = cy + (y - cy) * t;
-            set_cursor_pos(px, py)?;
-            if let Some(overlay) = &self.overlay {
-                let _ = overlay.move_cursor(px, py);
-            }
-            if step < MOVE_STEPS {
+        use crate::overlay::{curved_point, ease_in_out};
+        let from = cursor_pos()?;
+        let dist = ((x - from.0).powi(2) + (y - from.1).powi(2)).sqrt();
+        let total = (GLIDE_MIN_MS + dist * 0.18).clamp(GLIDE_MIN_MS, GLIDE_MAX_MS);
+        let steps = ((total / MOVE_STEP_MS as f64).round() as u32).max(1);
+        if dist >= 2.0 {
+            for step in 1..steps {
+                self.check_kill()?;
+                let t = ease_in_out(step as f64 / steps as f64);
+                let (px, py) = curved_point(from, (x, y), t);
+                set_cursor_pos(px, py)?;
+                if let Some(overlay) = &self.overlay {
+                    let _ = overlay.move_cursor(px, py);
+                }
                 tokio::time::sleep(Duration::from_millis(MOVE_STEP_MS)).await;
             }
         }
@@ -164,6 +176,8 @@ impl WindowsExecutor {
 
     /// Sol tık (geri bildirim overlay'e iletilir).
     async fn click(&self, button: MouseButton) -> Result<()> {
+        tokio::time::sleep(Duration::from_millis(CALM_MS)).await;
+        self.check_kill()?;
         let (down, up, label) = match button {
             MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, "sol"),
             MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, "sağ"),
@@ -453,6 +467,10 @@ impl ActionExecutor for WindowsExecutor {
 
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
         self.check_kill()?;
+        self.keep_focus_off_self(matches!(
+            action,
+            Action::TypeText { .. } | Action::PressKeys { .. }
+        ));
         match action {
             Action::Wait { ms } => {
                 let capped = (*ms).min(30_000);
@@ -668,6 +686,43 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
     fn notify_move(&self, x: f64, y: f64) {
         if let Some(overlay) = &self.overlay {
             let _ = overlay.move_cursor(x, y);
+        }
+    }
+
+    fn pointer_position(&self) -> Option<(f64, f64)> {
+        cursor_pos().ok()
+    }
+}
+
+impl WindowsExecutor {
+    /// Ön plandaki pencere T-Agent'ın kendisiyse (ana pencere ya da yüzen
+    /// kutu) ve klavye eylemi geliyorsa odağı ajanın son çalıştığı pencereye
+    /// geri verir; değilse o pencereyi hatırlar.
+    fn keep_focus_off_self(&self, keyboard: bool) {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::System::Threading::GetCurrentProcessId;
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.is_invalid() {
+                return;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(fg, Some(&mut pid));
+            let own = pid == GetCurrentProcessId();
+            let Ok(mut last) = self.last_external.lock() else {
+                return;
+            };
+            if !own {
+                *last = Some(fg.0 as isize);
+            } else if keyboard {
+                if let Some(h) = *last {
+                    let target = HWND(h as *mut core::ffi::c_void);
+                    if SetForegroundWindow(target).as_bool() {
+                        tracing::debug!("klavye eylemi öncesi odak T-Agent'tan geri alındı");
+                    }
+                }
+            }
         }
     }
 }

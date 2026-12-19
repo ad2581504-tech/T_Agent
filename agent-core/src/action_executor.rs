@@ -27,4 +27,10 @@ pub trait ActionExecutor: Send + Sync {
     fn foreground_app(&self) -> Option<String> {
         None
     }
+
+    /// Gerçek fare imlecinin ekran konumu (elle müdahaleyi algılamak için).
+    /// Bilinmiyorsa `None`: duraklatma devre dışı kalır.
+    fn pointer_position(&self) -> Option<(f64, f64)> {
+        None
+    }
 }
