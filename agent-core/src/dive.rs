@@ -82,6 +82,8 @@ pub enum DiveStep {
     Text(String),
     Wait(u64),
     LaunchApp(String),
+    /// Web adresi (https) ya da bilinen site adı (`sites::resolve`).
+    OpenUrl(String),
     Stop,
 }
 
@@ -125,6 +127,7 @@ impl DiveStep {
             }
             DiveStep::Wait(ms) => format!("Bekle: {ms} ms"),
             DiveStep::LaunchApp(app) => format!("Uygulamayı aç: {app}"),
+            DiveStep::OpenUrl(url) => format!("Adresi aç: {url}"),
             DiveStep::Stop => "Oturumu kapat".into(),
         }
     }
@@ -182,6 +185,10 @@ impl DiveStep {
                 ms: (*ms).min(10_000),
             },
             DiveStep::LaunchApp(app) => Action::OpenApp { app: app.clone() },
+            DiveStep::OpenUrl(url) => Action::OpenUrl {
+                url: url.clone(),
+                browser: None,
+            },
             DiveStep::Stop => return None,
         })
     }
@@ -190,7 +197,10 @@ impl DiveStep {
     /// tıklama ve kaydırma ekranda bir değişiklik görülünce, diğerleri
     /// uygulanınca biter.)
     pub fn finish_needs_screen_change(&self) -> bool {
-        matches!(self, DiveStep::Click { .. } | DiveStep::Scroll { .. })
+        matches!(
+            self,
+            DiveStep::Click { .. } | DiveStep::Scroll { .. } | DiveStep::OpenUrl(_)
+        )
     }
 }
 
@@ -590,6 +600,19 @@ fn single(name: &str, args: &Value) -> Result<DiveStep, String> {
                 .trim()
                 .to_string(),
         ),
+        "open_url" | "url" => {
+            let raw = args
+                .get("url")
+                .or_else(|| args.get("target"))
+                .and_then(Value::as_str)
+                .ok_or("open_url: adres yok")?
+                .trim();
+            let url = match crate::sites::resolve(raw) {
+                Some(known) if !raw.starts_with("https://") => known.to_string(),
+                _ => raw.to_string(),
+            };
+            DiveStep::OpenUrl(url)
+        }
         "semantic_action" => {
             let intent = args
                 .get("intent")
@@ -884,6 +907,14 @@ mod tests {
             &json!({"intent":"open_url","target":"x"})
         )
         .is_err());
+        assert_eq!(
+            single("open_url", &json!({"url":"e-Devlet"})).unwrap(),
+            DiveStep::OpenUrl("https://www.turkiye.gov.tr".into())
+        );
+        assert_eq!(
+            single("open_url", &json!({"url":"https://x.org/a"})).unwrap(),
+            DiveStep::OpenUrl("https://x.org/a".into())
+        );
     }
 
     #[test]

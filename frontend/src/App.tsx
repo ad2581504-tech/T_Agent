@@ -154,6 +154,7 @@ type Action =
   | { type: 'scroll'; x: number; y: number; dx: number; dy: number }
   | { type: 'wait'; ms: number }
   | { type: 'open_app'; app: string }
+  | { type: 'open_url'; url: string; browser?: string | null }
   | { type: 'done'; summary: string }
   | { type: 'fail'; reason: string };
 
@@ -1773,6 +1774,8 @@ function describeAction(action: Action): string {
       return `${action.ms} ms bekle`;
     case 'open_app':
       return `Uygulamayı aç: ${action.app}`;
+    case 'open_url':
+      return `Adresi aç: ${action.url}`;
     case 'done':
       return `Bitti: ${action.summary}`;
     case 'fail':

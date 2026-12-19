@@ -375,6 +375,8 @@ pub struct AgentRuntime {
     /// DeskDive tarzı oturum geçmişi; yüzen kutudan gelen takip istekleri
     /// aynı sohbete eklenir.
     dive_session: Mutex<crate::dive::DiveSession>,
+    /// Başarılı görevlerin öğe adıyla saklanan adımları (modelsiz tekrar).
+    macros: Mutex<crate::macro_cache::MacroCache>,
     /// Görev sürerken yüzen kutudan yazılan ek talimatlar.
     inbox: Mutex<Vec<String>>,
     /// Kullanıcı fareyi oynattı: ajan duraklatıldı (DeskDive "physical takeover").
@@ -522,6 +524,7 @@ impl AgentRuntime {
             stage_times: Mutex::new(BTreeMap::new()),
             config: RuntimeConfig::default(),
             dive_session: Mutex::new(crate::dive::DiveSession::new()),
+            macros: Mutex::new(crate::macro_cache::MacroCache::in_memory()),
             inbox: Mutex::new(Vec::new()),
             paused: AtomicBool::new(false),
             resume: Notify::new(),
@@ -599,6 +602,14 @@ impl AgentRuntime {
 
     pub fn with_config(mut self, config: RuntimeConfig) -> Self {
         self.config = config;
+        self
+    }
+
+    /// Makro önbelleğini (ör. `makrolar.json`) bağlar.
+    pub fn with_macros(self, cache: crate::macro_cache::MacroCache) -> Self {
+        if let Ok(mut m) = self.macros.lock() {
+            *m = cache;
+        }
         self
     }
 
@@ -1780,6 +1791,15 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         tokio::spawn(async move {
             let _ = p.list_models().await;
         });
+        let fresh_session = session.is_empty();
+        // Aynı görev daha önce başarıyla yapıldıysa önce kayıtlı yol denenir.
+        if fresh_session {
+            if let Some(summary) = self.replay_macro(goal).await? {
+                return Ok(summary);
+            }
+        }
+        let mut recorded: Vec<crate::macro_cache::MacroStep> = Vec::new();
+        let mut recordable = fresh_session;
         let mut pending = if session.is_empty() {
             session.start(goal);
             String::new()
@@ -1795,6 +1815,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let mut prev: Option<(u64, Vec<String>)> = None;
         let mut last_window: Option<(String, String)> = None;
         let mut trouble = false;
+        let mut opened_url = false;
         let mut look = false;
         let result = 'run: {
             for turn in 1..=self.config.max_turns {
@@ -1820,6 +1841,21 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     None => self.observe_with(&mut st.guard_approved, true).await?,
                 };
                 let sig = obs.signature();
+                // Site açıldı ve giriş formu geldi: parolayı kullanıcı yazar, dur.
+                if std::mem::take(&mut opened_url) {
+                    let texts: Vec<&str> = obs
+                        .parsed
+                        .elements
+                        .iter()
+                        .flat_map(|e| [e.caption.as_str(), e.text.as_str()])
+                        .collect();
+                    if crate::sites::looks_like_login(&texts) {
+                        break 'run Ok(
+                            "Giriş ekranı açıldı. Şifrenizi kendiniz yazın; ben şifre yazmam."
+                                .into(),
+                        );
+                    }
+                }
                 let mut no_effect_now = false;
                 if let Some((prev_sig, keys)) = prev.take() {
                     if !keys.is_empty() && prev_sig == sig {
@@ -2047,6 +2083,11 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         StepResult::Ok(detail) => {
                             failures = 0;
                             *ok = true;
+                            match macro_step(step, &obs) {
+                                Some(Some(m)) => recorded.push(m),
+                                Some(None) => {}
+                                None => recordable = false,
+                            }
                             if step.action.required_capability().is_some() {
                                 acted = true;
                                 if let Some(k) = key {
@@ -2131,6 +2172,9 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 }
 
                 trouble |= !all_ok;
+                opened_url = steps
+                    .iter()
+                    .any(|(ds, _, ok)| *ok && matches!(ds, DiveStep::OpenUrl(_)));
                 pending = format!("SONUÇ: {}", results.join(" | "));
                 prev = Some((sig, turn_keys));
             }
@@ -2142,7 +2186,97 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         if let Ok(mut slot) = self.dive_session.lock() {
             *slot = session;
         }
+        if result.is_ok() && recordable && !recorded.is_empty() {
+            if let Ok(mut m) = self.macros.lock() {
+                m.put(goal, recorded, chrono::Utc::now().timestamp());
+            }
+        }
         result
+    }
+
+    /// Kayıtlı makroyu modelsiz uygular. Bir adımın öğesi ekranda yoksa ya
+    /// da adım başarısızsa makro silinir ve `None` döner (görev modelle sürer).
+    async fn replay_macro(&self, goal: &str) -> Result<Option<String>> {
+        use crate::macro_cache::MacroStep;
+        let now = chrono::Utc::now().timestamp();
+        let Some(steps) = self.macros.lock().ok().and_then(|m| m.get(goal, now)) else {
+            return Ok(None);
+        };
+        let mut approved = HashSet::new();
+        for (i, ms) in steps.iter().enumerate() {
+            if self.kill.is_active() {
+                return Err(AgentError::Killed);
+            }
+            let obs = self.observe_with(&mut approved, true).await?;
+            let action = match ms {
+                MacroStep::Key { keys } => Some(Action::PressKeys { keys: keys.clone() }),
+                MacroStep::Open { app } => Some(Action::OpenApp { app: app.clone() }),
+                MacroStep::Url { url } => Some(Action::OpenUrl {
+                    url: url.clone(),
+                    browser: None,
+                }),
+                MacroStep::Click {
+                    label,
+                    role,
+                    double,
+                } => {
+                    let same_role: Vec<&ScreenElement> = obs
+                        .parsed
+                        .elements
+                        .iter()
+                        .filter(|e| {
+                            format!("{:?}", e.role) == *role
+                                && e.bbox.w > 0.0
+                                && e.bbox.h > 0.0
+                                && !e.is_password
+                        })
+                        .collect();
+                    crate::dive::match_label(label, &same_role, |e| e.caption.as_str()).map(|e| {
+                        let s = obs.scale();
+                        let (cx, cy) = e.center();
+                        let (x, y, element_id) = (cx * s, cy * s, Some(e.id.clone()));
+                        if *double {
+                            Action::DoubleClick { x, y, element_id }
+                        } else {
+                            Action::Click {
+                                x,
+                                y,
+                                button: crate::types::MouseButton::Left,
+                                element_id,
+                            }
+                        }
+                    })
+                }
+            };
+            let Some(action) = action else {
+                tracing::info!(step = i, "makro adımı ekranda bulunamadı; modele geçiliyor");
+                if let Ok(mut m) = self.macros.lock() {
+                    m.remove(goal);
+                }
+                return Ok(None);
+            };
+            let mut step = PlanStep {
+                id: i as u32 + 1,
+                intent: action.describe_tr(),
+                action,
+                risk: RiskLevel::default(),
+                status: StepStatus::default(),
+            };
+            match self.execute_step(&mut step, &obs).await? {
+                StepResult::Ok(_) => self.wait_until_stable(STABLE_MAX).await,
+                StepResult::Done(summary) => return Ok(Some(summary)),
+                StepResult::Failed(_) => {
+                    if let Ok(mut m) = self.macros.lock() {
+                        m.remove(goal);
+                    }
+                    return Ok(None);
+                }
+            }
+        }
+        Ok(Some(format!(
+            "Kayıtlı yoldan yapıldı ({} adım, yapay zekâya sorulmadı).",
+            steps.len()
+        )))
     }
 
     /// DeskDive hedefini görüntü pikseline çevirir. Etiket önce ekrandaki
@@ -2740,6 +2874,50 @@ fn action_key(action: &Action) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// Uygulanan adımın makro karşılığı: `Some(Some(adım))` saklanır,
+/// `Some(None)` atlanır (bekleme), `None` görevi saklanamaz yapar (yazı,
+/// koordinatla tıklama, kaydırma, parola alanı ya da riskli öğe).
+fn macro_step(
+    step: &PlanStep,
+    obs: &TurnObservation,
+) -> Option<Option<crate::macro_cache::MacroStep>> {
+    use crate::macro_cache::MacroStep;
+    if step.risk != RiskLevel::Low {
+        return None;
+    }
+    let (element_id, double) = match &step.action {
+        Action::Wait { .. } => return Some(None),
+        Action::PressKeys { keys } => return Some(Some(MacroStep::Key { keys: keys.clone() })),
+        Action::OpenApp { app } => return Some(Some(MacroStep::Open { app: app.clone() })),
+        Action::OpenUrl { url, .. } => return Some(Some(MacroStep::Url { url: url.clone() })),
+        Action::Click {
+            element_id: Some(id),
+            button: crate::types::MouseButton::Left,
+            ..
+        } => (id, false),
+        Action::DoubleClick {
+            element_id: Some(id),
+            ..
+        } => (id, true),
+        _ => return None,
+    };
+    let el = obs.parsed.elements.iter().find(|e| e.id == *element_id)?;
+    let label = el.caption.trim();
+    // Kişisel veri saklanmaz: maskelenecek içerik (TC, kart, e-posta,
+    // telefon) ya da 4+ rakam taşıyan adlar makroyu iptal eder.
+    let personal = crate::redaction::mask_text(label) != label
+        || label.chars().filter(char::is_ascii_digit).count() >= 4
+        || label.contains('@');
+    if el.is_password || personal || label.is_empty() || label.chars().count() > 80 {
+        return None;
+    }
+    Some(Some(MacroStep::Click {
+        label: label.to_string(),
+        role: format!("{:?}", el.role),
+        double,
+    }))
 }
 
 /// Parola alanlarının bulunduğu bölgeleri karede siyaha boyar (KVKK: parola
@@ -3803,6 +3981,32 @@ mod tests {
                 keys: vec!["ctrl".into(), "s".into()]
             }
         );
+    }
+
+    #[tokio::test]
+    async fn successful_dive_is_replayed_from_the_macro_cache_without_the_model() {
+        let (rt, provider, executor, _rx) =
+            dive_runtime(vec![r#"{"a":[{"key":"ctrl+s"}],"end":true}"#]);
+        rt.run_goal("kaydet".into()).await.unwrap();
+        let again = rt.run_goal("Kaydet!".into()).await.unwrap();
+        assert!(again.starts_with("Kayıtlı yoldan"), "{again}");
+        assert_eq!(
+            provider.requests.lock().unwrap().len(),
+            1,
+            "ikinci kez model yok"
+        );
+        assert_eq!(executor.actions.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn tasks_that_type_text_are_never_stored_as_macros() {
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"type":"merhaba"}],"end":true}"#,
+            r#"{"a":[{"type":"merhaba"}],"end":true}"#,
+        ]);
+        rt.run_goal("selam yaz".into()).await.unwrap();
+        rt.run_goal("selam yaz".into()).await.unwrap();
+        assert_eq!(provider.requests.lock().unwrap().len(), 2);
     }
 
     #[tokio::test]

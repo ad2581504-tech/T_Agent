@@ -126,7 +126,9 @@ impl AppState {
             risk: Arc::clone(&risk),
             events: event_tx.clone(),
         };
-        let runtime = Arc::new(AgentRuntime::new(deps));
+        let runtime = Arc::new(AgentRuntime::new(deps).with_macros(
+            agent_core::macro_cache::MacroCache::open(app_dir.join("makrolar.json")),
+        ));
         runtime.set_settings(settings);
 
         // Model değişince kullanıcıya adım listesinde kısa bir not düşülür.

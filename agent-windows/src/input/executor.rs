@@ -582,6 +582,30 @@ impl ActionExecutor for WindowsExecutor {
                 self.set_last_click(None);
                 Ok(done(format!("{} açıldı", target.label)))
             }
+            Action::OpenUrl { url, browser } => {
+                // İkinci savunma: risk sınıflandırıcısı da https dışını engeller.
+                if !agent_core::sites::is_safe_url(url) {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail: format!("'{url}' açılmadı: yalnızca https adresleri."),
+                    });
+                }
+                let before = uia::foreground_process_name();
+                match browser.as_deref().and_then(agent_core::apps::resolve) {
+                    Some(app) => shell_open_args(&app.target, url)?,
+                    None => shell_open(url)?,
+                }
+                // Tarayıcı penceresi öne gelene kadar en fazla 3 sn.
+                for _ in 0..30 {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    if uia::foreground_process_name() != before {
+                        break;
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(150)).await;
+                self.set_last_click(None);
+                Ok(done(format!("{url} açıldı")))
+            }
             Action::Fail { reason } => Ok(ActionOutcome {
                 success: false,
                 detail: reason.clone(),
@@ -810,6 +834,25 @@ impl WindowsExecutor {
 }
 
 /// İzin listesindeki hedefi `ShellExecuteW` ile açar.
+fn shell_open_args(target: &str, args: &str) -> Result<()> {
+    use windows::core::{w, HSTRING};
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let file = HSTRING::from(target);
+    let params = HSTRING::from(args);
+    // SAFETY: tüm dize işaretçileri çağrı boyunca geçerli; pencere tutamacı yok.
+    let rc = unsafe { ShellExecuteW(None, w!("open"), &file, &params, None, SW_SHOWNORMAL) };
+    let code = rc.0 as isize;
+    if code > 32 {
+        Ok(())
+    } else {
+        Err(AgentError::Action(format!(
+            "{target} açılamadı (ShellExecute kodu {code})"
+        )))
+    }
+}
+
 fn shell_open(target: &str) -> Result<()> {
     use windows::core::{w, HSTRING};
     use windows::Win32::UI::Shell::ShellExecuteW;
