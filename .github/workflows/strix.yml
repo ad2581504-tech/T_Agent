@@ -43,7 +43,20 @@ jobs:
           want = os.environ.get("PICK") or ""
           flash = [n for n in names if re.fullmatch(r"gemini-[0-9.]+-flash", n)]
           flash.sort(key=lambda n: [int(x) for x in re.findall(r"\d+", n)], reverse=True)
-          pick = want or (flash[0] if flash else ("gemini-flash-latest" if "gemini-flash-latest" in names else names[0]))
+          cands = ([want] if want else []) + flash + [n for n in ("gemini-flash-latest",) if n in names]
+          import urllib.request, time
+          def ok(m):
+              req = urllib.request.Request(
+                  f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
+                  data=json.dumps({"contents": [{"parts": [{"text": "ping"}]}]}).encode(),
+                  headers={"x-goog-api-key": os.environ["K"], "Content-Type": "application/json"})
+              try:
+                  urllib.request.urlopen(req, timeout=60); return True
+              except Exception as e:
+                  print(f"{m}: {getattr(e, 'code', e)}"); return False
+          pick = next((m for m in cands if ok(m)), None)
+          if not pick:
+              print("::error::Hiçbir Gemini modeli yanıt vermedi"); raise SystemExit(1)
           print("seçilen:", pick)
           open(os.environ["GITHUB_ENV"], "a").write(f"STRIX_LLM=gemini/{pick}\n")
           PY
