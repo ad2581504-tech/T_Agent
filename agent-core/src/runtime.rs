@@ -1721,16 +1721,35 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     } else {
                         reply.say.clone()
                     };
-                    if !needs_change {
+                    // Yerel doğrulama: açılan uygulama öne geldi mi, tıklama /
+                    // kaydırma ekranı değiştirdi mi. İkinci model turu yalnızca
+                    // doğrulama başarısızsa.
+                    let opened = steps.iter().rev().find_map(|(ds, _, _)| match ds {
+                        DiveStep::LaunchApp(app) => crate::apps::resolve(app),
+                        _ => None,
+                    });
+                    let app_ok = match &opened {
+                        None => true,
+                        Some(t) => match t.target.strip_suffix(".exe") {
+                            Some(stem) => self.wait_for_foreground(stem).await,
+                            None => self
+                                .screen_shows(std::slice::from_ref(&t.label))
+                                .await
+                                .unwrap_or(true),
+                        },
+                    };
+                    if !needs_change && app_ok {
                         break 'run Ok(summary);
                     }
                     let fresh_obs = self.observe(&mut st.guard_approved).await?;
-                    if fresh_obs.signature() != sig {
+                    if app_ok && fresh_obs.signature() != sig {
                         break 'run Ok(summary);
                     }
-                    results.push(
-                        "NOT: eylemden sonra ekranda değişiklik görülmedi; görev bitmedi.".into(),
-                    );
+                    results.push(if app_ok {
+                        "NOT: eylemden sonra ekranda değişiklik görülmedi; görev bitmedi.".into()
+                    } else {
+                        "NOT: açılan uygulama öne gelmedi; görev bitmedi.".to_string()
+                    });
                     carried = Some(fresh_obs);
                 }
 
@@ -3272,6 +3291,23 @@ mod tests {
             Action::PressKeys {
                 keys: vec!["ctrl".into(), "s".into()]
             }
+        );
+    }
+
+    #[tokio::test]
+    async fn dive_open_app_end_is_checked_locally() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"open":"notepad"}],"end":true}"#,
+            r#"{"a":[],"end":true,"msg":"Açıldı."}"#,
+        ]);
+        *executor.foreground.lock().unwrap() = Some("notepad".into());
+        rt.run_goal("bana yazı yazacak bir yer hazırla".into())
+            .await
+            .unwrap();
+        assert_eq!(
+            provider.requests.lock().unwrap().len(),
+            1,
+            "öne geldi: tek tur"
         );
     }
 
