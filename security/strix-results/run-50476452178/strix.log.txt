@@ -1,0 +1,21 @@
+
+Pulling image ghcr.io/usestrix/strix-sandbox:1.4.2
+This only happens on first run and may take a few minutes...
+
+Docker image ready
+
+
+
+╭─ STRIX ──────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│  LLM CONNECTION FAILED                                                       │
+│                                                                              │
+│  Could not establish connection to the language model.                       │
+│  Please check your configuration and try again.                              │
+│                                                                              │
+│  Error: gemini/gemini-flash-latest did not answer within 30s                 │
+│  (LLM_PREFLIGHT_TIMEOUT). Check LLM_API_BASE and that the endpoint is        │
+│  reachable.                                                                  │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
