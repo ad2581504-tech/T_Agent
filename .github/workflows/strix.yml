@@ -28,12 +28,35 @@ jobs:
         run: |
           pipx install strix-agent
           strix --version || true
+      - name: Model seç
+        run: |
+          # Anahtarın erişebildiği modeller (anahtar başlıkta gider, URL'de değil).
+          curl -s -H "x-goog-api-key: $K" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" > models.json
+          python3 - <<'PY'
+          import json, os, re
+          d = json.load(open("models.json"))
+          if "error" in d:
+              print("::error::Gemini:", d["error"].get("message", "")[:200]); raise SystemExit(1)
+          names = [m["name"].split("/")[-1] for m in d.get("models", [])
+                   if "generateContent" in m.get("supportedGenerationMethods", [])]
+          print("modeller:", ", ".join(names))
+          want = os.environ.get("PICK") or ""
+          flash = [n for n in names if re.fullmatch(r"gemini-[0-9.]+-flash", n)]
+          flash.sort(key=lambda n: [int(x) for x in re.findall(r"\d+", n)], reverse=True)
+          pick = want or (flash[0] if flash else ("gemini-flash-latest" if "gemini-flash-latest" in names else names[0]))
+          print("seçilen:", pick)
+          open(os.environ["GITHUB_ENV"], "a").write(f"STRIX_LLM=gemini/{pick}\n")
+          PY
+        env:
+          K: ${{ secrets.STRIX_LLM_API_KEY }}
+          PICK: ${{ vars.STRIX_GEMINI_MODEL }}
       - name: Tara
         env:
-          STRIX_LLM: ${{ vars.STRIX_LLM || 'gemini/gemini-flash-latest' }}
           LLM_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+          LLM_PREFLIGHT_TIMEOUT: "180"
         run: |
+          echo "model: $STRIX_LLM"
           mode=$(python3 -c "import json;print(json.load(open('security/strix-control.json')).get('scan_mode','standard'))")
           set +e
           strix -n --target ./ --scan-mode "$mode" --max-turns 400 \
