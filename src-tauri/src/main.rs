@@ -27,6 +27,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             src_tauri::commands::agent_start_goal,
             src_tauri::commands::agent_send_message,
+            src_tauri::commands::agent_follow_up,
+            src_tauri::commands::agent_resume,
+            src_tauri::commands::agent_close_box,
             src_tauri::commands::agent_resolve_consent,
             src_tauri::commands::agent_trigger_kill,
             src_tauri::commands::agent_reset_kill,

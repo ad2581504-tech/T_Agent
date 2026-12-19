@@ -6,7 +6,8 @@
 //! uygulanır. Güvenlik varsayılanı: **her şey kapalı** (default-deny).
 //!
 //! Modül haritası:
-//! - [runtime]  : AgentRuntime — planla → uygula → gözlemle döngüsü
+//! - [runtime]  : AgentRuntime — DeskDive tarzı gözlemle → araç çağır → uygula döngüsü
+//! - [dive]     : DeskDive araç sözleşmesi, yanıt çözümleme, oturum geçmişi
 //! - [planner]  : TaskPlanner — LLM tabanlı adım planlayıcı
 //! - [provider] : Provider trait — NIM vb. sağlayıcılar için
 //! - [permission] : PermissionManager — izin/rıza akışı
@@ -22,6 +23,7 @@ pub mod action_executor;
 pub mod apps;
 pub mod audit;
 pub mod budget;
+pub mod dive;
 pub mod error;
 pub mod failover;
 pub mod fastpath;

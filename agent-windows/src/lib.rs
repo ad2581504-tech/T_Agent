@@ -107,3 +107,23 @@ pub fn unsupported(what: &str) -> AgentError {
 }
 
 pub use hotkey::{spawn_kill_hotkey, KillCallback};
+
+/// Pencereyi ekran yakalamalarından gizler (`WDA_EXCLUDEFROMCAPTURE`).
+/// Yüzen görev kutusu modele giden ekran görüntüsünde görünmesin diye
+/// kullanılır (DeskDive "HUD exclusion"). Windows dışında etkisizdir.
+pub fn exclude_from_capture(hwnd: isize) {
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
+        };
+        if let Err(e) =
+            SetWindowDisplayAffinity(HWND(hwnd as *mut core::ffi::c_void), WDA_EXCLUDEFROMCAPTURE)
+        {
+            tracing::warn!("yüzen kutu yakalamadan gizlenemedi: {e}");
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = hwnd;
+}

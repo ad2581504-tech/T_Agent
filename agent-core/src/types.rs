@@ -562,4 +562,13 @@ pub enum AgentEvent {
     Error {
         message: String,
     },
+    /// Ajanın kullanıcıya kısa notu (DeskDive oturumundaki asistan metni).
+    Say {
+        text: String,
+    },
+    /// Kullanıcı fareyi oynattı; ajan duraklatıldı (yüzen kutudan sürdürülür).
+    Paused {
+        reason: String,
+    },
+    Resumed,
 }

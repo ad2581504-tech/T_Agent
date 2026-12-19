@@ -20,14 +20,51 @@ type CommandResult<T> = std::result::Result<T, String>;
 // Görev / sohbet
 // ---------------------------------------------------------------------------
 
-/// Bir hedefi uçtan uca yürütür (plan → uygula → gözlemle → yeniden planla).
+/// Bir hedefi uçtan uca yürütür (DeskDive tarzı gözlemle → araç çağır →
+/// uygula). Görev başlarken yüzen görev kutusu açılır.
 #[tauri::command]
-pub async fn agent_start_goal(state: State<'_, AppState>, goal: String) -> CommandResult<String> {
+pub async fn agent_start_goal(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    goal: String,
+) -> CommandResult<String> {
+    if let Err(e) = crate::floating::show(&app) {
+        tracing::warn!("yüzen kutu açılamadı: {e}");
+    }
     state
         .runtime
         .run_goal(goal)
         .await
         .map_err(|e| e.to_string())
+}
+
+/// Yüzen kutudan yazılan istek: görev sürüyorsa ek talimat olarak sıraya
+/// girer (duraklatılmışsa sürdürür), görev yoksa aynı sohbette yeni tur başlar.
+#[tauri::command]
+pub async fn agent_follow_up(state: State<'_, AppState>, text: String) -> CommandResult<String> {
+    if state.runtime.follow_up(&text) {
+        return Ok(String::new());
+    }
+    if text.trim().is_empty() {
+        return Err("Boş istek gönderilemez.".into());
+    }
+    state
+        .runtime
+        .continue_goal(text)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Elle müdahale sonrası duraklatılan görevi sürdürür.
+#[tauri::command]
+pub fn agent_resume(state: State<'_, AppState>) {
+    state.runtime.resume_after_takeover();
+}
+
+/// Yüzen kutuyu kapatır, ana pencereyi geri getirir.
+#[tauri::command]
+pub fn agent_close_box(app: tauri::AppHandle) -> CommandResult<()> {
+    crate::floating::hide(&app).map_err(|e| e.to_string())
 }
 
 /// Basit sohbet akışı (plan üretmez). Yanıt toplanıp döndürülür.

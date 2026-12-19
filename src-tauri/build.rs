@@ -5,6 +5,9 @@ fn main() {
     const COMMANDS: &[&str] = &[
         "agent_start_goal",
         "agent_send_message",
+        "agent_follow_up",
+        "agent_resume",
+        "agent_close_box",
         "agent_resolve_consent",
         "agent_trigger_kill",
         "agent_reset_kill",

@@ -4,6 +4,7 @@
 //! dışa açılır. `main.rs` giriş noktasıdır.
 
 pub mod commands;
+pub mod floating;
 pub mod ipc;
 pub mod local_model;
 pub mod state;
