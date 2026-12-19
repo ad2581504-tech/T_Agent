@@ -69,7 +69,14 @@ class AppContainer(context: Context) {
     // Tüm kurulumlar aynı EVREN adresini ve derlemede gömülü anahtarı kullanır; ayar yoktur.
     // Ana model meşgulse 20 sn sonra yedek modele geçilir.
     private val evrenKey: String? = BuildConfig.EVREN_API_KEY.ifBlank { null }
-    private val evrenModel = NimChatModel(apiKey = { evrenKey }, retryBudgetMs = 20_000, providerName = "EVREN")
+    // EVREN: NIM'e özgü alanlar (top_p, chat_template_kwargs) gönderilmez; yanıt JSON nesnesi istenir.
+    private val evrenModel = NimChatModel(
+        apiKey = { evrenKey },
+        retryBudgetMs = 20_000,
+        providerName = "EVREN",
+        nimExtensions = false,
+        jsonMode = true,
+    )
     private val appScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
             kotlinx.coroutines.CoroutineExceptionHandler { _, e -> android.util.Log.e("TAgent", "arka plan hatası", e) },

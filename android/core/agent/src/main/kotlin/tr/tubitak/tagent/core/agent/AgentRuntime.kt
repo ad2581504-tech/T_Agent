@@ -9,10 +9,13 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
 import tr.tubitak.tagent.core.model.Action
 import tr.tubitak.tagent.core.model.AgentEvent
 import tr.tubitak.tagent.core.model.AgentJson
@@ -20,6 +23,7 @@ import tr.tubitak.tagent.core.model.AgentState
 import tr.tubitak.tagent.core.model.ConsentDecision
 import tr.tubitak.tagent.core.model.ConsentRequest
 import tr.tubitak.tagent.core.model.RiskLevel
+import tr.tubitak.tagent.core.model.ScrollDirection
 import tr.tubitak.tagent.core.model.StepInfo
 import tr.tubitak.tagent.core.model.StepStatus
 import tr.tubitak.tagent.core.model.TaskResult
@@ -149,7 +153,8 @@ class AgentRuntime(
                     ChatMessage("system", Prompts.PLANNER_SYSTEM),
                     ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
                 ),
-                maxTokens = 600,
+                // Kısa şema: 160 jeton yeter; yanıt bozuk geldiyse bir kez 300.
+                maxTokens = if (parseFailures > 0) 300 else 160,
             )
             checkStop()
             note = null
@@ -158,7 +163,7 @@ class AgentRuntime(
             if (decision == null) {
                 parseFailures++
                 if (parseFailures >= 3) throw Stop(AgentState.Failed, "Yapay zekânın yanıtı üç kez anlaşılamadı; görevi durdurdum.")
-                note = "Önceki yanıtın JSON olarak çözülemedi. Yalnızca {\"thought\":...,\"action\":{...}} biçiminde yanıt ver."
+                note = "Önceki yanıtın JSON olarak çözülemedi. Yalnızca {\"a\":[{...}],\"msg\":\"...\"} biçiminde yanıt ver."
                 continue
             }
             val (thought, action) = decision
@@ -368,7 +373,7 @@ class AgentRuntime(
                 ChatMessage("system", Prompts.VERIFIER_SYSTEM),
                 ChatMessage("user", Prompts.verifierUser(goal, claim, Prompts.describeScreen(obs, cfg.privacy)), obs.screenshotJpegB64),
             ),
-            maxTokens = 300,
+            maxTokens = 160,
         )
         return parseVerdict(raw)
     }
@@ -415,6 +420,12 @@ class AgentRuntime(
         /** `{"thought":"…","action":{…}}` ya da yalnızca eylem nesnesi. Sayı olarak gelen `element_id` dizgeye çevrilir. */
         fun parseDecision(raw: String): Pair<String, Action>? {
             for (obj in JsonExtract.objects(raw)) {
+                val short = "a" in obj || "end" in obj || "fail" in obj ||
+                    ("type" !in obj && "action" !in obj && SHORT_VERBS.any { it in obj })
+                if (short) {
+                    parseShort(obj)?.let { return it }
+                    continue
+                }
                 val actionObj = (obj["action"] as? JsonObject) ?: obj.takeIf { "type" in it } ?: continue
                 val thought = (obj["thought"] as? JsonPrimitive)?.contentOrNull.orEmpty()
                 val fixed = JsonObject(
@@ -432,6 +443,50 @@ class AgentRuntime(
             }
             return null
         }
+
+        /** Kısa şema: {"a":[{"tap":7}],"msg":"…"} · {"a":[],"end":true,"msg":"özet"} · {"a":[],"fail":"neden"}. */
+        private fun parseShort(obj: JsonObject): Pair<String, Action>? {
+            fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
+            fun JsonObject.id(k: String) = (this[k] as? JsonPrimitive)?.content
+            val msg = obj.str("msg").orEmpty()
+            obj.str("fail")?.let { return msg to Action.Fail(it) }
+            val first = ((obj["a"] as? JsonArray)?.firstOrNull() as? JsonObject)
+                ?: obj.takeIf { o -> SHORT_VERBS.any { it in o } }
+            if (first == null) {
+                val end = (obj["end"] as? JsonPrimitive)?.booleanOrNull == true
+                return if (end) msg to Action.Done(msg) else null
+            }
+            val target = first.str("target")
+            fun point(k: String): Pair<Double, Double>? = (first[k] as? JsonObject)?.let { p ->
+                val x = (p["x"] as? JsonPrimitive)?.doubleOrNull
+                val y = (p["y"] as? JsonPrimitive)?.doubleOrNull
+                if (x != null && y != null) x to y else null
+            }
+            val action: Action = when {
+                "tap" in first -> point("tap")?.let { Action.Tap(x = it.first, y = it.second, target = target) }
+                    ?: Action.Tap(elementId = first.id("tap"))
+                "long" in first -> point("long")?.let { Action.LongPress(x = it.first, y = it.second, target = target) }
+                    ?: Action.LongPress(elementId = first.id("long"))
+                "type" in first -> Action.TypeText(first.str("type") ?: return null, first.id("in"))
+                "scroll" in first -> Action.Scroll(
+                    when (first.str("scroll")) {
+                        "up" -> ScrollDirection.Up
+                        "left" -> ScrollDirection.Left
+                        "right" -> ScrollDirection.Right
+                        else -> ScrollDirection.Down
+                    },
+                    first.id("at"),
+                )
+                "back" in first -> Action.Back
+                "home" in first -> Action.Home
+                "open" in first -> Action.OpenApp(first.str("open") ?: return null)
+                "wait" in first -> Action.Wait((first["wait"] as? JsonPrimitive)?.longOrNull ?: 1500L)
+                else -> return null
+            }
+            return msg to action
+        }
+
+        private val SHORT_VERBS = listOf("tap", "long", "type", "scroll", "back", "home", "open", "wait")
 
         private fun parseVerdict(raw: String): Verdict {
             val obj = JsonExtract.objects(raw).firstOrNull { "verified" in it }

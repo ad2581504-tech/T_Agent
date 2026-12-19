@@ -50,14 +50,22 @@ internal object FastPathExtra {
     private val KNOWN_SITES = mapOf(
         "e-devlet" to "https://www.turkiye.gov.tr", "edevlet" to "https://www.turkiye.gov.tr",
         "mhrs" to "https://www.mhrs.gov.tr", "e-nabız" to "https://enabiz.gov.tr", "enabız" to "https://enabiz.gov.tr",
+        "e-okul" to "https://e-okul.meb.gov.tr", "eokul" to "https://e-okul.meb.gov.tr", "eba" to "https://www.eba.gov.tr",
         "google" to "https://www.google.com", "youtube" to "https://www.youtube.com", "vikipedi" to "https://tr.wikipedia.org",
     )
+    /** Telefonda uygulaması olan siteler "aç" ile uygulama olarak açılır; yalnızca "gir/git" ile site. */
+    private val APP_SITES = setOf("google", "youtube")
+    private val GO = setOf("git", "gir", "girer", "gidebilir")
 
     private fun website(raw: String, words: List<String>): FastCommand? {
         if (words.size > 4 || words.last() !in OPEN_OR_GO) return null
         val first = words.first()
         val url = DOMAIN.find(raw.split(' ').first().lowercase(T).trim())?.groupValues?.get(1)?.let { "https://$it" }
             ?: if (words.size >= 2 && words[1].startsWith("site")) KNOWN_SITES[first] else null
+            // "e-Devlet'e gir", "MHRS'yi aç": ad + ek + fiil.
+            ?: first.substringBefore('\'').takeIf { site ->
+                words.size == 2 && (words.last() in GO || site !in APP_SITES)
+            }?.let { KNOWN_SITES[it] }
         url ?: return null
         val host = url.removePrefix("https://")
         return FastCommand("web:open", FastAction.OpenUrl(url), "$host sitesini aç", "$host açıldı.")
