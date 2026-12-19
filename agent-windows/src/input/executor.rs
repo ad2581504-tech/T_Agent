@@ -187,6 +187,11 @@ impl WindowsExecutor {
         if let Some(overlay) = &self.overlay {
             let _ = overlay.set_cursor_style(CursorStyle::Clicking);
         }
+        // Yüzen kutu ekran görüntüsünde yok: model onun altındaki denetimi
+        // görür. Tık kutuya değil altındakine gitsin diye kutu bu an geçirgen.
+        let _through = cursor_pos()
+            .ok()
+            .and_then(|(x, y)| ClickThrough::own_window_at(x as i32, y as i32));
         self.mouse_button(down)?;
         tokio::time::sleep(Duration::from_millis(CLICK_HOLD_MS)).await;
         // Düğme kill switch gelse bile bırakılır (takılı kalmasın).
@@ -221,6 +226,69 @@ impl WindowsExecutor {
                 password
             }
             Err(_) => false,
+        }
+    }
+}
+
+/// T-Agent'ın kendi penceresini (yüzen kutu) bir tık süresince fareye
+/// geçirgen yapar; düşünce eski pencere stili geri yüklenir.
+struct ClickThrough {
+    hwnd: isize,
+    style: isize,
+}
+
+impl ClickThrough {
+    fn own_window_at(x: i32, y: i32) -> Option<Self> {
+        use windows::Win32::System::Threading::GetCurrentProcessId;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongPtrW, GetWindowThreadProcessId, SetLayeredWindowAttributes,
+            SetWindowLongPtrW, GWL_EXSTYLE, LWA_ALPHA, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+        };
+        unsafe {
+            let hit = WindowFromPoint(POINT { x, y });
+            if hit.is_invalid() {
+                return None;
+            }
+            let root = GetAncestor(hit, GA_ROOT);
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(root, Some(&mut pid));
+            if root.is_invalid() || pid != GetCurrentProcessId() {
+                return None;
+            }
+            let style = GetWindowLongPtrW(root, GWL_EXSTYLE);
+            if style & WS_EX_TRANSPARENT.0 as isize != 0 {
+                return None;
+            }
+            let layered = style & WS_EX_LAYERED.0 as isize != 0;
+            SetWindowLongPtrW(
+                root,
+                GWL_EXSTYLE,
+                style | WS_EX_LAYERED.0 as isize | WS_EX_TRANSPARENT.0 as isize,
+            );
+            if !layered {
+                // Yeni katmanlı pencere görünmez kalmasın.
+                let _ = SetLayeredWindowAttributes(
+                    root,
+                    windows::Win32::Foundation::COLORREF(0),
+                    255,
+                    LWA_ALPHA,
+                );
+            }
+            tracing::debug!("tık T-Agent penceresinin altına geçirildi");
+            Some(Self {
+                hwnd: root.0 as isize,
+                style,
+            })
+        }
+    }
+}
+
+impl Drop for ClickThrough {
+    fn drop(&mut self) {
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWL_EXSTYLE};
+        unsafe {
+            let hwnd = windows::Win32::Foundation::HWND(self.hwnd as *mut core::ffi::c_void);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, self.style);
         }
     }
 }
@@ -687,10 +755,6 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
         if let Some(overlay) = &self.overlay {
             let _ = overlay.move_cursor(x, y);
         }
-    }
-
-    fn pointer_position(&self) -> Option<(f64, f64)> {
-        cursor_pos().ok()
     }
 }
 

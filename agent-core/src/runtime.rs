@@ -294,8 +294,6 @@ pub struct AgentRuntime {
     /// Kullanıcı fareyi oynattı: ajan duraklatıldı (DeskDive "physical takeover").
     paused: AtomicBool,
     resume: Notify,
-    /// Ajanın son eylemden sonra bıraktığı imleç konumu.
-    agent_pointer: Mutex<Option<(f64, f64)>>,
 }
 
 /// Modele giden ekran görüntüsü ve ölçeği.
@@ -408,7 +406,6 @@ impl AgentRuntime {
             inbox: Mutex::new(Vec::new()),
             paused: AtomicBool::new(false),
             resume: Notify::new(),
-            agent_pointer: Mutex::new(None),
         }
     }
 
@@ -930,9 +927,6 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             inbox.clear();
         }
         self.paused.store(false, Ordering::SeqCst);
-        if let Ok(mut p) = self.agent_pointer.lock() {
-            *p = None;
-        }
         let result = tokio::select! {
             r = self.run_goal_inner(&goal, fresh) => r,
             _ = self.wait_for_kill() => Err(AgentError::Killed),
@@ -1423,7 +1417,6 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 if let Err(e) = self.budget.check() {
                     break 'run Err(e);
                 }
-                self.check_takeover().await?;
                 let extra: Vec<String> = self
                     .inbox
                     .lock()
@@ -1457,7 +1450,20 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     format!("Güncel ekran ektedir. Ön plandaki uygulama: {app}.")
                 };
                 let image = obs.image.as_ref().map(|i| ("image/png", i.png_b64.clone()));
-                session.push_user(format!("{pending}\n\n{note}"), image);
+                // Görüntüdeki numaralı öğeler (Set-of-Marks) ve adları: model
+                // koordinat tahmin etmek yerine kimlikle hedef verir.
+                let elements = crate::screen_parser::build_observation_payload(
+                    &obs.parsed,
+                    self.config.observation_element_limit,
+                    obs.scale(),
+                );
+                session.push_user(
+                    format!(
+                        "{pending}\n\n{note}{} (JSON; x,y görüntü pikseli, yalnızca bilgi için):\n{elements}",
+                        dive::SCREEN_MARK
+                    ),
+                    image,
+                );
 
                 // --- karar: tek model çağrısı ---
                 self.set_state(AgentState::Planning);
@@ -1598,7 +1604,6 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                             break;
                         }
                     }
-                    self.check_takeover().await?;
                     let is_keyboard = matches!(
                         step.action,
                         Action::TypeText { .. } | Action::PressKeys { .. }
@@ -1607,7 +1612,6 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         tokio::time::sleep(self.config.focus_settle).await;
                     }
                     let outcome = self.execute_step(step, &obs).await;
-                    self.note_agent_pointer();
                     match outcome? {
                         StepResult::Ok(detail) => {
                             failures = 0;
@@ -1709,6 +1713,20 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         }
         match target {
             Target::Point(x, y) => Ok(((x * iw, y * ih), None)),
+            Target::Element(id) => obs
+                .parsed
+                .elements
+                .iter()
+                .find(|e| {
+                    e.bbox.w > 0.0
+                        && e.bbox.h > 0.0
+                        && (e.id == *id || crate::som::mark_label(&e.id) == Some(id.as_str()))
+                })
+                .map(|e| {
+                    let (cx, cy) = e.center();
+                    ((cx * scale, cy * scale), Some(e.id.clone()))
+                })
+                .ok_or_else(|| format!("#{id} numaralı öğe bu ekranda yok; listedeki bir id ver")),
             Target::Query(q) => {
                 let named: Vec<&ScreenElement> = obs
                     .parsed
@@ -1740,63 +1758,6 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 ))
             }
         }
-    }
-
-    /// Ajanın eylemden sonra bıraktığı imleç konumunu kaydeder.
-    fn note_agent_pointer(&self) {
-        if let Ok(mut p) = self.agent_pointer.lock() {
-            *p = self.executor.pointer_position();
-        }
-    }
-
-    /// DeskDive "physical takeover": ajanın bıraktığı yerden fare oynatıldıysa
-    /// görev duraklar; yüzen kutudan yazılınca ya da Devam'a basılınca sürer.
-    async fn check_takeover(&self) -> Result<()> {
-        const DEADBAND: f64 = 24.0;
-        let Some(now) = self.executor.pointer_position() else {
-            return Ok(());
-        };
-        let left = self.agent_pointer.lock().ok().and_then(|p| *p);
-        let Some(left) = left else {
-            if let Ok(mut p) = self.agent_pointer.lock() {
-                *p = Some(now);
-            }
-            return Ok(());
-        };
-        let moved = ((now.0 - left.0).powi(2) + (now.1 - left.1).powi(2)).sqrt();
-        if moved <= DEADBAND && !self.paused.load(Ordering::SeqCst) {
-            return Ok(());
-        }
-        self.paused.store(true, Ordering::SeqCst);
-        let previous = self.state.read().map(|s| *s).unwrap_or_default();
-        self.set_state(AgentState::AwaitingConsent);
-        self.emit(AgentEvent::Paused {
-            reason: "Fareyi siz oynattınız, ajan duraklattı. Devam etmek için kutuya yazın ya da Devam'a basın."
-                .into(),
-        });
-        self.audit.append_lossy(AuditEntry::new(
-            "takeover.pause",
-            "paused",
-            format!("{moved:.0} px"),
-        ));
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(15 * 60);
-        while self.paused.load(Ordering::SeqCst) {
-            if tokio::time::Instant::now() >= deadline {
-                self.paused.store(false, Ordering::SeqCst);
-                return Err(AgentError::Other(
-                    "Ajan 15 dakika duraklatıldı kaldı; görev bitirildi.".into(),
-                ));
-            }
-            tokio::select! {
-                _ = self.resume.notified() => {}
-                _ = self.wait_for_kill() => return Err(AgentError::Killed),
-                _ = tokio::time::sleep(Duration::from_millis(250)) => {}
-            }
-        }
-        self.note_agent_pointer();
-        self.set_state(previous);
-        self.emit(AgentEvent::Resumed);
-        Ok(())
     }
 
     /// `done` iddiasını taze gözlemle ayrı bir model çağrısında doğrular.
@@ -2481,8 +2442,6 @@ mod tests {
     struct RecordingExecutor {
         actions: Mutex<Vec<Action>>,
         foreground: Mutex<Option<String>>,
-        /// Sırayla dönen imleç konumları (son değer tekrar eder).
-        pointer: Mutex<Vec<(f64, f64)>>,
     }
     #[async_trait]
     impl ActionExecutor for RecordingExecutor {
@@ -2496,14 +2455,6 @@ mod tests {
         fn set_kill_switch(&self, _active: bool) {}
         fn foreground_app(&self) -> Option<String> {
             self.foreground.lock().unwrap().clone()
-        }
-        fn pointer_position(&self) -> Option<(f64, f64)> {
-            let mut p = self.pointer.lock().unwrap();
-            if p.len() > 1 {
-                Some(p.remove(0))
-            } else {
-                p.first().copied()
-            }
         }
     }
 
@@ -3204,6 +3155,33 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn dive_element_id_targets_and_text_with_target_click_first() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r##"{"calls":[{"name":"text","args":{"text":"e-devlet","target":{"element":"1"}}}]}"##,
+            r##"{"calls":[{"name":"click","args":{"target":"#1"}}]}"##,
+            r#"{"say":"Bitti.","calls":[]}"#,
+        ]);
+        rt.run_goal("ara".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        // Öğe #1 = el-1, merkezi (1100, 430): önce tıkla, sonra yaz.
+        assert!(
+            matches!(&actions[0], Action::Click { x, y, element_id: Some(id), .. }
+            if (*x, *y) == (1100.0, 430.0) && id == "el-1")
+        );
+        assert!(matches!(&actions[1], Action::TypeText { text, .. } if text == "e-devlet"));
+        assert!(matches!(&actions[2], Action::Click { x, .. } if *x == 1100.0));
+        let requests = provider.requests.lock().unwrap();
+        let last = requests[2].messages.last().unwrap().text();
+        assert!(
+            last.contains("EKRAN ÖĞELERİ") && last.contains("el-1"),
+            "{last}"
+        );
+        // Eski turlardaki öğe listesi budanır: yalnızca son ekranınki gider.
+        let all: String = requests[2].messages[1..].iter().map(|m| m.text()).collect();
+        assert_eq!(all.matches("EKRAN ÖĞELERİ").count(), 1, "{all}");
+    }
+
+    #[tokio::test]
     async fn dive_finish_on_success_skips_the_last_model_turn() {
         let (rt, provider, executor, _rx) = dive_runtime(vec![
             r#"{"say":"Enter'a basıyorum","calls":[{"name":"key","args":{"chord":["enter"]},"finish_on_success":true}]}"#,
@@ -3300,43 +3278,5 @@ mod tests {
         assert_eq!(image_count(&requests[1]), 1);
         // Ana ekrandan yeni görev oturumu sıfırlar.
         drop(requests);
-    }
-
-    #[tokio::test]
-    async fn dive_pauses_when_the_user_moves_the_mouse_and_resumes_with_a_message() {
-        let (rt, provider, executor, mut rx) = dive_runtime(vec![
-            r#"{"calls":[{"name":"click","args":{"target":{"point":{"x":0.1,"y":0.1}}}}]}"#,
-            r#"{"say":"Tamam.","calls":[]}"#,
-        ]);
-        // Tur başı, adım öncesi ve adım sonrası ajanın yeri; sonra kullanıcı oynatır.
-        *executor.pointer.lock().unwrap() =
-            vec![(10.0, 10.0), (10.0, 10.0), (60.0, 60.0), (900.0, 700.0)];
-        let rt = Arc::new(rt);
-        let runner = {
-            let rt = rt.clone();
-            tokio::spawn(async move { rt.run_goal("x".into()).await })
-        };
-        let mut paused = false;
-        for _ in 0..100 {
-            if rt.is_paused() {
-                paused = true;
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-        assert!(paused, "fare oynayınca duraklamalı");
-        assert!(rt.follow_up("devam et, sol üstteki menüye tıkla"));
-        assert_eq!(runner.await.unwrap().unwrap(), "Tamam.");
-        let mut saw = false;
-        while let Ok(ev) = rx.try_recv() {
-            saw |= matches!(ev, AgentEvent::Paused { .. });
-        }
-        assert!(saw);
-        let requests = provider.requests.lock().unwrap();
-        let all: String = requests
-            .iter()
-            .map(|r| r.messages.last().unwrap().text())
-            .collect();
-        assert!(all.contains("Kullanıcı ekledi: devam et"), "{all}");
     }
 }
