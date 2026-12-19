@@ -339,8 +339,14 @@ impl NimProvider {
                 serde_json::json!({"include_usage": true}),
             );
         }
-        // json_mode: istemci tarafında yalnızca istemci tutulur; JSON zorlaması
-        // sistem istemi üzerinden yapılır (model uyumluluğu için).
+        // json_mode: EVREN'deki görsel modellerin hepsi `json_object` kabul
+        // ediyor (2026-12-20 ölçümü).
+        if request.json_mode {
+            map.insert(
+                "response_format".into(),
+                serde_json::json!({"type": "json_object"}),
+            );
+        }
         serde_json::Value::Object(map)
     }
 
@@ -708,6 +714,23 @@ mod tests {
                 }
             }]
         );
+    }
+
+    #[test]
+    fn evren_body_asks_for_json_and_sends_no_thinking_fields() {
+        let provider = NimProvider::openai_compatible("https://example.com/v1", "k").unwrap();
+        let req = ChatRequest::new("qwen3-vl-30b", vec![ChatMessage::user("selam")])
+            .with_json_mode(true)
+            .with_temperature(0.0)
+            .with_max_tokens(160);
+        let body = provider.build_body(&req, true);
+        assert_eq!(
+            body["response_format"]["type"],
+            serde_json::json!("json_object")
+        );
+        assert_eq!(body["max_tokens"], serde_json::json!(160));
+        assert!(body.get("chat_template_kwargs").is_none());
+        assert!(body.get("top_p").is_none());
     }
 
     #[test]

@@ -202,6 +202,23 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
     if let Some(obj) = objects.iter().find(|o| o.get("a").is_some()) {
         return parse_short(obj);
     }
+    // Modelin "a" listesini unuttuğu tek eylem: {"click":30,"end":true}.
+    if let Some(obj) = objects
+        .iter()
+        .find(|o| SHORT_VERBS.iter().any(|v| o.get(*v).is_some()))
+    {
+        let mut wrapped = serde_json::Map::new();
+        let mut action = serde_json::Map::new();
+        for (k, v) in obj.as_object().into_iter().flatten() {
+            if matches!(k.as_str(), "end" | "msg" | "look") {
+                wrapped.insert(k.clone(), v.clone());
+            } else {
+                action.insert(k.clone(), v.clone());
+            }
+        }
+        wrapped.insert("a".into(), json!([Value::Object(action)]));
+        return parse_short(&Value::Object(wrapped));
+    }
     let Some(obj) = objects.iter().find(|o| {
         o.get("calls").is_some()
             || o.get("tool_calls").is_some()
@@ -254,6 +271,45 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         end: false,
         look: false,
     })
+}
+
+/// Kısa şemanın eylem anahtarları.
+const SHORT_VERBS: &[&str] = &[
+    "click", "dclick", "rclick", "type", "key", "scroll", "open", "url", "wait",
+];
+
+/// Akışta gelen yarım yanıttan ilk eylem nesnesini çıkarır (tamamlandıysa).
+/// İmlecin yanıt bitmeden hedefe kaymaya başlaması için.
+pub fn first_action(partial: &str) -> Option<Value> {
+    let start = partial.find("\"a\"")?;
+    let rest = &partial[start..];
+    let open = rest.find('[')?;
+    let body = &rest[open + 1..];
+    let first = body.find('{')?;
+    let (mut depth, mut in_str, mut esc) = (0i32, false, false);
+    for (i, c) in body[first..].char_indices() {
+        if in_str {
+            match (esc, c) {
+                (true, _) => esc = false,
+                (false, '\\') => esc = true,
+                (false, '"') => in_str = false,
+                _ => {}
+            }
+            continue;
+        }
+        match c {
+            '"' => in_str = true,
+            '{' => depth += 1,
+            '}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return serde_json::from_str(&body[first..first + i + 1]).ok();
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Kısa şema: `{"a":[{"click":12},{"type":"x","in":5}],"end":true,"msg":"…"}`.
@@ -873,6 +929,21 @@ mod tests {
         assert!(!req[2].text().contains("EKRAN"), "geçmişte ekran yok");
         assert_eq!(images(&req), 1);
         assert!(req.last().unwrap().text().contains("EKRAN 2"));
+    }
+
+    #[test]
+    fn first_action_is_found_in_a_partial_stream() {
+        assert_eq!(first_action(r#"{"a":[{"cli"#), None);
+        assert_eq!(
+            first_action(r#"{"a":[{"click":12}"#),
+            Some(json!({"click":12}))
+        );
+        assert_eq!(
+            first_action(r#"{"a":[{"type":"a}b\"c","in":{"x":1}}, {"key""#),
+            Some(json!({"type":"a}b\"c","in":{"x":1}}))
+        );
+        let r = parse_reply(r#"{"click":30,"end":true}"#).unwrap();
+        assert!(r.end && r.calls.len() == 1 && r.calls[0].name == "click");
     }
 
     #[test]

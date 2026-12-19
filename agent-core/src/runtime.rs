@@ -147,7 +147,10 @@ pub struct RuntimeSettings {
 
 /// Ana model yanıt vermezse EVREN'de sırayla denenecek görsel modeller.
 pub fn default_fallback_models() -> Vec<String> {
-    vec!["qwen3-vl-30b".to_string(), "qwen3.8-flash-next".to_string()]
+    vec![
+        "deepseek-v4.1-flash".to_string(),
+        "qwen3.8-flash-next".to_string(),
+    ]
 }
 
 fn default_grounder_model() -> String {
@@ -158,10 +161,16 @@ fn default_true() -> bool {
     true
 }
 
-/// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir): EVREN'deki
-/// MiMo-V2.6-Pro (OSWorld-Verified 82.0). 2026-12-14 EVREN ölçümünde DeepSeek-V4.1-Flash
-/// 4-6 sn, MiMo 1-3 sn, Qwen3-VL-30B 1 sn sürdü; yedek Qwen3-VL-30B.
-pub const DEFAULT_VISION_MODEL: &str = "mimo-v2.6-pro";
+/// Varsayılan (hızlı) görsel model. 2026-12-20 EVREN ölçümü (dalış istemi,
+/// 20 gerçek masaüstü ekranı, medyan): Qwen3-VL-30B yalnız listeyle 1,0 sn,
+/// 960 px JPEG ile 2,8 sn, doğru öğe 18-19/20. "mimo-v2.6-pro" EVREN'de
+/// DeepSeek-V4.1-Flash'a yönlendiriliyor (6-8 sn).
+pub const DEFAULT_VISION_MODEL: &str = "qwen3-vl-30b";
+/// Takılınca bir tur kullanılan güçlü model: Gemma-4-31B, doğru öğe 20/20,
+/// medyan 2,8-3,3 sn (uç değerleri yedek isteğiyle kesilir).
+pub const STRONG_VISION_MODEL: &str = "gemma-4-31b";
+/// Yanıt bu sürede bitmezse aynı istek yedek modele de gönderilir.
+const HEDGE_AFTER: Duration = Duration::from_secs(6);
 
 impl Default for RuntimeSettings {
     fn default() -> Self {
@@ -886,6 +895,121 @@ impl AgentRuntime {
             self.attach_image(&mut obs, MODEL_IMAGE_WIDTH);
         }
         Ok(obs)
+    }
+
+    /// Dalış turu isteği. Yanıt akışla okunur: ilk eylem tamamlanınca gerçek
+    /// imleç hedefe kaymaya başlar (tıklama yine risk kontrolünden sonra).
+    /// [`HEDGE_AFTER`] içinde yanıt bitmezse aynı istek `backup` modele de
+    /// gider; önce başarıyla biten kullanılır.
+    async fn dive_chat(
+        &self,
+        request: ChatRequest,
+        backup: &str,
+        obs: &TurnObservation,
+        glide: &mut Option<tokio::task::JoinHandle<()>>,
+    ) -> Result<crate::provider::ChatResponse> {
+        let mut alt = request.clone();
+        alt.model = backup.to_string();
+        let primary = self.stream_dive(request, Some((obs, glide)));
+        tokio::pin!(primary);
+        let first = tokio::select! {
+            r = &mut primary => Some(r),
+            _ = tokio::time::sleep(HEDGE_AFTER) => None,
+        };
+        let r = match first {
+            Some(r) => r,
+            None => {
+                tracing::info!(model = %alt.model, "yanıt gecikti; yedek modele paralel istek");
+                let secondary = self.stream_dive(alt, None);
+                tokio::pin!(secondary);
+                tokio::select! {
+                    r = &mut primary => match r {
+                        Ok(r) => Ok(r),
+                        Err(_) => secondary.await,
+                    },
+                    r = &mut secondary => match r {
+                        Ok(r) => Ok(r),
+                        Err(_) => primary.await,
+                    },
+                }
+            }
+        }?;
+        self.record_usage(&r.model, &r.usage);
+        Ok(r)
+    }
+
+    async fn stream_dive(
+        &self,
+        request: ChatRequest,
+        early: Option<(&TurnObservation, &mut Option<tokio::task::JoinHandle<()>>)>,
+    ) -> Result<crate::provider::ChatResponse> {
+        use crate::provider::ProviderChunk;
+        let t = Instant::now();
+        let model = request.model.clone();
+        let mut stream = self.provider.chat_stream(request).await?;
+        let (mut content, mut usage, mut finish) = (String::new(), TokenUsage::default(), None);
+        let mut early = early;
+        let mut first_token = true;
+        while let Some(chunk) = futures::StreamExt::next(&mut stream).await {
+            match chunk? {
+                ProviderChunk::Delta { text } => {
+                    if first_token && !text.is_empty() {
+                        first_token = false;
+                        self.add_stage("model_first_token", t.elapsed());
+                    }
+                    content.push_str(&text);
+                    if let Some((obs, slot)) = early.as_mut() {
+                        if let Some(a) = crate::dive::first_action(&content) {
+                            if let Some((x, y)) = self.early_target(&a, obs) {
+                                let ex = Arc::clone(&self.executor);
+                                **slot = Some(tokio::spawn(async move {
+                                    let _ = ex.execute(&Action::MoveMouse { x, y }).await;
+                                }));
+                            }
+                            early = None;
+                        }
+                    }
+                }
+                ProviderChunk::Usage { usage: u } => usage = usage.saturating_add(&u),
+                ProviderChunk::Done { finish_reason } => finish = finish_reason,
+            }
+        }
+        Ok(crate::provider::ChatResponse {
+            content,
+            usage,
+            model,
+            finish_reason: finish,
+        })
+    }
+
+    /// Erken imleç kayması için ilk eylemin hedefi (yalnızca öğe numarası;
+    /// ekran pikseli). Fare izni yoksa ya da görev durduysa `None`.
+    fn early_target(
+        &self,
+        action: &serde_json::Value,
+        obs: &TurnObservation,
+    ) -> Option<(f64, f64)> {
+        if self.kill.is_active() || !self.permissions.is_granted(Capability::Mouse) {
+            return None;
+        }
+        let id = ["click", "dclick", "rclick"]
+            .iter()
+            .find_map(|k| action.get(*k))
+            .or_else(|| action.get("in"))?;
+        let id = match id {
+            serde_json::Value::Number(n) => n.to_string(),
+            serde_json::Value::String(s) => s.trim().trim_start_matches('#').to_string(),
+            _ => return None,
+        };
+        obs.parsed
+            .elements
+            .iter()
+            .find(|e| {
+                e.bbox.w > 0.0
+                    && e.bbox.h > 0.0
+                    && (e.id == id || crate::som::mark_label(&e.id) == Some(id.as_str()))
+            })
+            .map(|e| e.center())
     }
 
     /// Saklanan kareden geçici model görüntüsü (base64, genişlik, yükseklik).
@@ -1651,6 +1775,11 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         if fresh || session.is_empty() {
             session = dive::DiveSession::new();
         }
+        // Isınma: ekran okunurken TLS bağlantısı kurulur; ilk istek beklemez.
+        let p = Arc::clone(&self.provider);
+        tokio::spawn(async move {
+            let _ = p.list_models().await;
+        });
         let mut pending = if session.is_empty() {
             session.start(goal);
             String::new()
@@ -1691,6 +1820,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     None => self.observe_with(&mut st.guard_approved, true).await?,
                 };
                 let sig = obs.signature();
+                let mut no_effect_now = false;
                 if let Some((prev_sig, keys)) = prev.take() {
                     if !keys.is_empty() && prev_sig == sig {
                         for k in &keys {
@@ -1700,8 +1830,10 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                             "\nNOT: son eylemlerden sonra ekranda değişiklik görülmedi; hedefe ulaşmamış olabilir.",
                         );
                         trouble = true;
+                        no_effect_now = true;
                     }
                 }
+                let escalate = no_effect_now || failures >= 2 || parse_failures >= 2;
                 let app = self.executor.foreground_app().unwrap_or_default();
                 // Görüntü politikası: her turda değil, yalnızca gerekince.
                 let window = (app.clone(), obs.window_title().to_string());
@@ -1734,16 +1866,32 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 self.set_state(AgentState::Planning);
                 let settings = self.settings();
                 let messages = session.request(&notes, &screen, image);
+                // Takılınca (eylem etkisiz, 2 başarısız adım, şema 2 kez bozuk)
+                // bir tur güçlü model; sonra hızlı modele dönülür.
+                let model = if escalate {
+                    STRONG_VISION_MODEL.to_string()
+                } else {
+                    settings.model.clone()
+                };
+                let backup = if model == STRONG_VISION_MODEL {
+                    settings
+                        .fallback_models
+                        .first()
+                        .cloned()
+                        .unwrap_or_else(|| DEFAULT_VISION_MODEL.to_string())
+                } else {
+                    STRONG_VISION_MODEL.to_string()
+                };
                 let started = std::time::Instant::now();
                 let mut response = None;
+                let mut glide = None;
                 // Kısa şemada 160 jeton yeter; kesilirse bir kez 300 ile.
                 for max_tokens in [SHORT_MAX_TOKENS, SHORT_MAX_TOKENS_RETRY] {
-                    let request = ChatRequest::new(settings.model.clone(), messages.clone())
+                    let request = ChatRequest::new(model.clone(), messages.clone())
                         .with_temperature(0.0)
                         .with_max_tokens(max_tokens)
                         .with_json_mode(true);
-                    let r = self.provider.chat(request).await?;
-                    self.record_usage(&settings.model, &r.usage);
+                    let r = self.dive_chat(request, &backup, &obs, &mut glide).await?;
                     let cut = r.finish_reason.as_deref() == Some("length");
                     response = Some(r);
                     if !cut {
@@ -1752,6 +1900,10 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 }
                 let response = response.expect("en az bir istek");
                 self.add_stage("model", started.elapsed());
+                // Erken imleç kayması bitmeden başka fare eylemi başlamaz.
+                if let Some(handle) = glide {
+                    let _ = handle.await;
+                }
                 tracing::debug!(
                     turn,
                     ms = started.elapsed().as_millis() as u64,
@@ -3590,6 +3742,48 @@ mod tests {
         let page = frame(&|_, y| if y < 180 { 240 } else { 30 });
         assert!(same_screen(&tiny_grid(&a), &tiny_grid(&caret)));
         assert!(!same_screen(&tiny_grid(&a), &tiny_grid(&page)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn dive_hedges_to_the_backup_model_when_the_answer_is_late() {
+        let (rt, provider, executor, _rx) =
+            dive_runtime(vec!["!hang", r#"{"a":[{"key":"enter"}],"end":true}"#]);
+        rt.run_goal("onayla".into()).await.unwrap();
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(requests[0].model, "test/vision-model");
+        assert_eq!(requests[1].model, STRONG_VISION_MODEL, "yedek istek");
+        assert_eq!(executor.actions.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn dive_glides_early_to_the_first_target() {
+        let (rt, _provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"click":1}],"end":false}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
+        rt.run_goal("ara".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        assert!(
+            matches!(actions[0], Action::MoveMouse { x, y } if (x, y) == (1100.0, 430.0)),
+            "{actions:?}"
+        );
+        assert!(matches!(actions[1], Action::Click { x, .. } if x == 1100.0));
+    }
+
+    #[tokio::test]
+    async fn dive_escalates_to_the_strong_model_when_stuck() {
+        // Aynı tıklama ekranı değiştirmiyor: sonraki tur güçlü modelle.
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"click":1}],"end":false}"#,
+            r#"{"a":[{"click":1}],"end":false}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
+        rt.run_goal("ara".into()).await.unwrap();
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests[0].model, "test/vision-model");
+        assert_eq!(requests[1].model, STRONG_VISION_MODEL);
+        assert_eq!(requests[2].model, STRONG_VISION_MODEL);
     }
 
     #[tokio::test]
