@@ -1,0 +1,400 @@
+    result: Final = await func(*args, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/custom_httpx/http_handler.py", line 1138, in post
+    await _raise_masked_async_error(e, stream)
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/custom_httpx/http_handler.py", line 725, in _raise_masked_async_error
+    raise MaskedHTTPStatusError(e, message=_body, text=_body) from None
+litellm.llms.custom_httpx.http_handler.MaskedHTTPStatusError: Client error '429 Too Many Requests' for url 'https://generativelanguage.googleapis.com/v1alpha/models/gemini-3.8-flash:streamGenerateContent?alt=sse'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3009, in fetch_stream
+    self.completion_stream = await self.make_call(client=litellm.module_level_aclient)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py", line 4433, in open_with_fresh_cache
+    return (await post_with_fresh_cache_async(request_body, rebuild, accepted, log_request))[1][1]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/context_caching/rejected_cache_retry.py", line 59, in post_with_fresh_cache_async
+    return body, await post(body)
+                 ^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/rejected_thought_signature_retry.py", line 198, in post_with_accepted_thought_signatures_async
+    return body, await post(body)
+                 ^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py", line 4424, in post
+    return await open_stream(client=client, data=json.dumps(body), request_body=body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py", line 4174, in make_call
+    raise VertexAIError(
+    ...<3 lines>...
+    )
+litellm.llms.vertex_ai.common_utils.VertexAIError: b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3029, in __anext__
+    await self.fetch_stream()
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3011, in fetch_stream
+    self._raise_open_error(e)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3390, in _raise_open_error
+    raise mapped from error
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3388, in _raise_open_error
+    raise self._map_stream_exception(error)
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3393, in _map_stream_exception
+    return exception_type(
+        model=self.model,
+    ...<2 lines>...
+        extra_kwargs=with_deployment_api_base(self.logging_obj.model_call_details.get("litellm_params")),
+    )
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 3298, in exception_type
+    raise e  # it's already mapped
+    ^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 3094, in exception_type
+    _map_vertex_exception(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        model=model,
+        ^^^^^^^^^^^^
+    ...<5 lines>...
+        extra_information=extra_information,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 1594, in _map_vertex_exception
+    raise RateLimitError(
+    ...<11 lines>...
+    )
+litellm.exceptions.RateLimitError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/runner.py", line 695, in run_strix_scan
+    result = await run_agent_loop(
+             ^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 255, in run_agent_loop
+    return await _run_agent_loop(
+           ^^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 314, in _run_agent_loop
+    result = await _run_until_lifecycle(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 596, in _run_until_lifecycle
+    result = await _run_cycle(
+             ^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 811, in _run_cycle
+    async for event in stream.stream_events():
+    ...<4 lines>...
+                logger.exception("stream event sink failed for %s", agent_id)
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/result.py", line 931, in stream_events
+    raise self._stored_exception
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/result.py", line 1021, in _await_task_safely
+    await task
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/result.py", line 695, in _await_run_and_cleanup
+    result = await original_task
+             ^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/run_internal/run_loop.py", line 1226, in start_streaming
+    turn_result = await run_single_turn_streamed(
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<15 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/run_internal/run_loop.py", line 1712, in run_single_turn_streamed
+    async for event in model_run_context_stream(retry_stream, tool_use_tracker):
+    ...<142 lines>...
+                    )
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/models/_run_context.py", line 31, in model_run_context_stream
+    async for item in stream:
+        yield item
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/run_internal/model_retry.py", line 560, in stream_response_with_retry
+    event = await stream.__anext__()
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/config/models.py", line 377, in stream_response
+    async for event in _with_timeouts(
+    ...<7 lines>...
+            yield guarded
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/config/models.py", line 443, in _with_timeouts
+    event = await _next_event(iterator, *min(limits))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/config/models.py", line 473, in _next_event
+    return await iterator.__anext__()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/llm/request_log.py", line 1273, in stream_response
+    async for event in self._inner.stream_response(
+    ...<28 lines>...
+        yield event
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/extensions/models/litellm_model.py", line 421, in stream_response
+    async for chunk in ChatCmplStreamHandler.handle_stream(
+    ...<6 lines>...
+        yield chunk
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/models/chatcmpl_stream_handler.py", line 603, in handle_stream
+    async for chunk in stream:
+    ...<451 lines>...
+                    )
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3130, in __anext__
+    await self._log_stream_failure_and_raise(e)
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3232, in _log_stream_failure_and_raise
+    self._handle_stream_fallback_error(surfaced_error)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3481, in _handle_stream_fallback_error
+    raise MidStreamFallbackError(
+    ...<7 lines>...
+    )
+litellm.exceptions.MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n' Original exception: RateLimitError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n'
+╭─ STRIX ──────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│  Penetration test in progress                                                │
+│                                                                              │
+│  Model gemini/gemini-3.8-flash                                               │
+│  Vulnerabilities 0                                                           │
+│                                                                              │
+│  Input Tokens 679.1K  ·  Cached Tokens 312.1K                                │
+│  Output Tokens 2.8K  ·  Cost $0.3092                                         │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯Error during penetration test: litellm.MidStreamFallbackError: 
+litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\n 
+"error": {\n    "code": 429,\n    "message": "You exceeded your current quota, 
+please check your plan and billing details. For more information on this error, 
+head to: https://aistudio.google.com/docs/rate-limits. To monitor your current 
+usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for 
+metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, 
+limit: 20, model: gemini-3.8-flash, description: Generate content requests per 
+day limit exceeded on Free Tier. See 
+https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 
+20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n  
+{\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n
+{\n            "description": "Learn more about Gemini API quotas",\n           
+"url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n 
+},\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n  
+"violations": [\n          {\n            "description": "Generate content 
+requests per day limit exceeded on Free Tier. See 
+https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": 
+"generativelanguage.googleapis.com/generate_content_free_tier_requests",\n      
+"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            
+"quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              
+"location": "global"\n            },\n            "quotaValue": "20"\n          
+}\n        ]\n      },\n      {\n        "@type": 
+"type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n   
+}\n    ]\n  }\n}\n' Original exception: RateLimitError: litellm.RateLimitError: 
+litellm.RateLimitError: vertex_ai_betaException - b'{\n  "error": {\n    "code":
+429,\n    "message": "You exceeded your current quota, please check your plan 
+and billing details. For more information on this error, head to: 
+https://aistudio.google.com/docs/rate-limits. To monitor your current usage, 
+head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric:
+generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 
+20, model: gemini-3.8-flash, description: Generate content requests per day 
+limit exceeded on Free Tier. See 
+https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 
+20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n  
+{\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n
+{\n            "description": "Learn more about Gemini API quotas",\n           
+"url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n 
+},\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n  
+"violations": [\n          {\n            "description": "Generate content 
+requests per day limit exceeded on Free Tier. See 
+https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": 
+"generativelanguage.googleapis.com/generate_content_free_tier_requests",\n      
+"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            
+"quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              
+"location": "global"\n            },\n            "quotaValue": "20"\n          
+}\n        ]\n      },\n      {\n        "@type": 
+"type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n   
+}\n    ]\n  }\n}\n'
+Traceback (most recent call last):
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py", line 4162, in make_call
+    response: Final = await client.post(
+                      ^^^^^^^^^^^^^^^^^^
+    ...<6 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/logging_utils.py", line 414, in async_wrapper
+    result: Final = await func(*args, **kwargs)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/custom_httpx/http_handler.py", line 1138, in post
+    await _raise_masked_async_error(e, stream)
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/custom_httpx/http_handler.py", line 725, in _raise_masked_async_error
+    raise MaskedHTTPStatusError(e, message=_body, text=_body) from None
+litellm.llms.custom_httpx.http_handler.MaskedHTTPStatusError: Client error '429 Too Many Requests' for url 'https://generativelanguage.googleapis.com/v1alpha/models/gemini-3.8-flash:streamGenerateContent?alt=sse'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3009, in fetch_stream
+    self.completion_stream = await self.make_call(client=litellm.module_level_aclient)
+                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py", line 4433, in open_with_fresh_cache
+    return (await post_with_fresh_cache_async(request_body, rebuild, accepted, log_request))[1][1]
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/context_caching/rejected_cache_retry.py", line 59, in post_with_fresh_cache_async
+    return body, await post(body)
+                 ^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/rejected_thought_signature_retry.py", line 198, in post_with_accepted_thought_signatures_async
+    return body, await post(body)
+                 ^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py", line 4424, in post
+    return await open_stream(client=client, data=json.dumps(body), request_body=body)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/llms/vertex_ai/gemini/vertex_and_google_ai_studio_gemini.py", line 4174, in make_call
+    raise VertexAIError(
+    ...<3 lines>...
+    )
+litellm.llms.vertex_ai.common_utils.VertexAIError: b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3029, in __anext__
+    await self.fetch_stream()
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3011, in fetch_stream
+    self._raise_open_error(e)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3390, in _raise_open_error
+    raise mapped from error
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3388, in _raise_open_error
+    raise self._map_stream_exception(error)
+          ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3393, in _map_stream_exception
+    return exception_type(
+        model=self.model,
+    ...<2 lines>...
+        extra_kwargs=with_deployment_api_base(self.logging_obj.model_call_details.get("litellm_params")),
+    )
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 3298, in exception_type
+    raise e  # it's already mapped
+    ^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 3094, in exception_type
+    _map_vertex_exception(
+    ~~~~~~~~~~~~~~~~~~~~~^
+        model=model,
+        ^^^^^^^^^^^^
+    ...<5 lines>...
+        extra_information=extra_information,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/exception_mapping_utils.py", line 1594, in _map_vertex_exception
+    raise RateLimitError(
+    ...<11 lines>...
+    )
+litellm.exceptions.RateLimitError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/opt/pipx_bin/strix", line 6, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/interface/main.py", line 503, in main
+    asyncio.run(run_cli(args))
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/runners.py", line 204, in run
+    return runner.run(main)
+           ~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/asyncio/runners.py", line 127, in run
+    return self._loop.run_until_complete(task)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/asyncio/base_events.py", line 719, in run_until_complete
+    return future.result()
+           ~~~~~~~~~~~~~^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/interface/cli.py", line 220, in run_cli
+    await run_strix_scan(
+    ...<9 lines>...
+    )
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/runner.py", line 695, in run_strix_scan
+    result = await run_agent_loop(
+             ^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 255, in run_agent_loop
+    return await _run_agent_loop(
+           ^^^^^^^^^^^^^^^^^^^^^^
+    ...<12 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 314, in _run_agent_loop
+    result = await _run_until_lifecycle(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 596, in _run_until_lifecycle
+    result = await _run_cycle(
+             ^^^^^^^^^^^^^^^^^
+    ...<11 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/core/execution.py", line 811, in _run_cycle
+    async for event in stream.stream_events():
+    ...<4 lines>...
+                logger.exception("stream event sink failed for %s", agent_id)
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/result.py", line 931, in stream_events
+    raise self._stored_exception
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/result.py", line 1021, in _await_task_safely
+    await task
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/result.py", line 695, in _await_run_and_cleanup
+    result = await original_task
+             ^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/run_internal/run_loop.py", line 1226, in start_streaming
+    turn_result = await run_single_turn_streamed(
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<15 lines>...
+    )
+    ^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/run_internal/run_loop.py", line 1712, in run_single_turn_streamed
+    async for event in model_run_context_stream(retry_stream, tool_use_tracker):
+    ...<142 lines>...
+                    )
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/models/_run_context.py", line 31, in model_run_context_stream
+    async for item in stream:
+        yield item
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/run_internal/model_retry.py", line 560, in stream_response_with_retry
+    event = await stream.__anext__()
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/config/models.py", line 377, in stream_response
+    async for event in _with_timeouts(
+    ...<7 lines>...
+            yield guarded
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/config/models.py", line 443, in _with_timeouts
+    event = await _next_event(iterator, *min(limits))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/config/models.py", line 473, in _next_event
+    return await iterator.__anext__()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/strix/llm/request_log.py", line 1273, in stream_response
+    async for event in self._inner.stream_response(
+    ...<28 lines>...
+        yield event
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/extensions/models/litellm_model.py", line 421, in stream_response
+    async for chunk in ChatCmplStreamHandler.handle_stream(
+    ...<6 lines>...
+        yield chunk
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/agents/models/chatcmpl_stream_handler.py", line 603, in handle_stream
+    async for chunk in stream:
+    ...<451 lines>...
+                    )
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3130, in __anext__
+    await self._log_stream_failure_and_raise(e)
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3232, in _log_stream_failure_and_raise
+    self._handle_stream_fallback_error(surfaced_error)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/opt/pipx/venvs/strix-agent/lib/python3.14/site-packages/litellm/litellm_core_utils/streaming_handler.py", line 3481, in _handle_stream_fallback_error
+    raise MidStreamFallbackError(
+    ...<7 lines>...
+    )
+litellm.exceptions.MidStreamFallbackError: litellm.MidStreamFallbackError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n' Original exception: RateLimitError: litellm.RateLimitError: litellm.RateLimitError: vertex_ai_betaException - b'{\n  "error": {\n    "code": 429,\n    "message": "You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.google.com/docs/rate-limits. To monitor your current usage, head to: https://aistudio.google.com/rate-limit. \\n* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash, description: Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.\\nPlease retry in 20h13m31.45278393s.",\n    "status": "RESOURCE_EXHAUSTED",\n    "details": [\n      {\n        "@type": "type.googleapis.com/google.rpc.Help",\n        "links": [\n          {\n            "description": "Learn more about Gemini API quotas",\n            "url": "https://aistudio.google.com/docs/rate-limits"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.QuotaFailure",\n        "violations": [\n          {\n            "description": "Generate content requests per day limit exceeded on Free Tier. See https://aistudio.google.com/docs/rate-limits.",\n            "quotaMetric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",\n            "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",\n            "quotaDimensions": {\n              "model": "gemini-3.8-flash",\n              "location": "global"\n            },\n            "quotaValue": "20"\n          }\n        ]\n      },\n      {\n        "@type": "type.googleapis.com/google.rpc.RetryInfo",\n        "retryDelay": "72811s"\n      }\n    ]\n  }\n}\n'

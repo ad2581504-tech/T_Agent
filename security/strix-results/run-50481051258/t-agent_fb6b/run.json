@@ -1,0 +1,595 @@
+{
+  "run_id": "t-agent_fb6b",
+  "run_name": "t-agent_fb6b",
+  "start_time": "2026-12-19T11:24:49.210505+00:00",
+  "end_time": "2026-12-19T11:46:31.943504+00:00",
+  "status": "failed",
+  "auth_mode": "api_key",
+  "targets_info": [
+    {
+      "type": "local_code",
+      "details": {
+        "target_path": "/home/runner/work/T_Agent/T_Agent",
+        "workspace_subdir": "T_Agent"
+      },
+      "original": "/home/runner/work/T_Agent/T_Agent"
+    }
+  ],
+  "llm_usage": {
+    "requests": 17,
+    "input_tokens": 679073,
+    "input_tokens_details": [
+      {
+        "cache_write_tokens": 0,
+        "cached_tokens": 312139
+      }
+    ],
+    "output_tokens": 2813,
+    "output_tokens_details": [
+      {
+        "reasoning_tokens": 1957
+      }
+    ],
+    "total_tokens": 681886,
+    "request_usage_entries": [
+      {
+        "input_tokens": 71107,
+        "output_tokens": 927,
+        "total_tokens": 72034,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 838
+        }
+      },
+      {
+        "input_tokens": 72943,
+        "output_tokens": 166,
+        "total_tokens": 73109,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 129
+        }
+      },
+      {
+        "input_tokens": 73211,
+        "output_tokens": 351,
+        "total_tokens": 73562,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 70890
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 48
+        }
+      },
+      {
+        "input_tokens": 74639,
+        "output_tokens": 107,
+        "total_tokens": 74746,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 72019
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 28
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 83367,
+        "output_tokens": 841,
+        "total_tokens": 84208,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 74657
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 760
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 94556,
+        "output_tokens": 174,
+        "total_tokens": 94730,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 82
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 104385,
+        "output_tokens": 121,
+        "total_tokens": 104506,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 94573
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 28
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      {
+        "input_tokens": 104865,
+        "output_tokens": 126,
+        "total_tokens": 104991,
+        "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cached_tokens": 0
+        },
+        "output_tokens_details": {
+          "reasoning_tokens": 44
+        }
+      }
+    ],
+    "cost": 0.309159675,
+    "providers": {},
+    "agents": [
+      {
+        "requests": 17,
+        "input_tokens": 679073,
+        "input_tokens_details": [
+          {
+            "cache_write_tokens": 0,
+            "cached_tokens": 312139
+          }
+        ],
+        "output_tokens": 2813,
+        "output_tokens_details": [
+          {
+            "reasoning_tokens": 1957
+          }
+        ],
+        "total_tokens": 681886,
+        "request_usage_entries": [
+          {
+            "input_tokens": 71107,
+            "output_tokens": 927,
+            "total_tokens": 72034,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 838
+            }
+          },
+          {
+            "input_tokens": 72943,
+            "output_tokens": 166,
+            "total_tokens": 73109,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 129
+            }
+          },
+          {
+            "input_tokens": 73211,
+            "output_tokens": 351,
+            "total_tokens": 73562,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 70890
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 48
+            }
+          },
+          {
+            "input_tokens": 74639,
+            "output_tokens": 107,
+            "total_tokens": 74746,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 72019
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 28
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 83367,
+            "output_tokens": 841,
+            "total_tokens": 84208,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 74657
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 760
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 94556,
+            "output_tokens": 174,
+            "total_tokens": 94730,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 82
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 104385,
+            "output_tokens": 121,
+            "total_tokens": 104506,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 94573
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 28
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 0
+            }
+          },
+          {
+            "input_tokens": 104865,
+            "output_tokens": 126,
+            "total_tokens": 104991,
+            "input_tokens_details": {
+              "cache_write_tokens": 0,
+              "cached_tokens": 0
+            },
+            "output_tokens_details": {
+              "reasoning_tokens": 44
+            }
+          }
+        ],
+        "agent_id": "40c14ccd",
+        "agent_name": "Root Agent",
+        "model": "gemini/gemini-3.8-flash",
+        "cost": 0.309159675
+      }
+    ]
+  },
+  "scan_mode": "standard",
+  "instruction": "The user is requesting a review of a Pull Request.\nInstruction: Direct your analysis primarily at the changes in the listed files. You may reference other files in the repository for context (imports, definitions, usage), but report findings only if they relate to the listed changes.\nFor Added files, review the entire file content.\nFor Modified files, focus primarily on the changed areas.\n\nRepository Scope: T_Agent\nBase reference: refs/remotes/origin/main\nMerge base: f3b811da2f2dca926852c6b79acd3194901f5da7\nPrimary Focus (changed files to analyze):\n- .github/workflows/perf-android.yml\n- .github/workflows/perf-windows.yml\n- .github/workflows/strix.yml\n- Cargo.lock\n- agent-bench/Cargo.toml\n- agent-bench/src/lib.rs\n- agent-bench/src/main.rs\n- agent-bench/src/perf.rs\n- agent-core/src/grounder.rs\n- agent-core/src/planner.rs\n- agent-core/src/runtime.rs\n- agent-core/src/types.rs\n- agent-goclick/examples/eval.rs\n- agent-goclick/src/lib.rs\n- android/app/src/debug/AndroidManifest.xml\n- android/app/src/debug/kotlin/tr/tubitak/tagent/app/bench/BenchActivity.kt\n- android/app/src/main/kotlin/tr/tubitak/tagent/app/AppContainer.kt\n- android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/AgentRuntime.kt\n- android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/Prompts.kt\n- android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/TargetMatch.kt\n- android/core/agent/src/test/kotlin/tr/tubitak/tagent/core/agent/AgentRuntimeTest.kt\n- android/core/model/src/main/kotlin/tr/tubitak/tagent/core/model/Action.kt\n- bench/perf/android-control.json\n- bench/perf/android-perf.json\n- bench/perf/android-run.sh\n- bench/perf/android_perf.py\n- bench/perf/control.json\n- bench/perf/windows-perf.json\n- ml/results/goclick-win.txt\n- security/strix-control.json\n- security/strix-results/run-50476452178/strix.exit\n- security/strix-results/run-50476452178/strix.log.txt\n- security/strix-results/run-50477317373/strix.exit\n- security/strix-results/run-50477317373/strix.log.txt\n- security/strix-results/run-50478555873/strix.log.txt\n- src-tauri/src/local_model.rs\nAdded files (review entire file):\n- .github/workflows/perf-android.yml\n- .github/workflows/perf-windows.yml\n- .github/workflows/strix.yml\n- agent-bench/src/perf.rs\n- android/app/src/debug/AndroidManifest.xml\n- android/app/src/debug/kotlin/tr/tubitak/tagent/app/bench/BenchActivity.kt\n- android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/TargetMatch.kt\n- bench/perf/android-control.json\n- bench/perf/android-perf.json\n- bench/perf/android-run.sh\n- bench/perf/android_perf.py\n- bench/perf/control.json\n- bench/perf/windows-perf.json\n- security/strix-control.json\n- security/strix-results/run-50476452178/strix.exit\n- security/strix-results/run-50476452178/strix.log.txt\n- security/strix-results/run-50477317373/strix.exit\n- security/strix-results/run-50477317373/strix.log.txt\n- security/strix-results/run-50478555873/strix.log.txt\nModified files (focus on changes):\n- Cargo.lock\n- agent-bench/Cargo.toml\n- agent-bench/src/lib.rs\n- agent-bench/src/main.rs\n- agent-core/src/grounder.rs\n- agent-core/src/planner.rs\n- agent-core/src/runtime.rs\n- agent-core/src/types.rs\n- agent-goclick/examples/eval.rs\n- agent-goclick/src/lib.rs\n- android/app/src/main/kotlin/tr/tubitak/tagent/app/AppContainer.kt\n- android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/AgentRuntime.kt\n- android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/Prompts.kt\n- android/core/agent/src/test/kotlin/tr/tubitak/tagent/core/agent/AgentRuntimeTest.kt\n- android/core/model/src/main/kotlin/tr/tubitak/tagent/core/model/Action.kt\n- ml/results/goclick-win.txt\n- src-tauri/src/local_model.rs\n\nMasaüstü (Rust/Tauri, Windows) ve Android (Kotlin) bilgisayar kullanım ajanı. Önem: erişilebilirlik hizmeti kötüye kullanımı, dışa açık Android bileşenleri, ekrandan gelen talimat enjeksiyonu, gizli anahtar sızıntısı, Tauri komut izinleri, dosya/komut yürütme. ml/ klasörü eğitim betikleridir, düşük öncelik.",
+  "user_instruction": "Masaüstü (Rust/Tauri, Windows) ve Android (Kotlin) bilgisayar kullanım ajanı. Önem: erişilebilirlik hizmeti kötüye kullanımı, dışa açık Android bileşenleri, ekrandan gelen talimat enjeksiyonu, gizli anahtar sızıntısı, Tauri komut izinleri, dosya/komut yürütme. ml/ klasörü eğitim betikleridir, düşük öncelik.",
+  "non_interactive": true,
+  "local_sources": [
+    {
+      "source_path": "/home/runner/work/T_Agent/T_Agent",
+      "workspace_subdir": "T_Agent",
+      "protect_metadata": true,
+      "read_only": false
+    }
+  ],
+  "workspace_files": [],
+  "workspace_mount": null,
+  "diff_scope": {
+    "active": true,
+    "mode": "auto",
+    "repos": [
+      {
+        "source_path": "/home/runner/work/T_Agent/T_Agent",
+        "workspace_subdir": "T_Agent",
+        "base_ref": "refs/remotes/origin/main",
+        "merge_base": "f3b811da2f2dca926852c6b79acd3194901f5da7",
+        "added_files": [
+          ".github/workflows/perf-android.yml",
+          ".github/workflows/perf-windows.yml",
+          ".github/workflows/strix.yml",
+          "agent-bench/src/perf.rs",
+          "android/app/src/debug/AndroidManifest.xml",
+          "android/app/src/debug/kotlin/tr/tubitak/tagent/app/bench/BenchActivity.kt",
+          "android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/TargetMatch.kt",
+          "bench/perf/android-control.json",
+          "bench/perf/android-perf.json",
+          "bench/perf/android-run.sh",
+          "bench/perf/android_perf.py",
+          "bench/perf/control.json",
+          "bench/perf/windows-perf.json",
+          "security/strix-control.json",
+          "security/strix-results/run-50476452178/strix.exit",
+          "security/strix-results/run-50476452178/strix.log.txt",
+          "security/strix-results/run-50477317373/strix.exit",
+          "security/strix-results/run-50477317373/strix.log.txt",
+          "security/strix-results/run-50478555873/strix.log.txt"
+        ],
+        "modified_files": [
+          "Cargo.lock",
+          "agent-bench/Cargo.toml",
+          "agent-bench/src/lib.rs",
+          "agent-bench/src/main.rs",
+          "agent-core/src/grounder.rs",
+          "agent-core/src/planner.rs",
+          "agent-core/src/runtime.rs",
+          "agent-core/src/types.rs",
+          "agent-goclick/examples/eval.rs",
+          "agent-goclick/src/lib.rs",
+          "android/app/src/main/kotlin/tr/tubitak/tagent/app/AppContainer.kt",
+          "android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/AgentRuntime.kt",
+          "android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/Prompts.kt",
+          "android/core/agent/src/test/kotlin/tr/tubitak/tagent/core/agent/AgentRuntimeTest.kt",
+          "android/core/model/src/main/kotlin/tr/tubitak/tagent/core/model/Action.kt",
+          "ml/results/goclick-win.txt",
+          "src-tauri/src/local_model.rs"
+        ],
+        "renamed_files": [],
+        "deleted_files": [],
+        "analyzable_files": [
+          ".github/workflows/perf-android.yml",
+          ".github/workflows/perf-windows.yml",
+          ".github/workflows/strix.yml",
+          "Cargo.lock",
+          "agent-bench/Cargo.toml",
+          "agent-bench/src/lib.rs",
+          "agent-bench/src/main.rs",
+          "agent-bench/src/perf.rs",
+          "agent-core/src/grounder.rs",
+          "agent-core/src/planner.rs",
+          "agent-core/src/runtime.rs",
+          "agent-core/src/types.rs",
+          "agent-goclick/examples/eval.rs",
+          "agent-goclick/src/lib.rs",
+          "android/app/src/debug/AndroidManifest.xml",
+          "android/app/src/debug/kotlin/tr/tubitak/tagent/app/bench/BenchActivity.kt",
+          "android/app/src/main/kotlin/tr/tubitak/tagent/app/AppContainer.kt",
+          "android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/AgentRuntime.kt",
+          "android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/Prompts.kt",
+          "android/core/agent/src/main/kotlin/tr/tubitak/tagent/core/agent/TargetMatch.kt",
+          "android/core/agent/src/test/kotlin/tr/tubitak/tagent/core/agent/AgentRuntimeTest.kt",
+          "android/core/model/src/main/kotlin/tr/tubitak/tagent/core/model/Action.kt",
+          "bench/perf/android-control.json",
+          "bench/perf/android-perf.json",
+          "bench/perf/android-run.sh",
+          "bench/perf/android_perf.py",
+          "bench/perf/control.json",
+          "bench/perf/windows-perf.json",
+          "ml/results/goclick-win.txt",
+          "security/strix-control.json",
+          "security/strix-results/run-50476452178/strix.exit",
+          "security/strix-results/run-50476452178/strix.log.txt",
+          "security/strix-results/run-50477317373/strix.exit",
+          "security/strix-results/run-50477317373/strix.log.txt",
+          "security/strix-results/run-50478555873/strix.log.txt",
+          "src-tauri/src/local_model.rs"
+        ],
+        "added_files_count": 19,
+        "modified_files_count": 17,
+        "renamed_files_count": 0,
+        "deleted_files_count": 0,
+        "analyzable_files_count": 36,
+        "truncated_sections": {
+          "analyzable_files": false,
+          "added_files": false,
+          "modified_files": false,
+          "deleted_files": false
+        }
+      }
+    ],
+    "total_repositories": 1,
+    "total_analyzable_files": 36,
+    "total_deleted_files": 0
+  },
+  "scope_mode": "auto",
+  "diff_base": null,
+  "skills": []
+}
