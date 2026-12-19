@@ -1,0 +1,53 @@
+name: Güvenlik taraması (Strix)
+
+# Strix (usestrix/strix) depoyu yerel kod modunda tarar. Model anahtarı yalnızca
+# STRIX_LLM_API_KEY gizli değerindedir (ücretsiz Google AI Studio anahtarı);
+# model adı STRIX_LLM depo değişkeniyle değiştirilebilir. Rapor dala yazılır.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "security/strix-control.json", ".github/workflows/strix.yml" ]
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Anahtar var mı
+        env: { K: "${{ secrets.STRIX_LLM_API_KEY }}" }
+        run: |
+          if [ -z "$K" ]; then echo "::error::STRIX_LLM_API_KEY gizli değeri yok"; exit 1; fi
+      - name: Strix kur
+        run: |
+          pipx install strix-agent
+          strix --version || true
+      - name: Tara
+        env:
+          STRIX_LLM: ${{ vars.STRIX_LLM || 'gemini/gemini-flash-latest' }}
+          LLM_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.STRIX_LLM_API_KEY }}
+        run: |
+          mode=$(python3 -c "import json;print(json.load(open('security/strix-control.json')).get('scan_mode','standard'))")
+          set +e
+          strix -n --target ./ --scan-mode "$mode" --max-turns 400 \
+            --instruction "Masaüstü (Rust/Tauri, Windows) ve Android (Kotlin) bilgisayar kullanım ajanı. Önem: erişilebilirlik hizmeti kötüye kullanımı, dışa açık Android bileşenleri, ekrandan gelen talimat enjeksiyonu, gizli anahtar sızıntısı, Tauri komut izinleri, dosya/komut yürütme. ml/ klasörü eğitim betikleridir, düşük öncelik." \
+            2>&1 | tee strix.log
+          echo "exit=${PIPESTATUS[0]}" | tee strix.exit
+      - name: Raporu dala yaz
+        if: always()
+        run: |
+          d="security/strix-results/run-${{ github.run_id }}"
+          mkdir -p "$d"
+          cp -r strix_runs/* "$d/" 2>/dev/null || true
+          tail -400 strix.log > "$d/strix.log.txt" 2>/dev/null || true
+          cp strix.exit "$d/" 2>/dev/null || true
+          git config user.name "strix-bot"; git config user.email "strix-bot@users.noreply.github.com"
+          git add "$d"; git commit -m "Strix raporu [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done

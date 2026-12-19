@@ -100,6 +100,9 @@ class AppContainer(context: Context) {
         localGrounder = { if (settings.settings.first().localGrounder) localModel.grounder() else null },
     )
 
+    /** Son yapay zekâ görevinin aşama süreleri (ms); hız ölçümü için. */
+    val lastStageTimings: Map<String, Long> get() = runtime.lastStageTimings
+
     /** Uygulama boyunca tek görev denetleyicisi: önce hazır komutlar, sonra gerçek ajan. */
     val agent = AgentController(
         FastPathAgentSession(

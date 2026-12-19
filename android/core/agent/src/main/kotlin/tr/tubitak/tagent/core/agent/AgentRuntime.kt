@@ -74,26 +74,50 @@ class AgentRuntime(
 
     private class Stop(val state: AgentState, val summary: String) : Exception(summary)
 
+    private val stageMs = ConcurrentHashMap<String, Long>()
+
+    /**
+     * Son görevin aşama süreleri (ms toplamı): capture (ekran/ağaç okuma), mask (ekran metni + kişisel bilgi
+     * maskeleme), model (EVREN isteği), grounding, action, wait (bekleme), verify. Hız ölçümü için.
+     */
+    val lastStageTimings: Map<String, Long> get() = HashMap(stageMs)
+
+    private inline fun <T> timed(stage: String, block: () -> T): T {
+        val t = clock()
+        try {
+            return block()
+        } finally {
+            stageMs.merge(stage, clock() - t, Long::plus)
+        }
+    }
+
+    private suspend fun pause(ms: Long) = timed("wait") { delay(ms) }
+
     override fun start(goal: String): Flow<AgentEvent> = flow {
         killSwitch.reset()
+        stageMs.clear()
         val started = clock()
         val steps = IntArray(1)
         log("görev başladı (${goal.length} harf)")
         try {
             loop(goal, started, steps)
             log("görev bitti: tamamlandı")
+            logStages()
         } catch (s: Stop) {
             log("görev bitti: ${s.state} · ${s.summary.take(120)}")
+            logStages()
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.summary, null, steps[0], clock() - started)))
         } catch (e: ModelException) {
             log("yapay zekâ hatası: ${e.messageTr.take(120)}")
+            logStages()
             emit(AgentEvent.StateChanged(AgentState.Failed))
             emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, e.messageTr, null, steps[0], clock() - started)))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             log("beklenmeyen hata: ${e::class.simpleName}: ${e.message?.take(100)}")
+            logStages()
             // Beklenmeyen bir hata (ör. telefonun erişilebilirlik ağacı okunurken) uygulamayı ve onunla birlikte
             // yardımcı hizmeti çökertmesin: görev "başarısız" olarak biter, hizmet çalışmaya devam eder.
             emit(AgentEvent.StateChanged(AgentState.Failed))
@@ -104,6 +128,10 @@ class AgentRuntime(
                 ),
             )
         }
+    }
+
+    private fun logStages() {
+        log("süreler (ms): " + stageMs.entries.sortedBy { it.key }.joinToString(" ") { "${it.key}=${it.value}" })
     }
 
     /** Döngü; başarıyla biterse sonuç olaylarını kendisi yayar. [steps] atılan adım sayısını tutar. */
@@ -130,14 +158,14 @@ class AgentRuntime(
         for (turn in 1..maxTurns) {
             checkStop()
             emit(AgentEvent.StateChanged(AgentState.Planning))
-            var obs = device.observe(includeScreenshot = false)
+            var obs = timed("capture") { device.observe(includeScreenshot = false) }
                 ?: throw Stop(AgentState.Failed, "Ekran okunamadı. Erişilebilirlik hizmeti kapanmış olabilir.")
             // Uygulama yeni açıldıysa ekranı bir an boş görünebilir: biraz bekleyip yeniden oku.
             var emptyRetries = 0
             while (obs.elements.isEmpty() && obs.packageName != ownPackage && emptyRetries < 3) {
-                delay(700)
+                pause(700)
                 checkStop()
-                obs = device.observe(includeScreenshot = false) ?: break
+                obs = timed("capture") { device.observe(includeScreenshot = false) } ?: break
                 emptyRetries++
             }
             log("tur $turn: önde ${obs.packageName ?: "?"} · ${obs.elements.size} öğe")
@@ -158,18 +186,20 @@ class AgentRuntime(
                 action = fromPlan
             } else {
                 val withImage = needsScreenshot(obs, cfg)
-                observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
-                val screen = Prompts.describeScreen(observation, cfg.privacy)
+                observation = if (withImage) timed("capture") { device.observe(includeScreenshot = true) } ?: obs else obs
+                val screen = timed("mask") { Prompts.describeScreen(observation, cfg.privacy) }
 
                 val askedAt = clock()
-                val raw = model.complete(
-                    cfg.plannerModel,
-                    listOf(
-                        ChatMessage("system", Prompts.PLANNER_SYSTEM),
-                        ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
-                    ),
-                    maxTokens = 900,
-                )
+                val raw = timed("model") {
+                        model.complete(
+                        cfg.plannerModel,
+                        listOf(
+                            ChatMessage("system", Prompts.PLANNER_SYSTEM),
+                            ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
+                        ),
+                        maxTokens = 900,
+                    )
+                }
                 checkStop()
                 note = null
                 val decision = parseDecision(raw)
@@ -191,9 +221,9 @@ class AgentRuntime(
             when (action) {
                 is Action.Done -> {
                     emit(AgentEvent.StateChanged(AgentState.Verifying))
-                    delay(settleMs)
+                    pause(settleMs)
                     checkStop()
-                    val verdict = verify(goal, action.summary, cfg)
+                    val verdict = timed("verify") { verify(goal, action.summary, cfg) }
                     checkStop()
                     if (verdict.verified) {
                         emit(AgentEvent.StateChanged(AgentState.Done))
@@ -302,7 +332,7 @@ class AgentRuntime(
             emit(AgentEvent.StepStarted(StepInfo(step, action, thought.ifBlank { action.describeTr() }, risk)))
             val outcome = when (action) {
                 is Action.OpenApp -> {
-                    val opened = opener.open(action.app)
+                    val opened = timed("action") { opener.open(action.app) }
                     val own = device.ownPackageName
                     if (opened.success && own != null) {
                         // Telefon (ör. Xiaomi'de "arka planda açılır pencere" izni kapalıyken) açmayı sessizce
@@ -311,7 +341,7 @@ class AgentRuntime(
                         var waited = 0L
                         var front = device.observe(includeScreenshot = false)?.packageName
                         while (front == own && waited < OPEN_WAIT_MS) {
-                            delay(300)
+                            pause(300)
                             waited += 300
                             front = device.observe(includeScreenshot = false)?.packageName
                         }
@@ -326,11 +356,14 @@ class AgentRuntime(
                     }
                 }
                 is Action.Wait -> {
-                    delay(action.ms.coerceIn(200, 5_000))
+                    pause(action.ms.coerceIn(200, 5_000))
                     ActionOutcome(true)
                 }
-                is Action.Tap, is Action.LongPress -> device.perform(grounded(action, observation))
-                else -> device.perform(action)
+                is Action.Tap, is Action.LongPress -> {
+                    val g = timed("grounding") { grounded(action, observation) }
+                    timed("action") { device.perform(g) }
+                }
+                else -> timed("action") { device.perform(action) }
             }
             if (!outcome.success) planned.clear()
             if (action is Action.OpenApp && outcome.success) lastOpened = action.app
@@ -338,7 +371,7 @@ class AgentRuntime(
             log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.take(80)}"}")
             emit(AgentEvent.StepFinished(step, if (outcome.success) StepStatus.Succeeded else StepStatus.Failed))
             history += "${action.describeTr()} → " + if (outcome.success) "yapıldı" else "olmadı: ${outcome.detailTr ?: "bilinmeyen hata"}"
-            delay(settleMs)
+            pause(settleMs)
         }
         throw Stop(AgentState.Failed, "$maxTurns adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin.")
     }

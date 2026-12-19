@@ -85,6 +85,8 @@ class AgentRuntimeTest {
         val done = events.filterIsInstance<AgentEvent.Finished>().single()
         assertThat(done.state).isEqualTo(AgentState.Done)
         assertThat(done.result.verified).isTrue()
+        // Hız ölçümü: her aşama kaydedildi.
+        assertThat(rt.lastStageTimings.keys).containsAtLeast("capture", "mask", "model", "action", "verify")
         assertThat(done.result.turns).isEqualTo(2)
         // Kişisel bilgi modele gitmeden maskelendi.
         assertThat(model.prompts.first().last().text).doesNotContain("10000000146")

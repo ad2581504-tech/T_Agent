@@ -1,0 +1,32 @@
+{
+  "name": "T-Agent hız seti (Android)",
+  "note": "Her görev: hazırlık adb komutları, Türkçe hedef, doğrulama komutu (çıktıda 'expect' düzenli ifadesi aranır). Emülatör İngilizce arayüzlüdür; doğrulamalar dilden bağımsızdır.",
+  "tasks": [
+    {"id": "a-timeout", "goal": "Ekran zaman aşımını 2 dakika yap",
+     "setup": ["settings put system screen_off_timeout 30000"],
+     "check": "settings get system screen_off_timeout", "expect": "^120000$"},
+    {"id": "a-font", "goal": "Yazı boyutunu büyüt",
+     "setup": ["settings put system font_scale 1.0"],
+     "check": "settings get system font_scale", "expect": "^(1\\.[0-9]*[1-9][0-9]*|[2-9].*)$"},
+    {"id": "a-dark", "goal": "Koyu temayı aç",
+     "setup": ["cmd uimode night no"],
+     "check": "cmd uimode night", "expect": "yes"},
+    {"id": "a-airplane", "goal": "Uçak modunu aç",
+     "setup": ["cmd connectivity airplane-mode disable"],
+     "check": "settings get global airplane_mode_on", "expect": "^1$",
+     "teardown": ["cmd connectivity airplane-mode disable"]},
+    {"id": "a-location", "goal": "Konum hizmetlerini kapat",
+     "setup": ["cmd location set-location-enabled true"],
+     "check": "settings get secure location_mode", "expect": "^0$",
+     "teardown": ["cmd location set-location-enabled true"]},
+    {"id": "a-wifi-page", "goal": "Ayarlarda Wi-Fi sayfasını aç",
+     "setup": ["am force-stop com.android.settings"],
+     "check": "dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'", "expect": "com\\.android\\.settings"},
+    {"id": "a-alarm", "goal": "Saat uygulamasında sabah 7:30 için alarm kur",
+     "setup": ["pm clear com.google.android.deskclock || pm clear com.android.deskclock || true"],
+     "check": "dumpsys alarm | grep -i -E 'deskclock' | head -5", "expect": "deskclock"},
+    {"id": "a-contact", "goal": "Kişiler uygulamasında Deneme Kisi adında yeni bir kişi oluştur",
+     "setup": ["pm clear com.android.providers.contacts || true"],
+     "check": "content query --uri content://com.android.contacts/raw_contacts --projection display_name", "expect": "Deneme Kisi"}
+  ]
+}
