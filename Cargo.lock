@@ -13,6 +13,7 @@ name = "agent-bench"
 version = "0.10.1"
 dependencies = [
  "agent-core",
+ "agent-goclick",
  "agent-providers-nim",
  "agent-windows",
  "chrono",

@@ -10,10 +10,10 @@
 //! 5. Guard model taraması (prompt injection → engelle + uyarı)
 //! 6. Eylem yürütme + denetim kaydı
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
@@ -285,6 +285,8 @@ pub struct AgentRuntime {
     last_cursor: Mutex<Option<(f64, f64)>>,
     /// Cihazdaki konumlandırıcı (model indirilip yüklendiyse).
     local_grounder: RwLock<Option<Arc<dyn LocalGrounder>>>,
+    /// Son görevin aşama süreleri (ölçüm için; her görevin başında sıfırlanır).
+    stage_times: Mutex<BTreeMap<&'static str, StageTiming>>,
     config: RuntimeConfig,
     /// DeskDive tarzı oturum geçmişi; yüzen kutudan gelen takip istekleri
     /// aynı sohbete eklenir.
@@ -294,6 +296,13 @@ pub struct AgentRuntime {
     /// Kullanıcı fareyi oynattı: ajan duraklatıldı (DeskDive "physical takeover").
     paused: AtomicBool,
     resume: Notify,
+}
+
+/// Bir aşamanın görev içindeki toplam süresi ve kaç kez çalıştığı.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct StageTiming {
+    pub total_ms: f64,
+    pub count: u32,
 }
 
 /// Modele giden ekran görüntüsü ve ölçeği.
@@ -401,6 +410,7 @@ impl AgentRuntime {
             running: AtomicBool::new(false),
             last_cursor: Mutex::new(None),
             local_grounder: RwLock::new(None),
+            stage_times: Mutex::new(BTreeMap::new()),
             config: RuntimeConfig::default(),
             dive_session: Mutex::new(crate::dive::DiveSession::new()),
             inbox: Mutex::new(Vec::new()),
@@ -426,6 +436,33 @@ impl AgentRuntime {
     }
 
     /// Zaman aşımı / tur ayarlarını değiştirir (testler ve gelişmiş kullanım).
+    /// Aşama süresini ekler: capture, parse, encode, model, action, wait…
+    fn add_stage(&self, stage: &'static str, elapsed: Duration) {
+        if let Ok(mut m) = self.stage_times.lock() {
+            let t = m.entry(stage).or_default();
+            t.total_ms += elapsed.as_secs_f64() * 1000.0;
+            t.count += 1;
+        }
+    }
+
+    /// Bekleme süresini ölçerek uyur.
+    async fn pause(&self, d: Duration) {
+        if d.is_zero() {
+            return;
+        }
+        let t = Instant::now();
+        tokio::time::sleep(d).await;
+        self.add_stage("wait", t.elapsed());
+    }
+
+    /// Son görevin aşama sürelerini verir (ölçüm aracı için).
+    pub fn stage_timings(&self) -> BTreeMap<String, StageTiming> {
+        self.stage_times
+            .lock()
+            .map(|m| m.iter().map(|(k, v)| (k.to_string(), *v)).collect())
+            .unwrap_or_default()
+    }
+
     pub fn with_config(mut self, config: RuntimeConfig) -> Self {
         self.config = config;
         self
@@ -640,10 +677,14 @@ impl AgentRuntime {
             .capture
             .lock()
             .map_err(|_| AgentError::Capture("yakalama kilidi bozuk".into()))?;
+        let t = Instant::now();
         let mut frame = cap.capture()?;
+        self.add_stage("capture", t.elapsed());
         let backend = cap.backend_name().to_string();
 
+        let t = Instant::now();
         let mut parsed = self.parser.parse(&frame)?;
+        self.add_stage("parse", t.elapsed());
         parsed.backend = format!("{backend}+{}", parsed.backend);
 
         // KVKK: parola alanları modele giden görüntüde karartılır.
@@ -664,6 +705,7 @@ impl AgentRuntime {
         };
 
         // Aynı kare küçültülüp kodlanır; ekran ikinci kez yakalanmaz.
+        let t = Instant::now();
         let png = cap
             .encode_png(&frame, self.config.screenshot_max_width)
             .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
@@ -681,6 +723,7 @@ impl AgentRuntime {
             })
         });
         parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
+        self.add_stage("encode", t.elapsed());
 
         let verdict = self.guard.scan_observation(&parsed);
         if !verdict.warnings.is_empty() {
@@ -913,6 +956,9 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             return Err(AgentError::Other(
                 "Zaten çalışan bir görev var; önce onu bitirin veya durdurun.".into(),
             ));
+        }
+        if let Ok(mut m) = self.stage_times.lock() {
+            m.clear();
         }
 
         // Acil durdurma, beklemede olan model çağrısını da keser: görev
@@ -1479,6 +1525,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 .with_thinking(settings.thinking);
                 let started = std::time::Instant::now();
                 let response = self.provider.chat(request).await?;
+                self.add_stage("model", started.elapsed());
                 self.record_usage(&settings.model, &response.usage);
                 tracing::debug!(
                     turn,
@@ -1609,7 +1656,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         Action::TypeText { .. } | Action::PressKeys { .. }
                     );
                     if is_keyboard && last_was_click {
-                        tokio::time::sleep(self.config.focus_settle).await;
+                        self.pause(self.config.focus_settle).await;
                     }
                     let outcome = self.execute_step(step, &obs).await;
                     match outcome? {
@@ -1643,7 +1690,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     }
                 }
                 if acted {
-                    tokio::time::sleep(self.config.settle).await;
+                    self.pause(self.config.settle).await;
                 }
                 if stop && all_ok {
                     break 'run Ok(if reply.say.is_empty() {
@@ -2197,7 +2244,10 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
-        let outcome = match self.executor.execute(&action).await {
+        let t = Instant::now();
+        let executed = self.executor.execute(&action).await;
+        self.add_stage("action", t.elapsed());
+        let outcome = match executed {
             Ok(o) => o,
             Err(AgentError::Killed) => return Err(AgentError::Killed),
             Err(e) => ActionOutcome {

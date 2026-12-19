@@ -1,0 +1,79 @@
+name: Hız ölçümü (Windows)
+
+# Sabit görev setini (bench/perf/windows-perf.json) gerçek ajanla, EVREN
+# üzerinden koşar; her görev 3 kez. Sonuç dala bench/perf/results/ altına yazılır.
+# Tetik: bench/perf/control.json değişip claude/** dalına gönderilince.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "bench/perf/control.json", ".github/workflows/perf-windows.yml" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: perf-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  bench:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        grounder: [ "kapali" ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Ortam (çözünürlük, Edge ilk açılış, uygulamalar)
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "çözünürlük değişmedi: $_" }
+          New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Edge" -Force | Out-Null
+          Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Edge" -Name HideFirstRunExperience -Value 1 -Type DWord
+          Get-CimInstance Win32_VideoController | Select-Object CurrentHorizontalResolution, CurrentVerticalResolution | Format-Table
+          foreach ($p in "notepad.exe","calc.exe","msedge.exe","explorer.exe") { "{0}: {1}" -f $p, [bool](Get-Command $p -ErrorAction SilentlyContinue) }
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          Get-Culture | Select-Object Name
+      - name: Derle
+        run: cargo build --release -p agent-bench
+      - name: GoClick-TR modelini al
+        if: matrix.grounder == 'goclick'
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          id=$(gh api repos/${{ github.repository }}/releases --jq '.[]|select(.tag_name=="model-goclick-tr-r2")|.assets[0].id')
+          gh api -H "Accept: application/octet-stream" repos/${{ github.repository }}/releases/assets/$id > m.zip
+          powershell -NoProfile -Command "Expand-Archive -Path m.zip -DestinationPath model -Force"
+          rm m.zip
+      - name: Görev setini koş
+        shell: bash
+        env:
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+        run: |
+          label=$(python -c "import json;print(json.load(open('bench/perf/control.json'))['label'])")
+          repeat=$(python -c "import json;print(json.load(open('bench/perf/control.json')).get('repeat',3))")
+          extra=""
+          if [ "${{ matrix.grounder }}" = "goclick" ]; then extra="--local-grounder $PWD/model"; fi
+          out="out"
+          set -o pipefail
+          ./target/release/tr-winbench run --tasks bench/perf/windows-perf.json --repeat "$repeat" \
+            --allow-kill --out "$out" $extra 2>&1 | tee run.log
+          echo "LABEL=$label" >> "$GITHUB_ENV"
+      - name: Sonucu dala yaz
+        if: always()
+        shell: bash
+        run: |
+          d="bench/perf/results/windows/${LABEL:-hata}-${{ matrix.grounder }}"
+          mkdir -p "$d"
+          cp out/perf.json out/summary.md out/results.jsonl "$d/" 2>/dev/null || true
+          tail -200 run.log > "$d/run.log.txt" 2>/dev/null || true
+          echo "run: ${{ github.run_id }} sha: ${{ github.sha }}" > "$d/run.txt"
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add "$d"; git commit -m "hız ölçümü: ${LABEL:-hata} (${{ matrix.grounder }}) [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
