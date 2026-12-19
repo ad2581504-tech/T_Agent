@@ -1,0 +1,27 @@
+
+Pulling image ghcr.io/usestrix/strix-sandbox:1.4.2
+This only happens on first run and may take a few minutes...
+
+Docker image ready
+
+
+
+╭─ STRIX ──────────────────────────────────────────────────────────────────────╮
+│                                                                              │
+│  LLM CONNECTION FAILED                                                       │
+│                                                                              │
+│  Could not establish connection to the language model.                       │
+│  Please check your configuration and try again.                              │
+│                                                                              │
+│  Error: litellm.ServiceUnavailableError: GeminiException - {                 │
+│    "error": {                                                                │
+│      "code": 503,                                                            │
+│      "message": "This model is currently experiencing high demand. Spikes    │
+│  in demand are usually temporary. Please try again later.",                  │
+│      "status": "UNAVAILABLE"                                                 │
+│    }                                                                         │
+│  }                                                                           │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
