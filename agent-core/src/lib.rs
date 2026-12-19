@@ -27,6 +27,7 @@ pub mod dive;
 pub mod error;
 pub mod failover;
 pub mod fastpath;
+pub mod geom;
 pub mod grounder;
 pub mod guard_model;
 pub mod json_extract;

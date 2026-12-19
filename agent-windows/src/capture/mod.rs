@@ -129,6 +129,24 @@ pub fn encode_png(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>> {
     Ok(buf)
 }
 
+/// Modele giden görüntü: kare `max_width`e küçültülüp JPEG'e kodlanır.
+/// 1280 px PNG'ye göre 5-10 kat küçük ve onlarca kat hızlı kodlanır.
+pub fn preview_jpeg(frame: &CapturedFrame, max_width: u32, quality: u8) -> Result<Vec<u8>> {
+    let (rgba, w, h) = if max_width > 0 && frame.width > max_width {
+        downscale_rgba(&frame.rgba, frame.width, frame.height, max_width)
+    } else {
+        (frame.rgba.clone(), frame.width, frame.height)
+    };
+    if w == 0 || h == 0 || w > u16::MAX as u32 || h > u16::MAX as u32 {
+        return Err(AgentError::Capture("JPEG için geçersiz kare boyutu".into()));
+    }
+    let mut buf = Vec::with_capacity(rgba.len() / 10 + 1024);
+    jpeg_encoder::Encoder::new(&mut buf, quality)
+        .encode(&rgba, w as u16, h as u16, jpeg_encoder::ColorType::Rgba)
+        .map_err(|e| AgentError::Capture(format!("JPEG kodlanamadı: {e}")))?;
+    Ok(buf)
+}
+
 /// Risk modalı önizlemesi: kareyi `max_width`e küçültüp PNG'ye kodlar.
 pub fn preview_png(frame: &CapturedFrame, max_width: u32) -> Result<Vec<u8>> {
     let (rgba, w, h) = if max_width > 0 && frame.width > max_width {
@@ -209,6 +227,29 @@ mod tests {
         let (out, w, h) = downscale_rgba(&rgba, 4, 4, 480);
         assert_eq!((w, h), (4, 4));
         assert_eq!(out, rgba);
+    }
+
+    #[test]
+    fn jpeg_is_smaller_and_downscaled() {
+        let (w, h) = (1920u32, 1080u32);
+        let rgba: Vec<u8> = (0..w * h * 4).map(|i| (i % 251) as u8).collect();
+        let frame = CapturedFrame {
+            rgba,
+            width: w,
+            height: h,
+            monitor: 0,
+            captured_at_ms: 0,
+        };
+        let jpg = preview_jpeg(&frame, 960, 70).expect("jpeg");
+        assert_eq!(&jpg[..2], &[0xFF, 0xD8]);
+        // SOF0 başlığında yükseklik/genişlik (big-endian).
+        let sof = jpg
+            .windows(2)
+            .position(|p| p == [0xFF, 0xC0])
+            .expect("SOF0");
+        let hh = u16::from_be_bytes([jpg[sof + 5], jpg[sof + 6]]);
+        let ww = u16::from_be_bytes([jpg[sof + 7], jpg[sof + 8]]);
+        assert_eq!((ww, hh), (960, 540));
     }
 
     #[test]

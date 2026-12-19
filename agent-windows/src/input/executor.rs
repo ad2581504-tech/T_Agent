@@ -558,9 +558,27 @@ impl ActionExecutor for WindowsExecutor {
                         ),
                     });
                 };
+                let before = uia::foreground_process_name();
                 shell_open(&target.target)?;
-                // Pencerenin açılıp öne gelmesi için kısa bekleme.
-                tokio::time::sleep(Duration::from_millis(1200)).await;
+                // Sabit 1,2 sn yerine: hedef (ya da yeni bir) pencere öne gelene
+                // kadar 100 ms aralıkla bekle, en fazla 3 sn; sonra kısa oturma.
+                let stem = target
+                    .target
+                    .strip_suffix(".exe")
+                    .map(str::to_ascii_lowercase);
+                for _ in 0..30 {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    let fg = uia::foreground_process_name().map(|f| f.to_ascii_lowercase());
+                    let arrived = match (&stem, &fg) {
+                        (Some(stem), Some(fg)) => fg == stem,
+                        (None, Some(_)) => fg != before.as_ref().map(|b| b.to_ascii_lowercase()),
+                        _ => false,
+                    };
+                    if arrived {
+                        break;
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(150)).await;
                 self.set_last_click(None);
                 Ok(done(format!("{} açıldı", target.label)))
             }

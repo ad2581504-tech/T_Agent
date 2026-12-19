@@ -239,6 +239,75 @@ const SCREEN_LINES: usize = 40;
 const SHORT_MAX_TOKENS: u32 = 160;
 const SHORT_MAX_TOKENS_RETRY: u32 = 300;
 
+/// Modele giden görüntünün olağan ve `{"look":1}` genişlikleri.
+const MODEL_IMAGE_WIDTH: u32 = 960;
+const LOOK_IMAGE_WIDTH: u32 = 1280;
+
+/// Eylem sonrası ekranın durmasını beklemenin üst sınırı.
+const STABLE_MAX: Duration = Duration::from_millis(1500);
+
+/// Karenin 64×36 gri özeti (hücre ortalamaları).
+fn tiny_grid(f: &CapturedFrame) -> Vec<u8> {
+    let (w, ht) = (f.width as usize, f.height as usize);
+    if w == 0 || ht == 0 || f.rgba.len() < w * ht * 4 {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(64 * 36);
+    for gy in 0..36 {
+        for gx in 0..64 {
+            let (x0, x1) = (gx * w / 64, ((gx + 1) * w / 64).max(gx * w / 64 + 1));
+            let (y0, y1) = (gy * ht / 36, ((gy + 1) * ht / 36).max(gy * ht / 36 + 1));
+            let (mut sum, mut n) = (0u64, 0u64);
+            // Hücreyi seyrek örnekle (2 px adım): 1080p'de birkaç ms.
+            for y in (y0..y1.min(ht)).step_by(2) {
+                for x in (x0..x1.min(w)).step_by(2) {
+                    let i = (y * w + x) * 4;
+                    sum += (f.rgba[i] as u64 * 3 + f.rgba[i + 1] as u64 * 6 + f.rgba[i + 2] as u64)
+                        / 10;
+                    n += 1;
+                }
+            }
+            out.push((sum / n.max(1)) as u8);
+        }
+    }
+    out
+}
+
+/// İki özet aynı ekran mı? İmleç yanıp sönmesi gibi birkaç hücrelik küçük
+/// değişiklikler yok sayılır; sayfa ya da pencere değişimi yakalanır.
+fn same_screen(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len()
+        && !a.is_empty()
+        && a.iter()
+            .zip(b)
+            .filter(|(x, y)| x.abs_diff(**y) > 12)
+            .count()
+            <= 4
+}
+
+/// Görüntü politikasının girdileri.
+struct ShotInputs {
+    first: bool,
+    window_changed: bool,
+    /// Önceki eylem başarısız oldu ya da ekranı değiştirmedi.
+    trouble: bool,
+    /// Model `{"look":1}` istedi.
+    look: bool,
+    named_interactive: usize,
+}
+
+/// Bu turda görüntü gidecek mi, hangi genişlikte? Liste yeterliyse görüntü
+/// gitmez (yaklaşık 650 jeton ve yükleme süresi kazanılır).
+fn shot_policy(i: ShotInputs) -> Option<u32> {
+    if i.look {
+        Some(LOOK_IMAGE_WIDTH)
+    } else if i.first || i.window_changed || i.trouble || i.named_interactive < 5 {
+        Some(MODEL_IMAGE_WIDTH)
+    } else {
+        None
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Bağımlılıklar
 // ---------------------------------------------------------------------------
@@ -313,7 +382,9 @@ pub struct StageTiming {
 
 /// Modele giden ekran görüntüsü ve ölçeği.
 struct ModelImage {
+    /// Görüntünün base64'ü (dalış motorunda JPEG, klasik motorda PNG).
     png_b64: String,
+    mime: &'static str,
     /// görüntü_px = ekran_px * scale
     scale: f64,
 }
@@ -326,6 +397,9 @@ struct TurnObservation {
     guard_hits: Vec<String>,
     /// Görüntüye Set-of-Marks numaraları çizildi mi?
     marked: bool,
+    /// Tembel gözlemde kodlanmamış kare (parolalar karartılmış, işaretler
+    /// çizilmiş); görüntü yalnızca gerekince bundan üretilir.
+    frame: Option<CapturedFrame>,
 }
 
 impl TurnObservation {
@@ -344,7 +418,27 @@ impl TurnObservation {
             image: None,
             guard_hits: Vec::new(),
             marked: false,
+            frame: None,
         }
+    }
+
+    /// Ön plandaki pencerenin başlığı (UIA ön plan penceresini önce okur).
+    fn window_title(&self) -> &str {
+        self.parsed
+            .elements
+            .iter()
+            .find(|e| e.role == crate::types::ElementRole::Window)
+            .map(|e| e.caption.as_str())
+            .unwrap_or_default()
+    }
+
+    /// Adı olan etkileşimli öğe sayısı (UIA listesi yeterli mi?).
+    fn named_interactive(&self) -> usize {
+        self.parsed
+            .elements
+            .iter()
+            .filter(|e| crate::screen_parser::is_interactive(e) && !e.caption.trim().is_empty())
+            .count()
     }
 
     fn scale(&self) -> f64 {
@@ -458,6 +552,31 @@ impl AgentRuntime {
         }
         let t = Instant::now();
         tokio::time::sleep(d).await;
+        self.add_stage("wait", t.elapsed());
+    }
+
+    /// Sabit bekleme yerine: 100 ms aralıkla ekranın 64×36 gri özetini alır,
+    /// iki özet aynıysa (ekran durdu) ya da `max` dolunca döner. Görev kutusu
+    /// ve ajan imleci kareye girmediği için animasyonları özeti bozmaz.
+    async fn wait_until_stable(&self, max: Duration) {
+        let t = Instant::now();
+        let mut last: Option<Vec<u8>> = None;
+        loop {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            let Some(g) = self
+                .capture
+                .lock()
+                .ok()
+                .and_then(|mut c| c.capture().ok())
+                .map(|f| tiny_grid(&f))
+            else {
+                break;
+            };
+            if last.as_deref().is_some_and(|l| same_screen(l, &g)) || t.elapsed() >= max {
+                break;
+            }
+            last = Some(g);
+        }
         self.add_stage("wait", t.elapsed());
     }
 
@@ -674,7 +793,8 @@ impl AgentRuntime {
     /// Guard eşleşmesi burada görevi durdurmaz: eşleşen desenler
     /// [`TurnObservation::guard_hits`] içinde döner ve [`Self::observe`]
     /// kullanıcıya sorar.
-    fn observe_blocking(&self) -> Result<TurnObservation> {
+    /// `lazy`: görüntü kodlanmaz, kare saklanır ([`Self::attach_image`]).
+    fn observe_blocking(&self, lazy: bool) -> Result<TurnObservation> {
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
@@ -711,25 +831,32 @@ impl AgentRuntime {
         };
 
         // Aynı kare küçültülüp kodlanır; ekran ikinci kez yakalanmaz.
-        let t = Instant::now();
-        let png = cap
-            .encode_png(&frame, self.config.screenshot_max_width)
-            .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
-            .ok();
-        drop(cap);
-
-        let image = png.and_then(|bytes| {
-            let w = png_width(&bytes)?;
-            if frame.width == 0 {
-                return None;
-            }
-            Some(ModelImage {
-                png_b64: base64::engine::general_purpose::STANDARD.encode(&bytes),
-                scale: w as f64 / frame.width as f64,
-            })
-        });
-        parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
-        self.add_stage("encode", t.elapsed());
+        let mut image = None;
+        let mut stored = None;
+        if lazy {
+            drop(cap);
+            stored = Some(frame);
+        } else {
+            let t = Instant::now();
+            let png = cap
+                .encode_png(&frame, self.config.screenshot_max_width)
+                .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
+                .ok();
+            drop(cap);
+            image = png.and_then(|bytes| {
+                let w = png_width(&bytes)?;
+                if frame.width == 0 {
+                    return None;
+                }
+                Some(ModelImage {
+                    png_b64: base64::engine::general_purpose::STANDARD.encode(&bytes),
+                    mime: "image/png",
+                    scale: w as f64 / frame.width as f64,
+                })
+            });
+            parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
+            self.add_stage("encode", t.elapsed());
+        }
 
         let verdict = self.guard.scan_observation(&parsed);
         if !verdict.warnings.is_empty() {
@@ -743,7 +870,7 @@ impl AgentRuntime {
         if let Ok(mut last) = self.last_observation.lock() {
             *last = Some(parsed.clone());
         }
-        Ok(TurnObservation {
+        let mut obs = TurnObservation {
             parsed,
             image,
             guard_hits: if verdict.blocked {
@@ -752,14 +879,89 @@ impl AgentRuntime {
                 Vec::new()
             },
             marked,
-        })
+            frame: stored,
+        };
+        if !obs.guard_hits.is_empty() && obs.image.is_none() {
+            // Onay penceresi ekranı gösterir.
+            self.attach_image(&mut obs, MODEL_IMAGE_WIDTH);
+        }
+        Ok(obs)
+    }
+
+    /// Saklanan kareden geçici model görüntüsü (base64, genişlik, yükseklik).
+    fn encode_temp(&self, obs: &TurnObservation) -> Option<(String, u32, u32)> {
+        let frame = obs.frame.as_ref().filter(|f| f.width > 0)?;
+        let (bytes, _) = self
+            .capture
+            .lock()
+            .ok()?
+            .encode_model(frame, MODEL_IMAGE_WIDTH)
+            .ok()?;
+        let w = frame.width.min(MODEL_IMAGE_WIDTH);
+        let h = ((frame.height as u64 * w as u64) / frame.width as u64).max(1) as u32;
+        Some((
+            base64::engine::general_purpose::STANDARD.encode(&bytes),
+            w,
+            h,
+        ))
+    }
+
+    /// Tembel gözleme `max_width` genişlikte model görüntüsü ekler (Windows'ta
+    /// JPEG). Görüntü zaten bu genişlikteyse bir şey yapmaz.
+    fn attach_image(&self, obs: &mut TurnObservation, max_width: u32) {
+        let Some(frame) = obs.frame.as_ref() else {
+            return;
+        };
+        if frame.width == 0 {
+            return;
+        }
+        let width = frame.width.min(max_width);
+        let scale = width as f64 / frame.width as f64;
+        if obs
+            .image
+            .as_ref()
+            .is_some_and(|i| (i.scale - scale).abs() < 1e-9)
+        {
+            return;
+        }
+        let t = Instant::now();
+        let encoded = match self.capture.lock() {
+            Ok(cap) => cap.encode_model(frame, max_width),
+            Err(_) => return,
+        };
+        match encoded {
+            Ok((bytes, mime)) => {
+                let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+                obs.parsed.screenshot_png_b64 = Some(b64.clone());
+                if let Ok(mut last) = self.last_observation.lock() {
+                    if let Some(last) = last.as_mut() {
+                        last.screenshot_png_b64 = Some(b64.clone());
+                    }
+                }
+                obs.image = Some(ModelImage {
+                    png_b64: b64,
+                    mime,
+                    scale,
+                });
+            }
+            Err(e) => warn!("ekran görüntüsü kodlanamadı: {e}"),
+        }
+        self.add_stage("encode", t.elapsed());
     }
 
     /// Gözlem + guard onayı. Guard deseni eşleşirse görev durdurulmadan önce
     /// kullanıcıya sorulur; onaylanan desenler bu görev boyunca tekrar sorulmaz.
     /// Ret veya zaman aşımı → [`AgentError::GuardBlocked`] (içerik API'ye çıkmaz).
     async fn observe(&self, approved: &mut HashSet<String>) -> Result<TurnObservation> {
-        let obs = self.observe_blocking()?;
+        self.observe_with(approved, false).await
+    }
+
+    async fn observe_with(
+        &self,
+        approved: &mut HashSet<String>,
+        lazy: bool,
+    ) -> Result<TurnObservation> {
+        let obs = self.observe_blocking(lazy)?;
         let new_hits: Vec<String> = obs
             .guard_hits
             .iter()
@@ -1146,7 +1348,7 @@ tıklayıp tekrar deneyin.",
         }
         for attempt in 0..3 {
             tokio::time::sleep(Duration::from_millis(if attempt == 0 { 400 } else { 700 })).await;
-            let obs = self.observe_blocking().ok()?;
+            let obs = self.observe_blocking(true).ok()?;
             let mut texts: Vec<&str> = vec![obs.parsed.text_dump.as_str()];
             for e in &obs.parsed.elements {
                 texts.push(e.caption.as_str());
@@ -1462,6 +1664,9 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let mut step_counter = 0u32;
         let mut carried: Option<TurnObservation> = None;
         let mut prev: Option<(u64, Vec<String>)> = None;
+        let mut last_window: Option<(String, String)> = None;
+        let mut trouble = false;
+        let mut look = false;
         let result = 'run: {
             for turn in 1..=self.config.max_turns {
                 if self.kill.is_active() {
@@ -1483,7 +1688,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 self.set_state(AgentState::Observing);
                 let obs = match carried.take() {
                     Some(o) => o,
-                    None => self.observe(&mut st.guard_approved).await?,
+                    None => self.observe_with(&mut st.guard_approved, true).await?,
                 };
                 let sig = obs.signature();
                 if let Some((prev_sig, keys)) = prev.take() {
@@ -1494,15 +1699,33 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         pending.push_str(
                             "\nNOT: son eylemlerden sonra ekranda değişiklik görülmedi; hedefe ulaşmamış olabilir.",
                         );
+                        trouble = true;
                     }
                 }
                 let app = self.executor.foreground_app().unwrap_or_default();
+                // Görüntü politikası: her turda değil, yalnızca gerekince.
+                let window = (app.clone(), obs.window_title().to_string());
+                let shot = shot_policy(ShotInputs {
+                    first: last_window.is_none(),
+                    window_changed: last_window.as_ref() != Some(&window),
+                    trouble,
+                    look,
+                    named_interactive: obs.named_interactive(),
+                });
+                last_window = Some(window);
+                trouble = false;
+                look = false;
+                let mut obs = obs;
+                if let Some(width) = shot {
+                    self.attach_image(&mut obs, width);
+                }
+                let obs = obs;
                 let mut notes = pending.trim().to_string();
                 if !app.is_empty() {
                     notes.push_str(&format!("\nUYGULAMA: {app}"));
                 }
                 let notes = notes.trim().to_string();
-                let image = obs.image.as_ref().map(|i| ("image/png", i.png_b64.clone()));
+                let image = obs.image.as_ref().map(|i| (i.mime, i.png_b64.clone()));
                 // Kısa satır listesi (id|tür|ad|değer): model koordinat yerine
                 // numara verir; nokta UIA'nın gerçek koordinatından gelir.
                 let screen = crate::screen_parser::screen_lines(&obs.parsed, SCREEN_LINES);
@@ -1560,8 +1783,10 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         text: reply.say.clone(),
                     });
                 }
+                look = reply.look;
                 if reply.calls.is_empty() && reply.look && !reply.end {
                     pending = "Görüntü eklendi.".into();
+                    carried = Some(obs);
                     continue;
                 }
                 if reply.calls.is_empty() {
@@ -1697,7 +1922,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     }
                 }
                 if acted {
-                    self.pause(self.config.settle).await;
+                    self.wait_until_stable(STABLE_MAX).await;
                 }
                 if stop && all_ok {
                     break 'run Ok(if reply.say.is_empty() {
@@ -1741,7 +1966,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     if !needs_change && app_ok {
                         break 'run Ok(summary);
                     }
-                    let fresh_obs = self.observe(&mut st.guard_approved).await?;
+                    let fresh_obs = self.observe_with(&mut st.guard_approved, true).await?;
                     if app_ok && fresh_obs.signature() != sig {
                         break 'run Ok(summary);
                     }
@@ -1753,6 +1978,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     carried = Some(fresh_obs);
                 }
 
+                trouble |= !all_ok;
                 pending = format!("SONUÇ: {}", results.join(" | "));
                 prev = Some((sig, turn_keys));
             }
@@ -1785,7 +2011,11 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             return Err("ekran ölçüsü bilinmiyor".into());
         }
         match target {
-            Target::Point(x, y) => Ok(((x * iw, y * ih), None)),
+            Target::Point(x, y) => {
+                let g = crate::geom::FrameGeom::new(0, 0, obs.parsed.width, obs.parsed.height, 0);
+                let (sx, sy) = g.from_fraction(*x, *y);
+                Ok(((sx * scale, sy * scale), None))
+            }
             Target::Element(id) => obs
                 .parsed
                 .elements
@@ -1817,13 +2047,17 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         .unwrap_or_else(|e| e.into_inner())
                         .clone()
                 });
-                if let (Some(Some(local)), Some(image)) = (local, obs.image.as_ref()) {
-                    let (target, png) = (q.clone(), image.png_b64.clone());
-                    let (w, h) = (iw.round() as u32, ih.round() as u32);
-                    if let Ok(Ok(Some(point))) =
+                // Görüntü bu turda gitmediyse yerel model için geçici kodlanır.
+                let image = match obs.image.as_ref() {
+                    Some(i) => Some((i.png_b64.clone(), iw.round() as u32, ih.round() as u32)),
+                    None => self.encode_temp(obs),
+                };
+                if let (Some(Some(local)), Some((png, w, h))) = (local, image) {
+                    let target = q.clone();
+                    if let Ok(Ok(Some((px, py)))) =
                         tokio::task::spawn_blocking(move || local.locate(&target, &png, w, h)).await
                     {
-                        return Ok((point, None));
+                        return Ok(((px * iw / w as f64, py * ih / h as f64), None));
                     }
                 }
                 Err(format!(
@@ -2168,7 +2402,9 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 action: action.clone(),
                 risk: classification.level,
                 reasons: classification.reasons.clone(),
-                screenshot_png_b64: self.last_screenshot_b64(),
+                screenshot_png_b64: self
+                    .last_screenshot_b64()
+                    .or_else(|| self.encode_temp(obs).map(|(b64, _, _)| b64)),
                 app: if app.is_empty() {
                     None
                 } else {
@@ -3273,6 +3509,87 @@ mod tests {
                 keys: vec!["enter".into()]
             }
         );
+    }
+
+    #[test]
+    fn shot_policy_sends_images_only_when_needed() {
+        let base = || ShotInputs {
+            first: false,
+            window_changed: false,
+            trouble: false,
+            look: false,
+            named_interactive: 20,
+        };
+        assert_eq!(shot_policy(base()), None, "aynı pencere, liste yeterli");
+        assert_eq!(
+            shot_policy(ShotInputs {
+                first: true,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                window_changed: true,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                trouble: true,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                named_interactive: 4,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                look: true,
+                ..base()
+            }),
+            Some(1280)
+        );
+    }
+
+    #[test]
+    fn tiny_grid_ignores_a_blinking_caret_but_sees_a_new_page() {
+        let frame = |f: &dyn Fn(usize, usize) -> u8| {
+            let (w, h) = (640usize, 360usize);
+            let mut rgba = vec![0u8; w * h * 4];
+            for y in 0..h {
+                for x in 0..w {
+                    let v = f(x, y);
+                    rgba[(y * w + x) * 4..(y * w + x) * 4 + 3].copy_from_slice(&[v, v, v]);
+                }
+            }
+            CapturedFrame {
+                rgba,
+                width: w as u32,
+                height: h as u32,
+                monitor: 0,
+                captured_at_ms: 0,
+            }
+        };
+        let a = frame(&|x, _| if x < 320 { 240 } else { 30 });
+        let caret = frame(&|x, y| {
+            if x == 100 && (50..60).contains(&y) {
+                0
+            } else if x < 320 {
+                240
+            } else {
+                30
+            }
+        });
+        let page = frame(&|_, y| if y < 180 { 240 } else { 30 });
+        assert!(same_screen(&tiny_grid(&a), &tiny_grid(&caret)));
+        assert!(!same_screen(&tiny_grid(&a), &tiny_grid(&page)));
     }
 
     #[tokio::test]

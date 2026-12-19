@@ -21,6 +21,16 @@ pub trait ScreenCapture: Send {
     /// ikinci kez ekran yakalanmaz.
     fn encode_png(&self, frame: &CapturedFrame, max_width: u32) -> Result<Vec<u8>>;
 
+    /// Modele giden görüntü (bayt, mime). Varsayılan PNG; Windows JPEG verir.
+    /// Genişlik her zaman `min(kare, max_width)` olur.
+    fn encode_model(
+        &self,
+        frame: &CapturedFrame,
+        max_width: u32,
+    ) -> Result<(Vec<u8>, &'static str)> {
+        Ok((self.encode_png(frame, max_width)?, "image/png"))
+    }
+
     /// Arka ad ("dxgi", "gdi").
     fn backend_name(&self) -> &str;
 

@@ -81,6 +81,17 @@ impl ScreenCapture for MockCapture {
         preview_png(frame, max_width)
     }
 
+    fn encode_model(
+        &self,
+        frame: &CapturedFrame,
+        max_width: u32,
+    ) -> Result<(Vec<u8>, &'static str)> {
+        Ok((
+            super::capture::preview_jpeg(frame, max_width, 70)?,
+            "image/jpeg",
+        ))
+    }
+
     fn backend_name(&self) -> &str {
         "mock"
     }
