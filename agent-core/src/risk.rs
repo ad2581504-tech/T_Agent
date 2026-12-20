@@ -117,6 +117,23 @@ impl RiskClassifier {
             }
         }
 
+        // 1b) Web adresi: yalnızca https; listede olmayan alan adı onay ister.
+        if let Action::OpenUrl { url, .. } = action {
+            if !crate::sites::is_safe_url(url) {
+                c.blocked = true;
+                c.level = RiskLevel::High;
+                c.reasons
+                    .push("Yalnızca https:// ile başlayan düz web adresleri açılır.".into());
+                return c;
+            }
+            if !crate::sites::is_trusted(url) {
+                c.level = RiskLevel::Medium;
+                c.requires_modal = true;
+                c.reasons
+                    .push("Bilinen siteler listesinde olmayan bir adres açılacak.".into());
+            }
+        }
+
         // 2) Hedef öğe üzerinden kurallar.
         if let Some(el) = element {
             let caption_blob = format!("{} {}", el.caption, el.text);
@@ -189,6 +206,24 @@ mod tests {
             class_name: String::new(),
             app: app.into(),
         }
+    }
+
+    #[test]
+    fn urls_are_https_only_and_unknown_domains_ask() {
+        let rc = RiskClassifier::default();
+        let open = |u: &str| Action::OpenUrl {
+            url: u.into(),
+            browser: None,
+        };
+        let known = rc.classify(&open("https://www.turkiye.gov.tr"), None);
+        assert!(!known.blocked && !known.requires_modal);
+        assert!(
+            rc.classify(&open("http://www.turkiye.gov.tr"), None)
+                .blocked
+        );
+        assert!(rc.classify(&open("file:///C:/x"), None).blocked);
+        let unknown = rc.classify(&open("https://example.org"), None);
+        assert!(!unknown.blocked && unknown.requires_modal);
     }
 
     #[test]

@@ -1,0 +1,76 @@
+[1/30] np-01 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[2/30] np-03 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 31 sn, 13368 token
+[3/30] np-04 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 8 sn, 4966 token
+[4/30] np-05 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 17 sn, 13445 token
+[5/30] np-06 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 23 sn, 5699 token
+[6/30] fs-01 (gemma-4-31b, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 5 tur, 24 sn, 15914 token
+[7/30] fs-02 (gemma-4-31b, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 28 sn, 8658 token
+[8/30] fs-05 (gemma-4-31b, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 9 tur, 53 sn, 26786 token
+[9/30] set-02 (gemma-4-31b, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 10 tur, 50 sn, 24008 token
+[10/30] web-03 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 13 sn, 10478 token
+[11/30] np-01 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[12/30] np-03 (gemma-4-31b, deneme 2)
+[2m2026-12-20T03:14:04.165986Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 2 tur, 16 sn, 7686 token
+[13/30] np-04 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 12 sn, 4166 token
+[14/30] np-05 (gemma-4-31b, deneme 2)
+[2m2026-12-20T03:14:44.250354Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 14 tur, 61 sn, 37638 token
+[15/30] np-06 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 24 sn, 10420 token
+[16/30] fs-01 (gemma-4-31b, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 2 tur, 18 sn, 7823 token
+[17/30] fs-02 (gemma-4-31b, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 6 tur, 44 sn, 20912 token
+[18/30] fs-05 (gemma-4-31b, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 21 tur, 124 sn, 58684 token
+[19/30] set-02 (gemma-4-31b, deneme 2)
+  BAŞARISIZ | ajan: Failed | 29 tur, 151 sn, 60584 token
+[20/30] web-03 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 13 sn, 6611 token
+[21/30] np-01 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Failed | 1 tur, 9 sn, 0 token
+[22/30] np-03 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 4 tur, 27 sn, 16737 token
+[23/30] np-04 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 7 sn, 4917 token
+[24/30] np-05 (gemma-4-31b, deneme 3)
+[2m2026-12-20T03:23:44.148136Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 6 tur, 29 sn, 21515 token
+[25/30] np-06 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 20 sn, 7799 token
+[26/30] fs-01 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 15 sn, 10234 token
+[27/30] fs-02 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 4 tur, 21 sn, 13657 token
+[28/30] fs-05 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 28 sn, 10258 token
+[29/30] set-02 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Failed | 28 tur, 122 sn, 60643 token
+[30/30] web-03 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 13 sn, 6739 token
+fs-01: medyan 17.6 sn (15.1-24.2), başarı 0/3
+fs-02: medyan 28.3 sn (20.9-44.2), başarı 0/3
+fs-05: medyan 52.8 sn (27.7-124.1), başarı 0/3
+np-01: medyan 0.5 sn (0.4-8.5), başarı 2/3
+np-03: medyan 26.5 sn (15.8-30.7), başarı 3/3
+np-04: medyan 7.8 sn (7.2-11.7), başarı 3/3
+np-05: medyan 29.0 sn (17.4-61.4), başarı 3/3
+np-06: medyan 23.5 sn (19.6-24.0), başarı 3/3
+set-02: medyan 121.9 sn (50.3-151.4), başarı 0/3
+web-03: medyan 13.4 sn (12.8-13.5), başarı 3/3
+Toplam medyan 321.3 sn, başarı 17/30; aşamalar (ms): {"action": 31052.43109999999, "capture": 5519.7879, "encode": 680.3874, "model": 193818.59430000006, "model_first_token": 106981.46060000002, "parse": 39255.9564, "wait": 29514.4728}
+
+30 görev: başarı 17/30 (%57), yanlış başarı 10. Rapor: out\summary.md

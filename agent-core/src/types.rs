@@ -296,6 +296,13 @@ pub enum Action {
     OpenApp {
         app: String,
     },
+    /// Web adresini aç (yalnızca https; `sites::is_safe_url`). `browser`
+    /// verilirse o tarayıcıyla (`chrome`, `msedge`), yoksa varsayılanla.
+    OpenUrl {
+        url: String,
+        #[serde(default)]
+        browser: Option<String>,
+    },
     Done {
         summary: String,
     },
@@ -315,9 +322,10 @@ impl Action {
             | Action::Scroll { .. } => Some(Capability::Mouse),
             // Uygulama açmak, Win tuşu + arama ile aynı işi gördüğü için
             // klavye izni kapsamındadır.
-            Action::TypeText { .. } | Action::PressKeys { .. } | Action::OpenApp { .. } => {
-                Some(Capability::Keyboard)
-            }
+            Action::TypeText { .. }
+            | Action::PressKeys { .. }
+            | Action::OpenApp { .. }
+            | Action::OpenUrl { .. } => Some(Capability::Keyboard),
             Action::Wait { .. } | Action::Done { .. } | Action::Fail { .. } => None,
         }
     }
@@ -353,6 +361,7 @@ impl Action {
                 Some(t) => format!("Uygulamayı aç: {}", t.label),
                 None => format!("Uygulamayı aç: {app} (izin listesinde yok)"),
             },
+            Action::OpenUrl { url, .. } => format!("Adresi aç: {url}"),
             Action::Done { summary } => format!("Görev tamamlandı: {summary}"),
             Action::Fail { reason } => format!("Görev başarısız: {reason}"),
         }
@@ -562,4 +571,13 @@ pub enum AgentEvent {
     Error {
         message: String,
     },
+    /// Ajanın kullanıcıya kısa notu (DeskDive oturumundaki asistan metni).
+    Say {
+        text: String,
+    },
+    /// Kullanıcı fareyi oynattı; ajan duraklatıldı (yüzen kutudan sürdürülür).
+    Paused {
+        reason: String,
+    },
+    Resumed,
 }

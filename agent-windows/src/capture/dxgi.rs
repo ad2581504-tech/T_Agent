@@ -187,6 +187,14 @@ impl ScreenCapture for DxgiCapture {
         preview_png(frame, max_width)
     }
 
+    fn encode_model(
+        &self,
+        frame: &CapturedFrame,
+        max_width: u32,
+    ) -> Result<(Vec<u8>, &'static str)> {
+        Ok((super::preview_jpeg(frame, max_width, 70)?, "image/jpeg"))
+    }
+
     fn backend_name(&self) -> &str {
         self.backend
     }

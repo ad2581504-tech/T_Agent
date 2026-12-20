@@ -51,12 +51,14 @@ class NimChatModel(
     private val providerName: String = "NVIDIA",
     /** NIM'e özgü alanlar (`chat_template_kwargs`) gönderilsin mi? Gemini bunları tanımaz. */
     private val nimExtensions: Boolean = true,
+    /** `response_format: json_object` istensin mi (EVREN: tüm görsel modeller destekler). */
+    private val jsonMode: Boolean = false,
 ) : ChatModel {
 
     override suspend fun complete(model: String, messages: List<ChatMessage>, maxTokens: Int): String {
         val key = apiKey()?.takeIf { it.isNotBlank() }
             ?: throw ModelException("$providerName anahtarı girilmemiş. Ayarlar'dan anahtarınızı girin.")
-        val body = buildBody(model, messages, maxTokens, nimExtensions).toString().toRequestBody(JSON)
+        val body = buildBody(model, messages, maxTokens, nimExtensions, jsonMode).toString().toRequestBody(JSON)
         val request = Request.Builder()
             .url(baseUrl.trimEnd('/') + "/chat/completions")
             .header("Authorization", "Bearer $key")
@@ -101,10 +103,14 @@ class NimChatModel(
 
     companion object {
         const val DEFAULT_BASE_URL = "https://evren-llmapi.ssyz.org.tr/v1"
-        /** Ana model: OSWorld-Verified 82.0; EVREN ölçümünde 1-3 sn (DeepSeek-V4.1-Flash 4-6 sn). */
-        const val EVREN_MODEL = "mimo-v2.6-pro"
-        /** Ana model yanıt vermezse: en hızlı görsel model (~1 sn). */
-        const val EVREN_BACKUP_MODEL = "qwen3-vl-30b"
+        /**
+         * Ana model: Windows görev ölçümünde (kısa şema) en hızlı ve en başarılı model.
+         * "mimo-v2.6-pro" EVREN'de bu modele yönlenen bir takma addır. Qwen3-VL-30B tek
+         * tıklamada hızlı ama çok adımlı görevlerde zayıf kaldı.
+         */
+        const val EVREN_MODEL = "deepseek-v4.1-flash"
+        /** Ana model yanıt vermezse: ölçümde 20/20 doğru, ~3,3 sn. */
+        const val EVREN_BACKUP_MODEL = "gemma-4-31b"
         /** Google Gemini'nin OpenAI uyumlu adresi. */
         const val GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
         private val JSON = "application/json".toMediaType()
@@ -117,7 +123,13 @@ class NimChatModel(
             .build()
 
         /** İstek gövdesi. Görsel varsa OpenAI biçiminde `image_url` parçası eklenir. */
-        fun buildBody(model: String, messages: List<ChatMessage>, maxTokens: Int, nimExtensions: Boolean = true): JsonObject = buildJsonObject {
+        fun buildBody(
+            model: String,
+            messages: List<ChatMessage>,
+            maxTokens: Int,
+            nimExtensions: Boolean = true,
+            jsonMode: Boolean = false,
+        ): JsonObject = buildJsonObject {
             put("model", model)
             put(
                 "messages",
@@ -147,9 +159,11 @@ class NimChatModel(
                     }
                 },
             )
-            put("temperature", 0.2)
+            // 0: aynı ekranda aynı karar; kısa JSON için en kararlı ayar.
+            put("temperature", 0.0)
             put("max_tokens", maxTokens)
             put("stream", false)
+            if (jsonMode) put("response_format", buildJsonObject { put("type", "json_object") })
             if (nimExtensions) {
                 put("top_p", 0.9)
                 // Nemotron/Qwen: düşünme kapalı (hız). Kimi bu alanı yok sayar.

@@ -3,6 +3,34 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [0.11.0] - 2026-12-20 - Hızlandırma (Windows 0.11.0, Android 0.11.0-faz3)
+
+### Hız
+- Kısa yanıt şeması ve kısa sabit istem; model az yazar, istek öneki önbellekten gelir
+- Ekran görüntüsü yalnızca gerektiğinde, 960 px JPEG; sabit beklemeler yerine "ekran durunca devam"
+- Varsayılan model DeepSeek-V4.1-Flash, yedek Gemma-4-31B; 6 sn'de yanıt yoksa yedeğe paralel istek
+- "e-Devlet'e gir", "Chrome'da hava durumu ara", "YouTube'da … aç" modelsiz açılır (yalnızca https; bilinmeyen site onay ister); giriş ekranında ajan durur
+- Başarılı görevler makro olarak saklanır (yazı, parola ve kişisel veri saklanmaz)
+- Ölçüm (10 görev x3, GitHub Actions Windows): toplam ortanca 574,5 sn → 189,6-266,1 sn; başarı 25/30 → 23/30
+- Android: aynı kısa şema, 160 jeton, sıcaklık 0, site kısayolları
+
+## [0.11.0] - Windows: DeskDive tarzı çalışma
+
+### Çalışma mekanizması (DeskDive'dan uyarlandı, lymvista/DeskDive, MIT OR Apache-2.0)
+- Ajan tek bir sohbet oturumuyla çalışır: her turda yalnızca son ekran görüntüsü gider, model araç çağrılarıyla (move, click, scroll, key, text, wait, action_block, semantic_action) yanıt verir, araçsız yanıt görevi bitirir
+- Ayrı planlama ve ayrı doğrulama çağrısı yok; tek eylem işi bitiriyorsa (`finish_on_success`) son model turu da atlanır
+- Hedefler ekran oranıyla (0-1) ya da görünür etiketle verilir; etiket ekrandaki öğe adıyla, bulunamazsa yerel konumlandırıcıyla aranır, belirsizse tahmin edilmez
+- Elle müdahalede duraklama: ajan çalışırken fareyi oynatırsanız ajan durur, kutuya yazınca ya da Devam'a basınca sürer
+- Eski "planla, uygula, doğrula" döngüsü `classic_engine` ayarıyla hâlâ seçilebilir; hızlı komutlar, izinler, risk onayı, guard ve acil durdurma aynen çalışır
+
+### Yüzen görev kutusu
+- Görev başlayınca ekranın üst ortasında yarı saydam bir kutu açılır, ana pencere küçülür
+- Kutudan çalışan göreve ek talimat yazılır ya da görev bitince aynı sohbette yeni istek verilir; onaylar, duraklama ve Durdur buradadır
+- Kutu ekran görüntüsünden gizlenir (model görmez); klavye eylemlerinden önce odak ajanın çalıştığı pencereye geri verilir
+
+### Yapay zekâ imleci
+- DeskDive imleç dili, T-Agent turkuazıyla: gerçek imleç hedefe kavisli süzülür, arkasında sönen iz, hedefte halka ya da çerçeve, varış halkası ve tıklama dalgası; klavye eylemlerinde koyu rozet
+
 ## [Windows 0.10.1] - 2026-12-18
 
 ### Düzeltme

@@ -439,8 +439,14 @@ pub fn match_goal_at(goal: &str, now: chrono::NaiveDateTime) -> Option<FastComma
     if goal.chars().count() > 60 || goal.contains(['\n', ',']) {
         return None;
     }
+    if let Some(url) = crate::sites::search_url(goal) {
+        return Some(url_command("search", url, goal));
+    }
     let (object, verb) = split(goal)?;
     let verb = verb.as_str();
+    if let Some(cmd) = match_site(&object, verb, goal) {
+        return Some(cmd);
+    }
 
     for (id, objects, verbs, keys, repeat, intent, summary) in KEY_COMMANDS {
         if verbs.contains(&verb) && objects.iter().any(|o| object_is(&object, o)) {
@@ -1052,6 +1058,50 @@ pub fn format_tr(v: i128) -> String {
     }
 }
 
+/// "Gir/git/aç" fiilleri (site için).
+const SITE_VERBS: &[&str] = &["gir", "git", "girsene", "girer", "gidelim", "girelim"];
+
+/// "e-Devlet'e gir", "Chrome'da MHRS'yi aç" → adresi doğrudan aç.
+fn match_site(object: &str, verb: &str, goal: &str) -> Option<FastCommand> {
+    if !SITE_VERBS.contains(&verb) && !OPEN_VERBS.contains(&verb) {
+        return None;
+    }
+    // Baştaki "chrome'da" / "tarayıcıda" sözcüğünü at.
+    let rest = match object.split_once(' ') {
+        Some((first, rest)) if crate::sites::browser_word(first).is_some() => rest,
+        _ => object,
+    };
+    // Uygulama adı olan nesneler (ör. "chrome'u aç") uygulama olarak açılır.
+    if OPEN_VERBS.contains(&verb) && resolve_app(rest).is_some() {
+        return None;
+    }
+    let url = crate::sites::resolve(rest)?;
+    Some(url_command("site", url.to_string(), goal))
+}
+
+fn url_command(kind: &str, url: String, goal: &str) -> FastCommand {
+    let browser = crate::sites::browser_in(goal).map(str::to_string);
+    let host = url
+        .trim_start_matches("https://")
+        .split(['/', '?'])
+        .next()
+        .unwrap_or("")
+        .to_string();
+    FastCommand {
+        id: format!("{kind}:{host}"),
+        steps: vec![FastStep {
+            intent: format!("{host} adresini aç"),
+            action: Action::OpenUrl { url, browser },
+            repeat: 1,
+            require_foreground: None,
+        }],
+        summary: format!(
+            "{host} açıldı. Giriş isteniyorsa şifrenizi kendiniz yazın; ben şifre yazmam."
+        ),
+        verify_any: Vec::new(),
+    }
+}
+
 fn open_command(target: apps::AppTarget) -> FastCommand {
     FastCommand {
         id: format!("open:{}", target.key),
@@ -1074,6 +1124,37 @@ mod tests {
 
     fn id(goal: &str) -> Option<String> {
         match_goal(goal).map(|c| c.id)
+    }
+
+    #[test]
+    fn opens_known_sites_and_searches_without_the_model() {
+        assert_eq!(
+            id("e-Devlet'e gir").as_deref(),
+            Some("site:www.turkiye.gov.tr")
+        );
+        assert_eq!(id("MHRS'yi aç").as_deref(), Some("site:www.mhrs.gov.tr"));
+        let cmd = match_goal("Chrome'da e-Devlet'i aç").unwrap();
+        assert_eq!(
+            cmd.steps[0].action,
+            Action::OpenUrl {
+                url: "https://www.turkiye.gov.tr".into(),
+                browser: Some("chrome".into())
+            }
+        );
+        let search = match_goal("Chrome'da hava durumu ara").unwrap();
+        assert_eq!(
+            search.steps[0].action,
+            Action::OpenUrl {
+                url: "https://www.google.com/search?q=hava+durumu".into(),
+                browser: Some("chrome".into())
+            }
+        );
+        assert_eq!(
+            id("YouTube'da kedi videoları aç").as_deref(),
+            Some("search:www.youtube.com")
+        );
+        // Uygulama adı hâlâ uygulama olarak açılır.
+        assert_eq!(id("Chrome'u aç").as_deref(), Some("open:chrome"));
     }
 
     #[test]

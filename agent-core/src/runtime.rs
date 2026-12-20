@@ -1,4 +1,6 @@
-//! AgentRuntime — planla → uygula → gözlemle döngüsü.
+//! AgentRuntime — DeskDive tarzı gözlemle → araç çağır → uygula döngüsü
+//! ([`crate::dive`]); eski planla → uygula → doğrula döngüsü
+//! `RuntimeSettings::classic_engine` ile hâlâ seçilebilir.
 //!
 //! Güvenlik katmanları bu dosyada sırayla uygulanır:
 //! 1. Kill switch kontrolü (her adım başında)
@@ -8,14 +10,14 @@
 //! 5. Guard model taraması (prompt injection → engelle + uyarı)
 //! 6. Eylem yürütme + denetim kaydı
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine;
 use serde::{Deserialize, Serialize};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::{mpsc, oneshot, Notify};
 use tracing::warn;
 
 use crate::action_executor::ActionExecutor;
@@ -137,11 +139,15 @@ pub struct RuntimeSettings {
     /// Yedek servisi ana servis yap (ör. Google Gemini); NVIDIA yedek olur.
     #[serde(default)]
     pub backup_first: bool,
+    /// Eski "planla → uygula → ayrı çağrıda doğrula" döngüsü. Varsayılan:
+    /// kapalı; ajan DeskDive tarzı tek oturumlu araç döngüsüyle çalışır.
+    #[serde(default)]
+    pub classic_engine: bool,
 }
 
 /// Ana model yanıt vermezse EVREN'de sırayla denenecek görsel modeller.
 pub fn default_fallback_models() -> Vec<String> {
-    vec!["qwen3-vl-30b".to_string(), "qwen3.8-flash-next".to_string()]
+    vec!["gemma-4-31b".to_string(), "qwen3.8-flash-next".to_string()]
 }
 
 fn default_grounder_model() -> String {
@@ -152,17 +158,24 @@ fn default_true() -> bool {
     true
 }
 
-/// Varsayılan görsel dil modeli (ekran görüntüsü okuyabilir): EVREN'deki
-/// MiMo-V2.6-Pro (OSWorld-Verified 82.0). 2026-12-14 EVREN ölçümünde DeepSeek-V4.1-Flash
-/// 4-6 sn, MiMo 1-3 sn, Qwen3-VL-30B 1 sn sürdü; yedek Qwen3-VL-30B.
-pub const DEFAULT_VISION_MODEL: &str = "mimo-v2.6-pro";
+/// Varsayılan görsel model. 2026-12-20 Windows görev ölçümü (10 görev x3,
+/// bench/perf/results/windows/hizli-v5-*): DeepSeek-V4.1-Flash toplam ortanca
+/// 189,6 sn, başarı 23/30; Gemma-4-31B 246,6 sn 23/30; Qwen3-VL-30B tek
+/// tıklamada en hızlı olsa da çok adımlı görevlerde 7-10/30 kaldı.
+/// ("mimo-v2.6-pro" EVREN'de bu modele yönlenen bir takma ad.)
+pub const DEFAULT_VISION_MODEL: &str = "deepseek-v4.1-flash";
+/// Takılınca bir tur kullanılan güçlü model: Gemma-4-31B, doğru öğe 20/20,
+/// medyan 2,8-3,3 sn (uç değerleri yedek isteğiyle kesilir).
+pub const STRONG_VISION_MODEL: &str = "gemma-4-31b";
+/// Yanıt bu sürede bitmezse aynı istek yedek modele de gönderilir.
+const HEDGE_AFTER: Duration = Duration::from_secs(6);
 
 impl Default for RuntimeSettings {
     fn default() -> Self {
         Self {
             model: DEFAULT_VISION_MODEL.to_string(),
             guard_llm_enabled: false,
-            guard_model: "qwen3-vl-30b".to_string(),
+            guard_model: "gemma-4-31b".to_string(),
             terminology_enabled: true,
             thinking: false,
             verify_completion: true,
@@ -177,6 +190,7 @@ impl Default for RuntimeSettings {
             backup_base_url: String::new(),
             backup_model: String::new(),
             backup_first: false,
+            classic_engine: false,
         }
     }
 }
@@ -217,12 +231,87 @@ impl Default for RuntimeConfig {
             max_consecutive_failures: 3,
             observation_element_limit: 80,
             screenshot_max_width: 1280,
-            settle: Duration::from_millis(700),
-            cursor_glide: Duration::from_millis(350),
+            settle: Duration::from_millis(500),
+            cursor_glide: Duration::from_millis(150),
             focus_settle: Duration::from_millis(250),
             max_verification_rejections: 2,
             max_no_effect_repeats: 2,
         }
+    }
+}
+
+/// Dalış turunda modele giden en fazla öğe satırı.
+const SCREEN_LINES: usize = 60;
+/// Kısa şemada yanıt sınırı ve kesilince tek tekrar sınırı.
+const SHORT_MAX_TOKENS: u32 = 160;
+const SHORT_MAX_TOKENS_RETRY: u32 = 300;
+
+/// Modele giden görüntünün olağan ve `{"look":1}` genişlikleri.
+const MODEL_IMAGE_WIDTH: u32 = 960;
+const LOOK_IMAGE_WIDTH: u32 = 1280;
+
+/// Eylem sonrası ekranın durmasını beklemenin üst sınırı.
+const STABLE_MAX: Duration = Duration::from_millis(1500);
+
+/// Karenin 64×36 gri özeti (hücre ortalamaları).
+fn tiny_grid(f: &CapturedFrame) -> Vec<u8> {
+    let (w, ht) = (f.width as usize, f.height as usize);
+    if w == 0 || ht == 0 || f.rgba.len() < w * ht * 4 {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(64 * 36);
+    for gy in 0..36 {
+        for gx in 0..64 {
+            let (x0, x1) = (gx * w / 64, ((gx + 1) * w / 64).max(gx * w / 64 + 1));
+            let (y0, y1) = (gy * ht / 36, ((gy + 1) * ht / 36).max(gy * ht / 36 + 1));
+            let (mut sum, mut n) = (0u64, 0u64);
+            // Hücreyi seyrek örnekle (2 px adım): 1080p'de birkaç ms.
+            for y in (y0..y1.min(ht)).step_by(2) {
+                for x in (x0..x1.min(w)).step_by(2) {
+                    let i = (y * w + x) * 4;
+                    sum += (f.rgba[i] as u64 * 3 + f.rgba[i + 1] as u64 * 6 + f.rgba[i + 2] as u64)
+                        / 10;
+                    n += 1;
+                }
+            }
+            out.push((sum / n.max(1)) as u8);
+        }
+    }
+    out
+}
+
+/// İki özet aynı ekran mı? İmleç yanıp sönmesi gibi birkaç hücrelik küçük
+/// değişiklikler yok sayılır; sayfa ya da pencere değişimi yakalanır.
+fn same_screen(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len()
+        && !a.is_empty()
+        && a.iter()
+            .zip(b)
+            .filter(|(x, y)| x.abs_diff(**y) > 12)
+            .count()
+            <= 4
+}
+
+/// Görüntü politikasının girdileri.
+struct ShotInputs {
+    first: bool,
+    window_changed: bool,
+    /// Önceki eylem başarısız oldu ya da ekranı değiştirmedi.
+    trouble: bool,
+    /// Model `{"look":1}` istedi.
+    look: bool,
+    named_interactive: usize,
+}
+
+/// Bu turda görüntü gidecek mi, hangi genişlikte? Liste yeterliyse görüntü
+/// gitmez (yaklaşık 650 jeton ve yükleme süresi kazanılır).
+fn shot_policy(i: ShotInputs) -> Option<u32> {
+    if i.look {
+        Some(LOOK_IMAGE_WIDTH)
+    } else if i.first || i.window_changed || i.trouble || i.named_interactive < 5 {
+        Some(MODEL_IMAGE_WIDTH)
+    } else {
+        None
     }
 }
 
@@ -278,12 +367,33 @@ pub struct AgentRuntime {
     last_cursor: Mutex<Option<(f64, f64)>>,
     /// Cihazdaki konumlandırıcı (model indirilip yüklendiyse).
     local_grounder: RwLock<Option<Arc<dyn LocalGrounder>>>,
+    /// Son görevin aşama süreleri (ölçüm için; her görevin başında sıfırlanır).
+    stage_times: Mutex<BTreeMap<&'static str, StageTiming>>,
     config: RuntimeConfig,
+    /// DeskDive tarzı oturum geçmişi; yüzen kutudan gelen takip istekleri
+    /// aynı sohbete eklenir.
+    dive_session: Mutex<crate::dive::DiveSession>,
+    /// Başarılı görevlerin öğe adıyla saklanan adımları (modelsiz tekrar).
+    macros: Mutex<crate::macro_cache::MacroCache>,
+    /// Görev sürerken yüzen kutudan yazılan ek talimatlar.
+    inbox: Mutex<Vec<String>>,
+    /// Kullanıcı fareyi oynattı: ajan duraklatıldı (DeskDive "physical takeover").
+    paused: AtomicBool,
+    resume: Notify,
+}
+
+/// Bir aşamanın görev içindeki toplam süresi ve kaç kez çalıştığı.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct StageTiming {
+    pub total_ms: f64,
+    pub count: u32,
 }
 
 /// Modele giden ekran görüntüsü ve ölçeği.
 struct ModelImage {
+    /// Görüntünün base64'ü (dalış motorunda JPEG, klasik motorda PNG).
     png_b64: String,
+    mime: &'static str,
     /// görüntü_px = ekran_px * scale
     scale: f64,
 }
@@ -296,6 +406,9 @@ struct TurnObservation {
     guard_hits: Vec<String>,
     /// Görüntüye Set-of-Marks numaraları çizildi mi?
     marked: bool,
+    /// Tembel gözlemde kodlanmamış kare (parolalar karartılmış, işaretler
+    /// çizilmiş); görüntü yalnızca gerekince bundan üretilir.
+    frame: Option<CapturedFrame>,
 }
 
 impl TurnObservation {
@@ -314,7 +427,27 @@ impl TurnObservation {
             image: None,
             guard_hits: Vec::new(),
             marked: false,
+            frame: None,
         }
+    }
+
+    /// Ön plandaki pencerenin başlığı (UIA ön plan penceresini önce okur).
+    fn window_title(&self) -> &str {
+        self.parsed
+            .elements
+            .iter()
+            .find(|e| e.role == crate::types::ElementRole::Window)
+            .map(|e| e.caption.as_str())
+            .unwrap_or_default()
+    }
+
+    /// Adı olan etkileşimli öğe sayısı (UIA listesi yeterli mi?).
+    fn named_interactive(&self) -> usize {
+        self.parsed
+            .elements
+            .iter()
+            .filter(|e| crate::screen_parser::is_interactive(e) && !e.caption.trim().is_empty())
+            .count()
     }
 
     fn scale(&self) -> f64 {
@@ -386,23 +519,96 @@ impl AgentRuntime {
             running: AtomicBool::new(false),
             last_cursor: Mutex::new(None),
             local_grounder: RwLock::new(None),
+            stage_times: Mutex::new(BTreeMap::new()),
             config: RuntimeConfig::default(),
+            dive_session: Mutex::new(crate::dive::DiveSession::new()),
+            // Kapalı başlar; uygulama `with_macros` ile dosyayı bağlar.
+            macros: Mutex::new(crate::macro_cache::MacroCache::disabled()),
+            inbox: Mutex::new(Vec::new()),
+            paused: AtomicBool::new(false),
+            resume: Notify::new(),
         }
     }
 
     /// Yerel konumlandırıcıyı takar ya da (`None`) çıkarır.
     pub fn set_local_grounder(&self, grounder: Option<Arc<dyn LocalGrounder>>) {
-        *self.local_grounder.write().unwrap_or_else(|e| e.into_inner()) = grounder;
+        *self
+            .local_grounder
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = grounder;
     }
 
     /// Yerel konumlandırıcı yüklü mü?
     pub fn has_local_grounder(&self) -> bool {
-        self.local_grounder.read().unwrap_or_else(|e| e.into_inner()).is_some()
+        self.local_grounder
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .is_some()
     }
 
     /// Zaman aşımı / tur ayarlarını değiştirir (testler ve gelişmiş kullanım).
+    /// Aşama süresini ekler: capture, parse, encode, model, action, wait…
+    fn add_stage(&self, stage: &'static str, elapsed: Duration) {
+        if let Ok(mut m) = self.stage_times.lock() {
+            let t = m.entry(stage).or_default();
+            t.total_ms += elapsed.as_secs_f64() * 1000.0;
+            t.count += 1;
+        }
+    }
+
+    /// Bekleme süresini ölçerek uyur.
+    async fn pause(&self, d: Duration) {
+        if d.is_zero() {
+            return;
+        }
+        let t = Instant::now();
+        tokio::time::sleep(d).await;
+        self.add_stage("wait", t.elapsed());
+    }
+
+    /// Sabit bekleme yerine: 100 ms aralıkla ekranın 64×36 gri özetini alır,
+    /// iki özet aynıysa (ekran durdu) ya da `max` dolunca döner. Görev kutusu
+    /// ve ajan imleci kareye girmediği için animasyonları özeti bozmaz.
+    async fn wait_until_stable(&self, max: Duration) {
+        let t = Instant::now();
+        let mut last: Option<Vec<u8>> = None;
+        loop {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            let Some(g) = self
+                .capture
+                .lock()
+                .ok()
+                .and_then(|mut c| c.capture().ok())
+                .map(|f| tiny_grid(&f))
+            else {
+                break;
+            };
+            if last.as_deref().is_some_and(|l| same_screen(l, &g)) || t.elapsed() >= max {
+                break;
+            }
+            last = Some(g);
+        }
+        self.add_stage("wait", t.elapsed());
+    }
+
+    /// Son görevin aşama sürelerini verir (ölçüm aracı için).
+    pub fn stage_timings(&self) -> BTreeMap<String, StageTiming> {
+        self.stage_times
+            .lock()
+            .map(|m| m.iter().map(|(k, v)| (k.to_string(), *v)).collect())
+            .unwrap_or_default()
+    }
+
     pub fn with_config(mut self, config: RuntimeConfig) -> Self {
         self.config = config;
+        self
+    }
+
+    /// Makro önbelleğini (ör. `makrolar.json`) bağlar.
+    pub fn with_macros(self, cache: crate::macro_cache::MacroCache) -> Self {
+        if let Ok(mut m) = self.macros.lock() {
+            *m = cache;
+        }
         self
     }
 
@@ -606,7 +812,8 @@ impl AgentRuntime {
     /// Guard eşleşmesi burada görevi durdurmaz: eşleşen desenler
     /// [`TurnObservation::guard_hits`] içinde döner ve [`Self::observe`]
     /// kullanıcıya sorar.
-    fn observe_blocking(&self) -> Result<TurnObservation> {
+    /// `lazy`: görüntü kodlanmaz, kare saklanır ([`Self::attach_image`]).
+    fn observe_blocking(&self, lazy: bool) -> Result<TurnObservation> {
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
@@ -615,10 +822,14 @@ impl AgentRuntime {
             .capture
             .lock()
             .map_err(|_| AgentError::Capture("yakalama kilidi bozuk".into()))?;
+        let t = Instant::now();
         let mut frame = cap.capture()?;
+        self.add_stage("capture", t.elapsed());
         let backend = cap.backend_name().to_string();
 
+        let t = Instant::now();
         let mut parsed = self.parser.parse(&frame)?;
+        self.add_stage("parse", t.elapsed());
         parsed.backend = format!("{backend}+{}", parsed.backend);
 
         // KVKK: parola alanları modele giden görüntüde karartılır.
@@ -639,23 +850,32 @@ impl AgentRuntime {
         };
 
         // Aynı kare küçültülüp kodlanır; ekran ikinci kez yakalanmaz.
-        let png = cap
-            .encode_png(&frame, self.config.screenshot_max_width)
-            .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
-            .ok();
-        drop(cap);
-
-        let image = png.and_then(|bytes| {
-            let w = png_width(&bytes)?;
-            if frame.width == 0 {
-                return None;
-            }
-            Some(ModelImage {
-                png_b64: base64::engine::general_purpose::STANDARD.encode(&bytes),
-                scale: w as f64 / frame.width as f64,
-            })
-        });
-        parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
+        let mut image = None;
+        let mut stored = None;
+        if lazy {
+            drop(cap);
+            stored = Some(frame);
+        } else {
+            let t = Instant::now();
+            let png = cap
+                .encode_png(&frame, self.config.screenshot_max_width)
+                .map_err(|e| warn!("ekran görüntüsü kodlanamadı: {e}"))
+                .ok();
+            drop(cap);
+            image = png.and_then(|bytes| {
+                let w = png_width(&bytes)?;
+                if frame.width == 0 {
+                    return None;
+                }
+                Some(ModelImage {
+                    png_b64: base64::engine::general_purpose::STANDARD.encode(&bytes),
+                    mime: "image/png",
+                    scale: w as f64 / frame.width as f64,
+                })
+            });
+            parsed.screenshot_png_b64 = image.as_ref().map(|i| i.png_b64.clone());
+            self.add_stage("encode", t.elapsed());
+        }
 
         let verdict = self.guard.scan_observation(&parsed);
         if !verdict.warnings.is_empty() {
@@ -669,7 +889,7 @@ impl AgentRuntime {
         if let Ok(mut last) = self.last_observation.lock() {
             *last = Some(parsed.clone());
         }
-        Ok(TurnObservation {
+        let mut obs = TurnObservation {
             parsed,
             image,
             guard_hits: if verdict.blocked {
@@ -678,14 +898,204 @@ impl AgentRuntime {
                 Vec::new()
             },
             marked,
+            frame: stored,
+        };
+        if !obs.guard_hits.is_empty() && obs.image.is_none() {
+            // Onay penceresi ekranı gösterir.
+            self.attach_image(&mut obs, MODEL_IMAGE_WIDTH);
+        }
+        Ok(obs)
+    }
+
+    /// Dalış turu isteği. Yanıt akışla okunur: ilk eylem tamamlanınca gerçek
+    /// imleç hedefe kaymaya başlar (tıklama yine risk kontrolünden sonra).
+    /// [`HEDGE_AFTER`] içinde yanıt bitmezse aynı istek `backup` modele de
+    /// gider; önce başarıyla biten kullanılır.
+    async fn dive_chat(
+        &self,
+        request: ChatRequest,
+        backup: &str,
+        obs: &TurnObservation,
+        glide: &mut Option<tokio::task::JoinHandle<()>>,
+    ) -> Result<crate::provider::ChatResponse> {
+        let mut alt = request.clone();
+        alt.model = backup.to_string();
+        let primary = self.stream_dive(request, Some((obs, glide)));
+        tokio::pin!(primary);
+        let first = tokio::select! {
+            r = &mut primary => Some(r),
+            _ = tokio::time::sleep(HEDGE_AFTER) => None,
+        };
+        let r = match first {
+            Some(r) => r,
+            None => {
+                tracing::info!(model = %alt.model, "yanıt gecikti; yedek modele paralel istek");
+                let secondary = self.stream_dive(alt, None);
+                tokio::pin!(secondary);
+                tokio::select! {
+                    r = &mut primary => match r {
+                        Ok(r) => Ok(r),
+                        Err(_) => secondary.await,
+                    },
+                    r = &mut secondary => match r {
+                        Ok(r) => Ok(r),
+                        Err(_) => primary.await,
+                    },
+                }
+            }
+        }?;
+        self.record_usage(&r.model, &r.usage);
+        Ok(r)
+    }
+
+    async fn stream_dive(
+        &self,
+        request: ChatRequest,
+        early: Option<(&TurnObservation, &mut Option<tokio::task::JoinHandle<()>>)>,
+    ) -> Result<crate::provider::ChatResponse> {
+        use crate::provider::ProviderChunk;
+        let t = Instant::now();
+        let model = request.model.clone();
+        let mut stream = self.provider.chat_stream(request).await?;
+        let (mut content, mut usage, mut finish) = (String::new(), TokenUsage::default(), None);
+        let mut early = early;
+        let mut first_token = true;
+        while let Some(chunk) = futures::StreamExt::next(&mut stream).await {
+            match chunk? {
+                ProviderChunk::Delta { text } => {
+                    if first_token && !text.is_empty() {
+                        first_token = false;
+                        self.add_stage("model_first_token", t.elapsed());
+                    }
+                    content.push_str(&text);
+                    if let Some((obs, slot)) = early.as_mut() {
+                        if let Some(a) = crate::dive::first_action(&content) {
+                            if let Some((x, y)) = self.early_target(&a, obs) {
+                                let ex = Arc::clone(&self.executor);
+                                **slot = Some(tokio::spawn(async move {
+                                    let _ = ex.execute(&Action::MoveMouse { x, y }).await;
+                                }));
+                            }
+                            early = None;
+                        }
+                    }
+                }
+                ProviderChunk::Usage { usage: u } => usage = usage.saturating_add(&u),
+                ProviderChunk::Done { finish_reason } => finish = finish_reason,
+            }
+        }
+        Ok(crate::provider::ChatResponse {
+            content,
+            usage,
+            model,
+            finish_reason: finish,
         })
+    }
+
+    /// Erken imleç kayması için ilk eylemin hedefi (yalnızca öğe numarası;
+    /// ekran pikseli). Fare izni yoksa ya da görev durduysa `None`.
+    fn early_target(
+        &self,
+        action: &serde_json::Value,
+        obs: &TurnObservation,
+    ) -> Option<(f64, f64)> {
+        if self.kill.is_active() || !self.permissions.is_granted(Capability::Mouse) {
+            return None;
+        }
+        let id = ["click", "dclick", "rclick"]
+            .iter()
+            .find_map(|k| action.get(*k))
+            .or_else(|| action.get("in"))?;
+        let id = match id {
+            serde_json::Value::Number(n) => n.to_string(),
+            serde_json::Value::String(s) => s.trim().trim_start_matches('#').to_string(),
+            _ => return None,
+        };
+        obs.parsed
+            .elements
+            .iter()
+            .find(|e| {
+                e.bbox.w > 0.0
+                    && e.bbox.h > 0.0
+                    && (e.id == id || crate::som::mark_label(&e.id) == Some(id.as_str()))
+            })
+            .map(|e| e.center())
+    }
+
+    /// Saklanan kareden geçici model görüntüsü (base64, genişlik, yükseklik).
+    fn encode_temp(&self, obs: &TurnObservation) -> Option<(String, u32, u32)> {
+        let frame = obs.frame.as_ref().filter(|f| f.width > 0)?;
+        let (bytes, _) = self
+            .capture
+            .lock()
+            .ok()?
+            .encode_model(frame, MODEL_IMAGE_WIDTH)
+            .ok()?;
+        let w = frame.width.min(MODEL_IMAGE_WIDTH);
+        let h = ((frame.height as u64 * w as u64) / frame.width as u64).max(1) as u32;
+        Some((
+            base64::engine::general_purpose::STANDARD.encode(&bytes),
+            w,
+            h,
+        ))
+    }
+
+    /// Tembel gözleme `max_width` genişlikte model görüntüsü ekler (Windows'ta
+    /// JPEG). Görüntü zaten bu genişlikteyse bir şey yapmaz.
+    fn attach_image(&self, obs: &mut TurnObservation, max_width: u32) {
+        let Some(frame) = obs.frame.as_ref() else {
+            return;
+        };
+        if frame.width == 0 {
+            return;
+        }
+        let width = frame.width.min(max_width);
+        let scale = width as f64 / frame.width as f64;
+        if obs
+            .image
+            .as_ref()
+            .is_some_and(|i| (i.scale - scale).abs() < 1e-9)
+        {
+            return;
+        }
+        let t = Instant::now();
+        let encoded = match self.capture.lock() {
+            Ok(cap) => cap.encode_model(frame, max_width),
+            Err(_) => return,
+        };
+        match encoded {
+            Ok((bytes, mime)) => {
+                let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+                obs.parsed.screenshot_png_b64 = Some(b64.clone());
+                if let Ok(mut last) = self.last_observation.lock() {
+                    if let Some(last) = last.as_mut() {
+                        last.screenshot_png_b64 = Some(b64.clone());
+                    }
+                }
+                obs.image = Some(ModelImage {
+                    png_b64: b64,
+                    mime,
+                    scale,
+                });
+            }
+            Err(e) => warn!("ekran görüntüsü kodlanamadı: {e}"),
+        }
+        self.add_stage("encode", t.elapsed());
     }
 
     /// Gözlem + guard onayı. Guard deseni eşleşirse görev durdurulmadan önce
     /// kullanıcıya sorulur; onaylanan desenler bu görev boyunca tekrar sorulmaz.
     /// Ret veya zaman aşımı → [`AgentError::GuardBlocked`] (içerik API'ye çıkmaz).
     async fn observe(&self, approved: &mut HashSet<String>) -> Result<TurnObservation> {
-        let obs = self.observe_blocking()?;
+        self.observe_with(approved, false).await
+    }
+
+    async fn observe_with(
+        &self,
+        approved: &mut HashSet<String>,
+        lazy: bool,
+    ) -> Result<TurnObservation> {
+        let obs = self.observe_blocking(lazy)?;
         let new_hits: Vec<String> = obs
             .guard_hits
             .iter()
@@ -840,7 +1250,46 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
 
     /// Görevi uçtan uca yürütür: her turda ekranı gözlemler, modelden sıradaki
     /// 1-3 eylemi alır, uygular ve tekrar gözlemler. Özet döndürür.
+    /// Ana ekrandan yeni görev: oturum geçmişi sıfırlanır.
     pub async fn run_goal(&self, goal: String) -> Result<String> {
+        self.run_goal_with(goal, true).await
+    }
+
+    /// Yüzen kutudan, önceki görev bittikten sonra gelen istek: aynı
+    /// sohbet sürer (DeskDive'da oturum açık kalır).
+    pub async fn continue_goal(&self, text: String) -> Result<String> {
+        self.run_goal_with(text, false).await
+    }
+
+    /// Görev sürüyorsa ek talimatı kuyruğa koyar ve duraklatılmışsa devam
+    /// ettirir (`true`). Görev yoksa `false` döner; çağıran
+    /// [`Self::continue_goal`] ile yeni tur başlatır.
+    pub fn follow_up(&self, text: &str) -> bool {
+        if !self.running.load(Ordering::SeqCst) {
+            return false;
+        }
+        let text = text.trim();
+        if !text.is_empty() {
+            if let Ok(mut inbox) = self.inbox.lock() {
+                inbox.push(text.chars().take(2000).collect());
+            }
+        }
+        self.resume_after_takeover();
+        true
+    }
+
+    /// Elle müdahale sonrası duraklatılan görevi sürdürür.
+    pub fn resume_after_takeover(&self) {
+        if self.paused.swap(false, Ordering::SeqCst) {
+            self.resume.notify_waiters();
+        }
+    }
+
+    pub fn is_paused(&self) -> bool {
+        self.paused.load(Ordering::SeqCst)
+    }
+
+    async fn run_goal_with(&self, goal: String, fresh: bool) -> Result<String> {
         let goal = goal.trim().to_string();
         if goal.is_empty() {
             return Err(AgentError::Other("Görev boş olamaz.".into()));
@@ -850,12 +1299,24 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
                 "Zaten çalışan bir görev var; önce onu bitirin veya durdurun.".into(),
             ));
         }
+        if let Ok(mut m) = self.stage_times.lock() {
+            m.clear();
+        }
 
         // Acil durdurma, beklemede olan model çağrısını da keser: görev
         // geleceği bırakılır (HTTP isteği iptal olur), adımlar arası kontrolü
         // beklemeden döner.
+        if fresh {
+            if let Ok(mut session) = self.dive_session.lock() {
+                *session = crate::dive::DiveSession::new();
+            }
+        }
+        if let Ok(mut inbox) = self.inbox.lock() {
+            inbox.clear();
+        }
+        self.paused.store(false, Ordering::SeqCst);
         let result = tokio::select! {
-            r = self.run_goal_inner(&goal) => r,
+            r = self.run_goal_inner(&goal, fresh) => r,
             _ = self.wait_for_kill() => Err(AgentError::Killed),
         };
 
@@ -1021,7 +1482,7 @@ tıklayıp tekrar deneyin.",
         }
         for attempt in 0..3 {
             tokio::time::sleep(Duration::from_millis(if attempt == 0 { 400 } else { 700 })).await;
-            let obs = self.observe_blocking().ok()?;
+            let obs = self.observe_blocking(true).ok()?;
             let mut texts: Vec<&str> = vec![obs.parsed.text_dump.as_str()];
             for e in &obs.parsed.elements {
                 texts.push(e.caption.as_str());
@@ -1041,7 +1502,7 @@ tıklayıp tekrar deneyin.",
         }
     }
 
-    async fn run_goal_inner(&self, goal: &str) -> Result<String> {
+    async fn run_goal_inner(&self, goal: &str, fresh: bool) -> Result<String> {
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
@@ -1093,9 +1554,13 @@ tıklayıp tekrar deneyin.",
         let _ = self
             .ensure_capability(
                 Capability::Overlay,
-                "Ajanın ne yaptığını görebilmeniz için ekranda mavi bir yapay zekâ imleci gösterilir.",
+                "Ajanın ne yaptığını görebilmeniz için ekranda turkuaz bir yapay zekâ imleç izi gösterilir.",
             )
             .await?;
+
+        if !self.settings().classic_engine {
+            return self.run_dive(goal, fresh).await;
+        }
 
         let mut st = LoopState::default();
         let mut failures = 0u32;
@@ -1304,6 +1769,614 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         )))
     }
 
+    // -- DeskDive tarzı döngü ---------------------------------------------
+
+    /// DeskDive çalışma mekanizması: tek sohbet oturumu, her turda yalnızca
+    /// son ekran görüntüsü, araç çağrıları, araçsız yanıtla bitiş. Ayrı plan
+    /// ve doğrulama çağrısı yoktur; model son ekranı görerek bitirir.
+    async fn run_dive(&self, goal: &str, fresh: bool) -> Result<String> {
+        use crate::dive::{self, DiveStep};
+
+        let mut session = self
+            .dive_session
+            .lock()
+            .map(|s| s.clone())
+            .unwrap_or_default();
+        if fresh || session.is_empty() {
+            session = dive::DiveSession::new();
+        }
+        // Isınma: ekran okunurken TLS bağlantısı kurulur; ilk istek beklemez.
+        let p = Arc::clone(&self.provider);
+        tokio::spawn(async move {
+            let _ = p.list_models().await;
+        });
+        let fresh_session = session.is_empty();
+        // Aynı görev daha önce başarıyla yapıldıysa önce kayıtlı yol denenir.
+        if fresh_session {
+            if let Some(summary) = self.replay_macro(goal).await? {
+                return Ok(summary);
+            }
+        }
+        let mut recorded: Vec<crate::macro_cache::MacroStep> = Vec::new();
+        let mut recordable = fresh_session;
+        let mut pending = if session.is_empty() {
+            session.start(goal);
+            String::new()
+        } else {
+            format!("YENİ İSTEK: {goal}")
+        };
+
+        let mut st = LoopState::default();
+        let mut failures = 0u32;
+        let mut parse_failures = 0u32;
+        let mut step_counter = 0u32;
+        let mut carried: Option<TurnObservation> = None;
+        let mut prev: Option<(u64, Vec<String>)> = None;
+        let mut last_window: Option<(String, String)> = None;
+        let mut trouble = false;
+        let mut opened_url = false;
+        // "Bitti" iddiası güncel ekran görüntüsüyle bir kez sınandı mı?
+        let mut confirmed = false;
+        let mut look = false;
+        let result = 'run: {
+            for turn in 1..=self.config.max_turns {
+                if self.kill.is_active() {
+                    break 'run Err(AgentError::Killed);
+                }
+                if let Err(e) = self.budget.check() {
+                    break 'run Err(e);
+                }
+                let extra: Vec<String> = self
+                    .inbox
+                    .lock()
+                    .map(|mut i| std::mem::take(&mut *i))
+                    .unwrap_or_default();
+                for text in extra {
+                    pending.push_str(&format!("\nKULLANICI EKLEDİ: {text}"));
+                }
+
+                // --- gözlem: yalnızca ekran görüntüsü modele gider ---
+                self.set_state(AgentState::Observing);
+                let obs = match carried.take() {
+                    Some(o) => o,
+                    None => self.observe_with(&mut st.guard_approved, true).await?,
+                };
+                let sig = obs.signature();
+                // Site açıldı ve giriş formu geldi: parolayı kullanıcı yazar, dur.
+                if std::mem::take(&mut opened_url) {
+                    let texts: Vec<&str> = obs
+                        .parsed
+                        .elements
+                        .iter()
+                        .flat_map(|e| [e.caption.as_str(), e.text.as_str()])
+                        .collect();
+                    if crate::sites::looks_like_login(&texts) {
+                        break 'run Ok(
+                            "Giriş ekranı açıldı. Şifrenizi kendiniz yazın; ben şifre yazmam."
+                                .into(),
+                        );
+                    }
+                }
+                let mut no_effect_now = false;
+                if let Some((prev_sig, keys)) = prev.take() {
+                    if !keys.is_empty() && prev_sig == sig {
+                        for k in &keys {
+                            *st.no_effect.entry(k.clone()).or_insert(0) += 1;
+                        }
+                        pending.push_str(
+                            "\nNOT: son eylemlerden sonra ekranda değişiklik görülmedi; hedefe ulaşmamış olabilir.",
+                        );
+                        trouble = true;
+                        no_effect_now = true;
+                    }
+                }
+                let escalate = no_effect_now || failures >= 2 || parse_failures >= 2;
+                let app = self.executor.foreground_app().unwrap_or_default();
+                // Görüntü politikası: her turda değil, yalnızca gerekince.
+                let window = (app.clone(), obs.window_title().to_string());
+                let shot = shot_policy(ShotInputs {
+                    first: last_window.is_none(),
+                    window_changed: last_window.as_ref() != Some(&window),
+                    trouble,
+                    look,
+                    named_interactive: obs.named_interactive(),
+                });
+                last_window = Some(window);
+                trouble = false;
+                look = false;
+                let mut obs = obs;
+                if let Some(width) = shot {
+                    self.attach_image(&mut obs, width);
+                }
+                let obs = obs;
+                let mut notes = pending.trim().to_string();
+                if !app.is_empty() {
+                    notes.push_str(&format!("\nUYGULAMA: {app}"));
+                }
+                let notes = notes.trim().to_string();
+                let image = obs.image.as_ref().map(|i| (i.mime, i.png_b64.clone()));
+                // Kısa satır listesi (id|tür|ad|değer): model koordinat yerine
+                // numara verir; nokta UIA'nın gerçek koordinatından gelir.
+                let screen = crate::screen_parser::screen_lines(&obs.parsed, SCREEN_LINES);
+
+                // --- karar: tek model çağrısı ---
+                self.set_state(AgentState::Planning);
+                let settings = self.settings();
+                let messages = session.request(&notes, &screen, image);
+                // Takılınca (eylem etkisiz, 2 başarısız adım, şema 2 kez bozuk)
+                // bir tur güçlü model; sonra hızlı modele dönülür.
+                let model = if escalate {
+                    STRONG_VISION_MODEL.to_string()
+                } else {
+                    settings.model.clone()
+                };
+                let backup = if model == STRONG_VISION_MODEL {
+                    settings
+                        .fallback_models
+                        .first()
+                        .cloned()
+                        .unwrap_or_else(|| DEFAULT_VISION_MODEL.to_string())
+                } else {
+                    STRONG_VISION_MODEL.to_string()
+                };
+                let started = std::time::Instant::now();
+                let mut response = None;
+                let mut glide = None;
+                // Kısa şemada 160 jeton yeter; kesilirse bir kez 300 ile.
+                for max_tokens in [SHORT_MAX_TOKENS, SHORT_MAX_TOKENS_RETRY] {
+                    let request = ChatRequest::new(model.clone(), messages.clone())
+                        .with_temperature(0.0)
+                        .with_max_tokens(max_tokens)
+                        .with_json_mode(true);
+                    let r = self.dive_chat(request, &backup, &obs, &mut glide).await?;
+                    let cut = r.finish_reason.as_deref() == Some("length");
+                    response = Some(r);
+                    if !cut {
+                        break;
+                    }
+                }
+                let response = response.expect("en az bir istek");
+                self.add_stage("model", started.elapsed());
+                // Erken imleç kayması bitmeden başka fare eylemi başlamaz.
+                if let Some(handle) = glide {
+                    let _ = handle.await;
+                }
+                tracing::debug!(
+                    turn,
+                    ms = started.elapsed().as_millis() as u64,
+                    "dalış turu yanıtı"
+                );
+                let raw = response.content.trim().to_string();
+                session.record(&notes, &raw);
+                let reply = match dive::parse_reply(&raw) {
+                    Ok(r) => {
+                        parse_failures = 0;
+                        r
+                    }
+                    Err(e) => {
+                        parse_failures += 1;
+                        warn!("dalış yanıtı çözümlenemedi: {e}");
+                        if parse_failures > 2 {
+                            break 'run Err(AgentError::PlanParse(e));
+                        }
+                        pending = format!(
+                            "ÖNCEKİ YANITIN ÇÖZÜMLENEMEDİ ({e}). Yalnızca tek satır JSON: \
+{{\"a\":[…],\"end\":false}}"
+                        );
+                        carried = Some(obs);
+                        continue;
+                    }
+                };
+                if !reply.say.is_empty() {
+                    self.emit(AgentEvent::Say {
+                        text: reply.say.clone(),
+                    });
+                }
+                look = reply.look;
+                if reply.calls.is_empty() && reply.look && !reply.end {
+                    pending = "Görüntü eklendi.".into();
+                    carried = Some(obs);
+                    continue;
+                }
+                if reply.calls.is_empty() {
+                    // Kısa şema: görüntüsüz verilen "bitti" bir kez güncel ekran
+                    // görüntüsüyle sınanır (ölçümde yanlış başarıların çoğu buydu).
+                    if reply.end && !confirmed && obs.image.is_none() {
+                        confirmed = true;
+                        look = true;
+                        pending = CONFIRM_NOTE.into();
+                        carried = Some(obs);
+                        continue;
+                    }
+                    // DeskDive: araç çağırmayan yanıt oturumu bitirir.
+                    break 'run Ok(if reply.say.is_empty() {
+                        "Tamamlandı.".to_string()
+                    } else {
+                        reply.say
+                    });
+                }
+
+                confirmed = false;
+                // --- çağrıları adımlara çevir ---
+                let mut results: Vec<String> = Vec::new();
+                let mut steps: Vec<(DiveStep, PlanStep, bool)> = Vec::new();
+                let single_finish =
+                    reply.end || (reply.calls.len() == 1 && reply.calls[0].finish_on_success);
+                let mut stop = false;
+                for call in &reply.calls {
+                    match dive::steps_of(call) {
+                        Ok(list) => {
+                            for ds in list {
+                                if ds == DiveStep::Stop {
+                                    stop = true;
+                                    continue;
+                                }
+                                let resolved = match ds.target() {
+                                    None => Ok((None, None)),
+                                    Some(t) => self
+                                        .resolve_dive_target(t, &obs)
+                                        .await
+                                        .map(|(p, id)| (Some(p), id)),
+                                };
+                                match resolved {
+                                    Ok((point, element_id)) => {
+                                        if let Some(action) = ds.to_action(point, element_id) {
+                                            step_counter += 1;
+                                            let step = PlanStep {
+                                                id: step_counter,
+                                                intent: ds.intent(),
+                                                action,
+                                                risk: RiskLevel::default(),
+                                                status: StepStatus::default(),
+                                            };
+                                            steps.push((ds, step, false));
+                                        }
+                                    }
+                                    Err(e) => {
+                                        results.push(format!("{} → BAŞARISIZ: {e}", ds.intent()))
+                                    }
+                                }
+                            }
+                        }
+                        Err(e) => results.push(format!("{} → BAŞARISIZ: {e}", call.name)),
+                    }
+                }
+                if stop && steps.is_empty() {
+                    break 'run Ok(if reply.say.is_empty() {
+                        "Oturum kapatıldı.".to_string()
+                    } else {
+                        reply.say
+                    });
+                }
+                if !steps.is_empty() {
+                    self.emit(AgentEvent::Plan {
+                        plan: Plan {
+                            goal: goal.to_string(),
+                            thought: reply.say.clone(),
+                            steps: steps.iter().map(|(_, s, _)| s.clone()).collect(),
+                            created_at_ms: chrono::Utc::now().timestamp_millis(),
+                            replan_count: turn.saturating_sub(1),
+                        },
+                    });
+                }
+
+                // --- uygula ---
+                self.set_state(AgentState::Executing);
+                let mut acted = false;
+                let mut turn_keys = Vec::new();
+                let mut last_was_click = false;
+                let mut all_ok = !steps.is_empty() && results.is_empty();
+                for (ds, step, ok) in steps.iter_mut() {
+                    if self.kill.is_active() {
+                        break 'run Err(AgentError::Killed);
+                    }
+                    let key = action_key(&step.action);
+                    if let Some(k) = &key {
+                        let n = st.no_effect.get(k).copied().unwrap_or(0);
+                        if n >= self.config.max_no_effect_repeats {
+                            results.push(format!(
+                                "{} → UYGULANMADI: aynı eylem {n} kez denendi ve ekran değişmedi; başka bir yol dene",
+                                step.intent
+                            ));
+                            all_ok = false;
+                            break;
+                        }
+                    }
+                    let is_keyboard = matches!(
+                        step.action,
+                        Action::TypeText { .. } | Action::PressKeys { .. }
+                    );
+                    if is_keyboard && last_was_click {
+                        self.pause(self.config.focus_settle).await;
+                    }
+                    let outcome = self.execute_step(step, &obs).await;
+                    match outcome? {
+                        StepResult::Ok(detail) => {
+                            failures = 0;
+                            *ok = true;
+                            match macro_step(step, &obs) {
+                                Some(Some(m)) => recorded.push(m),
+                                Some(None) => {}
+                                None => recordable = false,
+                            }
+                            if step.action.required_capability().is_some() {
+                                acted = true;
+                                if let Some(k) = key {
+                                    turn_keys.push(k);
+                                }
+                            }
+                            last_was_click = matches!(
+                                step.action,
+                                Action::Click { .. } | Action::DoubleClick { .. }
+                            );
+                            results.push(format!("{} → tamam: {detail}", ds.intent()));
+                        }
+                        StepResult::Failed(detail) => {
+                            failures += 1;
+                            all_ok = false;
+                            results.push(format!("{} → BAŞARISIZ: {detail}", ds.intent()));
+                            if failures >= self.config.max_consecutive_failures {
+                                break 'run Err(AgentError::Action(format!(
+                                    "art arda {failures} eylem başarısız oldu: {detail}"
+                                )));
+                            }
+                            break;
+                        }
+                        StepResult::Done(summary) => break 'run Ok(summary),
+                    }
+                }
+                if acted {
+                    self.wait_until_stable(STABLE_MAX).await;
+                }
+                if stop && all_ok {
+                    break 'run Ok(if reply.say.is_empty() {
+                        "Oturum kapatıldı.".to_string()
+                    } else {
+                        reply.say
+                    });
+                }
+
+                // --- finish_on_success: son model turunu atla ---
+                if single_finish && all_ok {
+                    // Kısa şemada "end" diyen yazı/tuş adımı da ekranda bir
+                    // değişiklik görülmeden bitmiş sayılmaz (yanlış başarı).
+                    let needs_change = steps.iter().any(|(ds, _, _)| {
+                        ds.finish_needs_screen_change()
+                            || (reply.end && matches!(ds, DiveStep::Text(_) | DiveStep::Key(_)))
+                    });
+                    let summary = if reply.say.is_empty() {
+                        steps
+                            .iter()
+                            .map(|(ds, _, _)| ds.intent())
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    } else {
+                        reply.say.clone()
+                    };
+                    // Yerel doğrulama: açılan uygulama öne geldi mi, tıklama /
+                    // kaydırma ekranı değiştirdi mi. İkinci model turu yalnızca
+                    // doğrulama başarısızsa.
+                    let opened = steps.iter().rev().find_map(|(ds, _, _)| match ds {
+                        DiveStep::LaunchApp(app) => crate::apps::resolve(app),
+                        _ => None,
+                    });
+                    let app_ok = match &opened {
+                        None => true,
+                        Some(t) => match t.target.strip_suffix(".exe") {
+                            Some(stem) => self.wait_for_foreground(stem).await,
+                            None => self
+                                .screen_shows(std::slice::from_ref(&t.label))
+                                .await
+                                .unwrap_or(true),
+                        },
+                    };
+                    if !needs_change && app_ok {
+                        break 'run Ok(summary);
+                    }
+                    let fresh_obs = self.observe_with(&mut st.guard_approved, true).await?;
+                    if app_ok && fresh_obs.signature() != sig {
+                        if !reply.end {
+                            break 'run Ok(summary);
+                        }
+                        // Ekran değişti ama doğru mu değişti? Görüntüyle bir tur
+                        // son kontrol (kısa ve önbellekli; yanlış başarıyı önler).
+                        results.push(CONFIRM_NOTE.into());
+                        confirmed = true;
+                        look = true;
+                        carried = Some(fresh_obs);
+                    } else {
+                        results.push(if app_ok {
+                            "NOT: eylemden sonra ekranda değişiklik görülmedi; görev bitmedi."
+                                .into()
+                        } else {
+                            "NOT: açılan uygulama öne gelmedi; görev bitmedi.".to_string()
+                        });
+                        carried = Some(fresh_obs);
+                    }
+                }
+
+                trouble |= !all_ok;
+                opened_url = steps
+                    .iter()
+                    .any(|(ds, _, ok)| *ok && matches!(ds, DiveStep::OpenUrl(_)));
+                pending = format!("SONUÇ: {}", results.join(" | "));
+                prev = Some((sig, turn_keys));
+            }
+            Err(AgentError::Action(format!(
+                "{} tur içinde görev tamamlanamadı",
+                self.config.max_turns
+            )))
+        };
+        if let Ok(mut slot) = self.dive_session.lock() {
+            *slot = session;
+        }
+        if result.is_ok() && recordable && !recorded.is_empty() {
+            if let Ok(mut m) = self.macros.lock() {
+                m.put(goal, recorded, chrono::Utc::now().timestamp());
+            }
+        }
+        result
+    }
+
+    /// Kayıtlı makroyu modelsiz uygular. Bir adımın öğesi ekranda yoksa ya
+    /// da adım başarısızsa makro silinir ve `None` döner (görev modelle sürer).
+    async fn replay_macro(&self, goal: &str) -> Result<Option<String>> {
+        use crate::macro_cache::MacroStep;
+        let now = chrono::Utc::now().timestamp();
+        let Some(steps) = self.macros.lock().ok().and_then(|m| m.get(goal, now)) else {
+            return Ok(None);
+        };
+        let mut approved = HashSet::new();
+        for (i, ms) in steps.iter().enumerate() {
+            if self.kill.is_active() {
+                return Err(AgentError::Killed);
+            }
+            let obs = self.observe_with(&mut approved, true).await?;
+            let action = match ms {
+                MacroStep::Key { keys } => Some(Action::PressKeys { keys: keys.clone() }),
+                MacroStep::Open { app } => Some(Action::OpenApp { app: app.clone() }),
+                MacroStep::Url { url } => Some(Action::OpenUrl {
+                    url: url.clone(),
+                    browser: None,
+                }),
+                MacroStep::Click {
+                    label,
+                    role,
+                    double,
+                } => {
+                    let same_role: Vec<&ScreenElement> = obs
+                        .parsed
+                        .elements
+                        .iter()
+                        .filter(|e| {
+                            format!("{:?}", e.role) == *role
+                                && e.bbox.w > 0.0
+                                && e.bbox.h > 0.0
+                                && !e.is_password
+                        })
+                        .collect();
+                    crate::dive::match_label(label, &same_role, |e| e.caption.as_str()).map(|e| {
+                        let s = obs.scale();
+                        let (cx, cy) = e.center();
+                        let (x, y, element_id) = (cx * s, cy * s, Some(e.id.clone()));
+                        if *double {
+                            Action::DoubleClick { x, y, element_id }
+                        } else {
+                            Action::Click {
+                                x,
+                                y,
+                                button: crate::types::MouseButton::Left,
+                                element_id,
+                            }
+                        }
+                    })
+                }
+            };
+            let Some(action) = action else {
+                tracing::info!(step = i, "makro adımı ekranda bulunamadı; modele geçiliyor");
+                if let Ok(mut m) = self.macros.lock() {
+                    m.remove(goal);
+                }
+                return Ok(None);
+            };
+            let mut step = PlanStep {
+                id: i as u32 + 1,
+                intent: action.describe_tr(),
+                action,
+                risk: RiskLevel::default(),
+                status: StepStatus::default(),
+            };
+            match self.execute_step(&mut step, &obs).await? {
+                StepResult::Ok(_) => self.wait_until_stable(STABLE_MAX).await,
+                StepResult::Done(summary) => return Ok(Some(summary)),
+                StepResult::Failed(_) => {
+                    if let Ok(mut m) = self.macros.lock() {
+                        m.remove(goal);
+                    }
+                    return Ok(None);
+                }
+            }
+        }
+        Ok(Some(format!(
+            "Kayıtlı yoldan yapıldı ({} adım, yapay zekâya sorulmadı).",
+            steps.len()
+        )))
+    }
+
+    /// DeskDive hedefini görüntü pikseline çevirir. Etiket önce ekrandaki
+    /// UIA öğe adlarıyla (kesin merkez), bulunamazsa cihazdaki yerel
+    /// konumlandırıcıyla aranır; belirsizse tahmin edilmez.
+    async fn resolve_dive_target(
+        &self,
+        target: &crate::dive::Target,
+        obs: &TurnObservation,
+    ) -> std::result::Result<((f64, f64), Option<String>), String> {
+        use crate::dive::Target;
+        let scale = obs.scale();
+        let (iw, ih) = (
+            obs.parsed.width as f64 * scale,
+            obs.parsed.height as f64 * scale,
+        );
+        if iw <= 0.0 || ih <= 0.0 {
+            return Err("ekran ölçüsü bilinmiyor".into());
+        }
+        match target {
+            Target::Point(x, y) => {
+                let g = crate::geom::FrameGeom::new(0, 0, obs.parsed.width, obs.parsed.height, 0);
+                let (sx, sy) = g.from_fraction(*x, *y);
+                Ok(((sx * scale, sy * scale), None))
+            }
+            Target::Element(id) => obs
+                .parsed
+                .elements
+                .iter()
+                .find(|e| {
+                    e.bbox.w > 0.0
+                        && e.bbox.h > 0.0
+                        && (e.id == *id || crate::som::mark_label(&e.id) == Some(id.as_str()))
+                })
+                .map(|e| {
+                    let (cx, cy) = e.center();
+                    ((cx * scale, cy * scale), Some(e.id.clone()))
+                })
+                .ok_or_else(|| format!("#{id} numaralı öğe bu ekranda yok; listedeki bir id ver")),
+            Target::Query(q) => {
+                let named: Vec<&ScreenElement> = obs
+                    .parsed
+                    .elements
+                    .iter()
+                    .filter(|e| !e.caption.trim().is_empty() && e.bbox.w > 0.0 && e.bbox.h > 0.0)
+                    .collect();
+                if let Some(el) = crate::dive::match_label(q, &named, |e| e.caption.as_str()) {
+                    let (cx, cy) = el.center();
+                    return Ok(((cx * scale, cy * scale), Some(el.id.clone())));
+                }
+                let local = self.settings().local_grounder.then(|| {
+                    self.local_grounder
+                        .read()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .clone()
+                });
+                // Görüntü bu turda gitmediyse yerel model için geçici kodlanır.
+                let image = match obs.image.as_ref() {
+                    Some(i) => Some((i.png_b64.clone(), iw.round() as u32, ih.round() as u32)),
+                    None => self.encode_temp(obs),
+                };
+                if let (Some(Some(local)), Some((png, w, h))) = (local, image) {
+                    let target = q.clone();
+                    if let Ok(Ok(Some((px, py)))) =
+                        tokio::task::spawn_blocking(move || local.locate(&target, &png, w, h)).await
+                    {
+                        return Ok(((px * iw / w as f64, py * ih / h as f64), None));
+                    }
+                }
+                Err(format!(
+                    "\"{q}\" ekranda tek bir öğe olarak bulunamadı; {{\"point\":{{\"x\":…,\"y\":…}}}} ile ver"
+                ))
+            }
+        }
+    }
+
     /// `done` iddiasını taze gözlemle ayrı bir model çağrısında doğrular.
     async fn verify_completion(
         &self,
@@ -1400,8 +2473,15 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
     async fn ground_action(&self, step: &PlanStep, obs: &TurnObservation) -> Action {
         let settings = self.settings();
         let action = step.action.clone();
+        // DeskDive döngüsü hedefleri kendisi çözer (oran ya da etiket).
+        if !settings.classic_engine {
+            return action;
+        }
         let local = if settings.local_grounder {
-            self.local_grounder.read().unwrap_or_else(|e| e.into_inner()).clone()
+            self.local_grounder
+                .read()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone()
         } else {
             None
         };
@@ -1632,7 +2712,9 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 action: action.clone(),
                 risk: classification.level,
                 reasons: classification.reasons.clone(),
-                screenshot_png_b64: self.last_screenshot_b64(),
+                screenshot_png_b64: self
+                    .last_screenshot_b64()
+                    .or_else(|| self.encode_temp(obs).map(|(b64, _, _)| b64)),
                 app: if app.is_empty() {
                     None
                 } else {
@@ -1700,16 +2782,14 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         let point = action_point(&action);
         if overlay_on {
             if let Some((x, y)) = point {
-                let _ = self.overlay.move_cursor(x, y);
+                // DeskDive imleci: önce hedef halkası/çerçevesi görünür, gerçek
+                // imleç yürütücüde hedefe süzülür ve overlay arkasında iz çizer.
                 let _ = self.overlay.set_cursor_style(CursorStyle::Ready);
-                match &target {
-                    Some(t) => {
-                        let _ = self.overlay.highlight(t.bbox, HighlightStyle::Target);
-                    }
-                    None => {
-                        let _ = self.overlay.clear_highlight();
-                    }
-                }
+                let bbox = target
+                    .as_ref()
+                    .map(|t| t.bbox)
+                    .unwrap_or_else(|| BBox::new(x, y, 0.0, 0.0));
+                let _ = self.overlay.highlight(bbox, HighlightStyle::Target);
                 let _ = self.overlay.tooltip(&step.intent, x, y);
                 if let Ok(mut c) = self.last_cursor.lock() {
                     *c = Some((x, y));
@@ -1736,7 +2816,10 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
-        let outcome = match self.executor.execute(&action).await {
+        let t = Instant::now();
+        let executed = self.executor.execute(&action).await;
+        self.add_stage("action", t.elapsed());
+        let outcome = match executed {
             Ok(o) => o,
             Err(AgentError::Killed) => return Err(AgentError::Killed),
             Err(e) => ActionOutcome {
@@ -1815,6 +2898,53 @@ fn action_key(action: &Action) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// "Bitti" iddiasından sonra görüntüyle verilen son kontrol notu.
+const CONFIRM_NOTE: &str = "SON KONTROL: görüntüye bak. İstenen sonuç ekranda açıkça görünüyorsa {\"a\":[],\"end\":true,\"msg\":\"...\"}; görünmüyorsa eksik eylemleri ver.";
+
+/// Uygulanan adımın makro karşılığı: `Some(Some(adım))` saklanır,
+/// `Some(None)` atlanır (bekleme), `None` görevi saklanamaz yapar (yazı,
+/// koordinatla tıklama, kaydırma, parola alanı ya da riskli öğe).
+fn macro_step(
+    step: &PlanStep,
+    obs: &TurnObservation,
+) -> Option<Option<crate::macro_cache::MacroStep>> {
+    use crate::macro_cache::MacroStep;
+    if step.risk != RiskLevel::Low {
+        return None;
+    }
+    let (element_id, double) = match &step.action {
+        Action::Wait { .. } => return Some(None),
+        Action::PressKeys { keys } => return Some(Some(MacroStep::Key { keys: keys.clone() })),
+        Action::OpenApp { app } => return Some(Some(MacroStep::Open { app: app.clone() })),
+        Action::OpenUrl { url, .. } => return Some(Some(MacroStep::Url { url: url.clone() })),
+        Action::Click {
+            element_id: Some(id),
+            button: crate::types::MouseButton::Left,
+            ..
+        } => (id, false),
+        Action::DoubleClick {
+            element_id: Some(id),
+            ..
+        } => (id, true),
+        _ => return None,
+    };
+    let el = obs.parsed.elements.iter().find(|e| e.id == *element_id)?;
+    let label = el.caption.trim();
+    // Kişisel veri saklanmaz: maskelenecek içerik (TC, kart, e-posta,
+    // telefon) ya da 4+ rakam taşıyan adlar makroyu iptal eder.
+    let personal = crate::redaction::mask_text(label) != label
+        || label.chars().filter(char::is_ascii_digit).count() >= 4
+        || label.contains('@');
+    if el.is_password || personal || label.is_empty() || label.chars().count() > 80 {
+        return None;
+    }
+    Some(Some(MacroStep::Click {
+        label: label.to_string(),
+        role: format!("{:?}", el.role),
+        double,
+    }))
 }
 
 /// Parola alanlarının bulunduğu bölgeleri karede siyaha boyar (KVKK: parola
@@ -2078,6 +3208,12 @@ mod tests {
             cursor_glide: Duration::from_millis(0),
             focus_settle: Duration::from_millis(0),
             ..RuntimeConfig::default()
+        });
+        // Bu testler eski planla-uygula-doğrula döngüsünü sınar; DeskDive
+        // döngüsünün testleri `dive_*` adlıdır.
+        rt.set_settings(RuntimeSettings {
+            classic_engine: true,
+            ..rt.settings()
         });
         (rt, provider, executor, overlay, rx)
     }
@@ -2388,7 +3524,13 @@ mod tests {
 
     struct FixedLocal;
     impl LocalGrounder for FixedLocal {
-        fn locate(&self, target: &str, _png: &str, _w: u32, _h: u32) -> std::result::Result<Option<(f64, f64)>, String> {
+        fn locate(
+            &self,
+            target: &str,
+            _png: &str,
+            _w: u32,
+            _h: u32,
+        ) -> std::result::Result<Option<(f64, f64)>, String> {
             Ok((target == "Kaydet düğmesine tıkla").then_some((300.0, 250.0)))
         }
     }
@@ -2618,5 +3760,410 @@ mod tests {
         assert!(matches!(res, Err(AgentError::Killed)));
         assert_eq!(rt.state_snapshot().state, AgentState::Killed);
         drop(provider);
+    }
+    // -- DeskDive döngüsü ------------------------------------------------
+
+    fn dive_runtime(
+        replies: Vec<&str>,
+    ) -> (
+        AgentRuntime,
+        Arc<ScriptedProvider>,
+        Arc<RecordingExecutor>,
+        mpsc::UnboundedReceiver<AgentEvent>,
+    ) {
+        let (rt, p, e, _o, rx) = runtime_with(replies, FakeParser::default());
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            ..rt.settings()
+        });
+        (rt, p, e, rx)
+    }
+
+    fn image_count(req: &ChatRequest) -> usize {
+        req.messages
+            .iter()
+            .flat_map(|m| m.parts.iter())
+            .filter(|p| matches!(p, ContentPart::Image { .. }))
+            .count()
+    }
+
+    #[tokio::test]
+    async fn dive_label_click_and_type_then_text_reply_finishes() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"say":"Arama kutusuna yazıyorum","calls":[{"name":"action_block","args":{"steps":[
+                {"click":{"target":{"query":"arama"}}},
+                {"type_text":{"text":"merhaba"}}
+            ]}}]}"#,
+            r#"{"say":"Kutuya merhaba yazdım.","calls":[]}"#,
+        ]);
+        let summary = rt.run_goal("merhaba yaz".into()).await.unwrap();
+        assert_eq!(summary, "Kutuya merhaba yazdım.");
+        let actions = executor.actions.lock().unwrap().clone();
+        assert_eq!(actions.len(), 2);
+        // Etiket UIA öğesiyle eşleşti: öğenin gerçek ekran merkezi.
+        match &actions[0] {
+            Action::Click { x, y, .. } => assert_eq!((*x, *y), (1100.0, 430.0)),
+            other => panic!("beklenmeyen eylem: {other:?}"),
+        }
+        assert!(matches!(actions[1], Action::TypeText { .. }));
+        let requests = provider.requests.lock().unwrap();
+        // Ayrı plan ya da doğrulama çağrısı yok: iki tur = iki istek.
+        assert_eq!(requests.len(), 2);
+        for req in requests.iter() {
+            assert_eq!(image_count(req), 1, "yalnızca son ekran gider");
+            assert!(req.messages[0].text().contains("T-Agent"));
+        }
+        let last = requests[1].messages.last().unwrap().text();
+        assert!(last.contains("SONUÇ"), "{last}");
+        assert!(last.contains("tamam"));
+        assert_eq!(
+            requests[1].messages[3].role,
+            crate::provider::Role::Assistant,
+            "sohbet geçmişi sürer"
+        );
+    }
+
+    #[tokio::test]
+    async fn dive_element_id_targets_and_text_with_target_click_first() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r##"{"calls":[{"name":"text","args":{"text":"e-devlet","target":{"element":"1"}}}]}"##,
+            r##"{"calls":[{"name":"click","args":{"target":"#1"}}]}"##,
+            r#"{"say":"Bitti.","calls":[]}"#,
+        ]);
+        rt.run_goal("ara".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        // Öğe #1 = el-1, merkezi (1100, 430): önce tıkla, sonra yaz.
+        assert!(
+            matches!(&actions[0], Action::Click { x, y, element_id: Some(id), .. }
+            if (*x, *y) == (1100.0, 430.0) && id == "el-1")
+        );
+        assert!(matches!(&actions[1], Action::TypeText { text, .. } if text == "e-devlet"));
+        assert!(matches!(&actions[2], Action::Click { x, .. } if *x == 1100.0));
+        let requests = provider.requests.lock().unwrap();
+        let last = requests[2].messages.last().unwrap().text();
+        assert!(
+            last.contains("EKRAN (id|") && last.contains("\n1|"),
+            "{last}"
+        );
+        // Eski turlardaki öğe listesi geçmişe girmez: yalnızca son ekranınki gider.
+        let all: String = requests[2].messages[1..].iter().map(|m| m.text()).collect();
+        assert_eq!(all.matches("EKRAN (id|").count(), 1, "{all}");
+    }
+
+    #[tokio::test]
+    async fn dive_finish_on_success_skips_the_last_model_turn() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"say":"Enter'a basıyorum","calls":[{"name":"key","args":{"chord":["enter"]},"finish_on_success":true}]}"#,
+        ]);
+        assert_eq!(
+            rt.run_goal("enter".into()).await.unwrap(),
+            "Enter'a basıyorum"
+        );
+        assert_eq!(provider.requests.lock().unwrap().len(), 1);
+        assert_eq!(
+            executor.actions.lock().unwrap()[0],
+            Action::PressKeys {
+                keys: vec!["enter".into()]
+            }
+        );
+    }
+
+    #[test]
+    fn shot_policy_sends_images_only_when_needed() {
+        let base = || ShotInputs {
+            first: false,
+            window_changed: false,
+            trouble: false,
+            look: false,
+            named_interactive: 20,
+        };
+        assert_eq!(shot_policy(base()), None, "aynı pencere, liste yeterli");
+        assert_eq!(
+            shot_policy(ShotInputs {
+                first: true,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                window_changed: true,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                trouble: true,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                named_interactive: 4,
+                ..base()
+            }),
+            Some(960)
+        );
+        assert_eq!(
+            shot_policy(ShotInputs {
+                look: true,
+                ..base()
+            }),
+            Some(1280)
+        );
+    }
+
+    #[test]
+    fn tiny_grid_ignores_a_blinking_caret_but_sees_a_new_page() {
+        let frame = |f: &dyn Fn(usize, usize) -> u8| {
+            let (w, h) = (640usize, 360usize);
+            let mut rgba = vec![0u8; w * h * 4];
+            for y in 0..h {
+                for x in 0..w {
+                    let v = f(x, y);
+                    rgba[(y * w + x) * 4..(y * w + x) * 4 + 3].copy_from_slice(&[v, v, v]);
+                }
+            }
+            CapturedFrame {
+                rgba,
+                width: w as u32,
+                height: h as u32,
+                monitor: 0,
+                captured_at_ms: 0,
+            }
+        };
+        let a = frame(&|x, _| if x < 320 { 240 } else { 30 });
+        let caret = frame(&|x, y| {
+            if x == 100 && (50..60).contains(&y) {
+                0
+            } else if x < 320 {
+                240
+            } else {
+                30
+            }
+        });
+        let page = frame(&|_, y| if y < 180 { 240 } else { 30 });
+        assert!(same_screen(&tiny_grid(&a), &tiny_grid(&caret)));
+        assert!(!same_screen(&tiny_grid(&a), &tiny_grid(&page)));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn dive_hedges_to_the_backup_model_when_the_answer_is_late() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            "!hang",
+            r#"{"a":[{"key":"enter"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
+        rt.run_goal("onayla".into()).await.unwrap();
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 3);
+        assert_eq!(requests[0].model, "test/vision-model");
+        assert_eq!(requests[1].model, STRONG_VISION_MODEL, "yedek istek");
+        assert_eq!(executor.actions.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn dive_glides_early_to_the_first_target() {
+        let (rt, _provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"click":1}],"end":false}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
+        rt.run_goal("ara".into()).await.unwrap();
+        let actions = executor.actions.lock().unwrap().clone();
+        assert!(
+            matches!(actions[0], Action::MoveMouse { x, y } if (x, y) == (1100.0, 430.0)),
+            "{actions:?}"
+        );
+        assert!(matches!(actions[1], Action::Click { x, .. } if x == 1100.0));
+    }
+
+    #[tokio::test]
+    async fn dive_escalates_to_the_strong_model_when_stuck() {
+        // Aynı tıklama ekranı değiştirmiyor: sonraki tur güçlü modelle.
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"click":1}],"end":false}"#,
+            r#"{"a":[{"click":1}],"end":false}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
+        rt.run_goal("ara".into()).await.unwrap();
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests[0].model, "test/vision-model");
+        assert_eq!(requests[1].model, STRONG_VISION_MODEL);
+        assert_eq!(requests[2].model, STRONG_VISION_MODEL);
+    }
+
+    #[tokio::test]
+    async fn dive_short_schema_end_finishes_in_one_turn() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+s"}],"end":true}"#,
+            r#"{"a":[],"end":true,"msg":"Kaydedildi."}"#,
+        ]);
+        // Sahte ekran tuşla değişmiyor: yerel doğrulama geçmez, bir tur daha.
+        assert_eq!(rt.run_goal("kaydet".into()).await.unwrap(), "Kaydedildi.");
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(requests[0].temperature, 0.0);
+        assert_eq!(requests[0].max_tokens, Some(160));
+        assert_eq!(requests[0].messages[0].text(), crate::dive::SYSTEM_V2);
+        assert_eq!(requests[0].messages[1].text(), "GÖREV: kaydet");
+        assert_eq!(
+            executor.actions.lock().unwrap()[0],
+            Action::PressKeys {
+                keys: vec!["ctrl".into(), "s".into()]
+            }
+        );
+    }
+
+    #[tokio::test]
+    async fn successful_dive_is_replayed_from_the_macro_cache_without_the_model() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+s"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        rt.run_goal("kaydet".into()).await.unwrap();
+        let again = rt.run_goal("Kaydet!".into()).await.unwrap();
+        assert!(again.starts_with("Kayıtlı yoldan"), "{again}");
+        assert_eq!(
+            provider.requests.lock().unwrap().len(),
+            2,
+            "ikinci kez model yok"
+        );
+        assert_eq!(executor.actions.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn tasks_that_type_text_are_never_stored_as_macros() {
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"type":"merhaba"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+            r#"{"a":[{"type":"merhaba"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        rt.run_goal("selam yaz".into()).await.unwrap();
+        rt.run_goal("selam yaz".into()).await.unwrap();
+        assert_eq!(provider.requests.lock().unwrap().len(), 4);
+    }
+
+    #[tokio::test]
+    async fn done_claim_after_a_screen_change_gets_one_screenshot_check() {
+        let (rt, provider, _e, _o, _rx) = runtime_with(
+            vec![
+                r#"{"a":[{"click":1}],"end":true,"msg":"Erken"}"#,
+                r#"{"a":[],"end":true,"msg":"Bitti"}"#,
+            ],
+            FakeParser::with_values(&["önce", "sonra"]),
+        );
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            ..rt.settings()
+        });
+        assert_eq!(rt.run_goal("ara".into()).await.unwrap(), "Bitti");
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(image_count(&requests[1]), 1, "son kontrol görüntülü");
+        let last = requests[1].messages.last().unwrap().text();
+        assert!(last.contains("SON KONTROL"), "{last}");
+    }
+
+    #[tokio::test]
+    async fn dive_open_app_end_is_checked_locally() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"open":"notepad"}],"end":true}"#,
+            r#"{"a":[],"end":true,"msg":"Açıldı."}"#,
+        ]);
+        *executor.foreground.lock().unwrap() = Some("notepad".into());
+        rt.run_goal("bana yazı yazacak bir yer hazırla".into())
+            .await
+            .unwrap();
+        assert_eq!(
+            provider.requests.lock().unwrap().len(),
+            1,
+            "öne geldi: tek tur"
+        );
+    }
+
+    #[tokio::test]
+    async fn dive_click_finish_waits_for_a_screen_change() {
+        // Ekran değişmiyor (aynı değer): tıklama işi bitirmiş sayılmaz.
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"calls":[{"name":"click","args":{"target":{"point":{"x":0.25,"y":0.5}}},"finish_on_success":true}]}"#,
+            r#"{"say":"Bitti.","calls":[]}"#,
+        ]);
+        assert_eq!(rt.run_goal("tıkla".into()).await.unwrap(), "Bitti.");
+        assert_eq!(provider.requests.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn dive_point_is_a_screen_fraction() {
+        let (rt, _provider, executor, _rx) = dive_runtime(vec![
+            r#"{"calls":[{"name":"click","args":{"target":{"point":{"x":0.25,"y":0.5}},"count":2}}]}"#,
+            r#"{"say":"tamam","calls":[]}"#,
+        ]);
+        rt.run_goal("çift tıkla".into()).await.unwrap();
+        let first = executor.actions.lock().unwrap()[0].clone();
+        match first {
+            Action::DoubleClick { x, y, .. } => assert_eq!((x, y), (500.0, 500.0)),
+            other => panic!("beklenmeyen eylem: {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn dive_unknown_label_is_reported_back_without_guessing() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"calls":[{"name":"click","args":{"target":{"query":"Gönder"}}}]}"#,
+            r#"{"say":"Gönder düğmesi görünmüyor.","calls":[]}"#,
+        ]);
+        rt.run_goal("gönder".into()).await.unwrap();
+        assert!(
+            executor.actions.lock().unwrap().is_empty(),
+            "tahminle tıklanmaz"
+        );
+        let requests = provider.requests.lock().unwrap();
+        assert!(requests[1]
+            .messages
+            .last()
+            .unwrap()
+            .text()
+            .contains("bulunamadı"));
+    }
+
+    #[tokio::test]
+    async fn dive_parse_failure_retries_then_succeeds() {
+        let (rt, provider, _executor, _rx) =
+            dive_runtime(vec!["{bozuk json", r#"{"say":"Tamam.","calls":[]}"#]);
+        assert_eq!(rt.run_goal("x".into()).await.unwrap(), "Tamam.");
+        let requests = provider.requests.lock().unwrap();
+        assert!(requests[1]
+            .messages
+            .last()
+            .unwrap()
+            .text()
+            .contains("ÇÖZÜMLENEMEDİ"));
+    }
+
+    #[tokio::test]
+    async fn dive_follow_up_continues_the_same_conversation() {
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"say":"Birinci bitti.","calls":[]}"#,
+            r#"{"say":"İkinci bitti.","calls":[]}"#,
+        ]);
+        rt.run_goal("birinci".into()).await.unwrap();
+        assert!(!rt.follow_up("ikinci"), "görev yokken kuyruğa alınmaz");
+        assert_eq!(
+            rt.continue_goal("ikinci".into()).await.unwrap(),
+            "İkinci bitti."
+        );
+        let requests = provider.requests.lock().unwrap();
+        let msgs = &requests[1].messages;
+        assert_eq!(msgs[1].text(), "GÖREV: birinci");
+        assert_eq!(msgs[3].role, crate::provider::Role::Assistant);
+        assert!(msgs.last().unwrap().text().contains("YENİ İSTEK: ikinci"));
+        assert_eq!(image_count(&requests[1]), 1);
+        // Ana ekrandan yeni görev oturumu sıfırlar.
+        drop(requests);
     }
 }

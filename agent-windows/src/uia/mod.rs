@@ -19,6 +19,9 @@ use uiautomation::{UIAutomation, UIElement};
 const MAX_DEPTH: usize = 12;
 /// Maksimum eleman sayısı.
 const MAX_ELEMENTS: usize = 200;
+/// Ağaç okumasının üst sınırı: aşılırsa o ana kadar okunan öğeler (önce ön
+/// plandaki pencere) kullanılır; yavaş uygulamalar turu bekletmez.
+const PARSE_BUDGET: std::time::Duration = std::time::Duration::from_millis(1500);
 /// Tek bir düğümde kardeş sınırı (aşırı geniş ağaçlarda koruma).
 const MAX_SIBLINGS: usize = 300;
 /// Metin dökümü için üst sınır (karakter).
@@ -446,6 +449,7 @@ impl ScreenParser for UiAParser {
         //    uygulamaya gider. 2) Sonra masaüstünün geri kalanı (görev çubuğu,
         //    diğer pencereler). Ajanın kendi penceresi hiç gönderilmez.
         let fg = foreground_window();
+        let deadline = std::time::Instant::now() + PARSE_BUDGET;
         let mut starts: Vec<(UIElement, usize)> = Vec::new();
         if let Some(h) = fg {
             if let Ok(el) = automation.element_from_handle(Handle::from(h)) {
@@ -459,7 +463,7 @@ impl ScreenParser for UiAParser {
         for (start, start_depth) in starts {
             let mut stack: Vec<(UIElement, usize)> = vec![(start, start_depth)];
             while let Some((el, depth)) = stack.pop() {
-                if elements.len() >= self.max_elements {
+                if elements.len() >= self.max_elements || std::time::Instant::now() > deadline {
                     break;
                 }
                 if depth == 1 {

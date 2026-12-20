@@ -48,10 +48,13 @@ use windows::UI::Input::Preview::Injection::{
 #[cfg(feature = "uwp-injector")]
 use windows_collections::IIterable;
 
-/// Animasyon adımı sayısı (gerçek imleç overlay ile birlikte hareket eder).
-const MOVE_STEPS: u32 = 8;
-/// Adım arası süre (ms).
-const MOVE_STEP_MS: u64 = 15;
+/// Gerçek imleç hareketi (DeskDive'daki gibi zamanlı, kavisli süzülme):
+/// adım arası süre ve mesafeye göre toplam süre sınırları (ms).
+const MOVE_STEP_MS: u64 = 10;
+const GLIDE_MIN_MS: f64 = 160.0;
+const GLIDE_MAX_MS: f64 = 420.0;
+/// Varıştan sonra tıklamadan önce kısa sakinlik (DeskDive "Calm" koruması).
+const CALM_MS: u64 = 90;
 /// Tıkla basılı tutma süresi (ms).
 const CLICK_HOLD_MS: u64 = 30;
 /// Çift tık aralığı (ms).
@@ -73,6 +76,10 @@ pub struct WindowsExecutor {
     /// Son sol tıklamanın ekran noktası; ardından gelen yazma bu noktadaki
     /// pencereye gitmelidir. Klavye eylemi gelince tüketilir.
     last_click: Mutex<Option<(i32, i32)>>,
+    /// Ajanın çalıştığı son "dış" ön plan penceresi (HWND değeri). Kullanıcı
+    /// yüzen kutuya tıklayınca odak T-Agent'a geçer; klavye eylemi gelmeden
+    /// önce odak bu pencereye geri verilir (tuşlar kutuya yazılmasın).
+    last_external: Mutex<Option<isize>>,
 }
 
 impl WindowsExecutor {
@@ -81,6 +88,7 @@ impl WindowsExecutor {
             kill: AtomicBool::new(false),
             overlay,
             last_click: Mutex::new(None),
+            last_external: Mutex::new(None),
         }
     }
 
@@ -102,19 +110,23 @@ impl WindowsExecutor {
         }
     }
 
-    /// İmleci hedefe animasyonla taşır (gerçek imleç + overlay).
+    /// Gerçek imleci hedefe kavisli ve yumuşak bir yolla taşır; overlay her
+    /// adımı iz olarak çizer (DeskDive imleç hareketi).
     async fn animate_to(&self, x: f64, y: f64) -> Result<()> {
-        let (cx, cy) = cursor_pos()?;
-        for step in 1..=MOVE_STEPS {
-            self.check_kill()?;
-            let t = step as f64 / MOVE_STEPS as f64;
-            let px = cx + (x - cx) * t;
-            let py = cy + (y - cy) * t;
-            set_cursor_pos(px, py)?;
-            if let Some(overlay) = &self.overlay {
-                let _ = overlay.move_cursor(px, py);
-            }
-            if step < MOVE_STEPS {
+        use crate::overlay::{curved_point, ease_in_out};
+        let from = cursor_pos()?;
+        let dist = ((x - from.0).powi(2) + (y - from.1).powi(2)).sqrt();
+        let total = (GLIDE_MIN_MS + dist * 0.18).clamp(GLIDE_MIN_MS, GLIDE_MAX_MS);
+        let steps = ((total / MOVE_STEP_MS as f64).round() as u32).max(1);
+        if dist >= 2.0 {
+            for step in 1..steps {
+                self.check_kill()?;
+                let t = ease_in_out(step as f64 / steps as f64);
+                let (px, py) = curved_point(from, (x, y), t);
+                set_cursor_pos(px, py)?;
+                if let Some(overlay) = &self.overlay {
+                    let _ = overlay.move_cursor(px, py);
+                }
                 tokio::time::sleep(Duration::from_millis(MOVE_STEP_MS)).await;
             }
         }
@@ -164,6 +176,8 @@ impl WindowsExecutor {
 
     /// Sol tık (geri bildirim overlay'e iletilir).
     async fn click(&self, button: MouseButton) -> Result<()> {
+        tokio::time::sleep(Duration::from_millis(CALM_MS)).await;
+        self.check_kill()?;
         let (down, up, label) = match button {
             MouseButton::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP, "sol"),
             MouseButton::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, "sağ"),
@@ -173,6 +187,11 @@ impl WindowsExecutor {
         if let Some(overlay) = &self.overlay {
             let _ = overlay.set_cursor_style(CursorStyle::Clicking);
         }
+        // Yüzen kutu ekran görüntüsünde yok: model onun altındaki denetimi
+        // görür. Tık kutuya değil altındakine gitsin diye kutu bu an geçirgen.
+        let _through = cursor_pos()
+            .ok()
+            .and_then(|(x, y)| ClickThrough::own_window_at(x as i32, y as i32));
         self.mouse_button(down)?;
         tokio::time::sleep(Duration::from_millis(CLICK_HOLD_MS)).await;
         // Düğme kill switch gelse bile bırakılır (takılı kalmasın).
@@ -207,6 +226,69 @@ impl WindowsExecutor {
                 password
             }
             Err(_) => false,
+        }
+    }
+}
+
+/// T-Agent'ın kendi penceresini (yüzen kutu) bir tık süresince fareye
+/// geçirgen yapar; düşünce eski pencere stili geri yüklenir.
+struct ClickThrough {
+    hwnd: isize,
+    style: isize,
+}
+
+impl ClickThrough {
+    fn own_window_at(x: i32, y: i32) -> Option<Self> {
+        use windows::Win32::System::Threading::GetCurrentProcessId;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongPtrW, GetWindowThreadProcessId, SetLayeredWindowAttributes,
+            SetWindowLongPtrW, GWL_EXSTYLE, LWA_ALPHA, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+        };
+        unsafe {
+            let hit = WindowFromPoint(POINT { x, y });
+            if hit.is_invalid() {
+                return None;
+            }
+            let root = GetAncestor(hit, GA_ROOT);
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(root, Some(&mut pid));
+            if root.is_invalid() || pid != GetCurrentProcessId() {
+                return None;
+            }
+            let style = GetWindowLongPtrW(root, GWL_EXSTYLE);
+            if style & WS_EX_TRANSPARENT.0 as isize != 0 {
+                return None;
+            }
+            let layered = style & WS_EX_LAYERED.0 as isize != 0;
+            SetWindowLongPtrW(
+                root,
+                GWL_EXSTYLE,
+                style | WS_EX_LAYERED.0 as isize | WS_EX_TRANSPARENT.0 as isize,
+            );
+            if !layered {
+                // Yeni katmanlı pencere görünmez kalmasın.
+                let _ = SetLayeredWindowAttributes(
+                    root,
+                    windows::Win32::Foundation::COLORREF(0),
+                    255,
+                    LWA_ALPHA,
+                );
+            }
+            tracing::debug!("tık T-Agent penceresinin altına geçirildi");
+            Some(Self {
+                hwnd: root.0 as isize,
+                style,
+            })
+        }
+    }
+}
+
+impl Drop for ClickThrough {
+    fn drop(&mut self) {
+        use windows::Win32::UI::WindowsAndMessaging::{SetWindowLongPtrW, GWL_EXSTYLE};
+        unsafe {
+            let hwnd = windows::Win32::Foundation::HWND(self.hwnd as *mut core::ffi::c_void);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, self.style);
         }
     }
 }
@@ -453,6 +535,10 @@ impl ActionExecutor for WindowsExecutor {
 
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
         self.check_kill()?;
+        self.keep_focus_off_self(matches!(
+            action,
+            Action::TypeText { .. } | Action::PressKeys { .. }
+        ));
         match action {
             Action::Wait { ms } => {
                 let capped = (*ms).min(30_000);
@@ -472,11 +558,53 @@ impl ActionExecutor for WindowsExecutor {
                         ),
                     });
                 };
+                let before = uia::foreground_process_name();
                 shell_open(&target.target)?;
-                // Pencerenin açılıp öne gelmesi için kısa bekleme.
-                tokio::time::sleep(Duration::from_millis(1200)).await;
+                // Sabit 1,2 sn yerine: hedef (ya da yeni bir) pencere öne gelene
+                // kadar 100 ms aralıkla bekle, en fazla 3 sn; sonra kısa oturma.
+                let stem = target
+                    .target
+                    .strip_suffix(".exe")
+                    .map(str::to_ascii_lowercase);
+                for _ in 0..30 {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    let fg = uia::foreground_process_name().map(|f| f.to_ascii_lowercase());
+                    let arrived = match (&stem, &fg) {
+                        (Some(stem), Some(fg)) => fg == stem,
+                        (None, Some(_)) => fg != before.as_ref().map(|b| b.to_ascii_lowercase()),
+                        _ => false,
+                    };
+                    if arrived {
+                        break;
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(150)).await;
                 self.set_last_click(None);
                 Ok(done(format!("{} açıldı", target.label)))
+            }
+            Action::OpenUrl { url, browser } => {
+                // İkinci savunma: risk sınıflandırıcısı da https dışını engeller.
+                if !agent_core::sites::is_safe_url(url) {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail: format!("'{url}' açılmadı: yalnızca https adresleri."),
+                    });
+                }
+                let before = uia::foreground_process_name();
+                match browser.as_deref().and_then(agent_core::apps::resolve) {
+                    Some(app) => shell_open_args(&app.target, url)?,
+                    None => shell_open(url)?,
+                }
+                // Tarayıcı penceresi öne gelene kadar en fazla 3 sn.
+                for _ in 0..30 {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    if uia::foreground_process_name() != before {
+                        break;
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(150)).await;
+                self.set_last_click(None);
+                Ok(done(format!("{url} açıldı")))
             }
             Action::Fail { reason } => Ok(ActionOutcome {
                 success: false,
@@ -672,7 +800,59 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
     }
 }
 
+impl WindowsExecutor {
+    /// Ön plandaki pencere T-Agent'ın kendisiyse (ana pencere ya da yüzen
+    /// kutu) ve klavye eylemi geliyorsa odağı ajanın son çalıştığı pencereye
+    /// geri verir; değilse o pencereyi hatırlar.
+    fn keep_focus_off_self(&self, keyboard: bool) {
+        use windows::Win32::Foundation::HWND;
+        use windows::Win32::System::Threading::GetCurrentProcessId;
+        use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
+        unsafe {
+            let fg = GetForegroundWindow();
+            if fg.is_invalid() {
+                return;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(fg, Some(&mut pid));
+            let own = pid == GetCurrentProcessId();
+            let Ok(mut last) = self.last_external.lock() else {
+                return;
+            };
+            if !own {
+                *last = Some(fg.0 as isize);
+            } else if keyboard {
+                if let Some(h) = *last {
+                    let target = HWND(h as *mut core::ffi::c_void);
+                    if SetForegroundWindow(target).as_bool() {
+                        tracing::debug!("klavye eylemi öncesi odak T-Agent'tan geri alındı");
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// İzin listesindeki hedefi `ShellExecuteW` ile açar.
+fn shell_open_args(target: &str, args: &str) -> Result<()> {
+    use windows::core::{w, HSTRING};
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let file = HSTRING::from(target);
+    let params = HSTRING::from(args);
+    // SAFETY: tüm dize işaretçileri çağrı boyunca geçerli; pencere tutamacı yok.
+    let rc = unsafe { ShellExecuteW(None, w!("open"), &file, &params, None, SW_SHOWNORMAL) };
+    let code = rc.0 as isize;
+    if code > 32 {
+        Ok(())
+    } else {
+        Err(AgentError::Action(format!(
+            "{target} açılamadı (ShellExecute kodu {code})"
+        )))
+    }
+}
+
 fn shell_open(target: &str) -> Result<()> {
     use windows::core::{w, HSTRING};
     use windows::Win32::UI::Shell::ShellExecuteW;

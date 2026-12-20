@@ -142,6 +142,34 @@ class AgentRuntimeTest {
     }
 
     @Test
+    fun `short schema is parsed`() {
+        assertThat(AgentRuntime.parseDecision("""{"a":[{"tap":7}],"msg":"Dokunuyorum"}"""))
+            .isEqualTo("Dokunuyorum" to Action.Tap(elementId = "7"))
+        assertThat(AgentRuntime.parseDecision("""{"a":[{"type":"Geliyorum","in":12}]}""")?.second)
+            .isEqualTo(Action.TypeText("Geliyorum", "12"))
+        assertThat(AgentRuntime.parseDecision("""{"a":[{"scroll":"right","at":3}]}""")?.second)
+            .isEqualTo(Action.Scroll(tr.tubitak.tagent.core.model.ScrollDirection.Right, "3"))
+        assertThat(AgentRuntime.parseDecision("""{"a":[{"tap":{"x":540,"y":1200},"target":"Gönder"}]}""")?.second)
+            .isEqualTo(Action.Tap(x = 540.0, y = 1200.0, target = "Gönder"))
+        assertThat(AgentRuntime.parseDecision("""{"a":[{"open":"WhatsApp"}]}""")?.second).isEqualTo(Action.OpenApp("WhatsApp"))
+        assertThat(AgentRuntime.parseDecision("""{"a":[{"back":1}]}""")?.second).isEqualTo(Action.Back)
+        assertThat(AgentRuntime.parseDecision("""{"a":[],"end":true,"msg":"Gönderildi."}""")?.second)
+            .isEqualTo(Action.Done("Gönderildi."))
+        assertThat(AgentRuntime.parseDecision("""{"a":[],"fail":"Kişi yok"}""")?.second).isEqualTo(Action.Fail("Kişi yok"))
+        assertThat(AgentRuntime.parseDecision("""{"tap":4}""")?.second).isEqualTo(Action.Tap(elementId = "4"))
+        assertThat(AgentRuntime.parseDecision("""{"a":[]}""")).isNull()
+    }
+
+    @Test
+    fun `evren body asks for json and sends no nim fields`() {
+        val body = NimChatModel.buildBody("qwen3-vl-30b", listOf(ChatMessage("user", "a")), 160, nimExtensions = false, jsonMode = true).toString()
+        assertThat(body).contains("\"response_format\":{\"type\":\"json_object\"}")
+        assertThat(body).contains("\"temperature\":0.0")
+        assertThat(body).doesNotContain("top_p")
+        assertThat(body).doesNotContain("chat_template_kwargs")
+    }
+
+    @Test
     fun `missing accessibility service fails with a clear message`() = runTest {
         val events = runtime(FakeDevice(chat, ready = false), ScriptedModel()).start("x").toList()
         assertThat(events.filterIsInstance<AgentEvent.Finished>().single().result.summaryTr).contains("erişilebilirlik")

@@ -1,0 +1,199 @@
+/*
+ * Yüzen görev kutusu. DeskDive hapının düzeni (durum · yazı kutusu · Durdur),
+ * T-Agent'ın renkleri ve yazı tipiyle: yarı saydam koyu cam, turkuaz vurgu.
+ */
+html.kutu-root,
+html.kutu-root body,
+html.kutu-root #root {
+  background: transparent !important;
+  overflow: hidden;
+}
+
+.kutu {
+  font-family: 'Google Sans Flex', 'Segoe UI', system-ui, sans-serif;
+  margin: 6px;
+  padding: 8px 8px 6px 14px;
+  border-radius: 18px;
+  background: rgba(17, 20, 21, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  color: #ecebe7;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  user-select: none;
+}
+
+.kutu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kutu-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 118px;
+  cursor: grab;
+}
+
+.kutu-label {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kutu-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2dd4bf;
+  box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.22);
+  flex: none;
+}
+
+.kutu.is-working .kutu-dot {
+  animation: kutu-breathe 1.6s ease-in-out infinite;
+}
+.kutu.is-consent .kutu-dot,
+.kutu.is-paused .kutu-dot {
+  background: #f5b84a;
+  box-shadow: 0 0 0 3px rgba(245, 184, 74, 0.22);
+}
+.kutu.is-done .kutu-dot {
+  background: #4ade80;
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.2);
+}
+.kutu.is-failed .kutu-dot,
+.kutu.is-stopped .kutu-dot {
+  background: #f26b5b;
+  box-shadow: 0 0 0 3px rgba(242, 107, 91, 0.22);
+}
+
+@keyframes kutu-breathe {
+  50% {
+    box-shadow: 0 0 0 6px rgba(45, 212, 191, 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kutu.is-working .kutu-dot {
+    animation: none;
+  }
+}
+
+.kutu-form {
+  flex: 1;
+  min-width: 0;
+}
+
+.kutu-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.07);
+  color: #f4f3ef;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  user-select: text;
+}
+.kutu-input::placeholder {
+  color: rgba(236, 235, 231, 0.6);
+}
+.kutu-input:focus-visible {
+  border-color: #2dd4bf;
+  box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.3);
+}
+
+.kutu-btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+.kutu-btn:focus-visible {
+  outline: 2px solid #2dd4bf;
+  outline-offset: 2px;
+}
+.kutu-btn-stop {
+  background: #c8412f;
+  color: #fff;
+}
+.kutu-btn-stop:hover {
+  background: #b13626;
+}
+.kutu-btn-light {
+  background: #f4f3ef;
+  color: #13343b;
+}
+.kutu-btn-dark {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f4f3ef;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.kutu-btn-ghost {
+  width: 36px;
+  padding: 0;
+  background: transparent;
+  color: #cfcfca;
+}
+.kutu-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.kutu-line {
+  margin-top: 4px;
+  padding-left: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: rgba(236, 235, 231, 0.82);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kutu-consent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(245, 184, 74, 0.1);
+  border: 1px solid rgba(245, 184, 74, 0.35);
+}
+.kutu-consent-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.kutu-consent-text strong {
+  font-size: 14px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kutu-consent-text span {
+  color: rgba(236, 235, 231, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.kutu-consent-actions {
+  display: flex;
+  gap: 8px;
+}
