@@ -547,7 +547,12 @@ mod windows_run {
             s.false_success,
             md_path.display()
         );
-        Ok(())
+        // Tokio çalışma zamanı kapanırken arka plandaki bloklayan iş
+        // parçacıklarını (kill kısayolu, UIA) bekleyip asılı kalıyor; rapor
+        // yazıldı, hemen çık.
+        use std::io::Write;
+        let _ = std::io::stdout().flush();
+        std::process::exit(0);
     }
 
     fn setup(task: &Task, ctx: &PathContext, allow_kill: bool) -> Result<(), String> {
