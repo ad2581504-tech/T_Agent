@@ -19,12 +19,14 @@ concurrency:
 jobs:
   bench:
     runs-on: windows-latest
-    timeout-minutes: 150
+    timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 3
       matrix:
         grounder: [ "kapali" ]
+        # Aynı görev seti üç modelle aynı anda: en hızlı uygun model seçilir.
+        model: [ "qwen3-vl-30b", "gemma-4-31b", "deepseek-v4.1-flash" ]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -60,20 +62,24 @@ jobs:
           repeat=$(python -c "import json;print(json.load(open('bench/perf/control.json')).get('repeat',3))")
           extra=""
           if [ "${{ matrix.grounder }}" = "goclick" ]; then extra="--local-grounder $PWD/model"; fi
-          out="out"
-          set -o pipefail
-          ./target/release/tr-winbench run --tasks bench/perf/windows-perf.json --repeat "$repeat" \
-            --allow-kill --out "$out" $extra 2>&1 | tee run.log
           echo "LABEL=$label" >> "$GITHUB_ENV"
+          out="out"
+          # tee yok: ajanın açtığı uygulamalar (Not Defteri) borunun ucunu miras
+          # alıp tee'yi sonsuza dek bekletiyordu. Dosyaya yaz, sonra göster.
+          rc=0
+          ./target/release/tr-winbench run --tasks bench/perf/windows-perf.json --repeat "$repeat" \
+            --model "${{ matrix.model }}" --allow-kill --out "$out" $extra > run.log 2>&1 || rc=$?
+          cat run.log
+          exit $rc
       - name: Sonucu dala yaz
         if: always()
         shell: bash
         run: |
-          d="bench/perf/results/windows/${LABEL:-hata}-${{ matrix.grounder }}"
+          d="bench/perf/results/windows/${LABEL:-hata}-${{ matrix.model }}"
           mkdir -p "$d"
           cp out/perf.json out/summary.md out/results.jsonl "$d/" 2>/dev/null || true
           tail -200 run.log > "$d/run.log.txt" 2>/dev/null || true
           echo "run: ${{ github.run_id }} sha: ${{ github.sha }}" > "$d/run.txt"
           git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
-          git add "$d"; git commit -m "hız ölçümü: ${LABEL:-hata} (${{ matrix.grounder }}) [skip ci]" || exit 0
+          git add "$d"; git commit -m "hız ölçümü: ${LABEL:-hata} (${{ matrix.model }}) [skip ci]" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done

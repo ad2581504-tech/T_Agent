@@ -349,21 +349,24 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
             .ok_or("a: boş eylem")?;
         let target = |v: &Value| short_target(v);
         let (name, args) = match name.as_str() {
-            "click" => ("click", json!({"target": target(arg)})),
-            "dclick" => ("click", json!({"target": target(arg), "count": 2})),
-            "rclick" => ("click", json!({"target": target(arg), "button": "right"})),
-            "type" => match o.get("in") {
+            // Küçük modeller adları bazen değiştirir: yaygın eşanlamlılar kabul.
+            "click" | "tap" => ("click", json!({"target": target(arg)})),
+            "dclick" | "double_click" => ("click", json!({"target": target(arg), "count": 2})),
+            "rclick" | "right_click" => {
+                ("click", json!({"target": target(arg), "button": "right"}))
+            }
+            "type" | "text" | "write" => match o.get("in") {
                 Some(t) => ("text", json!({"text": arg, "target": target(t)})),
                 None => ("text", json!({"text": arg})),
             },
-            "key" => ("key", json!({"chord": arg})),
+            "key" | "keys" | "press" | "hotkey" => ("key", json!({"chord": arg})),
             "scroll" => (
                 "scroll",
                 json!({"delta": arg, "target": o.get("at").map(target)
                     .unwrap_or(json!({"point": {"x": 0.5, "y": 0.5}}))}),
             ),
-            "open" => ("launch_app", json!({"app": arg})),
-            "url" => ("open_url", json!({"url": arg})),
+            "open" | "launch" | "app" => ("launch_app", json!({"app": arg})),
+            "url" | "goto" | "navigate" | "open_url" => ("open_url", json!({"url": arg})),
             "wait" => ("wait", json!({"ms": arg})),
             other => return Err(format!("bilinmeyen eylem: {other}")),
         };
@@ -373,9 +376,10 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
             finish_on_success: false,
         });
     }
-    if calls.len() > MAX_CALLS {
-        return Err(format!("bir turda en fazla {MAX_CALLS} eylem"));
-    }
+    // Fazlası hata değil: ilk SHORT_MAX_CALLS uygulanır, "end" yok sayılır
+    // (kalanını model bir sonraki turda ekranı görerek verir).
+    let truncated = calls.len() > SHORT_MAX_CALLS;
+    calls.truncate(SHORT_MAX_CALLS);
     let say = obj
         .get("msg")
         .and_then(Value::as_str)
@@ -387,10 +391,13 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
     Ok(DiveReply {
         say,
         calls,
-        end: truthy(obj.get("end")),
+        end: truthy(obj.get("end")) && !truncated,
         look,
     })
 }
+
+/// Kısa şemada bir turdaki en fazla eylem (ör. üç satır + iki enter = 5).
+pub const SHORT_MAX_CALLS: usize = 6;
 
 /// Kısa şemadaki hedef: öğe numarası ya da görüntüye göre 0-1000 nokta
 /// (piksel merkezine, ekran oranına çevrilir).
@@ -1017,7 +1024,14 @@ mod tests {
         let r = parse_reply(r#"{"a":[],"end":true,"msg":"Zaten açık."}"#).unwrap();
         assert!(r.end && r.say == "Zaten açık.");
         assert!(parse_reply(r#"{"a":[{"fly":1}]}"#).is_err());
-        assert!(parse_reply(r#"{"a":[{"wait":1},{"wait":1},{"wait":1},{"wait":1}]}"#).is_err());
+        let many = r#"{"a":[{"wait":1},{"wait":1},{"wait":1},{"wait":1},{"wait":1},{"wait":1},{"wait":1}],"end":true}"#;
+        let r = parse_reply(many).unwrap();
+        assert_eq!(r.calls.len(), SHORT_MAX_CALLS);
+        assert!(!r.end, "kesilen yanıt bitirmez");
+        assert_eq!(
+            parse_reply(r#"{"a":[{"text":"selam"}]}"#).unwrap().calls[0].name,
+            "text"
+        );
         let r = parse_reply(r#"{"a":[{"scroll":-5}]}"#).unwrap();
         assert!(matches!(
             &steps_of(&r.calls[0]).unwrap()[0],

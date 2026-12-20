@@ -2127,9 +2127,12 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
 
                 // --- finish_on_success: son model turunu atla ---
                 if single_finish && all_ok {
-                    let needs_change = steps
-                        .iter()
-                        .any(|(ds, _, _)| ds.finish_needs_screen_change());
+                    // Kısa şemada "end" diyen yazı/tuş adımı da ekranda bir
+                    // değişiklik görülmeden bitmiş sayılmaz (yanlış başarı).
+                    let needs_change = steps.iter().any(|(ds, _, _)| {
+                        ds.finish_needs_screen_change()
+                            || (reply.end && matches!(ds, DiveStep::Text(_) | DiveStep::Key(_)))
+                    });
                     let summary = if reply.say.is_empty() {
                         steps
                             .iter()
@@ -3924,11 +3927,14 @@ mod tests {
 
     #[tokio::test(start_paused = true)]
     async fn dive_hedges_to_the_backup_model_when_the_answer_is_late() {
-        let (rt, provider, executor, _rx) =
-            dive_runtime(vec!["!hang", r#"{"a":[{"key":"enter"}],"end":true}"#]);
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            "!hang",
+            r#"{"a":[{"key":"enter"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
         rt.run_goal("onayla".into()).await.unwrap();
         let requests = provider.requests.lock().unwrap();
-        assert_eq!(requests.len(), 2);
+        assert_eq!(requests.len(), 3);
         assert_eq!(requests[0].model, "test/vision-model");
         assert_eq!(requests[1].model, STRONG_VISION_MODEL, "yedek istek");
         assert_eq!(executor.actions.lock().unwrap().len(), 1);
@@ -3966,11 +3972,14 @@ mod tests {
 
     #[tokio::test]
     async fn dive_short_schema_end_finishes_in_one_turn() {
-        let (rt, provider, executor, _rx) =
-            dive_runtime(vec![r#"{"a":[{"key":"ctrl+s"}],"end":true}"#]);
-        assert_eq!(rt.run_goal("kaydet".into()).await.unwrap(), "Tuş: ctrl+s");
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+s"}],"end":true}"#,
+            r#"{"a":[],"end":true,"msg":"Kaydedildi."}"#,
+        ]);
+        // Sahte ekran tuşla değişmiyor: yerel doğrulama geçmez, bir tur daha.
+        assert_eq!(rt.run_goal("kaydet".into()).await.unwrap(), "Kaydedildi.");
         let requests = provider.requests.lock().unwrap();
-        assert_eq!(requests.len(), 1, "ikinci 'bitti' turu yok");
+        assert_eq!(requests.len(), 2);
         assert_eq!(requests[0].temperature, 0.0);
         assert_eq!(requests[0].max_tokens, Some(160));
         assert_eq!(requests[0].messages[0].text(), crate::dive::SYSTEM_V2);
@@ -3985,14 +3994,16 @@ mod tests {
 
     #[tokio::test]
     async fn successful_dive_is_replayed_from_the_macro_cache_without_the_model() {
-        let (rt, provider, executor, _rx) =
-            dive_runtime(vec![r#"{"a":[{"key":"ctrl+s"}],"end":true}"#]);
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+s"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+        ]);
         rt.run_goal("kaydet".into()).await.unwrap();
         let again = rt.run_goal("Kaydet!".into()).await.unwrap();
         assert!(again.starts_with("Kayıtlı yoldan"), "{again}");
         assert_eq!(
             provider.requests.lock().unwrap().len(),
-            1,
+            2,
             "ikinci kez model yok"
         );
         assert_eq!(executor.actions.lock().unwrap().len(), 2);
@@ -4002,11 +4013,13 @@ mod tests {
     async fn tasks_that_type_text_are_never_stored_as_macros() {
         let (rt, provider, _executor, _rx) = dive_runtime(vec![
             r#"{"a":[{"type":"merhaba"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
             r#"{"a":[{"type":"merhaba"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
         ]);
         rt.run_goal("selam yaz".into()).await.unwrap();
         rt.run_goal("selam yaz".into()).await.unwrap();
-        assert_eq!(provider.requests.lock().unwrap().len(), 2);
+        assert_eq!(provider.requests.lock().unwrap().len(), 4);
     }
 
     #[tokio::test]
