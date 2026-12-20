@@ -1,0 +1,73 @@
+[1/30] np-01 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[2/30] np-03 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 30 sn, 6353 token
+[3/30] np-04 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 8 sn, 5068 token
+[4/30] np-05 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 5 tur, 26 sn, 16569 token
+[5/30] np-06 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 27 sn, 13633 token
+[6/30] fs-01 (gemma-4-31b, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 22 sn, 9808 token
+[7/30] fs-02 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 20 sn, 10984 token
+[8/30] fs-05 (gemma-4-31b, deneme 1)
+  BAŞARISIZ | ajan: Failed | 30 tur, 135 sn, 83297 token
+[9/30] set-02 (gemma-4-31b, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 14 tur, 64 sn, 38016 token
+[10/30] web-03 (gemma-4-31b, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 15 sn, 10207 token
+[11/30] np-01 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[12/30] np-03 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 2 tur, 28 sn, 7077 token
+[13/30] np-04 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 13 sn, 5089 token
+[14/30] np-05 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 4 tur, 30 sn, 13322 token
+[15/30] np-06 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 22 sn, 10924 token
+[16/30] fs-01 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 4 tur, 26 sn, 13893 token
+[17/30] fs-02 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 14 sn, 5280 token
+[18/30] fs-05 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 32 sn, 9593 token
+[19/30] set-02 (gemma-4-31b, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 2 tur, 23 sn, 7213 token
+[20/30] web-03 (gemma-4-31b, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 6 sn, 5172 token
+[21/30] np-01 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[22/30] np-03 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 10 sn, 7854 token
+[23/30] np-04 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 14 sn, 5102 token
+[24/30] np-05 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 18 tur, 129 sn, 53270 token
+[25/30] np-06 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 5 tur, 36 sn, 17369 token
+[26/30] fs-01 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 2 tur, 12 sn, 7882 token
+[27/30] fs-02 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 9 sn, 5345 token
+[28/30] fs-05 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 4 tur, 40 sn, 10847 token
+[29/30] set-02 (gemma-4-31b, deneme 3)
+  BAŞARISIZ | ajan: Failed | 30 tur, 117 sn, 79229 token
+[30/30] web-03 (gemma-4-31b, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 8 sn, 5031 token
+fs-01: medyan 21.5 sn (12.3-25.9), başarı 1/3
+fs-02: medyan 14.0 sn (8.9-19.7), başarı 2/3
+fs-05: medyan 39.9 sn (32.0-134.6), başarı 2/3
+np-01: medyan 0.5 sn (0.4-0.6), başarı 3/3
+np-03: medyan 27.9 sn (9.9-29.7), başarı 3/3
+np-04: medyan 13.0 sn (8.4-14.1), başarı 3/3
+np-05: medyan 30.4 sn (26.0-128.6), başarı 3/3
+np-06: medyan 27.1 sn (21.5-35.9), başarı 3/3
+set-02: medyan 64.2 sn (23.2-116.8), başarı 0/3
+web-03: medyan 8.1 sn (6.4-14.8), başarı 3/3
+Toplam medyan 246.6 sn, başarı 23/30; aşamalar (ms): {"action": 20099.427600000003, "capture": 3517.3356999999996, "encode": 700.2468, "model": 165888.84380000003, "model_first_token": 98182.53989999999, "parse": 33024.8926, "wait": 13050.8181}
+
+30 görev: başarı 23/30 (%77), yanlış başarı 5. Rapor: out\summary.md
