@@ -1,0 +1,75 @@
+[1/30] np-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[2/30] np-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 23 tur, 142 sn, 56342 token
+[3/30] np-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 5 sn, 3338 token
+[4/30] np-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 5 tur, 40 sn, 12764 token
+[5/30] np-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 16 sn, 8192 token
+[6/30] fs-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 30 tur, 162 sn, 60344 token
+[7/30] fs-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 30 tur, 150 sn, 69181 token
+[8/30] fs-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 30 tur, 93 sn, 63267 token
+[9/30] set-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 2 tur, 11 sn, 4714 token
+[10/30] web-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 6 tur, 26 sn, 13048 token
+[11/30] np-01 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[12/30] np-03 (deepseek-v4.1-flash, deneme 2)
+[2m2026-12-20T02:40:52.183674Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: x
+[2m2026-12-20T02:41:00.928986Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: x
+  BAŞARISIZ | ajan: Failed | 28 tur, 182 sn, 63505 token
+[13/30] np-04 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 14 sn, 3344 token
+[14/30] np-05 (deepseek-v4.1-flash, deneme 2)
+  BAŞARISIZ | ajan: Failed | 30 tur, 165 sn, 76362 token
+[15/30] np-06 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 24 sn, 6643 token
+[16/30] fs-01 (deepseek-v4.1-flash, deneme 2)
+  BAŞARISIZ | ajan: Failed | 30 tur, 141 sn, 73546 token
+[17/30] fs-02 (deepseek-v4.1-flash, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 36 sn, 8340 token
+[18/30] fs-05 (deepseek-v4.1-flash, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 4 tur, 21 sn, 9122 token
+[19/30] set-02 (deepseek-v4.1-flash, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 0 tur, 2 sn, 0 token
+[20/30] web-03 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 14 sn, 7516 token
+[21/30] np-01 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[22/30] np-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Failed | 30 tur, 169 sn, 61181 token
+[23/30] np-04 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 10 sn, 3273 token
+[24/30] np-05 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Failed | 30 tur, 155 sn, 71012 token
+[25/30] np-06 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 13 sn, 5736 token
+[26/30] fs-01 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Failed | 30 tur, 135 sn, 67833 token
+[27/30] fs-02 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Failed | 30 tur, 135 sn, 64743 token
+[28/30] fs-05 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Failed | 30 tur, 148 sn, 66871 token
+[29/30] set-02 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 0 tur, 3 sn, 0 token
+[30/30] web-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 10 sn, 4852 token
+fs-01: medyan 141.3 sn (135.1-161.6), başarı 0/3
+fs-02: medyan 134.9 sn (35.5-150.3), başarı 0/3
+fs-05: medyan 93.0 sn (20.7-147.9), başarı 0/3
+np-01: medyan 0.4 sn (0.4-0.5), başarı 3/3
+np-03: medyan 169.1 sn (142.5-182.3), başarı 1/3
+np-04: medyan 10.0 sn (5.1-13.7), başarı 3/3
+np-05: medyan 154.6 sn (39.9-165.2), başarı 1/3
+np-06: medyan 16.3 sn (13.2-23.8), başarı 3/3
+set-02: medyan 2.5 sn (2.4-10.8), başarı 0/3
+web-03: medyan 14.5 sn (10.1-26.0), başarı 3/3
+Toplam medyan 736.6 sn, başarı 14/30; aşamalar (ms): {"action": 87623.85320000001, "capture": 9653.8577, "encode": 1362.5496, "model": 461140.247, "model_first_token": 271772.1547, "parse": 70197.7513, "wait": 55036.22769999999}
+
+30 görev: başarı 14/30 (%47), yanlış başarı 5. Rapor: out\summary.md
