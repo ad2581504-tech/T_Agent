@@ -1,0 +1,171 @@
+{
+  "label": "mimo-v2.6-pro",
+  "tasks": [
+    {
+      "task_id": "fs-01",
+      "runs": 3,
+      "success": 2,
+      "median_s": 47.9103602,
+      "min_s": 46.4592142,
+      "max_s": 240.0651494,
+      "stages_median_ms": {
+        "action": 2330.8044999999997,
+        "capture": 21.1702,
+        "encode": 1032.3953000000001,
+        "model": 39064.997299999995,
+        "parse": 6899.194100000001,
+        "wait": 3825.5092
+      }
+    },
+    {
+      "task_id": "fs-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 66.5354491,
+      "min_s": 47.7961588,
+      "max_s": 74.295675,
+      "stages_median_ms": {
+        "action": 1016.8596000000001,
+        "capture": 12.5771,
+        "encode": 440.18120000000005,
+        "model": 60641.937900000004,
+        "parse": 2861.0543,
+        "wait": 1521.4504
+      }
+    },
+    {
+      "task_id": "fs-05",
+      "runs": 3,
+      "success": 2,
+      "median_s": 158.9982964,
+      "min_s": 131.8788729,
+      "max_s": 191.5301218,
+      "stages_median_ms": {
+        "action": 4471.1829,
+        "capture": 27.353,
+        "encode": 1090.3958,
+        "model": 141927.1238,
+        "parse": 6392.248999999999,
+        "wait": 5077.8097
+      }
+    },
+    {
+      "task_id": "np-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 1.4055059,
+      "min_s": 1.4022665,
+      "max_s": 1.4686064,
+      "stages_median_ms": {
+        "action": 1394.4015000000002
+      }
+    },
+    {
+      "task_id": "np-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 59.9040957,
+      "min_s": 36.9131032,
+      "max_s": 70.2968499,
+      "stages_median_ms": {
+        "action": 1991.9529000000002,
+        "capture": 8.8018,
+        "encode": 330.4399,
+        "model": 54966.269700000004,
+        "parse": 2057.9199,
+        "wait": 1274.7768999999998
+      }
+    },
+    {
+      "task_id": "np-04",
+      "runs": 3,
+      "success": 3,
+      "median_s": 28.5134524,
+      "min_s": 12.8579374,
+      "max_s": 43.4341036,
+      "stages_median_ms": {
+        "action": 734.7791,
+        "capture": 4.7538,
+        "encode": 211.32819999999998,
+        "model": 25836.529899999998,
+        "parse": 1337.2816,
+        "wait": 762.3037999999999
+      }
+    },
+    {
+      "task_id": "np-05",
+      "runs": 3,
+      "success": 3,
+      "median_s": 110.8447064,
+      "min_s": 102.7284994,
+      "max_s": 239.793751,
+      "stages_median_ms": {
+        "action": 7125.544899999999,
+        "capture": 40.073299999999996,
+        "encode": 1735.9714000000001,
+        "model": 83760.3081,
+        "parse": 15791.717600000004,
+        "wait": 6603.5864
+      }
+    },
+    {
+      "task_id": "np-06",
+      "runs": 3,
+      "success": 3,
+      "median_s": 50.0389113,
+      "min_s": 33.674269,
+      "max_s": 57.9359249,
+      "stages_median_ms": {
+        "action": 879.2881999999998,
+        "capture": 7.7251,
+        "encode": 380.0927,
+        "model": 40140.2417,
+        "parse": 2131.6149,
+        "wait": 1283.2999
+      }
+    },
+    {
+      "task_id": "set-02",
+      "runs": 3,
+      "success": 0,
+      "median_s": 26.1867734,
+      "min_s": 22.1628819,
+      "max_s": 39.6704648,
+      "stages_median_ms": {
+        "action": 3726.3863,
+        "capture": 13.2354,
+        "encode": 520.9147,
+        "model": 15560.4802,
+        "parse": 3482.6683000000003,
+        "wait": 1507.8515
+      }
+    },
+    {
+      "task_id": "web-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 24.1819272,
+      "min_s": 16.1993085,
+      "max_s": 39.1508591,
+      "stages_median_ms": {
+        "action": 698.4287999999999,
+        "capture": 5.079000000000001,
+        "encode": 221.5806,
+        "model": 21246.154799999997,
+        "parse": 1349.2094,
+        "wait": 507.99570000000006
+      }
+    }
+  ],
+  "total_median_s": 574.519478,
+  "success": 25,
+  "runs": 30,
+  "stages_total_ms": {
+    "action": 24369.6287,
+    "capture": 140.7687,
+    "encode": 5963.299800000001,
+    "model": 483144.0434000001,
+    "parse": 42302.909100000004,
+    "wait": 22364.583499999997
+  }
+}

@@ -1,0 +1,75 @@
+[1/30] np-01 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[2/30] np-03 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 60 sn, 15587 token
+[3/30] np-04 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 29 sn, 10875 token
+[4/30] np-05 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 11 tur, 103 sn, 74000 token
+[5/30] np-06 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 34 sn, 16573 token
+[6/30] fs-01 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 7 tur, 46 sn, 48440 token
+[7/30] fs-02 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 6 tur, 74 sn, 42220 token
+[8/30] fs-05 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 9 tur, 132 sn, 62369 token
+[9/30] set-02 (mimo-v2.6-pro, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 4 tur, 26 sn, 23302 token
+[10/30] web-03 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 39 sn, 16458 token
+[11/30] np-01 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[12/30] np-03 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 2 tur, 37 sn, 16157 token
+[13/30] np-04 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 13 sn, 10841 token
+[14/30] np-05 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 11 tur, 111 sn, 67959 token
+[15/30] np-06 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 50 sn, 22440 token
+[16/30] fs-01 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 4 tur, 48 sn, 28870 token
+[17/30] fs-02 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 67 sn, 23214 token
+[18/30] fs-05 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 8 tur, 159 sn, 55523 token
+[19/30] set-02 (mimo-v2.6-pro, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 4 tur, 40 sn, 23287 token
+[20/30] web-03 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 16 sn, 10878 token
+[21/30] np-01 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[22/30] np-03 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 70 sn, 16179 token
+[23/30] np-04 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 43 sn, 10825 token
+[24/30] np-05 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 21 tur, 240 sn, 141827 token
+[25/30] np-06 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 58 sn, 16443 token
+[26/30] fs-01 (mimo-v2.6-pro, deneme 3)
+[2m2026-12-19T22:06:42.278877Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m kill switch tetiklendi [3msource[0m[2m=[0m"bench-timeout"
+[2m2026-12-19T22:06:42.278957Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m kill switch etkin — girdi enjeksiyonu kapatıldı
+  BAŞARISIZ | ajan: Timeout | 19 tur, 240 sn, 131320 token
+[27/30] fs-02 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 3 tur, 48 sn, 23304 token
+[28/30] fs-05 (mimo-v2.6-pro, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 9 tur, 192 sn, 64184 token
+[29/30] set-02 (mimo-v2.6-pro, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 22 sn, 17247 token
+[30/30] web-03 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 24 sn, 10896 token
+fs-01: medyan 47.9 sn (46.5-240.1), başarı 2/3
+fs-02: medyan 66.5 sn (47.8-74.3), başarı 3/3
+fs-05: medyan 159.0 sn (131.9-191.5), başarı 2/3
+np-01: medyan 1.4 sn (1.4-1.5), başarı 3/3
+np-03: medyan 59.9 sn (36.9-70.3), başarı 3/3
+np-04: medyan 28.5 sn (12.9-43.4), başarı 3/3
+np-05: medyan 110.8 sn (102.7-239.8), başarı 3/3
+np-06: medyan 50.0 sn (33.7-57.9), başarı 3/3
+set-02: medyan 26.2 sn (22.2-39.7), başarı 0/3
+web-03: medyan 24.2 sn (16.2-39.2), başarı 3/3
+Toplam medyan 574.5 sn, başarı 25/30; aşamalar (ms): {"action": 24369.6287, "capture": 140.7687, "encode": 5963.299800000001, "model": 483144.0434000001, "parse": 42302.909100000004, "wait": 22364.583499999997}
+
+30 görev: başarı 25/30 (%83), yanlış başarı 4. Rapor: out\summary.md
