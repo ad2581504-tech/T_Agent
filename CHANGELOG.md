@@ -3,7 +3,18 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
-## [Yayınlanmamış] - Windows: DeskDive tarzı çalışma
+## [0.11.0] - 2026-12-20 - Hızlandırma (Windows 0.11.0, Android 0.11.0-faz3)
+
+### Hız
+- Kısa yanıt şeması ve kısa sabit istem; model az yazar, istek öneki önbellekten gelir
+- Ekran görüntüsü yalnızca gerektiğinde, 960 px JPEG; sabit beklemeler yerine "ekran durunca devam"
+- Varsayılan model DeepSeek-V4.1-Flash, yedek Gemma-4-31B; 6 sn'de yanıt yoksa yedeğe paralel istek
+- "e-Devlet'e gir", "Chrome'da hava durumu ara", "YouTube'da … aç" modelsiz açılır (yalnızca https; bilinmeyen site onay ister); giriş ekranında ajan durur
+- Başarılı görevler makro olarak saklanır (yazı, parola ve kişisel veri saklanmaz)
+- Ölçüm (10 görev x3, GitHub Actions Windows): toplam ortanca 574,5 sn → 189,6-266,1 sn; başarı 25/30 → 23/30
+- Android: aynı kısa şema, 160 jeton, sıcaklık 0, site kısayolları
+
+## [0.11.0] - Windows: DeskDive tarzı çalışma
 
 ### Çalışma mekanizması (DeskDive'dan uyarlandı, lymvista/DeskDive, MIT OR Apache-2.0)
 - Ajan tek bir sohbet oturumuyla çalışır: her turda yalnızca son ekran görüntüsü gider, model araç çağrılarıyla (move, click, scroll, key, text, wait, action_block, semantic_action) yanıt verir, araçsız yanıt görevi bitirir
