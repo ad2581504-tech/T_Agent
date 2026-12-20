@@ -550,7 +550,6 @@ mod windows_run {
         // Tokio çalışma zamanı kapanırken arka plandaki bloklayan iş
         // parçacıklarını (kill kısayolu, UIA) bekleyip asılı kalıyor; rapor
         // yazıldı, hemen çık.
-        use std::io::Write;
         let _ = std::io::stdout().flush();
         std::process::exit(0);
     }
