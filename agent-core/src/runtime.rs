@@ -243,7 +243,7 @@ impl Default for RuntimeConfig {
 }
 
 /// Dalış turunda modele giden en fazla öğe satırı.
-const SCREEN_LINES: usize = 40;
+const SCREEN_LINES: usize = 60;
 /// Kısa şemada yanıt sınırı ve kesilince tek tekrar sınırı.
 const SHORT_MAX_TOKENS: u32 = 160;
 const SHORT_MAX_TOKENS_RETRY: u32 = 300;
@@ -1816,6 +1816,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let mut last_window: Option<(String, String)> = None;
         let mut trouble = false;
         let mut opened_url = false;
+        // "Bitti" iddiası güncel ekran görüntüsüyle bir kez sınandı mı?
+        let mut confirmed = false;
         let mut look = false;
         let result = 'run: {
             for turn in 1..=self.config.max_turns {
@@ -1978,6 +1980,15 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     continue;
                 }
                 if reply.calls.is_empty() {
+                    // Kısa şema: görüntüsüz verilen "bitti" bir kez güncel ekran
+                    // görüntüsüyle sınanır (ölçümde yanlış başarıların çoğu buydu).
+                    if reply.end && !confirmed && obs.image.is_none() {
+                        confirmed = true;
+                        look = true;
+                        pending = CONFIRM_NOTE.into();
+                        carried = Some(obs);
+                        continue;
+                    }
                     // DeskDive: araç çağırmayan yanıt oturumu bitirir.
                     break 'run Ok(if reply.say.is_empty() {
                         "Tamamlandı.".to_string()
@@ -1986,6 +1997,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     });
                 }
 
+                confirmed = false;
                 // --- çağrıları adımlara çevir ---
                 let mut results: Vec<String> = Vec::new();
                 let mut steps: Vec<(DiveStep, PlanStep, bool)> = Vec::new();
@@ -2164,14 +2176,24 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     }
                     let fresh_obs = self.observe_with(&mut st.guard_approved, true).await?;
                     if app_ok && fresh_obs.signature() != sig {
-                        break 'run Ok(summary);
-                    }
-                    results.push(if app_ok {
-                        "NOT: eylemden sonra ekranda değişiklik görülmedi; görev bitmedi.".into()
+                        if !reply.end {
+                            break 'run Ok(summary);
+                        }
+                        // Ekran değişti ama doğru mu değişti? Görüntüyle bir tur
+                        // son kontrol (kısa ve önbellekli; yanlış başarıyı önler).
+                        results.push(CONFIRM_NOTE.into());
+                        confirmed = true;
+                        look = true;
+                        carried = Some(fresh_obs);
                     } else {
-                        "NOT: açılan uygulama öne gelmedi; görev bitmedi.".to_string()
-                    });
-                    carried = Some(fresh_obs);
+                        results.push(if app_ok {
+                            "NOT: eylemden sonra ekranda değişiklik görülmedi; görev bitmedi."
+                                .into()
+                        } else {
+                            "NOT: açılan uygulama öne gelmedi; görev bitmedi.".to_string()
+                        });
+                        carried = Some(fresh_obs);
+                    }
                 }
 
                 trouble |= !all_ok;
@@ -2878,6 +2900,9 @@ fn action_key(action: &Action) -> Option<String> {
         _ => return None,
     })
 }
+
+/// "Bitti" iddiasından sonra görüntüyle verilen son kontrol notu.
+const CONFIRM_NOTE: &str = "SON KONTROL: görüntüye bak. İstenen sonuç ekranda açıkça görünüyorsa {\"a\":[],\"end\":true,\"msg\":\"...\"}; görünmüyorsa eksik eylemleri ver.";
 
 /// Uygulanan adımın makro karşılığı: `Some(Some(adım))` saklanır,
 /// `Some(None)` atlanır (bekleme), `None` görevi saklanamaz yapar (yazı,
@@ -4020,6 +4045,27 @@ mod tests {
         rt.run_goal("selam yaz".into()).await.unwrap();
         rt.run_goal("selam yaz".into()).await.unwrap();
         assert_eq!(provider.requests.lock().unwrap().len(), 4);
+    }
+
+    #[tokio::test]
+    async fn done_claim_after_a_screen_change_gets_one_screenshot_check() {
+        let (rt, provider, _e, _o, _rx) = runtime_with(
+            vec![
+                r#"{"a":[{"click":1}],"end":true,"msg":"Erken"}"#,
+                r#"{"a":[],"end":true,"msg":"Bitti"}"#,
+            ],
+            FakeParser::with_values(&["önce", "sonra"]),
+        );
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            ..rt.settings()
+        });
+        assert_eq!(rt.run_goal("ara".into()).await.unwrap(), "Bitti");
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert_eq!(image_count(&requests[1]), 1, "son kontrol görüntülü");
+        let last = requests[1].messages.last().unwrap().text();
+        assert!(last.contains("SON KONTROL"), "{last}");
     }
 
     #[tokio::test]
