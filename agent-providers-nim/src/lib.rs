@@ -17,6 +17,6 @@ pub use pricing::price_for;
 /// Tüm kurulumlar bu adresi kullanır; kullanıcı ayarı yoktur.
 pub const DEFAULT_BASE_URL: &str = "https://evren-llmapi.ssyz.org.tr/v1";
 
-/// Varsayılan model: Qwen3-VL-30B (EVREN ölçümünde en hızlı görsel model;
-/// "mimo-v2.6-pro" adı EVREN'de DeepSeek-V4.1-Flash'a yönlendiriliyor).
-pub const DEFAULT_MODEL: &str = "qwen3-vl-30b";
+/// Varsayılan model: DeepSeek-V4.1-Flash (Windows görev ölçümünde en hızlı
+/// ve en başarılı; "mimo-v2.6-pro" EVREN'de bu modele yönlenen takma ad).
+pub const DEFAULT_MODEL: &str = "deepseek-v4.1-flash";

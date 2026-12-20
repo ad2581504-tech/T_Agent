@@ -147,10 +147,7 @@ pub struct RuntimeSettings {
 
 /// Ana model yanıt vermezse EVREN'de sırayla denenecek görsel modeller.
 pub fn default_fallback_models() -> Vec<String> {
-    vec![
-        "deepseek-v4.1-flash".to_string(),
-        "qwen3.8-flash-next".to_string(),
-    ]
+    vec!["gemma-4-31b".to_string(), "qwen3.8-flash-next".to_string()]
 }
 
 fn default_grounder_model() -> String {
@@ -161,11 +158,12 @@ fn default_true() -> bool {
     true
 }
 
-/// Varsayılan (hızlı) görsel model. 2026-12-20 EVREN ölçümü (dalış istemi,
-/// 20 gerçek masaüstü ekranı, medyan): Qwen3-VL-30B yalnız listeyle 1,0 sn,
-/// 960 px JPEG ile 2,8 sn, doğru öğe 18-19/20. "mimo-v2.6-pro" EVREN'de
-/// DeepSeek-V4.1-Flash'a yönlendiriliyor (6-8 sn).
-pub const DEFAULT_VISION_MODEL: &str = "qwen3-vl-30b";
+/// Varsayılan görsel model. 2026-12-20 Windows görev ölçümü (10 görev x3,
+/// bench/perf/results/windows/hizli-v5-*): DeepSeek-V4.1-Flash toplam ortanca
+/// 189,6 sn, başarı 23/30; Gemma-4-31B 246,6 sn 23/30; Qwen3-VL-30B tek
+/// tıklamada en hızlı olsa da çok adımlı görevlerde 7-10/30 kaldı.
+/// ("mimo-v2.6-pro" EVREN'de bu modele yönlenen bir takma ad.)
+pub const DEFAULT_VISION_MODEL: &str = "deepseek-v4.1-flash";
 /// Takılınca bir tur kullanılan güçlü model: Gemma-4-31B, doğru öğe 20/20,
 /// medyan 2,8-3,3 sn (uç değerleri yedek isteğiyle kesilir).
 pub const STRONG_VISION_MODEL: &str = "gemma-4-31b";
@@ -177,7 +175,7 @@ impl Default for RuntimeSettings {
         Self {
             model: DEFAULT_VISION_MODEL.to_string(),
             guard_llm_enabled: false,
-            guard_model: "qwen3-vl-30b".to_string(),
+            guard_model: "gemma-4-31b".to_string(),
             terminology_enabled: true,
             thinking: false,
             verify_completion: true,

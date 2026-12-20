@@ -104,11 +104,11 @@ class NimChatModel(
     companion object {
         const val DEFAULT_BASE_URL = "https://evren-llmapi.ssyz.org.tr/v1"
         /**
-         * Ana model: EVREN ölçümünde (20 gerçek ekran, kısa şema) en hızlı görsel model,
-         * ortanca ~2,8 sn görüntülü, ~1 sn yalnız listeyle. "mimo-v2.6-pro" EVREN'de
-         * DeepSeek-V4.1-Flash'a yönlenen bir takma addır (6-7 sn).
+         * Ana model: Windows görev ölçümünde (kısa şema) en hızlı ve en başarılı model.
+         * "mimo-v2.6-pro" EVREN'de bu modele yönlenen bir takma addır. Qwen3-VL-30B tek
+         * tıklamada hızlı ama çok adımlı görevlerde zayıf kaldı.
          */
-        const val EVREN_MODEL = "qwen3-vl-30b"
+        const val EVREN_MODEL = "deepseek-v4.1-flash"
         /** Ana model yanıt vermezse: ölçümde 20/20 doğru, ~3,3 sn. */
         const val EVREN_BACKUP_MODEL = "gemma-4-31b"
         /** Google Gemini'nin OpenAI uyumlu adresi. */
