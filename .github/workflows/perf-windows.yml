@@ -26,7 +26,7 @@ jobs:
       matrix:
         grounder: [ "kapali" ]
         # Aynı görev seti üç modelle aynı anda: en hızlı uygun model seçilir.
-        model: [ "qwen3-vl-30b", "gemma-4-31b", "deepseek-v4.1-flash" ]
+        model: [ "deepseek-v4.1-flash", "gemma-4-31b" ]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

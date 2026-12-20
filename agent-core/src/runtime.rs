@@ -524,7 +524,8 @@ impl AgentRuntime {
             stage_times: Mutex::new(BTreeMap::new()),
             config: RuntimeConfig::default(),
             dive_session: Mutex::new(crate::dive::DiveSession::new()),
-            macros: Mutex::new(crate::macro_cache::MacroCache::in_memory()),
+            // Kapalı başlar; uygulama `with_macros` ile dosyayı bağlar.
+            macros: Mutex::new(crate::macro_cache::MacroCache::disabled()),
             inbox: Mutex::new(Vec::new()),
             paused: AtomicBool::new(false),
             resume: Notify::new(),
@@ -4023,6 +4024,7 @@ mod tests {
             r#"{"a":[{"key":"ctrl+s"}],"end":true}"#,
             r#"{"a":[],"end":true}"#,
         ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
         rt.run_goal("kaydet".into()).await.unwrap();
         let again = rt.run_goal("Kaydet!".into()).await.unwrap();
         assert!(again.starts_with("Kayıtlı yoldan"), "{again}");
@@ -4042,6 +4044,7 @@ mod tests {
             r#"{"a":[{"type":"merhaba"}],"end":true}"#,
             r#"{"a":[],"end":true}"#,
         ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
         rt.run_goal("selam yaz".into()).await.unwrap();
         rt.run_goal("selam yaz".into()).await.unwrap();
         assert_eq!(provider.requests.lock().unwrap().len(), 4);

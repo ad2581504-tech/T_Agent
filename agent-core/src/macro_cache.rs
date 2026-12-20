@@ -48,6 +48,8 @@ struct Entry {
 /// Dosyaya yazılan makro listesi. `path` yoksa yalnızca bellekte tutulur.
 #[derive(Debug, Default)]
 pub struct MacroCache {
+    /// Kapalıysa hiçbir şey saklanmaz ve tekrar edilmez (ölçümler, testler).
+    off: bool,
     path: Option<PathBuf>,
     entries: Vec<Entry>,
 }
@@ -62,6 +64,13 @@ impl MacroCache {
         Self::default()
     }
 
+    pub fn disabled() -> Self {
+        Self {
+            off: true,
+            ..Self::default()
+        }
+    }
+
     /// Dosyadan yükler; dosya yoksa ya da bozuksa boş başlar.
     pub fn open(path: PathBuf) -> Self {
         let entries = std::fs::read_to_string(&path)
@@ -69,12 +78,16 @@ impl MacroCache {
             .and_then(|s| serde_json::from_str(&s).ok())
             .unwrap_or_default();
         Self {
+            off: false,
             path: Some(path),
             entries,
         }
     }
 
     pub fn get(&self, goal: &str, now: i64) -> Option<Vec<MacroStep>> {
+        if self.off {
+            return None;
+        }
         let k = key(goal);
         self.entries
             .iter()
@@ -83,7 +96,7 @@ impl MacroCache {
     }
 
     pub fn put(&mut self, goal: &str, steps: Vec<MacroStep>, now: i64) {
-        if steps.is_empty() {
+        if steps.is_empty() || self.off {
             return;
         }
         let k = key(goal);
