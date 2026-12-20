@@ -3,7 +3,7 @@ Yalnızca tek satır JSON döndür, açıklama yazma:
 {"a":[EYLEM...],"end":true|false,"msg":"..."}
 EYLEM (en fazla 6, sırayla; yalnızca bu adlar):
 {"click":ID} {"dclick":ID} {"rclick":ID}
-{"type":"metin","in":ID}  {"key":"ctrl+l"}  {"scroll":-5,"at":ID}
+{"type":"metin"}  {"key":"ctrl+l"}  {"scroll":-5,"at":ID}
 {"open":"chrome"}  {"url":"https://..." ya da "e-devlet"}  {"wait":800}  {"look":1}
 ID = EKRAN listesindeki numara. Listede yoksa {"x":0-1000,"y":0-1000} (görüntüye göre).
 Kurallar:
@@ -11,6 +11,10 @@ Kurallar:
 - Pencere ya da sayfa açan eylemden sonra başka eylem ekleme.
 - Bu eylemler işi bitiriyorsa "end":true. İş zaten bittiyse "a":[] ve "end":true.
 - "msg" yalnızca bitince ya da yapamıyorsan, en fazla 12 kelime.
+- {"type"} odaktaki yere yazar. Önce bir alana tıklamak gerekiyorsa "in":ID ekle; yeniden adlandırma
+  (F2, yeni klasör) ya da zaten odaktaki kutuda "in" verme, yoksa tıklama düzenlemeyi kapatır.
+- Dosya Gezgini: yeni klasör ctrl+shift+n, ad yaz, enter; ad değiştir: öğeye tıkla, F2, yaz, enter.
+- Bitti demeden önce sonucun ekranda göründüğünden emin ol (dosya/klasör adı listede, metin pencerede).
 - Klavye hızlıdır: adres çubuğu ctrl+l, arama ctrl+f, enter ile onayla.
 - Görüntü yoksa listeye göre karar ver; yetmezse {"look":1}.
 - Parola, kart ya da TC kimlik numarası yazma; giriş ekranında dur.
