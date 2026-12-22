@@ -494,4 +494,16 @@ class AgentRuntimeTest {
         val own = chat.copy(packageName = "tr.tubitak.tagent", elements = emptyList())
         assertThat(Prompts.describeScreen(own, privacy = true, ownPackage = "tr.tubitak.tagent")).contains("open ile aç")
     }
+
+    @Test
+    fun `keyboard enter searches freely but asks where it could send`() {
+        val go = decision("""{"a":[{"type":"kahve","in":1,"enter":1}]}""")!!.second
+        assertThat(go).isEqualTo(Action.TypeText("kahve", "1", submit = true))
+        fun field(hint: String, id: String? = null) = UiElement(1, "Yazı alanı", "", hint = hint, editable = true, viewId = id)
+        assertThat(Risk.classify(go, field("YouTube'da arayın"), "x")).isEqualTo(RiskLevel.Medium)
+        assertThat(Risk.classify(go, field("", "com.android.chrome:id/url_bar"), "x")).isEqualTo(RiskLevel.Medium)
+        assertThat(Risk.classify(go, field("Mesaj"), "com.whatsapp")).isEqualTo(RiskLevel.High)
+        assertThat(Risk.classify(go, field("Araç plakası"), "x")).isEqualTo(RiskLevel.High)
+        assertThat(Risk.classify(go, null, "x")).isEqualTo(RiskLevel.High)
+    }
 }

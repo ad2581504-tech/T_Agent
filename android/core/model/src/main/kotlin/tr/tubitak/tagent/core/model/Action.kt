@@ -47,6 +47,8 @@ sealed interface Action {
     data class TypeText(
         val text: String,
         @SerialName("element_id") val elementId: String? = null,
+        /** Yazdıktan sonra klavyenin Ara/Git tuşuna bas (arama ve adres alanları). */
+        val submit: Boolean = false,
     ) : Action
 
     /** Kaydır: `up`, `down`, `left`, `right`. */
@@ -125,7 +127,7 @@ val Action.requiredCapability: Capability?
 fun Action.describeTr(): String = when (this) {
     is Action.Tap -> if (elementId != null) "$elementId numaralı öğeye dokunuyorum" else "Ekrana dokunuyorum"
     is Action.LongPress -> if (elementId != null) "$elementId numaralı öğeye uzun basıyorum" else "Ekrana uzun basıyorum"
-    is Action.TypeText -> "\"$text\" yazıyorum"
+    is Action.TypeText -> "\"$text\" yazıyorum" + if (submit) " ve Ara'ya basıyorum" else ""
     is Action.Scroll -> when (direction) {
         ScrollDirection.Up -> "Yukarı kaydırıyorum"
         ScrollDirection.Down -> "Aşağı kaydırıyorum"

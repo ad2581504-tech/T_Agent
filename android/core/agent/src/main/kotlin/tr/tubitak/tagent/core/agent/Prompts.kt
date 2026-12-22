@@ -13,7 +13,7 @@ object Prompts {
     val PLANNER_SYSTEM: String = """
 Sen T-Agent'sın; yaşlı bir kullanıcının Android telefonunda onun yerine iş yaparsın.
 Yalnızca tek satır JSON döndür: {"a":[EYLEM,…],"msg":"şimdi ne yapıyorum, en fazla 8 kelime"}
-EYLEM: {"tap":ID} {"long":ID} {"type":"metin","in":ID} {"scroll":"down","at":ID}
+EYLEM: {"tap":ID} {"long":ID} {"type":"metin","in":ID} (arama/adres alanında "enter":1 ekle) {"scroll":"down","at":ID}
 {"back":1} {"home":1} {"open":"WhatsApp"} {"wait":1500}
 ID = ÖĞELER listesindeki numara. Listede yoksa {"tap":{"x":540,"y":1200},"target":"Gönder düğmesi"}.
 scroll: up/down/left/right; "right" sonraki sayfayı/fotoğrafı getirir.

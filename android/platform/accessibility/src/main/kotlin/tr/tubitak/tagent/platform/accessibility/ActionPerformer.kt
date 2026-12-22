@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.delay
@@ -23,7 +24,7 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
     suspend fun perform(action: Action): ActionOutcome = when (action) {
         is Action.Tap -> tap(action.elementId, action.x, action.y, long = false)
         is Action.LongPress -> tap(action.elementId, action.x, action.y, long = true)
-        is Action.TypeText -> type(action.elementId, action.text)
+        is Action.TypeText -> type(action.elementId, action.text).let { if (it.success && action.submit) submit() else it }
         is Action.Scroll -> scroll(action.elementId, action.direction)
         Action.Back -> global(AccessibilityService.GLOBAL_ACTION_BACK)
         Action.Home -> global(AccessibilityService.GLOBAL_ACTION_HOME)
@@ -77,6 +78,14 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         // Alan yazıyı biçimlendirmiş olabilir ("5551234567" → "555 123 45 67"): yalnızca harf ve rakamlar karşılaştırılır.
         fun plain(s: String) = s.filter(Char::isLetterOrDigit)
         return if (now.contains(text.trim()) || plain(text).isNotEmpty() && plain(text) in plain(now)) ActionOutcome(true) else ActionOutcome(false, "Yazı alana ulaşmadı.")
+    }
+
+    /** Klavyenin Ara/Git tuşu (Android 11+), az önce yazılan odaktaki alanda. */
+    private fun submit(): ActionOutcome {
+        val field = service.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        val ok = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            field?.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.id) == true
+        return if (ok) ActionOutcome(true) else ActionOutcome(false, "Yazıldı ama klavyenin Ara tuşuna basılamadı; ekrandaki öneriye ya da arama düğmesine dokun.")
     }
 
     private suspend fun scroll(id: String?, direction: ScrollDirection): ActionOutcome {

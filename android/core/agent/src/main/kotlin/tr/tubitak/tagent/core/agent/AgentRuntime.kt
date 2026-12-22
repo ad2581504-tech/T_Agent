@@ -335,7 +335,7 @@ class AgentRuntime(
                 checkStop()
             }
             if (risk == RiskLevel.High) {
-                val what = target?.label() ?: action.targetName() ?: point?.label() ?: action.describeTr()
+                val what = (action as? Action.TypeText)?.let { "Yaz ve gönder: ${it.text.take(80)}" } ?: target?.label() ?: action.targetName() ?: point?.label() ?: action.describeTr()
                 val d = askConsent(
                     "\"$what\" adımını yapayım mı?",
                     thought.ifBlank { "Bu adım geri alınamayabilir (gönderme, arama, silme, ödeme gibi)." },
@@ -676,7 +676,7 @@ class AgentRuntime(
                     ?: Action.Tap(elementId = first.id("tap"))
                 "long" in first -> point("long")?.let { Action.LongPress(x = it.first, y = it.second, target = target) }
                     ?: Action.LongPress(elementId = first.id("long"))
-                "type" in first -> Action.TypeText(first.str("type") ?: return null, first.id("in"))
+                "type" in first -> Action.TypeText(first.str("type") ?: return null, first.id("in"), submit = (first["enter"] as? JsonPrimitive)?.contentOrNull in setOf("1", "true"))
                 "scroll" in first -> Action.Scroll(
                     when (first.str("scroll")) {
                         "up" -> ScrollDirection.Up

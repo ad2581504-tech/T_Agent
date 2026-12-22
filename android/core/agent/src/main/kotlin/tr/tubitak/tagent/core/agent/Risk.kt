@@ -20,6 +20,7 @@ object Risk {
 
     /** "Ara" Türkçede hem "arama yap" hem "telefon et" demektir; yalnızca arama uygulamalarında ve çağrı düğmelerinde yüksek risk. */
     private val CALL_WORDS = listOf("sesli ara", "görüntülü ara", "voice call", "video call", "call", "aramayı başlat", "ara").map(::fold)
+    private val SEARCH = Regex("(^|[^\\p{L}])(ara|arama|arayin|aratin|search\\p{L}*|url)(?!\\p{L})")
     private val CALL_PACKAGES = listOf("dialer", "phone", "contacts", "telecom", "incallui")
 
     /** Türkçe küçültme "CONFIRM"ü "confırm" yapar: ı ile i aynı sayılır. */
@@ -38,8 +39,14 @@ object Risk {
                 else -> RiskLevel.Low
             }
         }
-        is Action.TypeText -> RiskLevel.Medium
+        // Klavyenin tuşu arama alanında aratır; başka alanda (sohbet, form) gönderebilir: orada her seferinde sorulur.
+        is Action.TypeText -> if (action.submit && !isSearch(target)) RiskLevel.High else RiskLevel.Medium
         else -> RiskLevel.Low
+    }
+
+    private fun isSearch(target: UiElement?): Boolean {
+        val label = fold(listOfNotNull(target?.hint, target?.viewId?.substringAfter(":id/")?.replace('_', ' ')).joinToString(" "))
+        return SEARCH.containsMatchIn(label)
     }
 
     private fun isCall(label: String, packageName: String?): Boolean {
