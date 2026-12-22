@@ -36,6 +36,10 @@ import tr.tubitak.tagent.core.safety.SensitiveApps
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
+/** Görev kaydına yazılacak metin: tırnak içindeki adlar/yazılar ve iki noktadan sonraki listeler çıkarılır. */
+internal fun logSafe(s: String): String =
+    Redaction.mask(s.replace(Regex("[\"“][^\"”]*[\"”]"), "\"…\"").replace(Regex(": .*"), "…")).take(120)
+
 /** Çalışma anında okunan ayarlar. */
 data class RuntimeConfig(
     val plannerModel: String,
@@ -100,7 +104,7 @@ class AgentRuntime(
         }
     }
 
-    private class Stop(val state: AgentState, val summary: String) : Exception(summary)
+    private class Stop(val state: AgentState, val summary: String, val fromModel: Boolean = false) : Exception(summary)
 
     override fun start(goal: String): Flow<AgentEvent> = flow {
         killSwitch.reset()
@@ -111,7 +115,7 @@ class AgentRuntime(
             loop(goal, started, steps)
             log("görev bitti: tamamlandı")
         } catch (s: Stop) {
-            log("görev bitti: ${s.state} · ${s.summary.take(120)}")
+            log("görev bitti: ${s.state} · ${if (s.fromModel) "yapay zekâ yapılamaz dedi" else logSafe(s.summary)}")
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.summary, null, steps[0], clock() - started)))
         } catch (e: ModelException) {
@@ -258,7 +262,7 @@ class AgentRuntime(
                     note = "Doğrulayıcı reddetti: $missing. Eksik olanı tamamla."
                     continue
                 }
-                is Action.Fail -> throw Stop(AgentState.Failed, action.reason.ifBlank { "Bu görevi yapamadım." })
+                is Action.Fail -> throw Stop(AgentState.Failed, action.reason.ifBlank { "Bu görevi yapamadım." }, fromModel = true)
                 is Action.SystemCommand -> {
                     note = "system_command kullanılamaz; listedeki eylemlerden birini seç."
                     continue
@@ -405,9 +409,9 @@ class AgentRuntime(
                 typed = true
             }
             if (!outcome.success) queue.clear()
-            log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.take(80)}"}")
+            log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.let(::logSafe)}"}")
             emit(AgentEvent.StepFinished(step, if (outcome.success) StepStatus.Succeeded else StepStatus.Failed))
-            history += "${action.tellTr(target, cfg.privacy)} → " + if (outcome.success) "yapıldı" else "olmadı: ${outcome.detailTr ?: "bilinmeyen hata"}"
+            history += "${action.tellTr(target, cfg.privacy)} → " + if (outcome.success) "yapıldı" else "olmadı: ${(outcome.detailTr ?: "bilinmeyen hata").let { if (cfg.privacy) Redaction.mask(it) else it }}"
             settle(observation)
         }
         throw Stop(AgentState.Failed, "$maxTurns adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin.")
@@ -550,6 +554,8 @@ class AgentRuntime(
             pending.remove(id)
         }
         emit(AgentEvent.ConsentResolved(id, decision))
+        // Onay T-Agent ekranından verildiyse ekran bu durumu görünce uygulamayı yeniden öne getirir.
+        if (decision == ConsentDecision.Approve) emit(AgentEvent.StateChanged(AgentState.Acting))
         return decision
     }
 

@@ -99,6 +99,13 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Sınama komutları (adb am start): DUMP izni adb'de vardır, başka uygulamalarda yoktur. -->
+        <activity-alias
+            android:name=".CommandGate"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:targetActivity=".MainActivity" />
+
         <service
             android:name=".agent.AgentTaskService"
             android:exported="false"

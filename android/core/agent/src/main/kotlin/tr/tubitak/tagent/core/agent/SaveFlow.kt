@@ -83,7 +83,7 @@ class SaveFlow(
                 ),
             )
         } catch (s: Stop) {
-            log("hazır akış ${command.id.substringBefore(':')}: ${s.state.name}: ${s.reason.take(120)}")
+            log("hazır akış ${command.id.substringBefore(':')}: ${s.state.name}: ${logSafe(s.reason)}")
             run.end(if (s.state == AgentState.Stopped) StepStatus.Skipped else StepStatus.Failed)
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.reason, null, run.step, clock() - started)))

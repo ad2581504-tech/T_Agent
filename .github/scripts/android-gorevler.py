@@ -59,8 +59,8 @@ def front():
     return m.group(1) if m else "?"
 
 
-def app(extra=""):
-    sh(f"am start -W -n {PKG}/{PKG}.app.MainActivity {extra}")
+def app(extra="", screen="MainActivity"):
+    sh(f"am start -W -n {PKG}/{PKG}.app.{screen} {extra}")
 
 
 def setup():
@@ -134,7 +134,7 @@ def run(name, goal, check, expect, typed, limit):
         sh(f"input tap {go['x']} {go['y']}")
     else:
         started = time.time()
-        app(f"-a {PKG}.COMMAND --es command {q(goal)}")
+        app(f"-a {PKG}.COMMAND --es command {q(goal)}", "CommandGate")
     time.sleep(3)
     while running() and time.time() - started < limit:
         approve()
@@ -180,7 +180,8 @@ def installed(pkg):
 
 # (ad, görev, telefondan denetim, T-Agent'ın söylediğinde geçmesi gereken, gereken uygulama)
 FAST = [
-    ("alarm", "Yarın sabah 7'ye alarm kur", lambda w: next_alarm(7, 0), "", None),
+    # "Yarın" denirse 05.00-07.00 arasında (alarm bugün çalacağı için) bilerek kurulmaz.
+    ("alarm", "Sabah 7'ye alarm kur", lambda w: next_alarm(7, 0), "", None),
     ("zamanlayici", "5 dakikalık zamanlayıcı kur", lambda w: "clock" in w, "", None),
     ("takvim", "Takvime cuma günü saat 15'e doktor randevusu ekle", lambda w: events("doktor randevusu"), "", "com.android.calendar"),
     ("hesap", "Hesap makinesinde 125x8 işlemini yap", lambda w: True, "1.000", None),

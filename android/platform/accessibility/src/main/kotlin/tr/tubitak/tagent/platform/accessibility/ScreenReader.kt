@@ -125,7 +125,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
                 role = role(node),
                 text = if (node.isPassword) "••••" else label,
                 hint = (hint?.takeIf { it.isNotEmpty() } ?: desc.takeIf { it.isNotEmpty() && it != label }),
-                clickable = node.isClickable || node.isLongClickable,
+                clickable = (node.isClickable || node.isLongClickable) && node.isEnabled,
                 editable = node.isEditable,
                 scrollable = node.isScrollable,
                 checked = if (node.isCheckable) node.isChecked else null,
@@ -209,7 +209,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
     }
 
     private companion object {
-        const val MAX_NODES = 250
+        const val MAX_NODES = 400
         const val DEEP_NODES = 1500
     }
 }

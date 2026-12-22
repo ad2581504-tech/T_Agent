@@ -14,7 +14,7 @@ state() {
 count() { adb logcat -d -s TAgent:V | grep -c "hizmet bağlandı" || true; }
 
 echo "== Senaryo 1: hazır komut başka uygulamayı açar, ekran paneli görünür =="
-adb shell "am start -n $PKG/$PKG.app.MainActivity -a $PKG.COMMAND --es command 'Alarmları göster'"
+adb shell "am start -n $PKG/$PKG.app.CommandGate -a $PKG.COMMAND --es command 'Alarmları göster'"
 sleep 8
 if ! adb shell pidof $PKG >/dev/null; then
   echo "::error::API $API: hazır komut/panel sırasında uygulama çöktü"

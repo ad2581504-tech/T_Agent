@@ -14,6 +14,8 @@ import android.os.Build
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import tr.tubitak.tagent.core.agent.FastActionExecutor
 import tr.tubitak.tagent.core.agent.FastPath
 import tr.tubitak.tagent.core.agent.FastOutcome
@@ -50,7 +52,7 @@ class AndroidFastActionExecutor(
                 .putExtra(AlarmClock.EXTRA_MESSAGE, "T-Agent")
                 .putExtra(AlarmClock.EXTRA_SKIP_UI, false),
             missing = "Bu telefonda zamanlayıcı kurabilen bir saat uygulaması bulunamadı.",
-        )
+        ).copy(sayTr = "${FastPath.describeDuration(action.seconds)} için zamanlayıcıyı açtım. Geri sayım başlamadıysa başlat (▶) düğmesine dokunun.")
         is FastAction.Dial -> launch(
             Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", action.number, null)),
             missing = "Bu cihazda telefon uygulaması yok.",
@@ -269,7 +271,8 @@ class AndroidFastActionExecutor(
             audio.ringerMode = if (vibrate) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL
             val now = audio.ringerMode
             val ok = now == (if (vibrate) AudioManager.RINGER_MODE_VIBRATE else AudioManager.RINGER_MODE_NORMAL)
-            FastOutcome(true, verified = ok, detailTr = if (vibrate) "Telefon titreşimde." else "Zil sesi açık.")
+            if (!ok) return FastOutcome(false, detailTr = "Telefon zil modunu değiştirmedi. Yan taraftaki ses tuşuna basıp zil simgesinden değiştirebilirsiniz.")
+            FastOutcome(true, verified = true, detailTr = if (vibrate) "Telefon titreşimde." else "Zil sesi açık.")
         } catch (_: SecurityException) {
             FastOutcome(false, detailTr = "\"Rahatsız Etmeyin\" açıkken zil modu değiştirilemiyor. Önce onu kapatın.")
         }
@@ -371,7 +374,7 @@ class AndroidFastActionExecutor(
      * Rehberde kişiyi adıyla bulur ve numarasını tuşlar (aramayı kullanıcı yeşil düğmeyle başlatır).
      * Rehber izni yoksa sonuç ekranında "Rehber iznini ver" düğmesi çıkar.
      */
-    private fun callContact(action: FastAction.CallContact): FastOutcome {
+    private suspend fun callContact(action: FastAction.CallContact): FastOutcome {
         val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
         if (!granted) {
@@ -381,7 +384,7 @@ class AndroidFastActionExecutor(
                 needsPermission = "contacts",
             )
         }
-        val match = Contacts.find(context, action.candidates)
+        val match = withContext(Dispatchers.IO) { Contacts.find(context, action.candidates) }
         if (match == null) {
             if (action.searchIfMissing) return webSearch(action.display)
             return FastOutcome(false, detailTr = "Rehberde \"${action.display}\" adında bir kişi bulamadım. Kişinin rehberde kayıtlı adını yazmayı deneyin.")
@@ -429,9 +432,9 @@ class AndroidFastActionExecutor(
         return try {
             when (change) {
                 VolumeChange.Mute -> {
-                    audio.adjustStreamVolume(stream, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI)
-                    val muted = audio.isStreamMute(stream)
-                    FastOutcome(true, verified = true, detailTr = if (muted) "Ses kapalı." else "Ses tekrar açıldı.")
+                    audio.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, AudioManager.FLAG_SHOW_UI)
+                    if (audio.isStreamMute(stream) || audio.getStreamVolume(stream) == 0) FastOutcome(true, verified = true, detailTr = "Ses kapalı.")
+                    else FastOutcome(false, detailTr = "Telefon sesi kapatmama izin vermedi. Yan taraftaki ses tuşuyla kapatabilirsiniz.")
                 }
                 VolumeChange.Max -> {
                     audio.setStreamVolume(stream, max, AudioManager.FLAG_SHOW_UI)
@@ -462,7 +465,8 @@ class AndroidFastActionExecutor(
     private fun wifi(on: Boolean): FastOutcome {
         val wifi = context.getSystemService(WifiManager::class.java)
         if (wifi != null && wifi.isWifiEnabled == on) {
-            return FastOutcome(true, verified = true, detailTr = if (on) "Wi-Fi zaten açık." else "Wi-Fi zaten kapalı.")
+            val already = if (on) "Wi-Fi zaten açık." else "Wi-Fi zaten kapalı."
+            return FastOutcome(true, verified = true, detailTr = already, sayTr = already)
         }
         val panel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Intent(Settings.Panel.ACTION_WIFI) else Intent(Settings.ACTION_WIFI_SETTINGS)
         return launchFirst(

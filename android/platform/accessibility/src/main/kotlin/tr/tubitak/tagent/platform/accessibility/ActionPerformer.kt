@@ -3,6 +3,7 @@ package tr.tubitak.tagent.platform.accessibility
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.delay
@@ -34,14 +35,17 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         return n.takeIf { it.refresh() }
     }
 
-    private fun center(id: String?): Pair<Float, Float>? {
-        val e = id?.toIntOrNull()?.let { reader.lastElements[it] } ?: return null
-        return ((e.left + e.right) / 2f) to ((e.top + e.bottom) / 2f)
+    /** Düğümün şu anki yeri: eski koordinata dokunulursa yerine gelen başka bir şeye basılabilirdi. */
+    private fun center(n: AccessibilityNodeInfo): Pair<Float, Float>? {
+        val b = Rect().also(n::getBoundsInScreen)
+        return if (b.isEmpty || !n.isVisibleToUser) null else b.exactCenterX() to b.exactCenterY()
     }
 
     private suspend fun tap(id: String?, x: Double?, y: Double?, long: Boolean): ActionOutcome {
         val actionId = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
-        node(id)?.let { n ->
+        val found = node(id)
+        if (id != null && found == null) return ActionOutcome(false, GONE)
+        found?.let { n ->
             var target: AccessibilityNodeInfo? = n
             var hops = 0
             while (target != null && hops < 6) {
@@ -51,13 +55,15 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
                 hops++
             }
         }
-        val point = center(id) ?: if (x != null && y != null) x.toFloat() to y.toFloat() else null
-            ?: return ActionOutcome(false, "Öğe ekranda bulunamadı (ekran değişmiş olabilir).")
+        val point = (if (found != null) center(found) else if (x != null && y != null) x.toFloat() to y.toFloat() else null)
+            ?: return ActionOutcome(false, GONE)
         return gesture(point.first, point.second, point.first, point.second, if (long) 800 else 60)
     }
 
     private suspend fun type(id: String?, text: String): ActionOutcome {
-        val field = node(id)?.takeIf { it.isEditable }
+        val asked = node(id)
+        if (id != null && asked == null) return ActionOutcome(false, GONE)
+        val field = asked?.takeIf { it.isEditable }
             ?: service.rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
             ?: return ActionOutcome(false, "Yazı alanı bulunamadı. Önce yazı alanına dokunun.")
         if (!field.isFocused) field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
@@ -68,7 +74,9 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         delay(150)
         field.refresh()
         val now = field.text?.toString().orEmpty()
-        return if (now.contains(text.trim())) ActionOutcome(true) else ActionOutcome(false, "Yazı alana ulaşmadı (alanda: \"${now.take(40)}\").")
+        // Alan yazıyı biçimlendirmiş olabilir ("5551234567" → "555 123 45 67"): yalnızca harf ve rakamlar karşılaştırılır.
+        fun plain(s: String) = s.filter(Char::isLetterOrDigit)
+        return if (now.contains(text.trim()) || plain(text).isNotEmpty() && plain(text) in plain(now)) ActionOutcome(true) else ActionOutcome(false, "Yazı alana ulaşmadı.")
     }
 
     private suspend fun scroll(id: String?, direction: ScrollDirection): ActionOutcome {
@@ -92,9 +100,16 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
             target = explicit
             while (target != null && !target.isScrollable) target = target.parent
         }
-        val candidates = reader.lastNodes.values.filter { it.isScrollable && it.refresh() }
+        // Dikey kaydırmada yatay sayfalar ve şeritler aday değildir: sayfa değiştirirlerdi.
+        fun sideways(n: AccessibilityNodeInfo) = n.className?.toString().orEmpty().let { "ViewPager" in it || "HorizontalScrollView" in it }
+        if (!horizontal && target != null && sideways(target)) target = null
+        val candidates = reader.lastNodes.values.filter { it.isScrollable && it.refresh() && (horizontal || !sideways(it)) }
         val scrollable = target ?: candidates.firstOrNull { supports(it) } ?: if (!horizontal) candidates.firstOrNull() else null
         if (scrollable != null) {
+            val ids = scrollable.actionList.map { it.id }
+            val opposite = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD else AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+            // Yalnızca ters yöne kayabiliyorsa bu yönde içerik bitmiştir: model aynı kaydırmayı tekrarlamasın.
+            if (!horizontal && opposite in ids && generic !in ids && directional.id !in ids) return ActionOutcome(false, "Listenin sonu: bu yönde başka içerik yok.")
             val ok = if (supports(scrollable)) scrollable.performAction(directional.id) else scrollable.performAction(generic)
             if (ok) return ActionOutcome(true)
         }
@@ -116,6 +131,10 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         }
     }
 
+    private companion object {
+        const val GONE = "Öğe artık ekranda yok (ekran değişmiş olabilir)."
+    }
+
     private fun global(action: Int): ActionOutcome =
         if (service.performGlobalAction(action)) ActionOutcome(true) else ActionOutcome(false, "Sistem tuşu çalışmadı.")
 
@@ -126,7 +145,10 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         }
         val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
-        val ok = suspendCancellableCoroutine { cont ->
+        // Ada, dokunulacak noktanın üstünde olabilir: hareket sürerken dokunmalar altındaki uygulamaya geçer.
+        val overlay = (service as? TAgentAccessibilityService)?.overlay
+        overlay?.setTouchable(false)
+        val ok = try { suspendCancellableCoroutine { cont ->
             val sent = service.dispatchGesture(
                 gesture,
                 object : AccessibilityService.GestureResultCallback() {
@@ -141,6 +163,8 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
                 null,
             )
             if (!sent && cont.isActive) cont.resume(false)
+        } } finally {
+            overlay?.setTouchable(true)
         }
         return if (ok) ActionOutcome(true) else ActionOutcome(false, "Dokunma hareketi uygulanamadı.")
     }

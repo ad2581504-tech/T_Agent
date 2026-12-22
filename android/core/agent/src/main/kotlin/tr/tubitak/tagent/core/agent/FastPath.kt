@@ -605,7 +605,7 @@ object FastPath {
         return FastCommand("timer:$seconds", FastAction.SetTimer(seconds), "$label zamanlayıcı kur", "$label zamanlayıcı başlatıldı.")
     }
 
-    internal fun describeDuration(seconds: Int): String = buildList {
+    fun describeDuration(seconds: Int): String = buildList {
         if (seconds >= 3600) add("${seconds / 3600} saat")
         if (seconds % 3600 >= 60) add("${seconds % 3600 / 60} dakika")
         if (seconds % 60 > 0) add("${seconds % 60} saniye")

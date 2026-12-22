@@ -172,7 +172,7 @@ class MessageFlow(
                 ),
             )
         } catch (s: Stop) {
-            log("mesaj: durdu (${s.state.name}): ${s.reason} | son ekran: ${describe(lastSeen)}")
+            log("mesaj: durdu (${s.state.name}): ${logSafe(s.reason)} | son ekran: ${describe(lastSeen)}")
             if (step > 0) emit(AgentEvent.StepFinished(step, if (s.state == AgentState.Stopped) StepStatus.Skipped else StepStatus.Failed))
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.reason, null, step, clock() - started, needsPermission = s.needsPermission)))
@@ -227,7 +227,7 @@ class MessageFlow(
             pending.remove(id)
         }
         emit(AgentEvent.ConsentResolved(id, decision))
-        emit(AgentEvent.StateChanged(AgentState.Acting))
+        if (decision == ConsentDecision.Approve) emit(AgentEvent.StateChanged(AgentState.Acting))
         return decision
     }
 

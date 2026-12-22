@@ -32,9 +32,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -187,7 +189,7 @@ private fun Expanded(
                 style = TextStyle(color = Island.text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 26.sp),
             )
             state.detail?.let {
-                BasicText(it, style = TextStyle(color = Island.muted, fontSize = 16.sp, lineHeight = 22.sp), modifier = Modifier.padding(top = 4.dp))
+                BasicText(it, style = TextStyle(color = Island.muted, fontSize = 16.sp, lineHeight = 22.sp), modifier = Modifier.padding(top = 4.dp).heightIn(max = 160.dp).verticalScroll(rememberScrollState()))
             }
             Spacer(Modifier.size(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
