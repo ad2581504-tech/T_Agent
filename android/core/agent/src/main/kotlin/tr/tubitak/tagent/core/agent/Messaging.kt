@@ -39,7 +39,7 @@ internal object MessageParser {
 
     /** Kişi olmayan yönelme biçimleri ("Not Defteri'ne", "Google'a"). */
     private val NOT_PERSON = setOf(
-        "defteri", "defter", "not", "notlar", "keep", "google", "chrome", "internet", "whatsapp", "telegram", "instagram",
+        "defteri", "defter", "not", "notlar", "notlarım", "notes", "keep", "takvim", "google", "chrome", "internet", "whatsapp", "telegram", "instagram",
         "facebook", "youtube", "ekran", "kutu", "mesajlar", "rehber", "gruba", "grup", "eczane", "hastane", "polis", "ambulans",
     )
 

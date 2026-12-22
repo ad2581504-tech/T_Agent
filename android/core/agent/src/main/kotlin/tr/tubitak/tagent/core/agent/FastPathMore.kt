@@ -23,10 +23,10 @@ internal object FastPathMore {
         val words = FastPath.normalize(raw).split(' ').filter { it.isNotEmpty() && it !in FastPath.FILLER }.toMutableList()
         while (words.isNotEmpty() && words.last() in FastPath.QUESTION) words.removeAt(words.lastIndex)
         if (words.isEmpty()) return null
+        calculate(raw)?.let { return it }
         // "ve", "sonra" birden fazla iş demektir: modele gider.
         if ("ve" in words || ("sonra" in words && "öğleden" !in words)) return null
         return emergency(words)
-            ?: calculate(words)
             ?: timeIntent(words)
             ?: youtube(raw, words)
             ?: navigate(raw, words)
@@ -57,11 +57,32 @@ internal object FastPathMore {
         "artı" to '+', "+" to '+', "eksi" to '-', "-" to '-', "çarpı" to '*', "x" to '*', "*" to '*', "kere" to '*', "kez" to '*',
         "bölü" to '/', "/" to '/', "÷" to '/',
     )
-    private val CALC_TAIL = setOf("kaç", "eder", "ediyor", "yapar", "yapıyor", "nedir", "ne", "hesapla", "hesaplar", "=", "sonuç", "sonucu")
+    private val CALC_TAIL = setOf(
+        "kaç", "eder", "ediyor", "yapar", "yapıyor", "nedir", "ne", "hesapla", "hesaplar", "sonuç", "sonucu",
+        "sonucunu", "işlemini", "işlemi", "hesabını", "yap", "bul", "söyle", "çöz",
+    )
+    private val CALC_APP = Regex("^hesap\\s*makine(?:si)?(?:nde|nden|yle|ni|\\s+ile)?\\s+(?:(?:aç|açıp|açar)\\s+)?(?:ve\\s+|sonra\\s+)?")
 
-    /** "125 çarpı 48", "15 artı 27 kaç eder", "250'nin yüzde 18'i", "yüzde 18'i 250". Sonuç telefonda hesaplanır. */
-    private fun calculate(words: List<String>): FastCommand? {
-        val w = words.dropWhile { it == "hesapla" || it == "hesap" }.dropLastWhile { it in CALC_TAIL }
+    /** İşaretleri sözcüğe çevirir: "125x8", "125 * 8", "12,5+3" → "125 çarpı 8" … */
+    private fun spellOperators(raw: String): String = raw
+        .replace(Regex("(?<=\\d),(?=\\d)"), ".")
+        .replace(Regex("(?<=\\d)\\s*[xX×*]\\s*(?=\\d)"), " çarpı ")
+        .replace(Regex("(?<=\\d)\\s*[/÷]\\s*(?=\\d)"), " bölü ")
+        .replace(Regex("(?<=\\d)\\s*\\+\\s*(?=\\d)"), " artı ")
+        .replace(Regex("(?<=\\d)\\s*[-−–]\\s*(?=\\d)"), " eksi ")
+        .replace('=', ' ')
+
+    /**
+     * "125 çarpı 48", "125x8", "15 artı 27 kaç eder", "250'nin yüzde 18'i". Sonuç telefonda hesaplanır.
+     * "Hesap makinesinde 125x8 yap" denirse aynı işlem hesap makinesinin tuşlarıyla da yapılır.
+     */
+    private fun calculate(raw: String): FastCommand? {
+        if (Regex("\\d:\\d|(?:^|\\D)0\\d").containsMatchIn(raw)) return null // saat ya da telefon numarası
+        val norm = FastPath.normalize(spellOperators(raw))
+        val inCalculator = CALC_APP.containsMatchIn(norm)
+        val w = norm.replace(CALC_APP, "").split(' ')
+            .filter { it.isNotEmpty() && it !in FastPath.FILLER && it !in FastPath.QUESTION }
+            .dropWhile { it == "hesapla" || it == "hesap" }.dropLastWhile { it in CALC_TAIL }
         if (w.isEmpty() || w.size > 9) return null
         percent(w)?.let { return it }
         if (w.size < 3 || w.size % 2 == 0) return null
@@ -91,8 +112,16 @@ internal object FastPathMore {
             append(fmt(nums[0]))
             ops.forEachIndexed { k, op -> append(' ').append(SYMBOL[op]).append(' ').append(fmt(nums[k + 1])) }
         }
-        return say("$expr = ${fmt(result)}", "calc")
+        val text = "$expr = ${fmt(result)}"
+        if (!inCalculator) return say(text, "calc")
+        val keys = buildString {
+            append(plain(nums[0]))
+            ops.forEachIndexed { k, op -> append(SYMBOL[op]).append(plain(nums[k + 1])) }
+        }
+        return FastCommand("calc:app", FastAction.Calculate(keys, text, plain(result)), "Hesap makinesinde $expr işlemini yap", "$text.")
     }
+
+    private fun plain(v: BigDecimal): String = v.stripTrailingZeros().toPlainString()
 
     private val SYMBOL = mapOf('+' to "+", '-' to "−", '*' to "×", '/' to "÷")
 
@@ -113,7 +142,7 @@ internal object FastPathMore {
         val t = token.substringBefore('\'')
         val cleaned = when {
             Regex("^\\d{1,3}([.:]\\d{3})+$").matches(t) -> t.replace(".", "").replace(":", "")
-            else -> t.replace(',', '.')
+            else -> t.replace(',', '.').replace(':', '.') // normalize() "2.5"i "2:5" yapar
         }
         if (!Regex("^-?\\d+(\\.\\d+)?$").matches(cleaned)) return numberWord(token)?.let { BigDecimal(it) }
         return cleaned.toBigDecimalOrNull()

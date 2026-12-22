@@ -67,8 +67,8 @@ object FastPath {
         /** Yeni not: not uygulaması verilen yazıyla açılır ("Not Defteri'ne 'süt al' yaz", "not al: ilaç saat 9"). */
         data class NewNote(val text: String) : FastAction
 
-        /** İnternette ara ("Google'da hava durumu ara", "hava nasıl"). */
-        data class WebSearch(val query: String) : FastAction
+        /** İnternette ara ("Google'da hava durumu ara", "hava nasıl"). [inChrome]: kullanıcı Chrome'u adıyla istedi. */
+        data class WebSearch(val query: String, val inChrome: Boolean = false) : FastAction
 
         /** Telefonun genel düğmeleri (bildirimler, hızlı ayarlar, ekranı kilitle); yardımcı hizmet gerekir. */
         data class Global(val kind: GlobalKind) : FastAction
@@ -95,6 +95,15 @@ object FastPath {
         /** Telefonun kendisinin hesaplayıp söylediği yanıt (ör. "125 × 48 = 6.000"). İnternet gerekmez, doğrulanmıştır. */
         data class Say(val text: String) : FastAction
 
+        /**
+         * "Hesap makinesinde 125x8 yap": tuşlara hesap makinesinde basılır. [keys] "125×8" biçimindedir;
+         * [text] telefonun kendi hesabı ("125 × 8 = 1.000"), [result] sade sonuç ("1000").
+         */
+        data class Calculate(val keys: String, val text: String, val result: String) : FastAction
+
+        /** Telefonun Android sürümü ve modeli (sistemden okunur, doğrulanmış). */
+        data object DeviceVersion : FastAction
+
         /** Yazıyı başka dile çevir (çeviri sitesi açılır). */
         data class Translate(val text: String, val language: String, val languageTr: String) : FastAction
 
@@ -102,10 +111,10 @@ object FastPath {
         data class Media(val kind: MediaKind) : FastAction
         enum class MediaKind { Play, Pause, Next, Previous }
 
-        /** Bir web sitesini tarayıcıda aç (yalnızca https). */
-        data class OpenUrl(val url: String) : FastAction
+        /** Bir web sitesini tarayıcıda aç (yalnızca https). [inChrome]: kullanıcı Chrome'u adıyla istedi. */
+        data class OpenUrl(val url: String, val inChrome: Boolean = false) : FastAction
 
-        /** Takvim uygulamasını etkinlik bilgisiyle aç; kaydı kullanıcı yapar. */
+        /** Takvim uygulamasını etkinlik bilgisiyle aç. Kaydetme onayla yapılır (bkz. [SaveFlow]). */
         data class CalendarEvent(val title: String, val dayOffset: Int, val hour: Int?, val minute: Int) : FastAction
 
         /** Rehberi yeni kişi bilgileriyle aç; kaydı kullanıcı yapar. */
@@ -344,6 +353,7 @@ object FastPath {
     private fun resolveOpen(obj: String): FastCommand? {
         if (':' in obj || '.' in obj || '/' in obj) return null
         val candidates = stripSuffix(obj)
+        if (candidates.isEmpty()) return null // "chrome'da x sitesini": kesme işareti adın sonunda değil
         val known = candidates.firstNotNullOfOrNull { AppAllowlist.resolve(it) }
         if (known != null) {
             if (known.isSettingsPage && candidates.none { it.endsWith("ayarları") && AppAllowlist.resolve(it) == known }) return null
@@ -399,7 +409,14 @@ object FastPath {
      */
     internal val QUOTED = Regex("(?:^|\\s)[$Q](.+)[$Q]\\p{L}{0,4}(?=\\s|$|[.!?])")
 
-    private val NOTE_TARGET = Regex("^(?:google )?(?:not defter|notlar|not|nota|notum|notlarım|keep|ajanda)\\p{L}*$")
+    private val NOTE_TARGET = Regex("^(?:google )?(?:not defter|notlar|not|nota|notum|notlarım|notes|keep|ajanda)\\p{L}*$")
+    /** Tek başına not uygulamasını anlatan yönelmeler ("not" tek başına "not ortalaması" da olabilir). */
+    private val NOTE_PLACE = Regex("^(?:notlara|notlarıma|notlarda|notlarımda|notes\\p{L}{0,3}|keep\\p{L}{0,3})$")
+    private val APP_WORD = Regex("^(?:uygulama|program)\\p{L}*$")
+    private val AND_SAVE = Regex("(?<=\\s(?:yaz|ekle|al))[,\\s]+(?:ve\\s+|sonra\\s+|ardından\\s+)*kaydet\\p{L}*$")
+    private val OTHER_WORK = setOf(
+        "aç", "açıp", "gir", "girip", "git", "gidip", "bak", "bakıp", "tıkla", "bas", "yaz", "yazıp", "gönder", "sil", "kapat", "kaydet", "paylaş",
+    )
     private val WRITE_VERBS = setOf("yaz", "yazar", "yazın", "yazabilir", "yazsana", "ekle", "ekler", "kaydet", "kaydeder", "not")
     private val NOTE_VERBS = setOf("al", "alır", "alabilir", "alın", "et", "eder", "yaz", "düş", "tut")
     private val SEARCH_TARGET = Regex("^(?:google|internet|web|tarayıcı|chrome)\\p{L}*$")
@@ -412,7 +429,8 @@ object FastPath {
      * Yazının kendisi olduğu gibi (büyük/küçük harf korunarak) kullanılır.
      */
     private fun parseText(goal: String): FastCommand? {
-        val raw = goal.trim().trimEnd('.', '!', '?', ' ')
+        // "… yaz ve kaydet": kaydetmek zaten not almanın parçasıdır.
+        val raw = goal.trim().trimEnd('.', '!', '?', ' ').replace(AND_SAVE, "")
         if (raw.isEmpty() || raw.length > MAX_TEXT + 60) return null
         val words = normalize(raw).split(' ').filter { it.isNotEmpty() && it !in FILLER }.toMutableList()
         while (words.isNotEmpty() && words.last() in QUESTION) words.removeAt(words.lastIndex)
@@ -444,9 +462,12 @@ object FastPath {
         } else {
             return parseUnquoted(raw, words)
         }
-        if (text.isEmpty() || text.length > MAX_TEXT || rest.isEmpty() || rest.size > 5) return null
+        if (text.isEmpty() || text.length > MAX_TEXT || rest.isEmpty() || rest.size > 7) return null
         val verb = rest.last()
-        val targets = rest.dropLast(1).filter { it !in setOf("diye", "olarak", "yeni", "bir") }
+        val opensNotes = NOTE_TARGET.matches(rest.first().replace("'", ""))
+        val targets = rest.dropLast(1).filter {
+            it !in setOf("diye", "olarak", "yeni", "bir") && !APP_WORD.matches(it) && !(opensNotes && it in setOf("aç", "açıp", "ve", "içine"))
+        }
         val noteTarget = targets.isNotEmpty() && targets.joinToString(" ").replace("'", "").let { t ->
             NOTE_TARGET.matches(t) || t.split(' ').all { NOTE_TARGET.matches(it) || it == "defteri" || it.startsWith("defter") }
         }
@@ -479,13 +500,26 @@ object FastPath {
                 return text.takeIf { it.isNotBlank() && it.length <= MAX_TEXT }?.let { note(it) }
             }
         }
+        // "notlara çay, şeker, tuz yaz", "Notes uygulamasına süt yaz", "not defterine ekmek ekle"
+        if (NOTE_PLACE.matches(lower[0].replace("'", "")) || (lower[0] == "not" && lower[1].startsWith("defter"))) {
+            var from = if (lower[1].startsWith("defter")) 2 else 1
+            if (from < lower.size && APP_WORD.matches(lower[from])) from++
+            val body = lower.subList(from.coerceAtMost(lower.size), lower.size - 1)
+            // Metnin içinde başka bir iş varsa ("notlara gir ve süt yaz") emin olunamaz.
+            if (lower.last() in WRITE_VERBS - "not" && body.isNotEmpty() && body.none { it in OTHER_WORK }) {
+                val text = tokens.subList(from, tokens.size - 1).joinToString(" ").trim(' ', ':')
+                return text.takeIf { it.isNotBlank() && it.length <= MAX_TEXT }?.let { note(it) }
+            }
+        }
         // "ekmek al diye not al"
         val diye = lower.indexOf("diye")
         if (diye > 0 && lower.size - diye in 3..3 && lower[diye + 1] == "not" && lower.last() in NOTE_VERBS) {
             return note(tokens.take(diye).joinToString(" ")).takeIf { tokens.take(diye).joinToString(" ").length <= MAX_TEXT }
         }
         // "Google'da hava durumu ara", "internette kahve tarifi ara"
-        if (lower.size <= 12 && SEARCH_TARGET.matches(lower[0].replace("'", "")) && lower.last() in SEARCH_VERBS) {
+        if (lower.size <= 12 && SEARCH_TARGET.matches(lower[0].replace("'", "")) && lower.last() in SEARCH_VERBS &&
+            lower.none { it in OTHER_WORK } // "… sitesini aç ve … bul" birden fazla iştir
+        ) {
             val text = tokens.subList(1, tokens.size - 1).joinToString(" ")
             return text.takeIf { it.isNotBlank() && words.size >= 3 }?.let { search(it) }
         }
