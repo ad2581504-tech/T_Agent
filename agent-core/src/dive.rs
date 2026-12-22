@@ -245,10 +245,12 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
     }
     // Yapacak eylem kalmayınca "a" bazen hiç yazılmaz: {"end":true,"msg":"…"}.
     if let Some(obj) = objects.iter().find(|o| {
-        (o.get("end").is_some() || o.get("ok").is_some())
-            && ["calls", "tool_calls", "name"]
-                .iter()
-                .all(|k| o.get(*k).is_none())
+        // Tanınmayan her anahtar bir eylem olabilir; bitti sayılmaz.
+        o.as_object().is_some_and(|m| {
+            (m.contains_key("end") || m.contains_key("ok"))
+                && m.keys()
+                    .all(|k| matches!(k.as_str(), "end" | "ok" | "msg" | "look"))
+        })
     }) {
         return parse_short(obj);
     }
@@ -312,24 +314,31 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
 /// diye bildirilmez. "bulunamadı" bilerek yok: soruya doğru yanıt olabilir.
 fn admits_failure(say: &str) -> bool {
     let s = fold(say);
-    // "kaydedemedim", "silinemedi", "açamıyorum"…
-    s.split(|c: char| !c.is_alphanumeric()).any(|w| {
-        !w.starts_with("bul")
-            && [
-                "amadi", "emedi", "amadim", "emedim", "amiyor", "emiyor", "amiyorum", "emiyorum",
-                "yapamam",
-            ]
+    let words: Vec<&str> = s
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let failed = (0..words.len())
+        .any(|i| words[i] == "başarisiz" && words.get(i + 1).is_none_or(|w| *w == "oldu"));
+    // "kaydedemedim", "silinemedi", "açamıyorum"… ("tespit edilemedi",
+    // "henüz başlamadı" ise bir soruya yanıttır.)
+    failed
+        || words.iter().any(|w| {
+            !w.starts_with("bul")
+                && !matches!(
+                    *w,
+                    "edilemedi" | "başlamadi" | "beklemedi" | "istemedi" | "anlamadi"
+                )
+                && [
+                    "amadi", "emedi", "amadim", "emedim", "amiyor", "emiyor", "amiyorum",
+                    "emiyorum", "yapamam",
+                ]
+                .iter()
+                .any(|e| w.ends_with(e))
+        })
+        || ["tamamlanmadi", "mümkün olmadi", "sonuç yanliş"]
             .iter()
-            .any(|e| w.ends_with(e))
-    }) || [
-        "tamamlanmadi",
-        "işlem başarisiz",
-        "görev başarisiz",
-        "mümkün olmadi",
-        "sonuç yanliş",
-    ]
-    .iter()
-    .any(|w| s.contains(w))
+            .any(|w| s.contains(w))
 }
 
 /// Kısa şemanın eylem anahtarları.
@@ -903,6 +912,7 @@ mod tests {
             (r#"{"a":[],"end":"true","msg":"Bitti"}"#, true, false),
             (r#"{"end":true,"msg":"Bitti"}"#, true, false),
             (r#"{"ok":false,"msg":"olmadı"}"#, false, true),
+            (r#"{"end":true,"look":0}"#, true, false),
             (r#"{"a":[],"end":true,"ok":"false","msg":"x"}"#, true, true),
             (r#"{"a":[],"end":true,"ok":0}"#, true, true),
             (
@@ -914,7 +924,15 @@ mod tests {
             let r = parse_reply(raw).unwrap();
             assert_eq!((r.end, r.failed), (end, failed), "{raw}");
         }
+        for raw in [
+            r#"{"tap":5,"end":true}"#,
+            r#"{"press":"enter","end":true,"msg":"Bitti"}"#,
+        ] {
+            assert!(!parse_reply(raw).is_ok_and(|r| r.end), "{raw}");
+        }
         for say in [
+            "Yükleme başarısız oldu.",
+            "Kaydetme başarısız.",
             "Dosyayı kaydedemedim.",
             "Dosya silinemedi.",
             "Uygulamayı açamadım.",
@@ -926,6 +944,8 @@ mod tests {
         for say in [
             "Son güncelleme başarısız olmuş.",
             "Dosya bulunamadı.",
+            "Virüs tespit edilemedi.",
+            "Toplantı henüz başlamadı.",
             "Not kaydedildi.",
         ] {
             assert!(!admits_failure(say), "{say}");

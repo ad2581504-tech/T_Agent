@@ -407,9 +407,11 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
                 let ext = ext_of(&dst);
                 let no_ext = ext.chars().all(|c| c.is_ascii_digit())
                     || !ext.chars().all(|c| c.is_ascii_alphanumeric());
-                if no_ext && src.extension().is_some() {
+                if no_ext {
                     // Gezgin'de uzantı gizliyken olduğu gibi uzantı korunur.
-                    dst = src.with_file_name(format!("{name}.{}", ext_of(&src)));
+                    if src.extension().is_some() {
+                        dst = src.with_file_name(format!("{name}.{}", ext_of(&src)));
+                    }
                 } else if ext_of(&dst) != ext_of(&src) && !OPENABLE.contains(&ext_of(&dst).as_str())
                 {
                     return Err(format!(
@@ -420,7 +422,9 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
                 }
             }
             // Yalnızca büyük/küçük harf değişimi Windows'ta aynı dosyadır.
-            let same = dst.exists() && src.canonicalize().ok() == dst.canonicalize().ok();
+            let same = dst.exists()
+                && src.to_string_lossy().to_lowercase() == dst.to_string_lossy().to_lowercase()
+                && src.canonicalize().ok() == dst.canonicalize().ok();
             if dst.exists() && !same {
                 return Err(format!("bu ad kullanılıyor: {}", dst.display()));
             }

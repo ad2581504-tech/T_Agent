@@ -191,7 +191,7 @@ pub enum TypeCheck {
 
 /// Karşılaştırma için sadeleştirir: satır sonları, bölünmez boşluk, görünmez
 /// karakterler ve düzeltilen tırnak/tire biçimleri fark sayılmaz.
-fn normalize_text(s: &str) -> String {
+pub fn normalize_text(s: &str) -> String {
     s.replace("\r\n", "\n")
         .chars()
         .filter(|c| {
@@ -336,7 +336,7 @@ pub fn corrupted_len(base: &str, after: &str, typed: &str) -> Option<usize> {
     };
     // Satır sonu eksikse ilk satırlar gönderilmiş (sohbet kutusu) olabilir;
     // yeniden yazmak iletiyi ikinci kez gönderirdi.
-    if t.last() == Some(&'\n') || !plain(typed) {
+    if t.last() == Some(&'\n') || !plain(typed) || own_newline(base, after, typed) {
         return None;
     }
     insertions(base, after)
@@ -350,6 +350,14 @@ pub fn corrupted_len(base: &str, after: &str, typed: &str) -> Option<usize> {
         .map(|i| i.len())
 }
 
+/// Sondaki satır sonu yazıdan mı geldi, düzenleyici mi ekledi, belirsiz mi?
+/// Belirsizken gelen karakterler sayılamaz.
+fn own_newline(base: &str, after: &str, typed: &str) -> bool {
+    normalize_text(after).ends_with('\n')
+        && !normalize_text(base).ends_with('\n')
+        && typed.contains('\n')
+}
+
 /// Karakter sayısı tuş sayısına eşit mi (görünmez/birleştirici karakter yok)?
 fn plain(typed: &str) -> bool {
     normalize_text(typed).chars().count() == typed.replace("\r\n", "\n").chars().count()
@@ -359,7 +367,7 @@ fn plain(typed: &str) -> bool {
 /// açılan uygulama girdinin kalanını düşürebiliyor). Kalan kısım yazılabilir.
 pub fn arrived_prefix(base: &str, after: &str, typed: &str) -> Option<usize> {
     let t: Vec<char> = normalize_text(typed).chars().collect();
-    if !plain(typed) {
+    if !plain(typed) || own_newline(base, after, typed) {
         return None;
     }
     let i = insertions(base, after)
@@ -554,6 +562,7 @@ mod tests {
         assert_eq!(corrupted_len("abcde", "0123444444", "0123456789"), None);
         // Yalnızca gelen kısım silinir, önceki metin kalır.
         assert_eq!(corrupted_len("abcde", "abcde01244", "0123456789"), Some(5));
+        assert_eq!(corrupted_len("eski", "eskiMerhxxa\r", "Mer\nhaba"), None);
         // İlk satırı gönderilmiş ileti yeniden yazılmaz.
         assert_eq!(corrupted_len("", "Nasılsınnn", "Merhaba\nNasılsın?"), None);
     }

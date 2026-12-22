@@ -26,8 +26,8 @@ use agent_core::redaction::mask_text;
 use agent_core::types::{Action, ActionOutcome, ElementRole, MouseButton, ScreenElement};
 
 use super::{
-    arrived_prefix, corrupted_len, is_extended_key, judge_typing, split_combo, typed_exactly, vk,
-    without_selection, TypeCheck,
+    arrived_prefix, corrupted_len, is_extended_key, judge_typing, normalize_text, split_combo,
+    typed_exactly, vk, without_selection, TypeCheck,
 };
 use crate::uia::{self, TextFocus};
 
@@ -331,18 +331,18 @@ impl WindowsExecutor {
 
     /// Bozuk gelen `count` karakteri geri siler; alan yazmadan önceki hâline
     /// (`base`) döndüyse `true`. Not Defteri geç gösterdiği için beklenir.
-    async fn undo_typing(&self, count: usize, base: &str) -> Result<bool> {
+    async fn undo_typing(&self, count: usize, base: &str, id: &[i32]) -> Result<bool> {
         for _ in 0..count {
             self.press_vk(vk::BACK).await?;
         }
-        let plain = |s: &str| s.replace("\r\n", "\n").replace('\r', "\n");
+        let plain = |s: &str| normalize_text(s).trim_end_matches('\n').to_string();
         for _ in 0..8 {
             tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
-            // Okunamayan alan (ör. araya giren parola kutusu) geri alınmış sayılmaz.
-            let Some(now) = uia::focused_info().and_then(|f| f.text) else {
-                continue;
-            };
-            if plain(&now).trim_end_matches('\n') == plain(base).trim_end_matches('\n') {
+            // Okunamayan ya da başka bir alan (araya giren parola kutusu) geri alınmış sayılmaz.
+            let now = uia::focused_info()
+                .filter(|f| f.id == id)
+                .and_then(|f| f.text);
+            if now.is_some_and(|now| plain(&now) == plain(base)) {
                 return Ok(true);
             }
         }
@@ -862,11 +862,23 @@ impl ActionExecutor for WindowsExecutor {
                 }
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
+                let full = target
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let front = uia::foreground_handle();
                 shell_open(&target.to_string_lossy())?;
                 let mut arrived = false;
-                for _ in 0..20 {
+                // Soğuk açılışta belge penceresi 5 sn'yi geçebiliyor (ölçüldü).
+                for _ in 0..45 {
                     tokio::time::sleep(Duration::from_millis(200)).await;
-                    if uia::activate_titled(&name, folder) {
+                    // "Documents" klasörünün başlığı "Belgeler" olabilir: yeni
+                    // gelen klasör penceresi yeterli.
+                    if (folder
+                        && uia::process_in_front("explorer")
+                        && uia::foreground_handle() != front)
+                        || uia::activate_titled(&name, &full, folder, front)
+                    {
                         arrived = true;
                         break;
                     }
@@ -933,6 +945,24 @@ impl ActionExecutor for WindowsExecutor {
                         detail,
                     });
                 }
+                // Hesap Makinesi'nde boşluk, odaktaki düğmeye basar.
+                let compact: String;
+                let text = if uia::process_in_front("calculatorapp") {
+                    compact = text.replace(' ', "");
+                    &compact
+                } else {
+                    text
+                };
+                if let Some(f) = uia::focused_element().filter(|f| would_press(f.role, text)) {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail: format!(
+                            "odak metin alanında değil, \"{}\" öğesinde; hiçbir şey yazılmadı. \
+Önce yazılacak alana tıkla",
+                            f.caption
+                        ),
+                    });
+                }
                 let focus_before = uia::focused_info();
                 if focus_before.as_ref().is_some_and(|f| f.is_password) {
                     tracing::warn!(
@@ -965,6 +995,7 @@ impl ActionExecutor for WindowsExecutor {
                 let arrived = matches!(check, TypeCheck::Corrupted | TypeCheck::Different)
                     .then(|| arrived_prefix(base?, &text_of(&focus_after)?, text))
                     .flatten();
+                let id = before.map(|f| f.id.clone()).unwrap_or_default();
                 if let (Some(n), Some(base)) = (arrived, base) {
                     let rest: String = text.replace("\r\n", "\n").chars().skip(n).collect();
                     Self::refuse_password_focus()?;
@@ -983,7 +1014,7 @@ impl ActionExecutor for WindowsExecutor {
                 if let (TypeCheck::Corrupted, Some(base)) = (&check, base) {
                     let first = text_of(&focus_after).unwrap_or_default();
                     let count = corrupted_len(base, &first, text).unwrap_or(0);
-                    if self.undo_typing(count, base).await? {
+                    if self.undo_typing(count, base, &id).await? {
                         Self::refuse_password_focus()?;
                         self.send_text(text, TYPE_GAP_SLOW_MS).await?;
                         // Alan artık `base`; seçim de kalmadı.
@@ -997,7 +1028,13 @@ impl ActionExecutor for WindowsExecutor {
                             notes.push("ilk yazım bozuk çıktı, silinip yavaş yazıldı".into());
                         }
                     } else {
-                        focus_after = uia::focused_info();
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail: format!(
+                                "metin {label} içine bozuk ulaştı ve geri silindi, ama alanın eski \
+hâline döndüğü doğrulanamadı. Alana bak; yalnızca eksik olanı yaz, var olan metni silme"
+                            ),
+                        });
                     }
                 }
                 let seen = || {
@@ -1186,6 +1223,20 @@ impl WindowsExecutor {
             }
             own
         }
+    }
+}
+
+/// Metindeki Enter/boşluk, odaktaki düğmeye basar ya da liste öğesini açar mı?
+/// (Onaysız basmış olmamak için böyle metin hiç gönderilmez.)
+fn would_press(role: ElementRole, text: &str) -> bool {
+    match role {
+        ElementRole::Button
+        | ElementRole::Checkbox
+        | ElementRole::RadioButton
+        | ElementRole::Hyperlink
+        | ElementRole::MenuItem => text.contains([' ', '\n']),
+        ElementRole::ListItem | ElementRole::TreeItem => text.contains('\n'),
+        _ => false,
     }
 }
 

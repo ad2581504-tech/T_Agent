@@ -2998,7 +2998,7 @@ impl RepeatGuard {
         for s in steps {
             only_waits &= matches!(s, DiveStep::Wait(_));
             advances |= matches!(s, DiveStep::Key(k) if k.iter().any(|k| {
-                matches!(k.to_lowercase().as_str(), "down" | "up" | "left" | "right" | "tab" | "pagedown")
+                matches!(k.to_lowercase().as_str(), "down" | "up" | "left" | "right" | "tab" | "enter" | "pagedown")
             }));
             specific |= matches!(
                 s,

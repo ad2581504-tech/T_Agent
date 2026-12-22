@@ -672,11 +672,15 @@ fn title_names(title: &str, name: &str) -> bool {
 }
 
 /// Başlığında `name` geçen pencere öndeyse ya da öne alınabildiyse `true`.
-/// Belge `Rapor.docx`, açık duran `Rapor` klasörüyle karıştırılmaz.
-pub fn activate_titled(name: &str, folder: bool) -> bool {
+/// Belge `Rapor.docx`, açık duran `Rapor` klasörüyle ya da açmadan önce önde
+/// olan (`before`) "Rapor - …" penceresiyle karıştırılmaz.
+pub fn activate_titled(name: &str, full: &str, folder: bool, before: isize) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
     let hit = |h: windows::Win32::Foundation::HWND| {
-        is_folder_window(h) == folder && title_names(&window_title(h), name)
+        let title = window_title(h);
+        is_folder_window(h) == folder
+            && title_names(&title, name)
+            && (h.0 as isize != before || title_names(&title, full))
     };
     if hit(unsafe { GetForegroundWindow() }) {
         return true;

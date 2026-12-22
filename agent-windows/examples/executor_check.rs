@@ -186,6 +186,13 @@ async fn main() {
         focus.is_some_and(|f| f.app.eq_ignore_ascii_case("explorer")
             && f.role != agent_core::types::ElementRole::Edit)
     );
+    // Metindeki Enter seçili öğeyi açmamalı.
+    let before = uia::foreground_handle();
+    let ok = act!(text("\nx"));
+    check!(
+        "liste öğesine Enter gönderilmez",
+        !ok && uia::foreground_handle() == before
+    );
     // Önde başka bir klasör açıkken istenen klasör gerçekten öne gelmeli.
     act!(open("downloads"));
     let front = uia::window_list()

@@ -1138,8 +1138,8 @@ fn normalize_expression(expr: &str) -> Option<(String, String)> {
     // başka bir sayıya dönüşmesin.
     let grouped = |n: &str| {
         let mut parts = n.split('.');
-        let head = parts.next().unwrap_or_default().len();
-        (1..=3).contains(&head) && parts.all(|p| p.len() == 3)
+        let head = parts.next().unwrap_or_default();
+        (1..=3).contains(&head.len()) && !head.starts_with('0') && parts.all(|p| p.len() == 3)
     };
     if expr
         .split(|c: char| !c.is_ascii_digit() && c != '.')
@@ -1688,6 +1688,7 @@ mod tests {
         assert_eq!(typed("2*3+4").as_deref(), Some("2*3+4="));
         for g in [
             "3.5 * 2",
+            "0.125 * 8",
             "12.05.2026 - 01.05.2026",
             "19.99 * 3",
             "2+3*4",
