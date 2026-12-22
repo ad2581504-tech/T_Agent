@@ -155,7 +155,8 @@ type Action =
   | { type: 'wait'; ms: number }
   | { type: 'open_app'; app: string }
   | { type: 'open_url'; url: string; browser?: string | null }
-  | { type: 'file'; op: 'mkdir' | 'new_file'; path: string }
+  | { type: 'file'; op: 'mkdir'; path: string }
+  | { type: 'file'; op: 'new_file'; path: string; text: string }
   | { type: 'file'; op: 'move' | 'copy'; from: string[]; to: string }
   | { type: 'file'; op: 'rename'; path: string; name: string }
   | { type: 'open_path'; path: string }
@@ -1785,7 +1786,7 @@ function describeAction(action: Action): string {
         case 'mkdir':
           return `Klasör oluştur: ${action.path}`;
         case 'new_file':
-          return `Metin dosyası oluştur: ${action.path}`;
+          return `Metin dosyası oluştur: ${action.path}${action.text ? ` ("${action.text.slice(0, 80)}${action.text.length > 80 ? '…' : ''}")` : ''}`;
         case 'move':
         case 'copy':
           return `${action.op === 'move' ? 'Taşı' : 'Kopyala'} (${action.from.length} öğe): ${action.from.join(', ')} → ${action.to}`;

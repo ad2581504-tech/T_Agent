@@ -182,9 +182,12 @@ impl RiskClassifier {
                 c.requires_modal = true;
                 c.reasons.push(match element {
                     Some(e) if !e.caption.trim().is_empty() => {
-                        format!("Seçili öğe silinecek: \"{}\"", e.caption.trim())
+                        format!(
+                            "Seçili öğe(ler) silinecek. Odaktaki: \"{}\"",
+                            e.caption.trim()
+                        )
                     }
-                    _ => "Seçili öğe silinecek.".into(),
+                    _ => "Seçili öğe(ler) silinecek.".into(),
                 });
                 return c;
             }

@@ -720,6 +720,20 @@ fn describes_text(folded: &str) -> bool {
         "şunları",
         "bunu",
         "bir",
+        "iki",
+        "üç",
+        "dört",
+        "beş",
+        "altı",
+        "yedi",
+        "sekiz",
+        "dokuz",
+        "on",
+        "kere",
+        "kez",
+        "defa",
+        "harfle",
+        "harflerle",
     ];
     let words: Vec<&str> = folded
         .split(|c: char| c.is_whitespace() || matches!(c, ',' | ':' | ';' | '.'))
@@ -728,8 +742,15 @@ fn describes_text(folded: &str) -> bool {
     words.len() > 6
         || words.iter().any(|w| {
             WORDS.contains(w)
-                || (w.chars().count() > 5 && (w.ends_with("arak") || w.ends_with("erek")))
+                || (w.chars().count() > 5
+                    && ["arak", "erek", "daki", "deki", "taki", "teki", "ünkü"]
+                        .iter()
+                        .any(|e| w.ends_with(e)))
         })
+        // "saati yaz", "İstiklal Marşı'nı yaz": belirtili nesne, üretilecek metin.
+        || words
+            .last()
+            .is_some_and(|w| w.chars().count() >= 4 && w.ends_with(['ı', 'i', 'u', 'ü']))
 }
 
 /// "Not Defteri'ne "Merhaba" yaz", "Not Defteri'ni aç ve merhaba yaz" …
@@ -789,12 +810,16 @@ fn match_notepad_typing(goal: &str) -> Option<FastCommand> {
             .iter()
             .any(|w| l.contains(w))
             || describes_text(&l)
+            // Metnin yalnızca bir kısmı tırnaklı: `üç kere "merhaba"`.
+            || text.contains(['"', '“', '”', '«'])
         {
             return None;
         }
     }
     // `"süt" ve "ekmek"`: birden çok tırnaklı metin; ne istendiği belirsiz.
-    if text != raw.trim() && text.contains(['"', '“', '”']) {
+    if text != raw.trim()
+        && (text.contains(['"', '“', '”']) || (text.contains("' ") && text.contains(" '")))
+    {
         return None;
     }
     let n = text.chars().count();
@@ -855,7 +880,9 @@ fn match_calculation(goal: &str) -> Option<FastCommand> {
             let expr = phrase_expression(&expr).unwrap_or(expr);
             normalize_expression(&words_to_operators(&expr))?
         };
-        let value = eval_expression(&typed)?;
+        // Hesap Makinesi işlem önceliği ve parantez bilmez; sonucu değişecek
+        // işlem adım adım yapılsın diye modele gider.
+        let value = eval_expression(&typed).filter(|v| keyed_result(&typed) == Some(*v))?;
         (typed, display, value)
     };
     let shown = format_tr(value);
@@ -1107,6 +1134,19 @@ fn percent_expression(expr: &str) -> Option<(String, String)> {
 /// İfadeyi hesap makinesine yazılacak biçime çevirir: yalnızca rakam,
 /// `+ - * /` ve parantez. (yazılacak, gösterilecek) döner.
 fn normalize_expression(expr: &str) -> Option<(String, String)> {
+    // Nokta yalnızca binlik ayırıcıysa (1.000) atılır; 3.5 ya da 12.05.2026
+    // başka bir sayıya dönüşmesin.
+    let grouped = |n: &str| {
+        let mut parts = n.split('.');
+        let head = parts.next().unwrap_or_default().len();
+        (1..=3).contains(&head) && parts.all(|p| p.len() == 3)
+    };
+    if expr
+        .split(|c: char| !c.is_ascii_digit() && c != '.')
+        .any(|n| n.contains('.') && !grouped(n))
+    {
+        return None;
+    }
     let mut typed = String::new();
     let mut display = String::new();
     let mut has_op = false;
@@ -1139,6 +1179,35 @@ fn normalize_expression(expr: &str) -> Option<(String, String)> {
         typed.push(t);
     }
     (has_op && has_digit && typed.len() <= 60).then(|| (typed, display.trim().to_string()))
+}
+
+/// Tuşlar sırayla basılınca standart Hesap Makinesi'nin göstereceği sonuç
+/// (öncelik yok, parantez yok sayılır, art arda işlemde sonuncusu geçerli).
+fn keyed_result(typed: &str) -> Option<i128> {
+    let (mut acc, mut op, mut n) = (0i128, '+', String::new());
+    for c in typed
+        .chars()
+        .filter(|c| !matches!(c, '(' | ')'))
+        .chain(['='])
+    {
+        if c.is_ascii_digit() {
+            n.push(c);
+            continue;
+        }
+        if !n.is_empty() {
+            let v: i128 = n.parse().ok()?;
+            n.clear();
+            acc = match op {
+                '+' => acc.checked_add(v)?,
+                '-' => acc.checked_sub(v)?,
+                '*' => acc.checked_mul(v)?,
+                _ if v != 0 && acc % v == 0 => acc / v,
+                _ => return None,
+            };
+        }
+        op = c;
+    }
+    Some(acc)
 }
 
 /// Tam sayı aritmetiği; bölme tam çıkmazsa `None` (modele bırakılır).
@@ -1606,6 +1675,29 @@ mod tests {
     }
 
     #[test]
+    fn sums_the_calculator_would_get_wrong_go_to_the_model() {
+        let typed = |g: &str| {
+            match_goal(&format!("Hesap Makinesi'nde {g} hesapla")).map(|c| {
+                match &c.steps[2].action {
+                    Action::TypeText { text, .. } => text.clone(),
+                    other => panic!("{other:?}"),
+                }
+            })
+        };
+        assert_eq!(typed("1.250 + 750").as_deref(), Some("1250+750="));
+        assert_eq!(typed("2*3+4").as_deref(), Some("2*3+4="));
+        for g in [
+            "3.5 * 2",
+            "12.05.2026 - 01.05.2026",
+            "19.99 * 3",
+            "2+3*4",
+            "4*(2+3)",
+        ] {
+            assert_eq!(typed(g), None, "{g}");
+        }
+    }
+
+    #[test]
     fn notepad_requests_that_describe_a_text_go_to_the_model() {
         for goal in [
             "Not Defteri'ne 1'den 5'e kadar sayıları yaz",
@@ -1614,6 +1706,13 @@ mod tests {
             "Not Defteri'ne virgülle ayırarak elma armut yaz",
             "Not Defteri'ne \"süt\" ve \"ekmek\" kelimelerini yaz",
             "Not Defteri'ne \"süt\" ve \"ekmek\" yaz",
+            "Not Defteri'ne 'süt' ve 'ekmek' yaz",
+            "Not Defteri'ne üç kere \"merhaba\" yaz",
+            "Not Defteri'ne \"merhaba\" kelimesini 3 kere yaz",
+            "Not Defteri'ne beş meyve yaz",
+            "Not Defteri'ne bugünkü hava durumunu yaz",
+            "Not Defteri'ne saati yaz",
+            "Not Defteri'ne İstiklal Marşı'nı yaz",
         ] {
             assert_eq!(match_goal(goal), None, "{goal}");
         }

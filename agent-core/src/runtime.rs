@@ -1841,7 +1841,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             session.start(goal);
             note
         } else {
-            format!("YENİ İSTEK: {goal}")
+            format!("YENİ İSTEK: {goal}\n{note}")
         };
 
         let mut st = LoopState::default();
@@ -2026,7 +2026,10 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     && !reply.end
                     && !reply.failed
                     && !reply.say.ends_with('?')
-                    && (reply.look || reply.say.is_empty() || raw.contains("\"a\""));
+                    && (reply.look
+                        || reply.say.is_empty()
+                        || raw.contains("\"a\"")
+                        || raw.contains("\"end\""));
                 if undecided {
                     idle += 1;
                     if idle > MAX_IDLE_TURNS {
@@ -2034,9 +2037,11 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                             "Ajan bir sonraki adıma karar veremedi; görev tamamlanmadı.".into(),
                         ));
                     }
-                    let had_image = obs.image.is_some();
-                    look = !had_image;
-                    pending = if had_image {
+                    // İlk istek ayrıntılı (geniş) görüntüyü getirir; o da
+                    // verildiyse bakmak yeni bilgi vermez.
+                    let had_detail = shot == Some(LOOK_IMAGE_WIDTH);
+                    look = !had_detail;
+                    pending = if had_detail {
                         "NOT: görüntü zaten verildi. Şimdi bir eylem ver; iş bittiyse \
 \"end\":true, yapılamıyorsa \"ok\":false."
                             .into()
@@ -2126,6 +2131,16 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     } else {
                         reply.say
                     });
+                }
+                // Hiçbiri uygulanamayan adımlar (yanlış numara, bozuk yol).
+                if steps.is_empty() && !results.is_empty() {
+                    failures += 1;
+                    if failures >= self.config.max_consecutive_failures {
+                        break 'run Err(AgentError::Action(format!(
+                            "art arda {failures} yanıt uygulanamadı: {}",
+                            results.join(" | ")
+                        )));
+                    }
                 }
                 let repeated = repeats.seen(steps.iter().map(|(ds, _, _)| ds), sig);
                 if repeated >= MAX_REPEATS {
@@ -2970,8 +2985,8 @@ struct RepeatGuard {
 
 impl RepeatGuard {
     /// Bu dizinin kaçıncı kez verildiği. Tekrarı doğal olan adımlar
-    /// (kaydırma, bekleme, gezinme tuşları, "sonraki" tıklaması) ancak ekran da
-    /// aynıysa tekrar sayılır.
+    /// (kaydırma, gezinme tuşları, "sonraki" tıklaması, "Evet" yazıp alt satıra
+    /// geçme) ancak ekran da aynıysa tekrar sayılır; salt bekleme hiç sayılmaz.
     fn seen<'a>(
         &mut self,
         steps: impl Iterator<Item = &'a crate::dive::DiveStep>,
@@ -2979,8 +2994,12 @@ impl RepeatGuard {
     ) -> u32 {
         use crate::dive::DiveStep;
         let mut key = String::new();
-        let mut specific = false;
+        let (mut specific, mut advances, mut only_waits) = (false, false, true);
         for s in steps {
+            only_waits &= matches!(s, DiveStep::Wait(_));
+            advances |= matches!(s, DiveStep::Key(k) if k.iter().any(|k| {
+                matches!(k.to_lowercase().as_str(), "down" | "up" | "left" | "right" | "tab" | "pagedown")
+            }));
             specific |= matches!(
                 s,
                 DiveStep::Text(_)
@@ -2991,10 +3010,10 @@ impl RepeatGuard {
             );
             key.push_str(&format!("{s:?};"));
         }
-        if key.is_empty() {
+        if key.is_empty() || only_waits {
             return 0;
         }
-        if !specific {
+        if !specific || advances {
             key.push_str(&screen.to_string());
         }
         let n = self.batches.entry(key).or_insert(0);
@@ -4201,6 +4220,41 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn dive_allows_waiting_and_filling_rows() {
+        // Aynı ekranda bekleme döngü değildir.
+        let mut replies = vec![r#"{"a":[{"wait":1}],"end":false}"#; 8];
+        replies.push(r#"{"a":[],"end":true,"msg":"İndi"}"#);
+        replies.push(r#"{"a":[],"end":true,"msg":"İndi"}"#);
+        let (rt, _p, _e, _rx) = dive_runtime(replies);
+        assert_eq!(rt.run_goal("indirmeyi bekle".into()).await.unwrap(), "İndi");
+        // Her satırda ekran değişiyorsa aynı metni alt alta yazmak da değildir.
+        let values: Vec<String> = (0..80).map(|i| format!("v{i}")).collect();
+        let values: Vec<&str> = values.iter().map(String::as_str).collect();
+        let mut replies = vec![r#"{"a":[{"type":"Evet"},{"key":"down"}],"end":false}"#; 8];
+        replies.push(r#"{"a":[],"end":true,"msg":"Doldu"}"#);
+        replies.push(r#"{"a":[],"end":true,"msg":"Doldu"}"#);
+        let (rt, provider, _e, _o, _rx) = runtime_with(replies, FakeParser::with_values(&values));
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            ..rt.settings()
+        });
+        assert_eq!(rt.run_goal("sütunu doldur".into()).await.unwrap(), "Doldu");
+        let requests = provider.requests.lock().unwrap();
+        assert!(requests
+            .iter()
+            .all(|r| !r.messages.last().unwrap().text().contains("DÖNGÜ")));
+    }
+
+    #[tokio::test]
+    async fn dive_stops_when_no_step_can_be_applied() {
+        let (rt, provider, executor, _rx) =
+            dive_runtime(vec![r#"{"a":[{"click":999}],"end":false}"#; 8]);
+        assert!(rt.run_goal("tıkla".into()).await.is_err());
+        assert_eq!(provider.requests.lock().unwrap().len(), 3);
+        assert!(executor.actions.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
     async fn dive_file_step_finishes_without_a_second_turn() {
         let (rt, provider, executor, _rx) = dive_runtime(vec![
             r#"{"a":[{"mkdir":"Masaüstü/Okul"},{"move":"Masaüstü/a.txt","to":"Masaüstü/Okul"}],"end":true,"msg":"Taşındı"}"#,
@@ -4251,6 +4305,19 @@ mod tests {
             .unwrap()
             .text();
         assert!(first.contains("hızlı komut denendi"), "{first}");
+        // Devam isteğinde de model yazmanın bir kez denendiğini görür.
+        rt.continue_goal("Not Defteri'ne \"selam\" yaz".into())
+            .await
+            .unwrap();
+        let last = provider
+            .requests
+            .lock()
+            .unwrap()
+            .last()
+            .unwrap()
+            .messages
+            .clone();
+        assert!(last.last().unwrap().text().contains("hızlı komut denendi"));
         // Ekran izni yoksa yeni izin istenmez, hata olduğu gibi döner.
         let (rt, provider, executor, _rx) = dive_runtime(vec![]);
         rt.permissions

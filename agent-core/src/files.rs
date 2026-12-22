@@ -89,12 +89,23 @@ fn valid_name(n: &str) -> bool {
         && !n.chars().any(char::is_control)
         // "Ad.{GUID}" klasörleri kabukta başka bir nesne olarak açılır.
         && !n.contains(".{")
+        && !reserved(n)
+}
+
+/// Windows'un aygıt adları (`NUL.txt` bile aygıttır).
+fn reserved(n: &str) -> bool {
+    let stem = n.split('.').next().unwrap_or(n).trim_end().to_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || (stem.len() == 4
+            && (stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.ends_with(|c: char| c.is_ascii_digit()))
 }
 
 /// Modelin verdiği yolu mutlak yerel yola çevirir; dosya sistemine bakmaz.
 pub fn resolve(raw: &str, roots: &Roots) -> Result<PathBuf, String> {
     let raw = raw.trim().trim_matches('"').trim();
-    if raw.starts_with("\\\\") || raw.starts_with("//") {
+    // Windows `/\sunucu` ve `\/sunucu` yollarını da ağ yolu sayar.
+    if raw.chars().take_while(|c| matches!(c, '\\' | '/')).count() >= 2 {
         return Err("ağ yolu kullanılamaz".into());
     }
     let parts: Vec<&str> = raw.split(['\\', '/']).filter(|p| !p.is_empty()).collect();
@@ -208,9 +219,13 @@ fn ensure_not_root(path: &Path, roots: &Roots) -> Result<(), String> {
 
 /// Var olan kaynağı bulur. Uzantı yazılmamışsa ("eski") ve tek aday varsa
 /// onu kullanır; yoksa klasördeki adları hataya ekler ki model düzeltsin.
-fn existing(path: PathBuf) -> Result<PathBuf, String> {
+/// Kullanıcının klasörleri dışındaki adlar listelenmez.
+fn existing(path: PathBuf, roots: &Roots) -> Result<PathBuf, String> {
     if path.exists() {
         return Ok(path);
+    }
+    if ensure_allowed(&path, roots).is_err() {
+        return Err(format!("bulunamadı: {}", path.display()));
     }
     let names: Vec<String> = path
         .parent()
@@ -247,6 +262,13 @@ fn existing(path: PathBuf) -> Result<PathBuf, String> {
 
 fn io_err(e: std::io::Error) -> String {
     format!("dosya sistemi hatası: {e}")
+}
+
+fn taken(dst: &Path) -> String {
+    format!(
+        "hedefte aynı adda öğe var: {}; üzerine yazılmaz",
+        dst.display()
+    )
 }
 
 fn names_of(paths: &[PathBuf]) -> String {
@@ -319,9 +341,9 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
                 ));
             }
             // Önce hepsi denetlenir, sonra uygulanır: yarım kalan iş olmasın.
-            let mut jobs = Vec::new();
+            let mut jobs: Vec<(PathBuf, PathBuf)> = Vec::new();
             for f in from {
-                let src = existing(resolve(f, roots)?)?;
+                let src = existing(resolve(f, roots)?, roots)?;
                 ensure_allowed(&src, roots)?;
                 if moving {
                     ensure_not_root(&src, roots)?;
@@ -330,16 +352,18 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
                     return Err("klasör kopyalama yok; Dosya Gezgini'nde ctrl+c, ctrl+v".into());
                 }
                 let dst = dir.join(src.file_name().ok_or("kaynağın adı yok")?);
-                if dst.exists() || jobs.iter().any(|(_, d)| *d == dst) {
-                    return Err(format!(
-                        "hedefte aynı adda öğe var: {}; üzerine yazılmaz",
-                        dst.display()
-                    ));
+                // Windows'ta ad karşılaştırması harf büyüklüğüne bakmaz.
+                let lower = |p: &Path| p.to_string_lossy().to_lowercase();
+                if dst.exists() || jobs.iter().any(|(_, d)| lower(d) == lower(&dst)) {
+                    return Err(taken(&dst));
                 }
                 jobs.push((src, dst));
             }
             for (i, (src, dst)) in jobs.iter().enumerate() {
-                let r = if moving {
+                // Arada aynı adda bir öğe oluştuysa üzerine yazılmaz.
+                let r = if dst.exists() {
+                    Err(std::io::Error::other(taken(dst)))
+                } else if moving {
                     std::fs::rename(src, dst)
                 } else {
                     std::fs::copy(src, dst).map(|_| ())
@@ -363,7 +387,7 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
             ))
         }
         FileOp::Rename { path, name } => {
-            let src = existing(resolve(path, roots)?)?;
+            let src = existing(resolve(path, roots)?, roots)?;
             ensure_allowed(&src, roots)?;
             ensure_not_root(&src, roots)?;
             // Model bazen yeni adı tam yol olarak verir; aynı klasörse kabul.
@@ -379,18 +403,24 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
             }
             let mut dst = src.with_file_name(name);
             if src.is_file() {
-                // "rapor v1.2" adındaki ".2" uzantı değildir.
-                let no_ext = ext_of(&dst).chars().all(|c| c.is_ascii_digit());
+                // "Dr. Ali", "1.Bölüm" ve "v1.2"deki son parça uzantı değildir.
+                let ext = ext_of(&dst);
+                let no_ext = ext.chars().all(|c| c.is_ascii_digit())
+                    || !ext.chars().all(|c| c.is_ascii_alphanumeric());
                 if no_ext && src.extension().is_some() {
                     // Gezgin'de uzantı gizliyken olduğu gibi uzantı korunur.
                     dst = src.with_file_name(format!("{name}.{}", ext_of(&src)));
                 } else if ext_of(&dst) != ext_of(&src) && !OPENABLE.contains(&ext_of(&dst).as_str())
                 {
-                    return Err(format!("uzantı .{} yapılamaz", ext_of(&dst)));
+                    return Err(format!(
+                        "uzantı .{} yapılamaz; adın sonuna .{} ekle",
+                        ext_of(&dst),
+                        ext_of(&src)
+                    ));
                 }
             }
             // Yalnızca büyük/küçük harf değişimi Windows'ta aynı dosyadır.
-            let same = fold(&src.to_string_lossy()) == fold(&dst.to_string_lossy());
+            let same = dst.exists() && src.canonicalize().ok() == dst.canonicalize().ok();
             if dst.exists() && !same {
                 return Err(format!("bu ad kullanılıyor: {}", dst.display()));
             }
@@ -405,7 +435,7 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
 
 /// Klasör ya da güvenli türde belge açılabilir mi? Mutlak yolu döndürür.
 pub fn openable(raw: &str, roots: &Roots) -> Result<PathBuf, String> {
-    let p = existing(resolve(raw, roots)?)?;
+    let p = existing(resolve(raw, roots)?, roots)?;
     if p.is_dir() || OPENABLE.contains(&ext_of(&p).as_str()) {
         Ok(p)
     } else {
@@ -414,6 +444,13 @@ pub fn openable(raw: &str, roots: &Roots) -> Result<PathBuf, String> {
             ext_of(&p)
         ))
     }
+}
+
+/// "Masaüstü", "İndirilenler" gibi tek başına yazılmış ana klasör adı mı?
+pub fn is_root_name(s: &str) -> bool {
+    [DESKTOP, DOCUMENTS, DOWNLOADS, PICTURES, MUSIC, VIDEOS]
+        .iter()
+        .any(|names| names.iter().any(|n| fold(n) == fold(s.trim())))
 }
 
 /// `open` değeri uygulama adı değil de yol mu?
@@ -532,6 +569,45 @@ mod tests {
             name: "c.txt".into(),
         };
         assert!(run(&missing, &r).unwrap_err().contains("a.txt"));
+        std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn similar_names_never_replace_each_other() {
+        let (base, r) = home("benzer");
+        let d = r.home.join("Masa");
+        for (f, t) in [("sinif.txt", "1"), ("sınıf.txt", "2"), ("a.txt", "3")] {
+            std::fs::write(d.join(f), t).unwrap();
+        }
+        let rn = |path: &str, name: &str| {
+            run(
+                &FileOp::Rename {
+                    path: format!("~/Masa/{path}"),
+                    name: name.into(),
+                },
+                &r,
+            )
+        };
+        assert!(rn("sinif.txt", "sınıf.txt").is_err());
+        assert_eq!(std::fs::read_to_string(d.join("sınıf.txt")).unwrap(), "2");
+        assert!(rn("a.txt", "A.txt").is_ok(), "yalnızca harf büyüklüğü");
+        assert!(rn("A.txt", "Dr. Ali").is_ok() && d.join("Dr. Ali.txt").is_file());
+        assert!(rn("Dr. Ali.txt", "NUL").is_err());
+        std::fs::create_dir_all(d.join("x")).unwrap();
+        std::fs::write(d.join("x/SINIF.txt"), "").unwrap();
+        std::fs::write(d.join("x/Sinif.txt"), "").unwrap();
+        std::fs::create_dir_all(d.join("Hedef")).unwrap();
+        let mv = FileOp::Move {
+            from: vec!["~/Masa/x/Sinif.txt".into(), "~/Masa/sinif.txt".into()],
+            to: "~/Masa/Hedef".into(),
+        };
+        assert!(run(&mv, &r).unwrap_err().contains("üzerine yazılmaz"));
+        assert!(d.join("sinif.txt").exists());
+        for unc in ["/\\sunucu/p/a.pdf", "\\/sunucu/p", "//sunucu/p"] {
+            assert!(openable(unc, &r).unwrap_err().contains("ağ yolu"), "{unc}");
+        }
+        std::fs::write(r.home.join("AppData/gizli.txt"), "").unwrap();
+        assert!(!openable("~/AppData/yok", &r).unwrap_err().contains("gizli"));
         std::fs::remove_dir_all(base).unwrap();
     }
 

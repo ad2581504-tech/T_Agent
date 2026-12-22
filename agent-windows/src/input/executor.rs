@@ -25,7 +25,10 @@ use agent_core::overlay_renderer::{CursorStyle, OverlayRenderer};
 use agent_core::redaction::mask_text;
 use agent_core::types::{Action, ActionOutcome, ElementRole, MouseButton, ScreenElement};
 
-use super::{arrived_prefix, is_extended_key, judge_typing, split_combo, typed_len, vk, TypeCheck};
+use super::{
+    arrived_prefix, corrupted_len, is_extended_key, judge_typing, split_combo, typed_exactly, vk,
+    without_selection, TypeCheck,
+};
 use crate::uia::{self, TextFocus};
 
 use windows::Win32::Foundation::POINT;
@@ -220,7 +223,12 @@ impl WindowsExecutor {
                 _ => type_char(c)?,
             }
             // tokio saati Windows'ta ~15 ms'ye yuvarlanır; kısa aralık için std.
-            std::thread::sleep(Duration::from_millis(gap_ms));
+            let gap = Duration::from_millis(gap_ms);
+            if gap_ms < 15 {
+                std::thread::sleep(gap);
+            } else {
+                tokio::time::sleep(gap).await;
+            }
         }
         Ok(())
     }
@@ -230,7 +238,8 @@ impl WindowsExecutor {
     /// değişmeden kalana kadar beklenir.
     async fn read_typed(
         &self,
-        before: Option<&str>,
+        before: Option<&uia::FocusInfo>,
+        base: Option<&str>,
         typed: &str,
     ) -> (Option<uia::FocusInfo>, TypeCheck) {
         let mut last: Option<String> = None;
@@ -239,7 +248,17 @@ impl WindowsExecutor {
             tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
             let focus = uia::focused_info();
             let text = focus.as_ref().and_then(|f| f.text.clone());
-            let check = judge_typing(before, text.as_deref(), typed);
+            let same_field =
+                matches!((before, &focus), (Some(b), Some(f)) if !b.id.is_empty() && b.id == f.id);
+            let check = if same_field {
+                let old = before.and_then(|b| b.text.as_deref());
+                judge_typing(old, base, text.as_deref(), typed)
+            } else if before.is_some() && typed.contains(['\t', '\n']) {
+                // Sekme/Enter başka alana geçirdi: oradaki metin bizim değil.
+                TypeCheck::Unknown
+            } else {
+                judge_typing(None, None, text.as_deref(), typed)
+            };
             same = if text == last { same + 1 } else { 0 };
             // Metni okunamayan alanda beklemenin yararı yok.
             if check == TypeCheck::Confirmed || text.is_none() || same >= 5 {
@@ -278,8 +297,8 @@ impl WindowsExecutor {
     }
 
     /// Yeni başlayan Not Defteri eski bir notla geldiyse Ctrl+N ile boş
-    /// sekme açar. Boş sekmeye geçildiyse `true`.
-    async fn leave_restored_note(&self) -> Result<bool> {
+    /// sekme açar. Eski not varsa sonucun geçmişe yazılacak açıklaması döner.
+    async fn leave_restored_note(&self) -> Result<Option<&'static str>> {
         let text = || {
             (uia::foreground_process_name().as_deref() == Some("notepad"))
                 .then(|| uia::focused_info().and_then(|f| f.text))
@@ -287,11 +306,11 @@ impl WindowsExecutor {
         };
         // Sekmeler pencereden biraz sonra yüklenir.
         if self.settle_text_focus().await.is_err() {
-            return Ok(false);
+            return Ok(None);
         }
         tokio::time::sleep(Duration::from_millis(300)).await;
         if text().is_none_or(|t| t.trim().is_empty()) {
-            return Ok(false);
+            return Ok(None);
         }
         self.key_event(vk::CONTROL, false)?;
         let pressed = self.press_vk(u16::from(b'N')).await;
@@ -300,21 +319,44 @@ impl WindowsExecutor {
         for _ in 0..15 {
             tokio::time::sleep(Duration::from_millis(100)).await;
             if text().is_some_and(|t| t.trim().is_empty()) {
+                return Ok(Some(
+                    "önceki notlar kendi sekmelerinde duruyor, yeni boş sekmedesin",
+                ));
+            }
+        }
+        Ok(Some(
+            "UYARI: önceki bir not açık; ona karıştırmamak için önce ctrl+n ile yeni sekme aç",
+        ))
+    }
+
+    /// Bozuk gelen `count` karakteri geri siler; alan yazmadan önceki hâline
+    /// (`base`) döndüyse `true`. Not Defteri geç gösterdiği için beklenir.
+    async fn undo_typing(&self, count: usize, base: &str) -> Result<bool> {
+        for _ in 0..count {
+            self.press_vk(vk::BACK).await?;
+        }
+        let plain = |s: &str| s.replace("\r\n", "\n").replace('\r', "\n");
+        for _ in 0..8 {
+            tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
+            // Okunamayan alan (ör. araya giren parola kutusu) geri alınmış sayılmaz.
+            let Some(now) = uia::focused_info().and_then(|f| f.text) else {
+                continue;
+            };
+            if plain(&now).trim_end_matches('\n') == plain(base).trim_end_matches('\n') {
                 return Ok(true);
             }
         }
         Ok(false)
     }
 
-    /// Bozuk yazılan metni geri siler; alan eski hâline döndüyse `true`.
-    async fn undo_typing(&self, text: &str, before: &str) -> Result<bool> {
-        for _ in 0..typed_len(text) {
-            self.press_vk(vk::BACK).await?;
+    /// Yeniden yazmadan önce: araya parola kutusu girdiyse durur.
+    fn refuse_password_focus() -> Result<()> {
+        if Self::typing_blocked_by_password() {
+            return Err(AgentError::Action(
+                "odak parola alanında; yazma ikinci savunma tarafından engellendi".into(),
+            ));
         }
-        tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
-        let now = uia::focused_info().and_then(|f| f.text).unwrap_or_default();
-        // Seçimin üzerine yazıldıysa eski metin geri gelmez, alan boşalır.
-        Ok(now.trim_end() == before.trim_end() || now.trim().is_empty())
+        Ok(())
     }
 
     /// Yazma öncesi ikinci savunma: odak parola alanındaysa `true`.
@@ -658,6 +700,14 @@ impl ActionExecutor for WindowsExecutor {
     }
 
     fn focused(&self) -> Option<ScreenElement> {
+        // Tuş basılırken odak T-Agent'tan geri alınacak; risk denetimi de
+        // o pencerenin öğesini görmeli. Alınamadıysa odak bilinmiyor sayılır.
+        if self.keep_focus_off_self(true) {
+            std::thread::sleep(Duration::from_millis(80));
+            if self.keep_focus_off_self(false) {
+                return None;
+            }
+        }
         uia::focused_element()
     }
 
@@ -695,6 +745,7 @@ impl ActionExecutor for WindowsExecutor {
                     tokio::time::sleep(Duration::from_millis(250)).await;
                 }
                 let before = uia::foreground_process_name();
+                let front = uia::foreground_handle();
                 let new_notepad = target.key == "notepad" && !notepad_running();
                 shell_open(&target.target)?;
                 // Hedef (ya da yeni bir) pencere öne gelene kadar 100 ms aralıkla
@@ -702,13 +753,19 @@ impl ActionExecutor for WindowsExecutor {
                 let mut arrived = false;
                 for i in 0..50 {
                     tokio::time::sleep(Duration::from_millis(100)).await;
-                    let fg = uia::foreground_process_name();
                     arrived = match target.process() {
+                        // Açık duran başka bir klasör, istenen klasör sanılmasın.
+                        Some("explorer") if i < 25 => {
+                            uia::process_in_front("explorer") && uia::foreground_handle() != front
+                        }
                         Some(process) => {
-                            fg.as_deref() == Some(process)
+                            uia::process_in_front(process)
                                 || (i >= 25 && i % 5 == 0 && uia::activate_process(process))
                         }
-                        None => fg.is_some() && fg != before,
+                        None => {
+                            let fg = uia::foreground_process_name();
+                            fg.is_some() && fg != before
+                        }
                     };
                     if arrived || (target.process().is_none() && i >= 30) {
                         break;
@@ -734,11 +791,10 @@ impl ActionExecutor for WindowsExecutor {
                 self.set_last_click(None);
                 // Windows 11 Not Defteri yeni başlarken eski sekmeleri geri
                 // yükler; yazı eski nota karışmasın diye boş sekmeye geçilir.
-                if new_notepad && self.leave_restored_note().await? {
-                    return Ok(done(format!(
-                        "{} açıldı; önceki notlar kendi sekmelerinde duruyor, yeni boş sekmedesin",
-                        target.label
-                    )));
+                if new_notepad {
+                    if let Some(note) = self.leave_restored_note().await? {
+                        return Ok(done(format!("{} açıldı; {note}", target.label)));
+                    }
                 }
                 Ok(done(if arrived || target.process().is_none() {
                     format!("{} açıldı", target.label)
@@ -798,15 +854,19 @@ impl ActionExecutor for WindowsExecutor {
                     }
                 };
                 // Pencere başlığı dosya/klasör adını taşır (uzantı gizli olabilir).
-                let name = target
-                    .file_stem()
-                    .map(|n| n.to_string_lossy().into_owned())
-                    .unwrap_or_default();
+                let folder = target.is_dir();
+                let name = if folder {
+                    target.file_name()
+                } else {
+                    target.file_stem()
+                }
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
                 shell_open(&target.to_string_lossy())?;
                 let mut arrived = false;
                 for _ in 0..20 {
                     tokio::time::sleep(Duration::from_millis(200)).await;
-                    if uia::activate_titled(&name) {
+                    if uia::activate_titled(&name, folder) {
                         arrived = true;
                         break;
                     }
@@ -887,50 +947,79 @@ impl ActionExecutor for WindowsExecutor {
                 self.send_text(text, TYPE_GAP_MS).await?;
 
                 // --- yazma doğrulaması ---
-                let before_text = focus_before.as_ref().and_then(|f| f.text.as_deref());
-                let (mut focus_after, mut check) = self.read_typed(before_text, text).await;
+                let before = focus_before.as_ref();
+                let before_text = before.and_then(|f| f.text.as_deref());
+                // Geri silme ve tamamlama yalnızca, yazının neyin içine
+                // eklendiği kesin biliniyorsa yapılır.
+                let base = before_text
+                    .and_then(|t| without_selection(t, before.and_then(|f| f.selected.as_deref())));
+                let base = base.as_deref();
+                let (mut focus_after, mut check) = self.read_typed(before, base, text).await;
                 let label = focus_after
                     .as_ref()
-                    .or(focus_before.as_ref())
+                    .or(before)
                     .map(|f| f.label.clone())
                     .unwrap_or_else(|| "bilinmeyen öğe".into());
+                let text_of = |f: &Option<uia::FocusInfo>| f.as_ref().and_then(|f| f.text.clone());
                 // Yalnızca baş kısmı geldiyse kalanı yavaşça tamamlanır.
-                let rest = (check != TypeCheck::Confirmed)
-                    .then(|| {
-                        let after = focus_after.as_ref()?.text.as_deref()?;
-                        arrived_prefix(before_text?, after, text)
-                    })
+                let arrived = matches!(check, TypeCheck::Corrupted | TypeCheck::Different)
+                    .then(|| arrived_prefix(base?, &text_of(&focus_after)?, text))
                     .flatten();
-                if let Some(n) = rest {
+                if let (Some(n), Some(base)) = (arrived, base) {
                     let rest: String = text.replace("\r\n", "\n").chars().skip(n).collect();
+                    Self::refuse_password_focus()?;
                     self.send_text(&rest, TYPE_GAP_SLOW_MS).await?;
-                    (focus_after, check) = self.read_typed(before_text, text).await;
-                    notes.push("metnin sonu ilk seferde ulaşmadı, tamamlandı".into());
+                    (focus_after, check) = self.read_typed(before, Some(base), text).await;
+                    if check == TypeCheck::Confirmed {
+                        let now = text_of(&focus_after).unwrap_or_default();
+                        if typed_exactly(base, &now, text) {
+                            notes.push("metnin sonu ilk seferde ulaşmadı, tamamlandı".into());
+                        } else {
+                            // Geciken tuşlar sonradan gelmişse son kısım yinelenir.
+                            check = TypeCheck::Different;
+                        }
+                    }
                 }
-                if check == TypeCheck::Corrupted
-                    && self
-                        .undo_typing(text, before_text.unwrap_or_default())
-                        .await?
-                {
-                    self.send_text(text, TYPE_GAP_SLOW_MS).await?;
-                    (focus_after, check) = self.read_typed(before_text, text).await;
-                    notes.push("ilk yazım bozuk çıktı, silinip yavaş yazıldı".into());
+                if let (TypeCheck::Corrupted, Some(base)) = (&check, base) {
+                    let first = text_of(&focus_after).unwrap_or_default();
+                    let count = corrupted_len(base, &first, text).unwrap_or(0);
+                    if self.undo_typing(count, base).await? {
+                        Self::refuse_password_focus()?;
+                        self.send_text(text, TYPE_GAP_SLOW_MS).await?;
+                        // Alan artık `base`; seçim de kalmadı.
+                        (focus_after, check) = self.read_typed(before, Some(base), text).await;
+                        if check == TypeCheck::Corrupted
+                            && text_of(&focus_after).as_deref() == Some(first.as_str())
+                        {
+                            // İki kez aynı sonuç: uygulama metni kendisi değiştiriyor.
+                            check = TypeCheck::Different;
+                        } else {
+                            notes.push("ilk yazım bozuk çıktı, silinip yavaş yazıldı".into());
+                        }
+                    } else {
+                        focus_after = uia::focused_info();
+                    }
                 }
                 let seen = || {
-                    let t = focus_after
-                        .as_ref()
-                        .and_then(|f| f.text.as_deref())
-                        .unwrap_or_default()
-                        .trim();
+                    // Önce maskelenir: ortadan kesilen kart numarası tanınmazdı.
+                    let t = mask_text(
+                        focus_after
+                            .as_ref()
+                            .and_then(|f| f.text.as_deref())
+                            .unwrap_or_default()
+                            .trim(),
+                    );
                     let skip = t.chars().count().saturating_sub(80);
-                    mask_text(&t.chars().skip(skip).collect::<String>())
+                    t.chars().skip(skip).collect::<String>()
                 };
 
                 // Yedek yol: alan boştu ve SendInput metni ulaştıramadıysa
                 // ValuePattern ile değer atanır (yalnızca boş alanda; içerik ezilmez).
                 if check == TypeCheck::NotDelivered && before_text.is_some_and(|b| b.is_empty()) {
                     let now = uia::set_focused_value(text);
-                    if judge_typing(Some(""), now.as_deref(), text) == TypeCheck::Confirmed {
+                    if judge_typing(Some(""), Some(""), now.as_deref(), text)
+                        == TypeCheck::Confirmed
+                    {
                         notes.push(
                             "tuş vuruşları ulaşmadı; metin UI Automation ile alana yazıldı".into(),
                         );
@@ -1068,21 +1157,22 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
 impl WindowsExecutor {
     /// Ön plandaki pencere T-Agent'ın kendisiyse (ana pencere ya da yüzen
     /// kutu) ve klavye eylemi geliyorsa odağı ajanın son çalıştığı pencereye
-    /// geri verir; değilse o pencereyi hatırlar.
-    fn keep_focus_off_self(&self, keyboard: bool) {
+    /// geri verir; değilse o pencereyi hatırlar. Öndeki pencere T-Agent
+    /// idiyse `true`.
+    fn keep_focus_off_self(&self, keyboard: bool) -> bool {
         use windows::Win32::Foundation::HWND;
         use windows::Win32::System::Threading::GetCurrentProcessId;
         use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
         unsafe {
             let fg = GetForegroundWindow();
             if fg.is_invalid() {
-                return;
+                return false;
             }
             let mut pid = 0u32;
             GetWindowThreadProcessId(fg, Some(&mut pid));
             let own = pid == GetCurrentProcessId();
             let Ok(mut last) = self.last_external.lock() else {
-                return;
+                return own;
             };
             if !own {
                 *last = Some(fg.0 as isize);
@@ -1094,6 +1184,7 @@ impl WindowsExecutor {
                     }
                 }
             }
+            own
         }
     }
 }

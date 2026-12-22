@@ -210,7 +210,9 @@ const APPS: &[(&str, &str, &str, &[&str])] = &[
 ];
 
 fn normalize(s: &str) -> String {
+    // 'İ' küçülünce iki karaktere ("i̇") ayrılır; "İndirilenler" tanınmazdı.
     s.trim()
+        .replace('İ', "i")
         .to_lowercase()
         .split_whitespace()
         .collect::<Vec<_>>()

@@ -152,7 +152,20 @@ pub struct FocusInfo {
     pub label: String,
     /// Metin içeriği (okunabiliyorsa).
     pub text: Option<String>,
+    /// Seçili metin; seçim yoksa boş, öğrenilemiyorsa `None`.
+    pub selected: Option<String>,
+    /// UIA çalışma zamanı kimliği: yazarken odak başka alana geçti mi?
+    pub id: Vec<i32>,
     pub is_password: bool,
+}
+
+fn selected_text(el: &UIElement) -> Option<String> {
+    let ranges = el
+        .get_pattern::<uiautomation::patterns::UITextPattern>()
+        .ok()?
+        .get_selection()
+        .ok()?;
+    ranges.iter().map(|r| r.get_text(100_000).ok()).collect()
 }
 
 fn automation() -> Option<UIAutomation> {
@@ -176,6 +189,8 @@ pub fn focused_info() -> Option<FocusInfo> {
     };
     Some(FocusInfo {
         label: format!("{ct:?} \"{short}\""),
+        selected: text.as_ref().and_then(|_| selected_text(&el)),
+        id: el.get_runtime_id().unwrap_or_default(),
         text,
         is_password,
     })
@@ -591,11 +606,12 @@ pub fn window_list() -> Vec<String> {
 pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
     use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE,
+        GetForegroundWindow, IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE,
     };
     unsafe {
         if IsIconic(hwnd).as_bool() {
-            let _ = ShowWindow(hwnd, SW_RESTORE);
+            // Donmuş pencere bizi de bekletmesin.
+            let _ = ShowWindowAsync(hwnd, SW_RESTORE);
         }
         // Boş (hareketsiz) fare girdisi, sürece ön plan değiştirme hakkı verir.
         let nudge = INPUT {
@@ -608,34 +624,60 @@ pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
     }
 }
 
+/// Dosya Gezgini (ya da Denetim Masası) penceresi mi? Masaüstü ve görev
+/// çubuğu da `explorer` sürecindedir ama pencere sınıfları farklıdır.
+fn is_folder_window(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    let mut buf = [0u16; 64];
+    // SAFETY: arabellek çağrı boyunca geçerli.
+    let n = unsafe { windows::Win32::UI::WindowsAndMessaging::GetClassNameW(hwnd, &mut buf) };
+    String::from_utf16_lossy(&buf[..n.max(0) as usize]) == "CabinetWClass"
+}
+
+/// Ön plandaki pencere tutamacı (değişti mi diye bakmak için).
+pub fn foreground_handle() -> isize {
+    foreground_window().unwrap_or(0)
+}
+
+/// `process` sürecinin (Gezgin'de klasör) penceresi önde mi?
+pub fn process_in_front(process: &str) -> bool {
+    let h = windows::Win32::Foundation::HWND(foreground_handle() as *mut core::ffi::c_void);
+    foreground_process_name().as_deref() == Some(process)
+        && (process != "explorer" || is_folder_window(h))
+}
+
 /// `process` sürecinin penceresi öndeyse ya da öne alınabildiyse `true`.
 pub fn activate_process(process: &str) -> bool {
-    if foreground_process_name().as_deref() == Some(process) {
-        return true;
-    }
-    top_windows()
-        .into_iter()
-        .find(|h| window_process_name(h.0 as isize).as_deref() == Some(process))
-        .is_some_and(bring_to_front)
+    process_in_front(process)
+        || top_windows()
+            .into_iter()
+            .find(|h| {
+                window_process_name(h.0 as isize).as_deref() == Some(process)
+                    && (process != "explorer" || is_folder_window(*h))
+            })
+            .is_some_and(bring_to_front)
 }
 
 /// Pencere başlığı bu belgeye/klasöre mi ait? `rapor.txt - Not Defteri`,
-/// `*rapor - Not Defteri`, `Rapor - Dosya Gezgini`.
+/// `*rapor - Not Defteri`, `Rapor - Dosya Gezgini`, `Fotoğraflar - a.png`.
 fn title_names(title: &str, name: &str) -> bool {
     use agent_core::dive::fold;
-    let name = fold(name);
-    fold(title).split(" - ").any(|part| {
-        part.trim_start_matches('*')
-            .trim()
-            .strip_prefix(&name)
-            .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
-    })
+    let (title, name) = (fold(title), fold(name));
+    let title = title.trim_start_matches('*').trim_start();
+    !name.is_empty()
+        && title.match_indices(&name).any(|(i, _)| {
+            let rest = &title[i + name.len()..];
+            (i == 0 || title[..i].ends_with(" - "))
+                && (rest.is_empty() || [".", " - ", " (", " ["].iter().any(|e| rest.starts_with(e)))
+        })
 }
 
 /// Başlığında `name` geçen pencere öndeyse ya da öne alınabildiyse `true`.
-pub fn activate_titled(name: &str) -> bool {
+/// Belge `Rapor.docx`, açık duran `Rapor` klasörüyle karıştırılmaz.
+pub fn activate_titled(name: &str, folder: bool) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
-    let hit = |h: windows::Win32::Foundation::HWND| title_names(&window_title(h), name);
+    let hit = |h: windows::Win32::Foundation::HWND| {
+        is_folder_window(h) == folder && title_names(&window_title(h), name)
+    };
     if hit(unsafe { GetForegroundWindow() }) {
         return true;
     }
@@ -772,6 +814,7 @@ mod tests {
         assert!(title_names("Fotoğraflar - a.png", "a"));
         assert!(!title_names("Altın - Dosya Gezgini", "Alt"));
         assert!(!title_names("Ayarlar", "a"));
+        assert!(title_names("Rapor - Son.docx - Word", "Rapor - Son"));
     }
 
     #[test]

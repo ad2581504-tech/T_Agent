@@ -179,8 +179,8 @@ pub enum TypeCheck {
     Confirmed,
     /// Alan okunabildi ama metin değişmedi: girdi ulaşmadı.
     NotDelivered,
-    /// Gönderilen sayıda karakter geldi ama içerik farklı (Windows 11 Not
-    /// Defteri hızlı girdide karakterleri sonuncusuyla değiştirebiliyor).
+    /// Metin geldi ama harfleri değişmiş ya da eksik (Windows 11 Not Defteri
+    /// hızlı girdide karakterleri sonuncusuyla değiştirebiliyor).
     Corrupted,
     /// Alan değişti ama metin olduğu gibi görülmedi (otomatik düzeltme,
     /// biçimlendirme…): doğrulanamadı.
@@ -208,20 +208,79 @@ fn normalize_text(s: &str) -> String {
         .collect()
 }
 
+/// Büyük/küçük harf ve boşluk miktarı (otomatik girinti) farkını yok sayar;
+/// boşluğun tamamen kaybolması fark sayılır.
+fn tight(s: &str) -> String {
+    let mut out = String::new();
+    let mut gap: Option<char> = None;
+    for c in s.chars() {
+        if c.is_whitespace() {
+            gap = Some(if c == '\n' || gap == Some('\n') {
+                '\n'
+            } else {
+                ' '
+            });
+        } else {
+            out.extend(gap.take());
+            out.extend(c.to_lowercase());
+        }
+    }
+    out.extend(gap);
+    out
+}
+
+/// Seçili kısım çıkarılmış alan metni: yazı bunun içine eklenir. Seçim
+/// bilinmiyorsa ya da yeri belirsizse `None`; o zaman hiçbir şey geri silinmez.
+pub fn without_selection(text: &str, selected: Option<&str>) -> Option<String> {
+    let (text, selected) = (normalize_text(text), normalize_text(selected?));
+    if selected.is_empty() {
+        return Some(text);
+    }
+    if text.trim_end_matches('\n') == selected.trim_end_matches('\n') {
+        return Some(String::new());
+    }
+    (text.matches(&selected).count() == 1).then(|| text.replacen(&selected, "", 1))
+}
+
+/// `after`, `base`in içine tek parça ekleme yapılmış hâliyse eklenen parça.
+/// Bazı düzenleyiciler sona kendiliğinden satır sonu eklediği için sondaki
+/// satır sonları atılarak da bakılır; tekrarlı metinde birden çok aday çıkar.
+fn insertions(base: &str, after: &str) -> Vec<Vec<char>> {
+    let (b, a) = (normalize_text(base), normalize_text(after));
+    let (bt, at) = (b.trim_end_matches('\n'), a.trim_end_matches('\n'));
+    let mut out = Vec::new();
+    for (b, a) in [(b.as_str(), a.as_str()), (&b, at), (bt, at)] {
+        let (b, a): (Vec<char>, Vec<char>) = (b.chars().collect(), a.chars().collect());
+        let Some(k) = a.len().checked_sub(b.len()).filter(|k| *k > 0) else {
+            continue;
+        };
+        let head = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let tail = a
+            .iter()
+            .rev()
+            .zip(b.iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count();
+        for p in (b.len() - tail..=head).rev().take(64) {
+            out.push(a[p..p + k].to_vec());
+        }
+    }
+    out
+}
+
 /// Önce/sonra metinlerine bakarak yazmanın ulaşıp ulaşmadığına karar verir.
-pub fn judge_typing(before: Option<&str>, after: Option<&str>, typed: &str) -> TypeCheck {
+/// `base`: [`without_selection`] sonucu.
+pub fn judge_typing(
+    before: Option<&str>,
+    base: Option<&str>,
+    after: Option<&str>,
+    typed: &str,
+) -> TypeCheck {
     let Some(after) = after else {
         return TypeCheck::Unknown;
     };
     let (a, t) = (normalize_text(after), normalize_text(typed));
-    // Boşluk ve büyük/küçük harf farkı (otomatik girinti, cümle başı) sorun değil.
-    let tight = |s: &str| {
-        s.chars()
-            .filter(|c| !c.is_whitespace())
-            .flat_map(char::to_lowercase)
-            .collect::<String>()
-    };
-    let (at, tt) = (tight(&a), tight(&t));
+    let (at, tt) = (tight(&a), tight(t.trim_end()));
     let Some(before) = before else {
         return if !tt.is_empty() && at.contains(&tt) {
             TypeCheck::Confirmed
@@ -230,7 +289,6 @@ pub fn judge_typing(before: Option<&str>, after: Option<&str>, typed: &str) -> T
         };
     };
     let b = normalize_text(before);
-    let bt = tight(&b);
     if tt.is_empty() {
         // Yalnızca boşluk/Enter: içerik değişmemiş olabilir ama satır sonu
         // farkları okunamayabilir.
@@ -240,57 +298,87 @@ pub fn judge_typing(before: Option<&str>, after: Option<&str>, typed: &str) -> T
             TypeCheck::Unknown
         };
     }
-    // Seçili metnin üzerine aynısı yazıldıysa (Çalıştır kutusu, ad değiştirme)
-    // alan değişmez ama tam olarak istenen metni taşır.
-    if at.matches(&tt).count() > bt.matches(&tt).count() || at == tt {
+    let old = tight(base.unwrap_or(&b));
+    // Seçimi okunamayan alanda aynı metnin üzerine yazılmış olabilir.
+    if at.matches(&tt).count() > old.matches(&tt).count() || (base.is_none() && at.trim_end() == tt)
+    {
         return TypeCheck::Confirmed;
     }
     if a == b {
-        return TypeCheck::NotDelivered;
+        // Enter'la gönderilen ileti kutusu boşalıp eski hâline dönmüş olabilir.
+        return if t.ends_with('\n') {
+            TypeCheck::Unknown
+        } else {
+            TypeCheck::NotDelivered
+        };
     }
-    // Bazı düzenleyiciler belge sonuna kendiliğinden satır sonu ekler; hem ham
-    // hem de sondaki satır sonu atılmış uzunluğa bakılır.
-    let tl = t.chars().count();
-    let same_length = |a: &str, b: &str| {
-        let (al, bl) = (a.chars().count(), b.chars().count());
-        al == tl || al == bl + tl
-    };
-    let trim = |s: &str| s.trim_end_matches('\n').to_string();
-    if same_length(&a, &b) || same_length(&trim(&a), &b) || same_length(&trim(&a), &trim(&b)) {
+    if base.is_some_and(|base| corrupted_len(base, after, typed).is_some()) {
         TypeCheck::Corrupted
     } else {
         TypeCheck::Different
     }
 }
 
-/// Metnin yalnızca başı alana ulaştıysa kaç karakterinin ulaştığı (yavaş
-/// açılan uygulama girdinin kalanını düşürebiliyor). Kalan kısım yazılabilir.
-pub fn arrived_prefix(before: &str, after: &str, typed: &str) -> Option<usize> {
-    let chars = |s: &str| normalize_text(s).chars().collect::<Vec<char>>();
-    let (b, a, t) = (chars(before), chars(after), chars(typed));
-    let trimmed = |v: &[char]| {
-        let n = v.iter().rev().take_while(|c| **c == '\n').count();
-        v[..v.len() - n].to_vec()
+/// Bozuk gelen metnin karakter sayısı (geri silmek için). Harfleri aynı kalan
+/// değişiklik (otomatik düzeltme, tarih/telefon biçimi) bozulma sayılmaz.
+pub fn corrupted_len(base: &str, after: &str, typed: &str) -> Option<usize> {
+    let t: Vec<char> = normalize_text(typed).chars().collect();
+    let lines = |v: &[char]| v.iter().filter(|c| **c == '\n').count();
+    let squeezed = |v: &[char]| -> String { v.iter().filter(|c| !c.is_whitespace()).collect() };
+    let letters = |v: &[char]| {
+        let mut l: Vec<char> = v
+            .iter()
+            .filter(|c| c.is_alphanumeric())
+            .flat_map(|c| c.to_lowercase())
+            .collect();
+        l.sort_unstable();
+        l
     };
-    // Seçimin üzerine yazıldıysa alanda yalnızca metnin başı vardır.
-    let whole = trimmed(&a);
-    if !whole.is_empty() && whole.len() < t.len() && t.starts_with(&whole) {
-        return Some(whole.len());
+    // Satır sonu eksikse ilk satırlar gönderilmiş (sohbet kutusu) olabilir;
+    // yeniden yazmak iletiyi ikinci kez gönderirdi.
+    if t.last() == Some(&'\n') || !plain(typed) {
+        return None;
     }
-    let k = a
-        .len()
-        .checked_sub(b.len())
-        .filter(|k| (1..t.len()).contains(k))?;
-    let common = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-    (0..=common)
-        .rev()
-        .any(|p| a[p..p + k] == t[..k] && a[p + k..] == b[p..])
-        .then_some(k)
+    insertions(base, after)
+        .into_iter()
+        .find(|i| {
+            i.len() <= t.len()
+                && lines(i) == lines(&t)
+                && *i != t
+                && (letters(i) != letters(&t) || squeezed(i) == squeezed(&t))
+        })
+        .map(|i| i.len())
 }
 
-/// Bozuk yazımı geri almak için gereken geri silme sayısı.
-pub fn typed_len(typed: &str) -> usize {
-    normalize_text(typed).chars().count()
+/// Karakter sayısı tuş sayısına eşit mi (görünmez/birleştirici karakter yok)?
+fn plain(typed: &str) -> bool {
+    normalize_text(typed).chars().count() == typed.replace("\r\n", "\n").chars().count()
+}
+
+/// Metnin yalnızca başı alana ulaştıysa kaç karakterinin ulaştığı (yavaş
+/// açılan uygulama girdinin kalanını düşürebiliyor). Kalan kısım yazılabilir.
+pub fn arrived_prefix(base: &str, after: &str, typed: &str) -> Option<usize> {
+    let t: Vec<char> = normalize_text(typed).chars().collect();
+    if !plain(typed) {
+        return None;
+    }
+    let i = insertions(base, after)
+        .into_iter()
+        .find(|i| i.len() < t.len() && t.starts_with(i))?;
+    // "ok\nok": alandaki "ok", ilki gönderildikten sonra gelen ikincisi olabilir.
+    let ambiguous = t
+        .split(|c| matches!(c, '\n' | '\t'))
+        .skip(1)
+        .any(|line| line.starts_with(&i));
+    (!ambiguous).then_some(i.len())
+}
+
+/// Tamamlanan metin alana tam olarak bir kez mi girdi?
+pub fn typed_exactly(base: &str, after: &str, typed: &str) -> bool {
+    let t = tight(normalize_text(typed).trim_end());
+    insertions(base, after)
+        .iter()
+        .any(|i| tight(&i.iter().collect::<String>()).trim_end() == t)
 }
 
 /// Genişletilmiş tuşlar: bu bayrak olmadan End/Home/oklar/Delete,
@@ -397,60 +485,87 @@ mod tests {
         assert!(split_combo(&[]).is_none());
     }
 
+    /// Seçim yokken karar.
+    fn judge(before: &str, after: &str, typed: &str) -> TypeCheck {
+        judge_typing(Some(before), Some(before), Some(after), typed)
+    }
+
     #[test]
     fn typing_judgement() {
         // Not Defteri'nde metin değişmedi → ulaşmadı (canlı test T1/T8).
+        assert_eq!(judge("eski", "eski", "Merhaba"), TypeCheck::NotDelivered);
+        assert_eq!(judge("", "Merhaba", "Merhaba"), TypeCheck::Confirmed);
         assert_eq!(
-            judge_typing(Some("eski"), Some("eski"), "Merhaba"),
-            TypeCheck::NotDelivered
-        );
-        assert_eq!(
-            judge_typing(Some(""), Some("Merhaba"), "Merhaba"),
+            judge("a\r\nb", "a\r\nb Tamam", " Tamam"),
             TypeCheck::Confirmed
         );
-        assert_eq!(
-            judge_typing(Some("a\r\nb"), Some("a\r\nb Tamam"), " Tamam"),
-            TypeCheck::Confirmed
-        );
+        assert_eq!(judge("a", "a\n    b", "\nb"), TypeCheck::Confirmed);
         // Odak metin alanı değil (sekme, düğme) → bilinmiyor, ama yalan "ok" da yok.
-        assert_eq!(judge_typing(None, None, "x"), TypeCheck::Unknown);
+        assert_eq!(judge_typing(None, None, None, "x"), TypeCheck::Unknown);
         assert_eq!(
-            judge_typing(None, Some("Merhaba dünya"), "Merhaba"),
+            judge_typing(None, None, Some("Merhaba dünya"), "Merhaba"),
             TypeCheck::Confirmed
         );
-        // Yalnızca Enter: satır sonu okunamayabilir → bilinmiyor.
-        assert_eq!(judge_typing(Some("a"), Some("a"), "\n"), TypeCheck::Unknown);
+        // Yalnızca Enter ya da Enter'la gönderilen ileti: bilinmiyor.
+        assert_eq!(judge("a", "a", "\n"), TypeCheck::Unknown);
+        assert_eq!(judge("", "", "selam\n"), TypeCheck::Unknown);
         // Seçili metnin üzerine aynısı yazıldı: alan değişmez ama doğrudur.
+        for base in [Some(""), None] {
+            assert_eq!(
+                judge_typing(Some("calc"), base, Some("calc"), "calc"),
+                TypeCheck::Confirmed
+            );
+        }
+        // Seçim yokken alan zaten "5" ise ikinci "5" ulaşmamıştır.
+        assert_eq!(judge("5", "5", "5"), TypeCheck::NotDelivered);
         assert_eq!(
-            judge_typing(Some("calc"), Some("calc"), "calc"),
-            TypeCheck::Confirmed
-        );
-        // Başka yerde aynı sözcük varken yazı ulaşmadıysa başarı sayılmaz.
-        assert_eq!(
-            judge_typing(Some("elma armut"), Some("elma armut"), "elma"),
+            judge("elma armut", "elma armut", "elma"),
             TypeCheck::NotDelivered
         );
-        // Windows 11 Not Defteri: karakterler sonuncusuyla değişti.
+        assert_eq!(
+            judge("", "“Selam” – Ali’den", "\"selam\" - Ali'den"),
+            TypeCheck::Confirmed
+        );
+    }
+
+    #[test]
+    fn corruption_is_told_apart_from_autocorrect() {
+        // Windows 11 Not Defteri: karakterler sonuncusuyla değişti ya da düştü.
         for (b, a, t) in [
             ("", "süt,kkkkkk\r", "süt, ekmek"),
             ("eski\r", "eski\rMerhabaaaaaaa", "Merhaba dünya"),
-            ("seçili eski", "Merhabaaaaaaa", "Merhaba dünya"),
+            ("", "Yarınsaat 10", "Yarın saat 10"),
+            ("", "Yrın saat 10", "Yarın saat 10"),
         ] {
-            assert_eq!(
-                judge_typing(Some(b), Some(a), t),
-                TypeCheck::Corrupted,
-                "{a}"
-            );
+            assert_eq!(judge(b, a, t), TypeCheck::Corrupted, "{a}");
         }
-        // Otomatik düzeltme bozulma değildir ama doğrulanmış da sayılmaz.
-        assert_eq!(
-            judge_typing(Some(""), Some("merhaba dünyalı"), "merhba dünya"),
-            TypeCheck::Different
-        );
-        assert_eq!(
-            judge_typing(Some(""), Some("“Selam” – Ali’den"), "\"selam\" - Ali'den"),
-            TypeCheck::Confirmed
-        );
+        let replaced =
+            |after: &str| judge_typing(Some("seçili eski"), Some(""), Some(after), "Merhaba dünya");
+        assert_eq!(replaced("Merhabaaaaaaa"), TypeCheck::Corrupted);
+        // Düzeltme ve biçimlendirme bozulma değildir ama doğrulanmış da sayılmaz.
+        for (a, t) in [
+            ("the", "teh"),
+            ("01/02/2026", "01.02.2026"),
+            ("merhaba dünyalı", "merhba dünya"),
+        ] {
+            assert_eq!(judge("", a, t), TypeCheck::Different, "{a}");
+        }
+        // Kullanıcının metni değiştiyse geri silinmez (seçim bilinmiyor).
+        assert_eq!(corrupted_len("abcde", "0123444444", "0123456789"), None);
+        // Yalnızca gelen kısım silinir, önceki metin kalır.
+        assert_eq!(corrupted_len("abcde", "abcde01244", "0123456789"), Some(5));
+        // İlk satırı gönderilmiş ileti yeniden yazılmaz.
+        assert_eq!(corrupted_len("", "Nasılsınnn", "Merhaba\nNasılsın?"), None);
+    }
+
+    #[test]
+    fn selection_is_taken_out_of_the_text() {
+        let f = |t, s| without_selection(t, s);
+        assert_eq!(f("a b", Some("")).as_deref(), Some("a b"));
+        assert_eq!(f("a b\r", Some("a b")).as_deref(), Some(""));
+        assert_eq!(f("a b c", Some("b ")).as_deref(), Some("a c"));
+        assert_eq!(f("b a b", Some("b")), None);
+        assert_eq!(f("a", None), None);
     }
 
     #[test]
@@ -461,10 +576,20 @@ mod tests {
         );
         assert_eq!(arrived_prefix("eski\r", "eski son\r", " sonu"), Some(4));
         assert_eq!(arrived_prefix("aaa", "aaaa", "aab"), Some(1));
-        assert_eq!(arrived_prefix("", "Yarın xaat", "Yarın saat 10'da"), None);
-        assert_eq!(arrived_prefix("a", "a", "b"), None);
-        assert_eq!(arrived_prefix("", "", "b"), None);
-        assert_eq!(arrived_prefix("", "tam", "tam"), None);
+        assert_eq!(arrived_prefix("", "a\nb", "a\nb\nc"), Some(3));
+        for (b, a, t) in [
+            ("", "Yarın xaat", "Yarın saat 10'da"),
+            ("a", "a", "b"),
+            ("Yarın", "Yarın", "Yarın saat"),
+            ("", "", "b"),
+            ("", "tam", "tam"),
+            ("", "ok", "ok\nok"),
+            ("", "a@b.co", "a@b.co\ta@b.co"),
+        ] {
+            assert_eq!(arrived_prefix(b, a, t), None, "{a}");
+        }
+        assert!(typed_exactly("x ", "x Merhaba dünya\r", "Merhaba dünya"));
+        assert!(!typed_exactly("", "Merhaba dünyaünya", "Merhaba dünya"));
     }
 
     #[test]

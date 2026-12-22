@@ -186,6 +186,16 @@ async fn main() {
         focus.is_some_and(|f| f.app.eq_ignore_ascii_case("explorer")
             && f.role != agent_core::types::ElementRole::Edit)
     );
+    // Önde başka bir klasör açıkken istenen klasör gerçekten öne gelmeli.
+    act!(open("downloads"));
+    let front = uia::window_list()
+        .into_iter()
+        .find(|w| w.starts_with("explorer:"));
+    println!("   öndeki klasör: {front:?}");
+    check!(
+        "İndirilenler öne gelir",
+        front.is_some_and(|w| w.contains("Downloads") || w.contains("İndirilenler"))
+    );
     let ok = act!(Action::OpenPath {
         path: format!("{dir}/deneme.txt")
     });

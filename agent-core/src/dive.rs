@@ -243,6 +243,15 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         wrapped.insert("a".into(), json!([Value::Object(action)]));
         return parse_short(&Value::Object(wrapped));
     }
+    // Yapacak eylem kalmayınca "a" bazen hiç yazılmaz: {"end":true,"msg":"…"}.
+    if let Some(obj) = objects.iter().find(|o| {
+        (o.get("end").is_some() || o.get("ok").is_some())
+            && ["calls", "tool_calls", "name"]
+                .iter()
+                .all(|k| o.get(*k).is_none())
+    }) {
+        return parse_short(obj);
+    }
     let Some(obj) = objects.iter().find(|o| {
         o.get("calls").is_some()
             || o.get("tool_calls").is_some()
@@ -303,20 +312,19 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
 /// diye bildirilmez. "bulunamadı" bilerek yok: soruya doğru yanıt olabilir.
 fn admits_failure(say: &str) -> bool {
     let s = fold(say);
-    [
-        "yapilamadi",
-        "yapamadim",
-        "yapamiyorum",
-        "yapamam",
-        "tamamlanamadi",
-        "tamamlayamadim",
+    // "kaydedemedim", "silinemedi", "açamıyorum"…
+    s.split(|c: char| !c.is_alphanumeric()).any(|w| {
+        !w.starts_with("bul")
+            && [
+                "amadi", "emedi", "amadim", "emedim", "amiyor", "emiyor", "amiyorum", "emiyorum",
+                "yapamam",
+            ]
+            .iter()
+            .any(|e| w.ends_with(e))
+    }) || [
         "tamamlanmadi",
-        "gerçekleştirilemedi",
-        "oluşturulamadi",
-        "açilamadi",
-        "kaydedilemedi",
-        "yazilamadi",
-        "başarisiz",
+        "işlem başarisiz",
+        "görev başarisiz",
         "mümkün olmadi",
         "sonuç yanliş",
     ]
@@ -370,6 +378,7 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
     let truthy = |v: Option<&Value>| match v {
         Some(Value::Bool(b)) => *b,
         Some(Value::Number(n)) => n.as_f64().unwrap_or(0.0) != 0.0,
+        Some(Value::String(s)) => matches!(fold(s).as_str(), "true" | "1" | "evet"),
         _ => false,
     };
     let items: Vec<&Value> = match obj.get("a") {
@@ -413,7 +422,12 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
             ),
             "open" | "launch" | "app" => match arg.as_str() {
                 Some(url) if url.contains("://") => ("open_url", json!({"url": url})),
-                Some(p) if crate::files::looks_like_path(p) => ("open_path", json!({"path": p})),
+                Some(p)
+                    if crate::files::looks_like_path(p)
+                        || (crate::files::is_root_name(p) && crate::apps::resolve(p).is_none()) =>
+                {
+                    ("open_path", json!({"path": p}))
+                }
                 _ => ("launch_app", json!({"app": arg})),
             },
             "mkdir" => ("file", json!({"op": "mkdir", "path": arg})),
@@ -457,8 +471,11 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         .take(200)
         .collect();
     Ok(DiveReply {
-        failed: obj.get("ok") == Some(&Value::Bool(false))
-            || (calls.is_empty() && admits_failure(&say)),
+        // Açıkça "ok":true denmişse "güncelleme yüklenemedi" bir yanıttır.
+        failed: match obj.get("ok") {
+            None | Some(Value::Null) => calls.is_empty() && admits_failure(&say),
+            ok => !truthy(ok),
+        },
         say,
         calls,
         end: truthy(obj.get("end")) && !truncated,
@@ -881,7 +898,54 @@ mod tests {
     use crate::provider::{ContentPart, Role};
 
     #[test]
+    fn finished_and_failed_are_told_apart() {
+        for (raw, end, failed) in [
+            (r#"{"a":[],"end":"true","msg":"Bitti"}"#, true, false),
+            (r#"{"end":true,"msg":"Bitti"}"#, true, false),
+            (r#"{"ok":false,"msg":"olmadı"}"#, false, true),
+            (r#"{"a":[],"end":true,"ok":"false","msg":"x"}"#, true, true),
+            (r#"{"a":[],"end":true,"ok":0}"#, true, true),
+            (
+                r#"{"a":[],"end":true,"ok":true,"msg":"Son güncelleme yüklenemedi."}"#,
+                true,
+                false,
+            ),
+        ] {
+            let r = parse_reply(raw).unwrap();
+            assert_eq!((r.end, r.failed), (end, failed), "{raw}");
+        }
+        for say in [
+            "Dosyayı kaydedemedim.",
+            "Dosya silinemedi.",
+            "Uygulamayı açamadım.",
+            "Mesaj gönderilemedi.",
+            "Bunu yapamıyorum",
+        ] {
+            assert!(admits_failure(say), "{say}");
+        }
+        for say in [
+            "Son güncelleme başarısız olmuş.",
+            "Dosya bulunamadı.",
+            "Not kaydedildi.",
+        ] {
+            assert!(!admits_failure(say), "{say}");
+        }
+    }
+
+    #[test]
     fn short_file_actions_and_paths() {
+        for name in ["Masaüstü", "Resimler"] {
+            let r = parse_reply(&format!(r#"{{"a":[{{"open":"{name}"}}]}}"#)).unwrap();
+            assert!(matches!(
+                r.calls[0].name.as_str(),
+                "open_path" | "launch_app"
+            ));
+            assert!(
+                r.calls[0].name == "open_path" || crate::apps::resolve(name).is_some(),
+                "{name}"
+            );
+        }
+        assert!(crate::apps::resolve("İndirilenler").is_some());
         let steps = |raw: &str| -> Vec<DiveStep> {
             let r = parse_reply(raw).unwrap();
             r.calls.iter().flat_map(|c| steps_of(c).unwrap()).collect()
