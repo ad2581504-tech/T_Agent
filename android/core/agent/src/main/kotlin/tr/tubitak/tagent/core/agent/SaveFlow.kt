@@ -191,7 +191,8 @@ class SaveFlow(
             return if (seen != null) {
                 Outcome(true, c.summaryTr, "\"${a.title}\" takvimde görünüyor.")
             } else {
-                Outcome(false, "Kaydet'e bastım ama \"${a.title}\" etkinliğini takvimde göremedim. Açılan güne bakıp kontrol edin.")
+                // Bazı takvimler etkinlikleri resim gibi çizer, yazısı okunamaz: kaydın kabul edildiği söylenir, "göründü" denmez.
+                Outcome(false, "\"${a.title}\" için Kaydet'e bastım, takvim düzenleme ekranını kapattı. O günü açtım ama yazısını okuyamadım; lütfen bir göz atın.")
             }
         }
 
