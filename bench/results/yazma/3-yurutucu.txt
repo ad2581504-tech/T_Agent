@@ -1,0 +1,54 @@
+    4549 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri açıldı
+     700 ms Metin yaz: "Yarın saat 10'da ağaç dikimi var; çay, süt ve ekmek alınacak…" -> tamam 99 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI ilk yazım birebir
+    3808 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri açıldı
+   açılışta alan: ""
+     413 ms Metin yaz: "ikinci not
+ikinci satır
+üçüncü satır" -> tamam 36 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI geri yüklenen nota karışmaz
+      71 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     209 ms Metin yaz: "kelebek" -> tamam 7 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI seçimin üzerine yazar
+     101 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     224 ms Metin yaz: "kelebek" -> tamam 7 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+GECTI aynı metni üzerine yazmak hata sayılmaz
+      90 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+     289 ms Metin yaz: " uçtu, kelebek kondu" -> tamam 20 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI sona ekler
+    3739 ms Uygulamayı aç: Hesap Makinesi -> tamam Hesap Makinesi açıldı
+     474 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     940 ms Metin yaz: "96/8=" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Window "Calculator") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI 96/8 = 12
+      51 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     211 ms Metin yaz: "6561@" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 81") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+GECTI karekök kısayolu @
+      69 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     211 ms Metin yaz: "7*7*7=" -> tamam 6 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 343") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+GECTI 7*7*7 = 343
+      99 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     260 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      58 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+      82 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     210 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      73 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+      11 ms Klasör oluştur: Alt -> tamam klasör oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9476\Alt
+       0 ms Metin dosyası oluştur: şiir.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9476\şiir.txt (7 karakter)
+       1 ms Yeniden adlandır: şiir → deneme -> tamam yeni ad: C:\Users\runneradmin\Documents\yurutucu-9476\deneme.txt
+       1 ms Kopyala: deneme.txt → Alt -> tamam deneme.txt kopyalandı: C:\Users\runneradmin\Documents\yurutucu-9476\Alt
+GECTI dosya aracı
+     691 ms Aç: Belgeler/yurutucu-9476 -> tamam C:\Users\runneradmin\Documents\yurutucu-9476 açıldı
+GECTI klasör yoldan açılır
+     190 ms Tuş kombinasyonu: down -> tamam tuşlar: down
+     126 ms Tuş kombinasyonu: home -> tamam tuşlar: home
+   odak: Some(ScreenElement { id: "odak", bbox: BBox { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }, role: ListItem, caption: "Alt", confidence: 0.95, text: "", is_password: false, automation_id: "0", class_name: "UIItem", app: "explorer" })
+GECTI Gezgin'de odak liste öğesi
+    4947 ms Aç: Belgeler/yurutucu-9476/deneme.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-9476\deneme.txt açıldı
+KALDI belge yoldan açılır
+      89 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+     312 ms Metin yaz: "
+üç" -> HATA 3 karakter gönderildi ama odaktaki ListItem "deneme" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+KALDI açılan belgeye ekler
+SONUC: 7 kontrol kaldı

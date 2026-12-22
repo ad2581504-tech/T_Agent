@@ -1,0 +1,35 @@
+TAZE paket-0 0 pencere 8019 ms, yazma 6 ms, BOZUK: "Windows Subsystem for Linux must be updated to the latest version to proceed. You can update by running 'wsl.exe --update'.                                                                                                                     \r\nFor more information please visit https://aka.ms/wslinstall                                                             \r\n                                                                                                                        \r\nPress any key to install Windows Subsystem for Linux.                                                                   \r\nPress ESC or CTRL-C to cancel.                                                                                          \r\nThis prompt will time out in 60 seconds.                                                                                \r\nDownloading: Windows Subsystem for Linux 3.0.5                                                                          \r\n                                                                                                                        " (Some("Document \"Text Area\""))
+TAZE paket-0 1 pencere 472 ms, yazma 9 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-0 2 pencere 1576 ms, yazma 66 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 0 pencere 520 ms, yazma 274 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 1 pencere 404 ms, yazma 252 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 2 pencere 865 ms, yazma 280 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 0 pencere 415 ms, yazma 477 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 1 pencere 425 ms, yazma 475 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 2 pencere 466 ms, yazma 474 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 0 pencere 416 ms, yazma 928 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 1 pencere 524 ms, yazma 930 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 2 pencere 548 ms, yazma 925 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 0 pencere 550 ms, yazma 15 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 1 pencere 522 ms, yazma 8 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 2 pencere 577 ms, yazma 11 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 0 pencere 361 ms, yazma 250 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 1 pencere 522 ms, yazma 267 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 2 pencere 814 ms, yazma 464 ms, BOZUK: "Bugün hava güzel; çay, süt ve ekmek alınacak.abugün hava güzel, çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+klavye düzeni: 41f041f
+  paket-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabl" (Some("Document \"Text editor\""))
+YÖNTEM paket-0: 11/15 doğru, toplam 335 ms
+YÖNTEM paket-5: 15/15 doğru, toplam 4407 ms
+YÖNTEM paket-10: 15/15 doğru, toplam 8606 ms
+YÖNTEM paket-20: 15/15 doğru, toplam 16055 ms
+  tus-0: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "" (None)
+  tus-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya" (Some("Document \"Text editor\""))
+YÖNTEM tus-0: 9/15 doğru, toplam 777 ms
+  tus-5: beklenen "Merhaba TÜBİTAK"
+     okunan "Merhaba TÜBİT" (Some("Document \"Text editor\""))
+  tus-5: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @  {x)" (Some("Document \"Text editor\""))
+YÖNTEM tus-5: 11/15 doğru, toplam 4845 ms
