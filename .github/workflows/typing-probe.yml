@@ -24,7 +24,7 @@ jobs:
           New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE" -Force | Out-Null
           Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE" DisablePrivacyExperience 1 -Type DWord
           Set-WinUserLanguageList tr-TR -Force
-          Stop-Process -Name WWAHost, UserOOBEBroker, CloudExperienceHostBroker -Force -EA SilentlyContinue
+          Stop-Process -Name wsl, SystemPropertiesPerformance, WWAHost, UserOOBEBroker, CloudExperienceHostBroker -Force -EA SilentlyContinue
           Stop-Process -Name explorer -Force; Start-Sleep 8
           if (-not (Get-Process explorer -EA SilentlyContinue)) { Start-Process explorer; Start-Sleep 5 }
           (New-Object -ComObject Shell.Application).MinimizeAll()

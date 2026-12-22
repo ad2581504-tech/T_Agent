@@ -76,12 +76,15 @@ async fn main() {
 
     // Sanal makinede arama kutusu açık kalabiliyor.
     kill("SearchHost.exe");
+    kill("wsl.exe");
     // 1) Yeni Not Defteri'ne hemen yaz.
     kill("Notepad.exe");
     act!(open("notepad"));
     let long = "Yarın saat 10'da ağaç dikimi var; çay, süt ve ekmek alınacak. Şişe İğne ÖÜĞ 1234567890 (test) @#%&*";
     let ok = act!(text(long));
     check!("ilk yazım birebir", ok && note() == long);
+
+    println!("   alan: {:?}", note());
 
     // 2) Not Defteri eski notu geri yükler: yeni metin ona karışmaz.
     kill("Notepad.exe");
@@ -105,15 +108,17 @@ async fn main() {
     check!("sona ekler", ok && note() == "kelebek uçtu, kelebek kondu");
 
     // 4) Hesap Makinesi.
+    kill("CalculatorApp.exe");
     act!(open("hesap makinesi"));
+    println!("   odak: {:?}", uia::focused_info());
     act!(keys("esc"));
     act!(text("96/8="));
     tokio::time::sleep(Duration::from_millis(400)).await;
-    check!("96/8 = 12", has("CalculatorApp", "12"));
+    check!("96/8 = 12", has("CalculatorApp", "Display is 12"));
     act!(keys("esc"));
     act!(text("6561@"));
     tokio::time::sleep(Duration::from_millis(400)).await;
-    check!("karekök kısayolu @", has("CalculatorApp", "81"));
+    check!("karekök kısayolu @", has("CalculatorApp", "Display is 81"));
     act!(keys("esc"));
     act!(text("7*7*7="));
     tokio::time::sleep(Duration::from_millis(400)).await;

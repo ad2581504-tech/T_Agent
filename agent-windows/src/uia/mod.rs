@@ -499,12 +499,16 @@ fn foreground_window() -> Option<isize> {
 /// uygulamalarında (Hesap Makinesi …) üst pencere `ApplicationFrameHost`'a
 /// aittir; asıl uygulama onun çocuk penceresindedir.
 pub fn foreground_process_name() -> Option<String> {
+    window_process_name(foreground_window()?)
+}
+
+/// Bir üst düzey pencerenin süreç adı ([`foreground_process_name`] gibi).
+fn window_process_name(hwnd: isize) -> Option<String> {
     use windows::core::PCWSTR;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, GetForegroundWindow, GetWindowThreadProcessId,
-    };
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId};
     unsafe {
-        let hwnd = GetForegroundWindow();
+        let hwnd = HWND(hwnd as *mut core::ffi::c_void);
         if hwnd.is_invalid() {
             return None;
         }
@@ -528,6 +532,94 @@ pub fn foreground_process_name() -> Option<String> {
         }
         Some(name.to_lowercase())
     }
+}
+
+fn window_title(hwnd: windows::Win32::Foundation::HWND) -> String {
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowTextW;
+    let mut buf = [0u16; 512];
+    // SAFETY: arabellek çağrı boyunca geçerli.
+    let n = unsafe { GetWindowTextW(hwnd, &mut buf) }.max(0) as usize;
+    String::from_utf16_lossy(&buf[..n])
+}
+
+/// Görünür, başlıklı üst düzey pencereler (üstteki önce).
+fn top_windows() -> Vec<windows::Win32::Foundation::HWND> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, IsWindowVisible};
+    let mut out = Vec::new();
+    let mut prev = None;
+    // SAFETY: tutamaçlar yalnızca bu çağrılarda kullanılır; kapanmış pencere
+    // döngüyü bitirir.
+    while let Ok(h) = unsafe { FindWindowExW(None, prev, PCWSTR::null(), PCWSTR::null()) } {
+        if h.is_invalid() || out.len() > 1_000 {
+            break;
+        }
+        if unsafe { IsWindowVisible(h) }.as_bool() && !window_title(h).is_empty() {
+            out.push(h);
+        }
+        prev = Some(h);
+    }
+    out
+}
+
+/// Arka planda açılan pencereyi öne alır. Windows, ön planda olmayan bir
+/// sürecin (biz) açtığı pencereyi çoğu zaman öne getirmez; o zaman yazı eski
+/// pencereye giderdi.
+pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE,
+    };
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        }
+        // Boş (hareketsiz) fare girdisi, sürece ön plan değiştirme hakkı verir.
+        let nudge = INPUT {
+            r#type: INPUT_MOUSE,
+            ..Default::default()
+        };
+        SendInput(&[nudge], std::mem::size_of::<INPUT>() as i32);
+        let _ = SetForegroundWindow(hwnd);
+        GetForegroundWindow() == hwnd
+    }
+}
+
+/// `process` sürecinin penceresi öndeyse ya da öne alınabildiyse `true`.
+pub fn activate_process(process: &str) -> bool {
+    if foreground_process_name().as_deref() == Some(process) {
+        return true;
+    }
+    top_windows()
+        .into_iter()
+        .find(|h| window_process_name(h.0 as isize).as_deref() == Some(process))
+        .is_some_and(bring_to_front)
+}
+
+/// Pencere başlığı bu belgeye/klasöre mi ait? `rapor.txt - Not Defteri`,
+/// `*rapor - Not Defteri`, `Rapor - Dosya Gezgini`.
+fn title_names(title: &str, name: &str) -> bool {
+    use agent_core::dive::fold;
+    let name = fold(name);
+    fold(title).split(" - ").any(|part| {
+        part.trim_start_matches('*')
+            .trim()
+            .strip_prefix(&name)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
+    })
+}
+
+/// Başlığında `name` geçen pencere öndeyse ya da öne alınabildiyse `true`.
+pub fn activate_titled(name: &str) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    let hit = |h: windows::Win32::Foundation::HWND| title_names(&window_title(h), name);
+    if hit(unsafe { GetForegroundWindow() }) {
+        return true;
+    }
+    top_windows()
+        .into_iter()
+        .find(|h| hit(*h))
+        .is_some_and(bring_to_front)
 }
 
 fn handle_of(el: &UIElement) -> Option<isize> {
@@ -648,6 +740,15 @@ mod tests {
         let out = sanitize(&long);
         assert_eq!(out.chars().count(), MAX_CAPTION + 1);
         assert!(out.ends_with('…'));
+    }
+
+    #[test]
+    fn window_titles_match_whole_names() {
+        assert!(title_names("*Rapor.txt - Not Defteri", "rapor"));
+        assert!(title_names("Alt - Dosya Gezgini", "Alt"));
+        assert!(title_names("Fotoğraflar - a.png", "a"));
+        assert!(!title_names("Altın - Dosya Gezgini", "Alt"));
+        assert!(!title_names("Ayarlar", "a"));
     }
 
     #[test]

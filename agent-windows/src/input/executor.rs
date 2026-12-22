@@ -23,7 +23,7 @@ use agent_core::action_executor::ActionExecutor;
 use agent_core::error::{AgentError, Result};
 use agent_core::overlay_renderer::{CursorStyle, OverlayRenderer};
 use agent_core::redaction::mask_text;
-use agent_core::types::{Action, ActionOutcome, MouseButton, ScreenElement};
+use agent_core::types::{Action, ActionOutcome, ElementRole, MouseButton, ScreenElement};
 
 use super::{is_extended_key, judge_typing, split_combo, typed_len, vk, TypeCheck};
 use crate::uia::{self, TextFocus};
@@ -63,7 +63,9 @@ const DOUBLE_GAP_MS: u64 = 60;
 /// Tekerlek birimi (WHEEL_DELTA).
 const WHEEL_DELTA: i32 = 120;
 /// Karakterler arası bekleme (ms): olağan ve bozulma görülünce.
-const TYPE_GAP_MS: u64 = 5;
+/// Windows 11 Not Defteri'nde ölçüldü (bench/results/yazma): aralıksız 11/15,
+/// 5 ms ile 15/15 doğru.
+const TYPE_GAP_MS: u64 = 8;
 const TYPE_GAP_SLOW_MS: u64 = 40;
 /// Yazma bittikten sonra hedef uygulamanın metni işlemesi için bekleme (ms).
 const TYPE_SETTLE_MS: u64 = 150;
@@ -388,7 +390,7 @@ fn ensure_foreground_at(x: i32, y: i32) -> Option<String> {
         if root.is_invalid() || root == fg {
             return None;
         }
-        if SetForegroundWindow(root).as_bool() {
+        if uia::bring_to_front(root) {
             tracing::debug!("yazma öncesi tıklanan pencere ön plana alındı");
             Some("tıklanan pencere ön planda değildi, ön plana alındı".into())
         } else {
@@ -658,18 +660,33 @@ impl ActionExecutor for WindowsExecutor {
                 let before = uia::foreground_process_name();
                 let new_notepad = target.key == "notepad" && !notepad_running();
                 shell_open(&target.target)?;
-                // Sabit 1,2 sn yerine: hedef (ya da yeni bir) pencere öne gelene
-                // kadar 100 ms aralıkla bekle, en fazla 3 sn; sonra kısa oturma.
-                for _ in 0..30 {
+                // Hedef (ya da yeni bir) pencere öne gelene kadar 100 ms aralıkla
+                // bekle, en fazla 5 sn; 1 sn sonra hâlâ arkadaysa öne al.
+                let mut arrived = false;
+                for i in 0..50 {
                     tokio::time::sleep(Duration::from_millis(100)).await;
-                    let fg = uia::foreground_process_name().map(|f| f.to_ascii_lowercase());
-                    let arrived = match (target.process(), &fg) {
-                        (Some(process), Some(fg)) => fg == process,
-                        (None, Some(_)) => fg != before.as_ref().map(|b| b.to_ascii_lowercase()),
-                        _ => false,
+                    let fg = uia::foreground_process_name();
+                    arrived = match target.process() {
+                        Some(process) => {
+                            fg.as_deref() == Some(process)
+                                || (i >= 10 && i % 5 == 0 && uia::activate_process(process))
+                        }
+                        None => fg.is_some() && fg != before,
                     };
-                    if arrived {
+                    if arrived || (target.process().is_none() && i >= 30) {
                         break;
+                    }
+                }
+                // Hemen yazılacak uygulamalarda pencere gelse de içerik
+                // yüklenmemiş olabilir; ilk tuşlar kaybolmasın.
+                if matches!(target.key.as_str(), "notepad" | "calculator") {
+                    for _ in 0..15 {
+                        if uia::focused_element().is_some_and(|f| {
+                            !matches!(f.role, ElementRole::Window | ElementRole::Pane)
+                        }) {
+                            break;
+                        }
+                        tokio::time::sleep(Duration::from_millis(100)).await;
                     }
                 }
                 tokio::time::sleep(Duration::from_millis(150)).await;
@@ -682,7 +699,14 @@ impl ActionExecutor for WindowsExecutor {
                         target.label
                     )));
                 }
-                Ok(done(format!("{} açıldı", target.label)))
+                Ok(done(if arrived || target.process().is_none() {
+                    format!("{} açıldı", target.label)
+                } else {
+                    format!(
+                        "{} başlatıldı; UYARI: penceresi henüz öne gelmedi",
+                        target.label
+                    )
+                }))
             }
             Action::OpenUrl { url, browser } => {
                 // İkinci savunma: risk sınıflandırıcısı da https dışını engeller.
@@ -732,18 +756,31 @@ impl ActionExecutor for WindowsExecutor {
                         })
                     }
                 };
-                let before = unsafe { GetForegroundWindow() }.0 as isize;
+                // Pencere başlığı dosya/klasör adını taşır (uzantı gizli olabilir).
+                let name = target
+                    .file_stem()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
                 shell_open(&target.to_string_lossy())?;
-                for _ in 0..30 {
-                    tokio::time::sleep(Duration::from_millis(100)).await;
-                    let now = unsafe { GetForegroundWindow() }.0 as isize;
-                    if now != 0 && now != before {
+                let mut arrived = false;
+                for _ in 0..20 {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    if uia::activate_titled(&name) {
+                        arrived = true;
                         break;
                     }
                 }
                 tokio::time::sleep(Duration::from_millis(150)).await;
                 self.set_last_click(None);
-                Ok(done(format!("{} açıldı", target.display())))
+                Ok(done(format!(
+                    "{} açıldı{}",
+                    target.display(),
+                    if arrived {
+                        ""
+                    } else {
+                        "; UYARI: penceresi henüz öne gelmedi"
+                    }
+                )))
             }
             Action::Fail { reason } => Ok(ActionOutcome {
                 success: false,
