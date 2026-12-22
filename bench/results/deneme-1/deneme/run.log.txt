@@ -1,0 +1,43 @@
+[1/13] np-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 3 sn, 0 token
+[2/13] np-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 37 sn, 11010 token
+[3/13] np-11 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 17 sn, 5110 token
+[4/13] calc-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 5 sn, 0 token
+[5/13] calc-05 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-22T18:22:24.662969Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARISIZ | ajan: Failed | 30 tur, 332 sn, 72593 token
+[6/13] fs-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 2 tur, 31 sn, 8253 token
+[7/13] set-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 29 sn, 11303 token
+[8/13] web-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 37 sn, 14183 token
+[9/13] multi-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 25 sn, 5969 token
+[10/13] q-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 2 sn, 0 token
+[11/13] q-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 2 sn, 0 token
+[12/13] q-09 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 5 sn, 0 token
+[13/13] q-10 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 2 sn, 0 token
+calc-01: medyan 5.1 sn (5.1-5.1), başarı 1/1
+calc-05: medyan 331.6 sn (331.6-331.6), başarı 0/1
+fs-01: medyan 30.9 sn (30.9-30.9), başarı 0/1
+multi-04: medyan 25.1 sn (25.1-25.1), başarı 1/1
+np-01: medyan 2.7 sn (2.7-2.7), başarı 1/1
+np-05: medyan 36.5 sn (36.5-36.5), başarı 1/1
+np-11: medyan 17.5 sn (17.5-17.5), başarı 1/1
+q-03: medyan 1.6 sn (1.6-1.6), başarı 1/1
+q-06: medyan 1.6 sn (1.6-1.6), başarı 1/1
+q-09: medyan 5.1 sn (5.1-5.1), başarı 1/1
+q-10: medyan 2.4 sn (2.4-2.4), başarı 1/1
+set-02: medyan 29.4 sn (29.4-29.4), başarı 1/1
+web-03: medyan 36.6 sn (36.6-36.6), başarı 1/1
+Toplam medyan 526.2 sn, başarı 11/13; aşamalar (ms): {"action": 88982.69249999999, "capture": 2253.3596000000002, "encode": 534.4131, "model": 342230.56259999995, "model_first_token": 234311.05819999997, "parse": 53076.05629999998, "wait": 15802.705000000004}
+
+13 görev: başarı 11/13 (%85), yanlış başarı 1. Rapor: out\summary.md
