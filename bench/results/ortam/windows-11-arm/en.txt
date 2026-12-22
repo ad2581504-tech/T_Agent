@@ -1,0 +1,102 @@
+OS: Microsoft Windows 11 Enterprise 10.0.26200 ARM64; UI: en-US kültür: en-US
+Ekran: {X=0,Y=0,Width=1024,Height=768}
+komut notepad.exe: C:\Windows\system32\notepad.exe
+komut calc.exe: C:\Windows\system32\calc.exe
+komut mspaint.exe: 
+komut msedge.exe: 
+komut explorer.exe: C:\Windows\explorer.exe
+komut taskmgr.exe: C:\Windows\system32\Taskmgr.exe
+Appx: Microsoft.WindowsCalculator 11.2607.0.0; Microsoft.WindowsNotepad 11.2609.11.0; Microsoft.Paint 11.2609.441.0
+--- bos
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- notdefteri
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=notepad sınıf=Notepad ad='Untitled - Notepad' çocuk süreçleri=notepad
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- hesap
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Calculator' çocuk süreçleri=ApplicationFrameHost,CalculatorApp
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+AÇILMADI mspaint.exe: This command cannot be run due to the error: An error occurred trying to start process 'mspaint.exe' with working directory 'D:\a\T_Agent\T_Agent'. The system cannot find the file specified.
+--- paint
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- ekran
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Settings' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- ses
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Settings' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- tarih
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Settings' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- bluetooth
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Settings' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- update
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Settings' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- gorevyon
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=Taskmgr sınıf=TaskManagerWindow ad='Task Manager' çocuk süreçleri=Taskmgr
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- indirilenler
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=explorer sınıf=CabinetWClass ad='Downloads - File Explorer' çocuk süreçleri=explorer
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- edge
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=
+  üst pencere süreç=msedge sınıf=Chrome_WidgetWin_1 ad='' çocuk süreçleri=msedge
+  üst pencere süreç=explorer sınıf=CabinetWClass ad='Downloads - File Explorer' çocuk süreçleri=explorer
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=conhost
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Shell_OOBEProxy ad='Microsoft account' çocuk süreçleri=
+  üst pencere süreç=SystemPropertiesPerformance sınıf=#32770 ad='System Properties' çocuk süreçleri=SystemPropertiesPerformance
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
