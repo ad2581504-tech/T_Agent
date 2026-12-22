@@ -203,8 +203,15 @@ class AndroidFastActionExecutor(
         return FastOutcome(true, verified = false)
     }
 
-    private fun openApp(key: String): FastOutcome {
+    /** İzin listesindeki uygulama; telefon onu bu yolla açamıyorsa ana ekrandaki adıyla aranır ("Galeri" → "Gallery"). */
+    private suspend fun openApp(key: String): FastOutcome {
         val app = AppAllowlist.resolve(key) ?: return FastOutcome(false, detailTr = "Bu uygulama izin listesinde yok.")
+        val outcome = openListed(app)
+        if (outcome.success || app.isSettingsPage) return outcome
+        return openInstalled(listOf(app.labelTr)).takeIf { it.success } ?: outcome
+    }
+
+    private fun openListed(app: AppAllowlist.App): FastOutcome {
         val missing = "${app.labelTr} bu telefonda bulunamadı."
         return when (val target = app.target) {
             is AppAllowlist.Target.Package -> {

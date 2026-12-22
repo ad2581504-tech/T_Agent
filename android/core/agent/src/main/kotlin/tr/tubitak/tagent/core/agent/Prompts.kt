@@ -62,6 +62,10 @@ Yalnızca TEK bir JSON nesnesi üret:
             val text = clean(e.text, privacy)
             if (text.isNotEmpty()) append(" \"").append(text).append('"')
             e.hint?.let { clean(it, privacy) }?.takeIf { it.isNotEmpty() && it != text }?.let { append(" (ipucu: ").append(it).append(')') }
+            // Yalnızca simgesi olan düğme: kodda verilen adı ne işe yaradığını söyler ("confirm_button").
+            if (text.isEmpty() && e.hint.isNullOrBlank() && e.clickable) {
+                e.viewId?.substringAfter(":id/")?.let { append(" (simge: ").append(it).append(')') }
+            }
             val flags = buildList {
                 if (e.clickable) add("dokunulabilir")
                 if (e.editable) add("yazılabilir")

@@ -207,6 +207,9 @@ class AgentRuntimeTest {
         assertThat(Risk.classify(Action.Tap("2"), search, "com.google.android.dialer")).isEqualTo(RiskLevel.High)
         assertThat(Risk.classify(Action.Tap("3"), UiElement(3, "Düğme", "Sesli arama"), "com.whatsapp")).isEqualTo(RiskLevel.High)
         assertThat(Risk.classify(Action.TypeText("a", "1"), null, null)).isEqualTo(RiskLevel.Medium)
+        val icon = UiElement(4, "Düğme", "", clickable = true, viewId = "com.x:id/btn_delete")
+        assertThat(Risk.classify(Action.Tap("4"), icon, "com.x")).isEqualTo(RiskLevel.High)
+        assertThat(Prompts.describeScreen(chat.copy(elements = listOf(icon)), true)).contains("(simge: btn_delete)")
     }
 
     @Test

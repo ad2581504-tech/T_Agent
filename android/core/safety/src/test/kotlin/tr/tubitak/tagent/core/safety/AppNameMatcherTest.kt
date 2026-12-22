@@ -35,6 +35,13 @@ class AppNameMatcherTest {
     }
 
     @Test
+    fun `turkish names map to english labels`() {
+        assertThat(AppNameMatcher.englishNames("Hava Durumu")).contains("Weather")
+        assertThat(AppNameMatcher.englishNames("DOSYALAR")).contains("Files")
+        assertThat(AppNameMatcher.englishNames("whatsapp")).isEmpty()
+    }
+
+    @Test
     fun `unrelated names are not opened`() {
         for (q in listOf("bankamatik", "xyz", "a", "kamera", "facebok messenger lite plus")) {
             assertWithMessage(q).that(find(q)).isNull()

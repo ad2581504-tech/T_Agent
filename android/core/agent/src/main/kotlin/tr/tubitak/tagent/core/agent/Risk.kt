@@ -24,7 +24,9 @@ object Risk {
 
     fun classify(action: Action, target: UiElement?, packageName: String?): RiskLevel = when (action) {
         is Action.Tap, is Action.LongPress -> {
-            val label = listOfNotNull(target?.text, target?.hint).joinToString(" ").lowercase(TR)
+            val label = listOfNotNull(target?.text, target?.hint).joinToString(" ").trim().lowercase(TR)
+                // Adsız simge: kodda verilen adına bakılır ("btn_send" → "btn send").
+                .ifEmpty { target?.viewId?.substringAfter(":id/")?.lowercase(Locale.ROOT)?.replace('_', ' ').orEmpty() }
             when {
                 label.isEmpty() -> RiskLevel.Medium
                 HIGH_WORDS.any { containsWord(label, it) } -> RiskLevel.High
