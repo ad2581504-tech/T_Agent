@@ -169,21 +169,23 @@ fn ensure_allowed(path: &Path, roots: &Roots) -> Result<(), String> {
             },
         }
     };
-    let inside = std::iter::once(&roots.home)
-        .chain(roots.named.iter().map(|(_, p)| p))
-        .filter_map(|r| r.canonicalize().ok())
-        // Boş ya da kök (sürücü) kökleri sınır sayılmaz.
-        .filter(|r| r.parent().is_some())
-        .any(|r| real.starts_with(&r));
+    let missing = path.strip_prefix(probe).unwrap_or(Path::new(""));
     // AppData ve ".ssh" gibi gizli ayar klasörleri kapalı.
-    let hidden = [real.as_path(), path].iter().any(|p| {
+    let hidden = |p: &Path| {
         p.components().any(|c| {
             let name = c.as_os_str().to_string_lossy();
             matches!(c, Component::Normal(_))
                 && (name.eq_ignore_ascii_case("appdata") || name.starts_with('.'))
         })
-    });
-    if inside && !hidden {
+    };
+    let below: Vec<PathBuf> = std::iter::once(&roots.home)
+        .chain(roots.named.iter().map(|(_, p)| p))
+        .filter_map(|r| r.canonicalize().ok())
+        // Boş ya da kök (sürücü) kökleri sınır sayılmaz.
+        .filter(|r| r.parent().is_some())
+        .filter_map(|r| real.strip_prefix(&r).ok().map(Path::to_path_buf))
+        .collect();
+    if !below.is_empty() && !hidden(missing) && !below.iter().any(|p| hidden(p)) {
         Ok(())
     } else {
         deny()

@@ -78,6 +78,7 @@ async fn main() {
         uia::focused_info()
             .and_then(|f| f.text)
             .unwrap_or_default()
+            .replace("\r\n", "\n")
             .replace('\r', "\n")
             .trim_end()
             .to_string()
@@ -105,6 +106,7 @@ async fn main() {
     act!(open("notepad"));
     println!("   açılışta alan: {:?}", note());
     let ok = act!(text("ikinci not\nikinci satır\nüçüncü satır"));
+    println!("   alan: {:?}", note());
     check!(
         "geri yüklenen nota karışmaz",
         ok && note() == "ikinci not\nikinci satır\nüçüncü satır"
