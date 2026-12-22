@@ -200,7 +200,7 @@ object FastPath {
         SimpleCommand(
             "volume:mute", listOf("ses", "sessize"),
             listOf("kapat", "kapatır", "kapatabilir", "sustur", "al"),
-            FastAction.Volume(VolumeChange.Mute), "Sesi kapat / aç", "Ses kapatıldı (tekrar söylerseniz açılır).",
+            FastAction.Volume(VolumeChange.Mute), "Sesi kapat", "Ses kapatıldı. Açmak için \"sesi aç\" deyin.",
         ),
         SimpleCommand("wifi:on", WIFI, ON_VERBS, FastAction.Wifi(true), "Wi-Fi'yi aç", "Wi-Fi paneli açıldı."),
         SimpleCommand("wifi:off", WIFI, OFF_VERBS, FastAction.Wifi(false), "Wi-Fi'yi kapat", "Wi-Fi paneli açıldı."),

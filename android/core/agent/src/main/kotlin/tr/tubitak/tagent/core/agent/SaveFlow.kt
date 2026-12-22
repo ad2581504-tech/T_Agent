@@ -378,7 +378,7 @@ object AlarmRows {
     private val PM = Regex("(?:^|[^a-z])(?:pm|p\\.m\\.|os|ös)(?:$|[^a-z])")
     private val AM = Regex("(?:^|[^a-z])(?:am|a\\.m\\.|oo|öö)(?:$|[^a-z])")
 
-    private val DAILY = Regex("her ?gun|every ?day|daily")
+    private val DAILY = Regex("her ?gun|gunluk|every ?day|daily")
     private val ANY_TIME = Regex("(?<![\\d:.])\\d{1,2}[:.]\\d{2}(?!\\d)")
 
     fun isOn(s: ScreenObservation, hour: Int, minute: Int): Boolean = rows(s, hour, minute).any { near -> near.any { it.checked == true } }

@@ -210,7 +210,7 @@ internal object FastPathMore {
         if (h == 12 && ("gece" in tokens || "akşam" in tokens)) h = 0
         if (("öğle" in tokens || "öğlen" in tokens) && h in 1..5) h += 12
         // "Saat 3'te ilacımı hatırlat" gündüz söylenir (takvimdeki kuralla aynı); uyandırma ve alarm sabaha kurulur.
-        if (remind && !wake && h in 1..5 && tokens.none { it in PART_WORDS - "saat" }) h += 12
+        if (remind && !wake && h in 1..5 && label.none { it.startsWith("namaz") || it.startsWith("sahur") } && tokens.none { it in PART_WORDS - "saat" }) h += 12
         val tomorrow = "yarın" in tokens
         val daily = "hergün" in tokens || ("her" in tokens && tokens.any { it == "gün" || it == "sabah" || it == "akşam" || it == "gece" })
         val name = when {

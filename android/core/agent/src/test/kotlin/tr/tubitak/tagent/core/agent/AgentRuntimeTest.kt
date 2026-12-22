@@ -506,4 +506,40 @@ class AgentRuntimeTest {
         assertThat(Risk.classify(go, field("Araç plakası"), "x")).isEqualTo(RiskLevel.High)
         assertThat(Risk.classify(go, null, "x")).isEqualTo(RiskLevel.High)
     }
+
+    @Test
+    fun `approved send is not done in another chat or with another text`() = runTest {
+        fun chatOf(name: String, draft: String) = chat.copy(elements = listOf(
+            UiElement(1, "Metin", name, top = 100, bottom = 200),
+            UiElement(2, "Yazı alanı", draft, editable = true, top = 2200, bottom = 2300),
+            UiElement(3, "Düğme", "Gönder", clickable = true, top = 2200, bottom = 2300),
+        ))
+        for ((reply, after, done) in listOf(
+            Triple("""{"a":[{"tap":3}]}""", chatOf("Mehmet", "Merhaba"), false),
+            Triple("""{"a":[{"tap":3}]}""", chatOf("Ayşe", "Borcunu öde"), false),
+            Triple("""{"a":[{"type":"Selam","in":2,"enter":1}]}""", chatOf("Mehmet", "Merhaba"), false),
+            Triple("""{"a":[{"tap":3}]}""", chatOf("Ayşe", "Merhaba"), true),
+        )) {
+            val device = FakeDevice(chatOf("Ayşe", "Merhaba"))
+            val rt = runtime(device, ScriptedModel(reply))
+            val asked = mutableListOf<String>()
+            rt.start("x").collect { e ->
+                if (e is AgentEvent.ConsentRequested) {
+                    asked += e.request.detailTr
+                    if (e.request.risk == RiskLevel.High) device.obs = after
+                    rt.resolveConsent(e.request.id, ConsentDecision.Approve)
+                }
+            }
+            assertThat(device.performed.isNotEmpty()).isEqualTo(done)
+            assertThat(asked.last()).contains("Ayşe")
+        }
+    }
+
+    @Test
+    fun `nested twins with the same bounds are one target`() = runTest {
+        val twin = UiElement(1, "Düğme", "Ayarlar", clickable = true, top = 300, right = 1080, bottom = 450)
+        val device = FakeDevice(chat.copy(elements = listOf(twin, twin.copy(id = 2))))
+        runtime(device, ScriptedModel("""{"a":[{"tap":1}]}""")).runApproving("x")
+        assertThat(device.performed).hasSize(1)
+    }
 }

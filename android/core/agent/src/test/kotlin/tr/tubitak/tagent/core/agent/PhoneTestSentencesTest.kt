@@ -107,6 +107,9 @@ class PhoneTestSentencesTest {
         assertThat(cal("takvime iki gün sonra doktor ekle")).isEqualTo(FastAction.CalendarEvent("doktor", 2, null, 0))
         assertThat(cal("takvime yarın akşam yedide yemek ekle")).isEqualTo(FastAction.CalendarEvent("yemek", 1, 19, 0))
         assertThat(cal("takvime yarın gece 12'de ilaç ekle")).isEqualTo(FastAction.CalendarEvent("ilaç", 2, 0, 0))
+        assertThat(cal("takvime yarın akşam on birde ilaç ekle")).isEqualTo(FastAction.CalendarEvent("ilaç", 1, 23, 0))
+        assertThat(cal("takvime yarın gece on ikide ilaç ekle")).isEqualTo(FastAction.CalendarEvent("ilaç", 2, 0, 0))
+        assertThat(cal("takvime salı gece 12'de yola çıkış ekle", LocalDateTime.of(2026, 12, 22, 9, 0))).isEqualTo(FastAction.CalendarEvent("yola çıkış", 1, 0, 0))
         assertThat(cal("takvime saat 10'da doktor ekle")).isEqualTo(FastAction.CalendarEvent("doktor", 1, 10, 0))
         assertThat(cal("takvime bugün saat 23'te film ekle")).isEqualTo(FastAction.CalendarEvent("film", 0, 23, 0))
     }

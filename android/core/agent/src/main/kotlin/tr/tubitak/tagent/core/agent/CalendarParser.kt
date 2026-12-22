@@ -108,6 +108,12 @@ internal object CalendarParser {
                     hour = t.first; minute = t.second
                     if (next?.startsWith("buçu") == true) { minute = 30; i++ }
                 }
+                // "yarın akşam on birde ilaç"
+                hour == null && part != null && (word == "on" || word == "yirmi") && next?.let { FastPathMore.numberWord(it) } in 1..9 -> {
+                    hour = FastPathMore.numberWord(word + next)
+                    i++
+                    if (w.getOrNull(i + 1)?.startsWith("buçu") == true) { minute = 30; i++ }
+                }
                 // "yarın akşam yedide yemek"
                 hour == null && part != null && count != null && !FastPathMore.isBareNumber(word) -> {
                     hour = count
@@ -135,7 +141,7 @@ internal object CalendarParser {
             date = when {
                 nextWeek -> today.with(TemporalAdjusters.next(DayOfWeek.MONDAY)).with(TemporalAdjusters.nextOrSame(d))
                 strictlyLater -> today.with(TemporalAdjusters.next(d))
-                today.dayOfWeek == d && h != null && now.toLocalTime() >= java.time.LocalTime.of(h, minute) -> today.plusWeeks(1)
+                today.dayOfWeek == d && h != null && !midnight && now.toLocalTime() >= java.time.LocalTime.of(h, minute) -> today.plusWeeks(1)
                 else -> today.with(TemporalAdjusters.nextOrSame(d))
             }
         }

@@ -92,7 +92,8 @@ class AgentRuntime(
                     (element.editable || it.text == element.text && it.hint == element.hint)
             }
             val e = same.singleOrNull()
-                ?: same.singleOrNull { it.left == element.left && it.top == element.top && it.right == element.right && it.bottom == element.bottom }
+                // İç içe iki öğe aynı ad ve sınırda olabilir: ikisi de aynı hedeftir.
+                ?: same.firstOrNull { it.left == element.left && it.top == element.top && it.right == element.right && it.bottom == element.bottom }
                 ?: return null
             val id = e.id.toString()
             return when (action) {
@@ -338,7 +339,8 @@ class AgentRuntime(
                 val what = (action as? Action.TypeText)?.let { "Yaz ve gönder: ${it.text.take(80)}" } ?: target?.label() ?: action.targetName() ?: point?.label() ?: action.describeTr()
                 val d = askConsent(
                     "\"$what\" adımını yapayım mı?",
-                    thought.ifBlank { "Bu adım geri alınamayabilir (gönderme, arama, silme, ödeme gibi)." },
+                    thought.ifBlank { "Bu adım geri alınamayabilir (gönderme, arama, silme, ödeme gibi)." } +
+                        titleOf(observation).singleOrNull()?.let { "\nEkranda: ${it.take(60)}" }.orEmpty(),
                     RiskLevel.High,
                 )
                 if (d != ConsentDecision.Approve) {
@@ -357,7 +359,7 @@ class AgentRuntime(
             }
 
             // Model düşünürken ya da onay beklenirken ekran değişmiş olabilir: eylem ancak aynı uygulamada, aynı öğe hâlâ oradaysa yapılır.
-            val ready = if (acting) stillValid(action, target, point, observation, asked) else action
+            val ready = if (acting) stillValid(action, target, point, observation, asked, sending = risk == RiskLevel.High) else action
             if (ready == null) {
                 log("  ekran değişti, ${action::class.simpleName} yapılmadı")
                 queue.clear()
@@ -404,7 +406,8 @@ class AgentRuntime(
                 lastOpened = action.app
                 openedPackage = null
             }
-            if (action is Action.TypeText && outcome.success && action.text.isNotEmpty()) {
+            // Ara tuşuna basılamadıysa da yazı alana yazılmış olabilir.
+            if (action is Action.TypeText && (outcome.success || action.submit) && action.text.isNotEmpty()) {
                 lastTyped = action.text to pkg
                 typed = true
             }
@@ -474,7 +477,7 @@ class AgentRuntime(
      * [action] hâlâ yapılabilir mi: önde aynı uygulama var ve dokunulacak öğe yerinde. Öğe numarası güncellenmiş eylem ya da `null`.
      * [asked]: onay T-Agent ekranından verildiyse uygulamanın yeniden öne gelmesi kısa süre beklenir.
      */
-    private suspend fun stillValid(action: Action, target: UiElement?, point: UiElement?, before: ScreenObservation, asked: Boolean): Action? {
+    private suspend fun stillValid(action: Action, target: UiElement?, point: UiElement?, before: ScreenObservation, asked: Boolean, sending: Boolean): Action? {
         var now = device.observe(includeScreenshot = false)
         var waited = 0L
         while (asked && now?.packageName != before.packageName && waited < OPEN_WAIT_MS) {
@@ -484,9 +487,19 @@ class AgentRuntime(
             now = device.observe(includeScreenshot = false)
         }
         if (now == null || now.packageName != before.packageName) return null
+        // Gönderme gibi adımda aynı uygulama yetmez: aynı sohbet ve onaylanan metin de yerinde olmalı.
+        if (sending && !(titleOf(before).all { it in titleOf(now, all = true) } && filled(before) == filled(now))) return null
         if (target != null) return Planned(action, target, before.packageName).on(now)
         return action.takeIf { pointOf(action, now)?.label() == point?.label() }
     }
+
+    /** Ekranın başlığı (sohbette kişinin adı): üst bölümdeki ilk düz yazı; yoksa oradaki tüm adlar. */
+    private fun titleOf(s: ScreenObservation, all: Boolean = false): List<String> {
+        val top = s.elements.filter { !it.editable && (it.top + it.bottom) / 2 <= s.screenHeight * 0.2 && it.label() != null }
+        return (top.firstOrNull { it.role == "Metin" }?.takeIf { !all }?.let(::listOf) ?: top).mapNotNull { it.label() }
+    }
+
+    private fun filled(s: ScreenObservation) = s.elements.filter { it.editable && it.text.isNotBlank() }.map { it.text }
 
     /** Model çağrısı; Durdur'a basılınca yanıt beklenmeden bırakılır. */
     private suspend fun ask(modelName: String, messages: List<ChatMessage>, maxTokens: Int): String = coroutineScope {
