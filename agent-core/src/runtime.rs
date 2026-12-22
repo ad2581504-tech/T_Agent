@@ -2021,9 +2021,11 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 look = reply.look;
                 // Kısa şemada "bitti" demeyen eylemsiz yanıt iş yapmaz; görev
                 // bitmiş sayılmaz, döngüde de bırakılmaz.
+                // Kullanıcıya soru ise görev o soruyla biter.
                 let undecided = reply.calls.is_empty()
                     && !reply.end
                     && !reply.failed
+                    && !reply.say.ends_with('?')
                     && (reply.look || reply.say.is_empty() || raw.contains("\"a\""));
                 if undecided {
                     idle += 1;

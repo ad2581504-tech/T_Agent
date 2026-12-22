@@ -1,0 +1,175 @@
+//! Gerçek yürütücünün Windows 11'de modelsiz sınaması: Not Defteri, Hesap
+//! Makinesi, Çalıştır kutusu, Dosya Gezgini ve dosya aracı.
+//! `cargo run --release -p agent-windows --example executor_check`
+
+#[cfg(not(windows))]
+fn main() {
+    eprintln!("yalnızca Windows");
+}
+
+#[cfg(windows)]
+#[tokio::main]
+async fn main() {
+    use agent_core::files::FileOp;
+    use agent_core::types::Action;
+    use agent_windows::uia;
+    use std::time::{Duration, Instant};
+
+    let ex = agent_windows::create_executor(None);
+    let mut failed = 0;
+    let keys = |k: &str| Action::PressKeys {
+        keys: k.split('+').map(String::from).collect(),
+    };
+    let text = |t: &str| Action::TypeText {
+        text: t.into(),
+        element_id: None,
+    };
+    let open = |a: &str| Action::OpenApp { app: a.into() };
+    let kill = |p: &str| {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/F", "/IM", p])
+            .output();
+        std::thread::sleep(Duration::from_millis(1500));
+    };
+
+    macro_rules! act {
+        ($a:expr) => {{
+            let a: Action = $a;
+            let t = Instant::now();
+            let r = ex.execute(&a).await;
+            println!(
+                "   {:>5} ms {} -> {}",
+                t.elapsed().as_millis(),
+                a.describe_tr(),
+                match &r {
+                    Ok(o) => format!("{} {}", if o.success { "tamam" } else { "HATA" }, o.detail),
+                    Err(e) => format!("HATA {e}"),
+                }
+            );
+            let ok = r.is_ok_and(|o| o.success);
+            ok
+        }};
+    }
+    macro_rules! check {
+        ($name:expr, $ok:expr) => {{
+            let ok: bool = $ok;
+            if !ok {
+                failed += 1;
+            }
+            println!("{} {}", if ok { "GECTI" } else { "KALDI" }, $name);
+        }};
+    }
+    let note = || {
+        uia::focused_info()
+            .and_then(|f| f.text)
+            .unwrap_or_default()
+            .replace('\r', "\n")
+            .trim_end()
+            .to_string()
+    };
+    let has = |p: &str, w: &str| {
+        uia::process_texts(p)
+            .unwrap_or_default()
+            .iter()
+            .any(|t| t.contains(w))
+    };
+
+    // 1) Yeni Not Defteri'ne hemen yaz.
+    kill("Notepad.exe");
+    act!(open("notepad"));
+    let long = "Yarın saat 10'da ağaç dikimi var; çay, süt ve ekmek alınacak. Şişe İğne ÖÜĞ 1234567890 (test) @#%&*";
+    let ok = act!(text(long));
+    check!("ilk yazım birebir", ok && note() == long);
+
+    // 2) Not Defteri eski notu geri yükler: yeni metin ona karışmaz.
+    kill("Notepad.exe");
+    act!(open("notepad"));
+    println!("   açılışta alan: {:?}", note());
+    let ok = act!(text("ikinci not\nikinci satır\nüçüncü satır"));
+    check!(
+        "geri yüklenen nota karışmaz",
+        ok && note() == "ikinci not\nikinci satır\nüçüncü satır"
+    );
+
+    // 3) Seçimin üzerine yazma.
+    act!(keys("ctrl+a"));
+    let ok = act!(text("kelebek"));
+    check!("seçimin üzerine yazar", ok && note() == "kelebek");
+    act!(keys("ctrl+a"));
+    let ok = act!(text("kelebek"));
+    check!("aynı metni üzerine yazmak hata sayılmaz", ok);
+    act!(keys("ctrl+end"));
+    let ok = act!(text(" uçtu, kelebek kondu"));
+    check!("sona ekler", ok && note() == "kelebek uçtu, kelebek kondu");
+
+    // 4) Hesap Makinesi.
+    act!(open("hesap makinesi"));
+    act!(keys("esc"));
+    act!(text("96/8="));
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    check!("96/8 = 12", has("CalculatorApp", "12"));
+    act!(keys("esc"));
+    act!(text("6561@"));
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    check!("karekök kısayolu @", has("CalculatorApp", "81"));
+    act!(keys("esc"));
+    act!(text("7*7*7="));
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    check!("7*7*7 = 343", has("CalculatorApp", "343"));
+
+    // 5) Çalıştır kutusu: önceki metin seçili gelir.
+    for _ in 0..2 {
+        act!(keys("win+r"));
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        let ok = act!(text("winver"));
+        check!("Çalıştır kutusuna yazar", ok);
+        act!(keys("enter"));
+        tokio::time::sleep(Duration::from_millis(1200)).await;
+        kill("winver.exe");
+    }
+
+    // 6) Dosya aracı ve Gezgin.
+    let dir = format!("Belgeler/yurutucu-{}", std::process::id());
+    let file = |op: FileOp| Action::File { op };
+    let mut ok = act!(file(FileOp::Mkdir {
+        path: format!("{dir}/Alt")
+    }));
+    ok &= act!(file(FileOp::NewFile {
+        path: format!("{dir}/şiir.txt"),
+        text: "bir\niki".into()
+    }));
+    ok &= act!(file(FileOp::Rename {
+        path: format!("{dir}/şiir"),
+        name: "deneme".into()
+    }));
+    ok &= act!(file(FileOp::Copy {
+        from: vec![format!("{dir}/deneme.txt")],
+        to: format!("{dir}/Alt")
+    }));
+    check!("dosya aracı", ok);
+    let ok = act!(Action::OpenPath { path: dir.clone() });
+    check!(
+        "klasör yoldan açılır",
+        ok && uia::foreground_process_name().as_deref() == Some("explorer")
+    );
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    // Öğe seçiliyken odak: silme tuşunun onay sorması buna dayanır (basılmaz).
+    act!(keys("down"));
+    act!(keys("home"));
+    let focus = ex.focused();
+    println!("   odak: {focus:?}");
+    check!(
+        "Gezgin'de odak liste öğesi",
+        focus.is_some_and(|f| f.app.eq_ignore_ascii_case("explorer")
+            && f.role != agent_core::types::ElementRole::Edit)
+    );
+    let ok = act!(Action::OpenPath {
+        path: format!("{dir}/deneme.txt")
+    });
+    tokio::time::sleep(Duration::from_millis(1200)).await;
+    check!("belge yoldan açılır", ok && note() == "bir\niki");
+    act!(keys("ctrl+end"));
+    let ok = act!(text("\nüç"));
+    check!("açılan belgeye ekler", ok && note() == "bir\niki\nüç");
+    println!("SONUC: {failed} kontrol kaldı");
+}

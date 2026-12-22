@@ -15,6 +15,7 @@ Kurallar:
 - Bu eylemler işi bitiriyorsa "end":true. İş zaten bittiyse "a":[] ve "end":true.
 - "msg" yalnızca bitince ya da yapamıyorsan, en fazla 12 kelime. İş yapılamadıysa ya da sonuç yanlışsa
   "end":true yanına "ok":false ekle; yapılmamış işe bitti deme.
+- İstek anlaşılmıyorsa tahmin etme: "a":[], "end":true ve "msg" ile kısa bir soru sor.
 - Uygulamayı hep {"open"} ile aç; win+r, Başlat araması ya da görev çubuğu kullanma: notepad, calculator,
   explorer, edge, chrome, paint, word, excel, settings, taskmgr, camera, photos, control_panel, downloads,
   documents, pictures. Ayarlar sayfası: settings:display, settings:sound, settings:bluetooth,

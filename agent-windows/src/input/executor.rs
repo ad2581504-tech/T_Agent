@@ -217,7 +217,8 @@ impl WindowsExecutor {
                 '\t' => self.press_vk(vk::TAB).await?,
                 _ => type_char(c)?,
             }
-            tokio::time::sleep(Duration::from_millis(gap_ms)).await;
+            // tokio saati Windows'ta ~15 ms'ye yuvarlanır; kısa aralık için std.
+            std::thread::sleep(Duration::from_millis(gap_ms));
         }
         Ok(())
     }

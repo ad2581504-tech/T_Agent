@@ -175,14 +175,32 @@ fn ensure_allowed(path: &Path, roots: &Roots) -> Result<(), String> {
         // Boş ya da kök (sürücü) kökleri sınır sayılmaz.
         .filter(|r| r.parent().is_some())
         .any(|r| real.starts_with(&r));
+    // AppData ve ".ssh" gibi gizli ayar klasörleri kapalı.
     let hidden = [real.as_path(), path].iter().any(|p| {
-        p.components()
-            .any(|c| c.as_os_str().eq_ignore_ascii_case("appdata"))
+        p.components().any(|c| {
+            let name = c.as_os_str().to_string_lossy();
+            matches!(c, Component::Normal(_))
+                && (name.eq_ignore_ascii_case("appdata") || name.starts_with('.'))
+        })
     });
     if inside && !hidden {
         Ok(())
     } else {
         deny()
+    }
+}
+
+/// Taşınacak/adı değişecek öğe ev ya da Belgeler gibi bir ana klasör olamaz.
+fn ensure_not_root(path: &Path, roots: &Roots) -> Result<(), String> {
+    let real = path.canonicalize().map_err(io_err)?;
+    let is_root = std::iter::once(&roots.home)
+        .chain(roots.named.iter().map(|(_, p)| p))
+        .filter_map(|r| r.canonicalize().ok())
+        .any(|r| r.starts_with(&real));
+    if is_root {
+        Err("ana klasörler taşınamaz ve adları değiştirilemez".into())
+    } else {
+        Ok(())
     }
 }
 
@@ -303,6 +321,9 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
             for f in from {
                 let src = existing(resolve(f, roots)?)?;
                 ensure_allowed(&src, roots)?;
+                if moving {
+                    ensure_not_root(&src, roots)?;
+                }
                 if !moving && src.is_dir() {
                     return Err("klasör kopyalama yok; Dosya Gezgini'nde ctrl+c, ctrl+v".into());
                 }
@@ -342,6 +363,7 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
         FileOp::Rename { path, name } => {
             let src = existing(resolve(path, roots)?)?;
             ensure_allowed(&src, roots)?;
+            ensure_not_root(&src, roots)?;
             // Model bazen yeni adı tam yol olarak verir; aynı klasörse kabul.
             let mut name = name.trim();
             if name.contains(['\\', '/']) {
@@ -355,7 +377,9 @@ pub fn run(op: &FileOp, roots: &Roots) -> Result<String, String> {
             }
             let mut dst = src.with_file_name(name);
             if src.is_file() {
-                if dst.extension().is_none() && src.extension().is_some() {
+                // "rapor v1.2" adındaki ".2" uzantı değildir.
+                let no_ext = ext_of(&dst).chars().all(|c| c.is_ascii_digit());
+                if no_ext && src.extension().is_some() {
                     // Gezgin'de uzantı gizliyken olduğu gibi uzantı korunur.
                     dst = src.with_file_name(format!("{name}.{}", ext_of(&src)));
                 } else if ext_of(&dst) != ext_of(&src) && !OPENABLE.contains(&ext_of(&dst).as_str())
@@ -532,6 +556,21 @@ mod tests {
             name: "n.cmd".into(),
         };
         assert!(run(&rn, &r).is_err());
+        let rn = FileOp::Rename {
+            path: "~/Masa/n.txt".into(),
+            name: "n v1.2".into(),
+        };
+        run(&rn, &r).unwrap();
+        assert!(r.home.join("Masa/n v1.2.txt").is_file());
+        std::fs::write(r.home.join("Masa/n.txt"), "").unwrap();
+        for root in ["Masaüstü", "~"] {
+            let rn = FileOp::Rename {
+                path: root.into(),
+                name: "x".into(),
+            };
+            assert!(run(&rn, &r).unwrap_err().contains("ana klasör"), "{root}");
+        }
+        assert!(mk("~/.ssh/x".into()).is_err());
         assert!(openable("~/Masa/n.txt", &r).is_ok());
         assert!(openable("~/Masa", &r).is_ok());
         assert!(openable("~/Masa/k.exe", &r).is_err());

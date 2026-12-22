@@ -56,6 +56,18 @@ fn destructive_re() -> &'static Regex {
     })
 }
 
+/// Komut satırına ya da Çalıştır kutusuna yazılan yıkıcı komutlar, cümlenin
+/// neresinde olursa olsun ("cmd /c del /q …").
+fn shell_destructive_re() -> &'static Regex {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(
+            r"(?i)(\b(del|erase|rd|rmdir)\s+/|\bremove-item\b|\brm\s+-|\bformat\s+[a-z]:|\bdiskpart\b|\breg\s+delete\b)",
+        )
+        .expect("geçerli desen")
+    })
+}
+
 fn admin_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -263,7 +275,7 @@ impl RiskClassifier {
                 c.reasons
                     .push("Yazılan metin finansal içerik barındırıyor.".into());
             }
-            if destructive_re().is_match(text) {
+            if destructive_re().is_match(text) || shell_destructive_re().is_match(text) {
                 c.level = RiskLevel::High;
                 c.requires_modal = true;
                 c.reasons
@@ -403,6 +415,18 @@ mod tests {
         };
         assert!(!rc.classify(&new("süt, ekmek"), None).requires_modal);
         assert!(rc.classify(&new("banka şifrem 1234"), None).requires_modal);
+        let typed = |t: &str| Action::TypeText {
+            text: t.into(),
+            element_id: None,
+        };
+        assert!(
+            rc.classify(&typed("cmd /c del /q C:\\x\\*"), None)
+                .requires_modal
+        );
+        assert!(
+            !rc.classify(&typed("Model formatı ve delta"), None)
+                .requires_modal
+        );
         assert!(!rc.classify(&mv(10), None).requires_modal);
         assert!(rc.classify(&mv(11), None).requires_modal);
     }
