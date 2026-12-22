@@ -67,15 +67,20 @@ class AppContainer(context: Context) {
     )
 
     // Tüm kurulumlar aynı EVREN adresini ve derlemede gömülü anahtarı kullanır; ayar yoktur.
-    // Ana model meşgulse 20 sn sonra yedek modele geçilir.
+    // Ana model 7 sn'de yanıt vermezse yedek model de sorulur, ilk gelen yanıt kullanılır.
     private val evrenKey: String? = BuildConfig.EVREN_API_KEY.ifBlank { null }
     // EVREN: NIM'e özgü alanlar (top_p, chat_template_kwargs) gönderilmez; yanıt JSON nesnesi istenir.
-    private val evrenModel = NimChatModel(
+    // Her model kendi istemcisini (bağlantısını) kullanır: ölü bir bağlantı ikisini birden bekletmesin.
+    private fun evrenModel() = NimChatModel(
         apiKey = { evrenKey },
-        retryBudgetMs = 20_000,
+        retryBudgetMs = 30_000,
         providerName = "EVREN",
         nimExtensions = false,
         jsonMode = true,
+    )
+    private val evrenRoutes = listOf(
+        ModelRoute("EVREN", evrenModel(), NimChatModel.EVREN_MODEL, evrenKey != null),
+        ModelRoute("EVREN yedek", evrenModel(), NimChatModel.EVREN_BACKUP_MODEL, evrenKey != null),
     )
     private val appScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -91,12 +96,7 @@ class AppContainer(context: Context) {
 
     private val runtime = AgentRuntime(
         device = AccessibilityDevice,
-        model = ProviderRouter {
-            listOf(
-                ModelRoute("EVREN", evrenModel, NimChatModel.EVREN_MODEL, evrenKey != null),
-                ModelRoute("EVREN yedek", evrenModel, NimChatModel.EVREN_BACKUP_MODEL, evrenKey != null),
-            )
-        },
+        model = ProviderRouter(log = { taskLog.add(it) }) { evrenRoutes },
         opener = { name -> fast.openByName(name) },
         config = {
             val s = settings.settings.first()
