@@ -26,6 +26,10 @@ async fn main() {
     };
     let open = |a: &str| Action::OpenApp { app: a.into() };
     let kill = |p: &str| {
+        // Sanal makine arada WSL güncelleme penceresi açıyor.
+        let _ = std::process::Command::new("taskkill")
+            .args(["/F", "/IM", "wsl.exe"])
+            .output();
         let _ = std::process::Command::new("taskkill")
             .args(["/F", "/IM", p])
             .output();
@@ -37,6 +41,9 @@ async fn main() {
             let a: Action = $a;
             let t = Instant::now();
             let r = ex.execute(&a).await;
+            let warned = r
+                .as_ref()
+                .map_or(true, |o| !o.success || o.detail.contains("UYARI"));
             println!(
                 "   {:>5} ms {} -> {}",
                 t.elapsed().as_millis(),
@@ -46,6 +53,14 @@ async fn main() {
                     Err(e) => format!("HATA {e}"),
                 }
             );
+            if warned || matches!(a, Action::OpenApp { .. } | Action::OpenPath { .. }) {
+                println!(
+                    "         önde: {:?}, odak: {:?}\n         pencereler: {:?}",
+                    uia::foreground_process_name(),
+                    ex.focused().map(|f| (f.app, f.role, f.caption)),
+                    uia::window_list()
+                );
+            }
             let ok = r.is_ok_and(|o| o.success);
             ok
         }};
@@ -76,7 +91,6 @@ async fn main() {
 
     // Sanal makinede arama kutusu açık kalabiliyor.
     kill("SearchHost.exe");
-    kill("wsl.exe");
     // 1) Yeni Not Defteri'ne hemen yaz.
     kill("Notepad.exe");
     act!(open("notepad"));

@@ -154,7 +154,7 @@ mod win {
 
     /// Not Defteri'ni öldürüp açar; öne gelene kadar geçen süre.
     fn fresh_notepad() -> Option<u128> {
-        for p in ["Notepad.exe", "SearchHost.exe"] {
+        for p in ["wsl.exe", "Notepad.exe", "SearchHost.exe"] {
             let _ = Command::new("taskkill").args(["/f", "/im", p]).output();
         }
         ms(700);
@@ -234,6 +234,14 @@ mod win {
                     combo(&[0x11], b'A' as u16);
                     combo(&[], 0x2e);
                     ms(150);
+                    if uia::foreground_process_name().as_deref() != Some("notepad") {
+                        println!("GEÇERSİZ: {:?}", uia::window_list().first());
+                        let _ = Command::new("taskkill")
+                            .args(["/f", "/im", "wsl.exe"])
+                            .output();
+                        ms(500);
+                        continue;
+                    }
                     let t = Instant::now();
                     type_with(method, text);
                     total += t.elapsed().as_millis();

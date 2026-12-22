@@ -562,6 +562,17 @@ fn top_windows() -> Vec<windows::Win32::Foundation::HWND> {
     out
 }
 
+/// Tanılama: üst düzey pencerelerin süreç adı ve başlığı (üstteki önce).
+pub fn window_list() -> Vec<String> {
+    top_windows()
+        .into_iter()
+        .map(|h| {
+            let process = window_process_name(h.0 as isize).unwrap_or_default();
+            format!("{process}: {}", window_title(h))
+        })
+        .collect()
+}
+
 /// Arka planda açılan pencereyi öne alır. Windows, ön planda olmayan bir
 /// sürecin (biz) açtığı pencereyi çoğu zaman öne getirmez; o zaman yazı eski
 /// pencereye giderdi.

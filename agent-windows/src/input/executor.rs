@@ -657,6 +657,14 @@ impl ActionExecutor for WindowsExecutor {
                         ),
                     });
                 };
+                // Açık kalan Başlat menüsü/arama, açılan pencerenin önünde kalıp
+                // yazıyı kendine alır.
+                if uia::foreground_process_name()
+                    .is_some_and(|p| matches!(p.as_str(), "startmenuexperiencehost" | "searchhost"))
+                {
+                    self.press_vk(vk::ESCAPE).await?;
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                }
                 let before = uia::foreground_process_name();
                 let new_notepad = target.key == "notepad" && !notepad_running();
                 shell_open(&target.target)?;
