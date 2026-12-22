@@ -1,11 +1,11 @@
 name: EVREN model ölçümü
 
 # Dalış istemi ve 20 gerçek masaüstü ekranıyla EVREN modellerini ölçer.
-# Ölçüm betiği ya da istem değişince (claude/** dalları) veya elle çalışır.
+# Ölçüm betiği değişince (claude/** dalları) veya elle çalışır.
 on:
   push:
     branches: [ "claude/**" ]
-    paths: [ ".github/scripts/evren-bench.py", "agent-core/src/prompts/**", ".github/workflows/evren-bench.yml" ]
+    paths: [ ".github/scripts/evren-bench.py" ]
   workflow_dispatch:
 
 permissions:
