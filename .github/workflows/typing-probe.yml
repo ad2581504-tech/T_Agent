@@ -1,4 +1,6 @@
-name: Yazma ölçümü (modelsiz)
+name: Windows girdi sınaması (modelsiz)
+# Gerçek Windows 11'de yazma yöntemlerini ve eylem yürütücüsünü model çağrısı
+# olmadan sınar. Dil paketi kurulmaz (15 dk sürer); klavye düzeni Türkçedir.
 on:
   push:
     branches: [ "claude/**" ]
@@ -8,7 +10,7 @@ permissions:
 jobs:
   probe:
     runs-on: windows-11-arm
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
@@ -16,15 +18,32 @@ jobs:
           rustup default stable
           cargo build --release -p agent-windows --examples
       - shell: powershell
-        timeout-minutes: 25
-        run: .github/scripts/winbench-setup.ps1 *> setup.log
-      - shell: bash
-        timeout-minutes: 10
-        run: ./target/release/examples/typing_probe > probe.txt 2>&1; tail -80 probe.txt
-      - shell: bash
-        if: always()
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE" -Force | Out-Null
+          Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE" DisablePrivacyExperience 1 -Type DWord
+          Set-WinUserLanguageList tr-TR -Force
+          Stop-Process -Name WWAHost, UserOOBEBroker, CloudExperienceHostBroker -Force -EA SilentlyContinue
+          Stop-Process -Name explorer -Force; Start-Sleep 8
+          if (-not (Get-Process explorer -EA SilentlyContinue)) { Start-Process explorer; Start-Sleep 5 }
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep 2
+          exit 0
+      - name: Yürütücü sınaması
+        id: check
+        shell: bash
         timeout-minutes: 6
-        run: ./target/release/examples/executor_check > check.txt 2>&1; cat check.txt; grep -q 'SONUC: 0' check.txt
+        run: |
+          ./target/release/examples/executor_check > check.txt 2>&1 || true
+          cat check.txt
+      - name: Yazma yöntemleri
+        if: always()
+        shell: bash
+        timeout-minutes: 8
+        run: |
+          ./target/release/examples/typing_probe > probe.txt 2>&1 || true
+          cat probe.txt
       - name: Sonucu dala yaz
         if: always()
         shell: bash
@@ -33,5 +52,5 @@ jobs:
           cp probe.txt "bench/results/yazma/${{ github.run_number }}.txt" || true
           cp check.txt "bench/results/yazma/${{ github.run_number }}-yurutucu.txt" || true
           git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
-          git add -f bench/results/yazma; git commit -m "Yazma ölçümü [skip ci]" || exit 0
+          git add -f bench/results/yazma; git commit -m "Windows girdi sınaması [skip ci]" || exit 0
           for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

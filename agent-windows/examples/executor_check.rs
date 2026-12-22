@@ -74,6 +74,8 @@ async fn main() {
             .any(|t| t.contains(w))
     };
 
+    // Sanal makinede arama kutusu açık kalabiliyor.
+    kill("SearchHost.exe");
     // 1) Yeni Not Defteri'ne hemen yaz.
     kill("Notepad.exe");
     act!(open("notepad"));

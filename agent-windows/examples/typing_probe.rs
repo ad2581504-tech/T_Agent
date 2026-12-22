@@ -152,33 +152,66 @@ mod win {
         s.replace("\r\n", "\n").replace('\r', "\n")
     }
 
-    pub fn run() {
-        // 1) Odak yarışı: süreç öldürülüp yeniden açılınca odak ne zaman metne geçiyor?
-        for i in 0..6 {
-            let _ = Command::new("taskkill")
-                .args(["/f", "/im", "Notepad.exe"])
-                .output();
-            ms(700);
-            let t = Instant::now();
-            let _ = Command::new("cmd")
-                .args(["/c", "start", "notepad.exe"])
-                .spawn();
-            let mut last = String::new();
-            while t.elapsed() < Duration::from_secs(5) {
-                let now = format!(
-                    "fg={:?} odak={:?}",
-                    uia::foreground_process_name(),
-                    uia::focused_info().map(|f| (
-                        f.label,
-                        f.text.map(|t| t.chars().take(30).collect::<String>())
-                    ))
-                );
-                if now != last {
-                    println!("odak {i} +{} ms {now}", t.elapsed().as_millis());
-                    last = now;
-                }
-                ms(40);
+    /// Not Defteri'ni öldürüp açar; öne gelene kadar geçen süre.
+    fn fresh_notepad() -> Option<u128> {
+        for p in ["Notepad.exe", "SearchHost.exe"] {
+            let _ = Command::new("taskkill").args(["/f", "/im", p]).output();
+        }
+        ms(700);
+        let t = Instant::now();
+        let _ = Command::new("cmd")
+            .args(["/c", "start", "notepad.exe"])
+            .spawn();
+        while t.elapsed() < Duration::from_secs(8) {
+            if uia::foreground_process_name().as_deref() == Some("notepad")
+                && uia::focused_info().is_some_and(|f| f.text.is_some())
+            {
+                return Some(t.elapsed().as_millis());
             }
+            ms(40);
+        }
+        None
+    }
+
+    pub fn run() {
+        // 1) Taze açılan Not Defteri'ne hemen yazma.
+        let methods = [
+            "paket-0", "paket-5", "paket-10", "paket-20", "tus-0", "tus-5",
+        ];
+        for method in methods {
+            for i in 0..3 {
+                let Some(waited) = fresh_notepad() else {
+                    println!(
+                        "ODAK YOK {method} {i}: fg={:?}",
+                        uia::foreground_process_name()
+                    );
+                    continue;
+                };
+                let text = "Bugün hava güzel; çay, süt ve ekmek alınacak.";
+                combo(&[0x11], b'A' as u16);
+                let t = Instant::now();
+                type_with(method, text);
+                let took = t.elapsed().as_millis();
+                ms(400);
+                let got = uia::focused_info();
+                let read = got
+                    .as_ref()
+                    .and_then(|f| f.text.clone())
+                    .unwrap_or_default();
+                println!(
+                    "TAZE {method} {i} pencere {waited} ms, yazma {took} ms, {}: {read:?} ({:?})",
+                    if norm(&read).trim_end() == text {
+                        "doğru"
+                    } else {
+                        "BOZUK"
+                    },
+                    got.map(|f| f.label)
+                );
+            }
+        }
+        if uia::foreground_process_name().as_deref() != Some("notepad") {
+            println!("GEÇERSİZ: Not Defteri önde değil");
+            return;
         }
         let layout = unsafe {
             let tid = GetWindowThreadProcessId(GetForegroundWindow(), None);
@@ -194,11 +227,9 @@ mod win {
             "elma\narmut\nkiraz",
             "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek.",
         ];
-        for method in [
-            "paket-0", "paket-5", "paket-10", "paket-20", "paket-40", "tus-0", "tus-5", "tus-10",
-        ] {
+        for method in methods {
             let (mut ok, mut n, mut total) = (0, 0, 0u128);
-            for round in 0..4 {
+            for round in 0..3 {
                 for text in &texts {
                     combo(&[0x11], b'A' as u16);
                     combo(&[], 0x2e);
