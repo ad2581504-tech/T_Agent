@@ -29,6 +29,7 @@ import tr.tubitak.tagent.core.model.StepStatus
 import tr.tubitak.tagent.core.model.TaskResult
 import tr.tubitak.tagent.core.model.describeTr
 import tr.tubitak.tagent.core.safety.JsonExtract
+import tr.tubitak.tagent.core.safety.Redaction
 import tr.tubitak.tagent.core.safety.SensitiveApps
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -74,6 +75,23 @@ class AgentRuntime(
 
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
     private val consentIds = AtomicInteger(0)
+
+    /** Aynı yanıttaki sonraki adım ve model karar verirken dokunacağı öğe. */
+    private class Planned(private val action: Action, private val element: UiElement, private val packageName: String?) {
+        /** Öğe [now] ekranında tek ve aynıysa eylem yeni numarasıyla; değilse `null`. */
+        fun on(now: ScreenObservation): Action? {
+            if (now.packageName != packageName) return null
+            val same = now.elements.filter {
+                it.role == element.role && it.viewId == element.viewId && it.editable == element.editable &&
+                    (element.editable || it.text == element.text && it.hint == element.hint)
+            }
+            val e = same.singleOrNull()
+                ?: same.singleOrNull { it.left == element.left && it.top == element.top && it.right == element.right && it.bottom == element.bottom }
+                ?: return null
+            val id = e.id.toString()
+            return if (action is Action.TypeText) action.copy(elementId = id) else Action.Tap(elementId = id)
+        }
+    }
 
     private class Stop(val state: AgentState, val summary: String) : Exception(summary)
 
@@ -123,14 +141,21 @@ class AgentRuntime(
         var parseFailures = 0
         var rejections = 0
         var failedOpens = 0
-        var lastActionKey: String? = null
-        var repeats = 0
+        val tried = HashMap<String, Int>() // (ekran, eylem) → kaç kez
+        val queue = ArrayDeque<Planned>()
+        var queuedThought = ""
+        var typed = false
+        var typeReminder = false
+        var turn = 0
         var lastOpened: String? = null
         var lastTyped: Pair<String?, String?>? = null // (öğe, uygulama)
 
-        for (turn in 1..maxTurns) {
+        while (true) {
             checkStop()
-            emit(AgentEvent.StateChanged(AgentState.Planning))
+            if (queue.isEmpty()) {
+                if (++turn > maxTurns) break
+                emit(AgentEvent.StateChanged(AgentState.Planning))
+            }
             var obs = device.observe(includeScreenshot = false)
                 ?: throw Stop(AgentState.Failed, "Ekran okunamadı. Erişilebilirlik hizmeti kapanmış olabilir.")
             // Uygulama yeni açıldıysa ekranı bir an boş görünebilir: biraz bekleyip yeniden oku.
@@ -142,38 +167,66 @@ class AgentRuntime(
                 emptyRetries++
             }
             log("tur $turn: önde ${obs.packageName ?: "?"} · ${obs.elements.size} öğe")
-            val withImage = needsScreenshot(obs, cfg)
-            val observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
-            val screen = Prompts.describeScreen(observation, cfg.privacy)
+            val observation: ScreenObservation
+            val thought: String
+            val action: Action
+            if (queue.isNotEmpty()) {
+                // Aynı yanıtın sıradaki adımı: öğe güncel ekranda yeniden bulunur, bulunamazsa kalan adımlar bırakılır.
+                val next = queue.removeFirst().on(obs)
+                if (next == null) {
+                    log("  ekran değişti, kalan ${queue.size + 1} adım yeniden planlanacak")
+                    queue.clear()
+                    continue
+                }
+                observation = obs
+                thought = queuedThought
+                action = next
+            } else {
+                val withImage = needsScreenshot(obs, cfg)
+                observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
+                val screen = Prompts.describeScreen(observation, cfg.privacy)
 
-            val askedAt = clock()
-            val raw = model.complete(
-                cfg.plannerModel,
-                listOf(
-                    ChatMessage("system", Prompts.PLANNER_SYSTEM),
-                    ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
-                ),
-                // Kısa şema: 160 jeton yeter; yanıt bozuk geldiyse bir kez 300.
-                maxTokens = if (parseFailures > 0) 300 else 160,
-            )
-            checkStop()
-            note = null
-            val decision = parseDecision(raw)
-            log("  yapay zekâ ${(clock() - askedAt) / 1000} sn: ${decision?.second?.let { it::class.simpleName } ?: "anlaşılamadı"}")
-            if (decision == null) {
-                parseFailures++
-                if (parseFailures >= 3) throw Stop(AgentState.Failed, "Yapay zekânın yanıtı üç kez anlaşılamadı; görevi durdurdum.")
-                note = "Önceki yanıtın JSON olarak çözülemedi. Yalnızca {\"a\":[{...}],\"msg\":\"...\"} biçiminde yanıt ver."
-                continue
+                val askedAt = clock()
+                val raw = model.complete(
+                    cfg.plannerModel,
+                    listOf(
+                        ChatMessage("system", Prompts.PLANNER_SYSTEM),
+                        ChatMessage("user", Prompts.plannerUser(goal, history, screen, note), observation.screenshotJpegB64),
+                    ),
+                    // Kısa şema: 256 jeton yeter; yanıt bozuk geldiyse (uzun yazı yarıda kaldıysa) 600.
+                    maxTokens = if (parseFailures > 0) 600 else 256,
+                )
+                checkStop()
+                note = null
+                val decision = parseDecision(raw)
+                log("  yapay zekâ ${(clock() - askedAt) / 1000} sn: ${decision?.second?.joinToString("+") { it::class.simpleName.orEmpty() } ?: "anlaşılamadı"}")
+                if (decision == null) {
+                    parseFailures++
+                    if (parseFailures >= 3) throw Stop(AgentState.Failed, "Yapay zekânın yanıtı üç kez anlaşılamadı; görevi durdurdum.")
+                    note = "Önceki yanıtın JSON olarak çözülemedi. Yalnızca {\"a\":[{...}],\"msg\":\"...\"} biçiminde yanıt ver."
+                    continue
+                }
+                parseFailures = 0
+                thought = decision.first
+                action = decision.second.first()
+                queuedThought = thought
+                queue += plan(decision.second.drop(1), observation)
             }
-            val (thought, action) = decision
 
             when (action) {
                 is Action.Done -> {
+                    // Yazma görevinde hiçbir şey yazılmadıysa ekrandaki eski yazı "sonuç" sanılmasın (bir kez hatırlatılır).
+                    if (!typed && !typeReminder && asksToWrite(goal)) {
+                        typeReminder = true
+                        log("  yazmadan bitti dendi, hatırlatıldı")
+                        history += "Bitti dendi ama bu görevde henüz hiçbir şey yazılmadı"
+                        note = "Bu görevde henüz hiçbir şey yazmadın. Ekrandaki yazı eskiden kalmış olabilir; istenen metni type ile yaz."
+                        continue
+                    }
                     emit(AgentEvent.StateChanged(AgentState.Verifying))
                     delay(settleMs)
                     checkStop()
-                    val verdict = verify(goal, action.summary, cfg)
+                    val verdict = verify(goal, action.summary, history, cfg)
                     checkStop()
                     if (verdict.verified) {
                         emit(AgentEvent.StateChanged(AgentState.Done))
@@ -203,19 +256,19 @@ class AgentRuntime(
                 else -> Unit
             }
 
-            // Aynı eylem, aynı ekranda tekrar tekrar seçiliyorsa ilerlenemiyor demektir.
-            val actionKey = "${obs.packageName}|${obs.elements.joinToString("|") { it.text }.hashCode()}|$action"
-            repeats = if (actionKey == lastActionKey) repeats + 1 else 0
-            lastActionKey = actionKey
+            // Aynı eylem aynı ekranda yeniden seçiliyorsa (arada başka ekranlara gidip dönülse de) ilerlenemiyor demektir.
+            val actionKey = "${obs.packageName}|${obs.elements.joinToString("|") { "${it.text}${it.checked ?: ""}" }.hashCode()}|$action"
+            val repeats = tried.merge(actionKey, 1, Int::plus)!! - 1
             if (repeats >= 3) {
                 throw Stop(
                     AgentState.Failed,
-                    "Aynı adımı (${action.describeTr()}) tekrar tekrar denedim ama ekran değişmedi; görevi durdurdum. " +
+                    "Aynı adımı (${action.tellTr(elementOf(action, observation), false)}) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. " +
                         "Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
                 )
             }
             if (repeats >= 1) {
-                note = "Bu eylemi az önce yaptın ve ekran değişmedi. Aynı şeyi tekrarlama; ekrandaki öğelerden farklı bir yol seç."
+                note = "Bu eylemi bu ekranda ${repeats + 1} kez yaptın, işe yaramadı. Tekrarlama; ekrandaki öğelerden farklı bir yol seç."
+                queue.clear()
             }
 
             // Uygulama zaten açıksa yeniden açmaya çalışma: modele ekranda olduğunu söyle.
@@ -256,7 +309,7 @@ class AgentRuntime(
                 checkStop()
             }
             if (risk == RiskLevel.High) {
-                val what = target?.text?.ifBlank { null } ?: target?.hint ?: action.describeTr()
+                val what = target?.label() ?: action.describeTr()
                 val d = askConsent(
                     "\"$what\" adımını yapayım mı?",
                     thought.ifBlank { "Bu adım geri alınamayabilir (gönderme, arama, silme, ödeme gibi)." },
@@ -277,7 +330,7 @@ class AgentRuntime(
 
             val step = ++steps[0]
             emit(AgentEvent.StateChanged(AgentState.Acting))
-            emit(AgentEvent.StepStarted(StepInfo(step, action, thought.ifBlank { action.describeTr() }, risk)))
+            emit(AgentEvent.StepStarted(StepInfo(step, action, thought.ifBlank { action.tellTr(target, false) }, risk)))
             val outcome = when (action) {
                 is Action.OpenApp -> {
                     val opened = opener.open(action.app)
@@ -311,14 +364,40 @@ class AgentRuntime(
                 else -> device.perform(action)
             }
             if (action is Action.OpenApp && outcome.success) lastOpened = action.app
-            if (action is Action.TypeText && outcome.success && action.text.isNotEmpty()) lastTyped = action.elementId to pkg
+            if (action is Action.TypeText && outcome.success && action.text.isNotEmpty()) {
+                lastTyped = action.elementId to pkg
+                typed = true
+            }
+            if (!outcome.success) queue.clear()
             log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.take(80)}"}")
             emit(AgentEvent.StepFinished(step, if (outcome.success) StepStatus.Succeeded else StepStatus.Failed))
-            history += "${action.describeTr()} → " + if (outcome.success) "yapıldı" else "olmadı: ${outcome.detailTr ?: "bilinmeyen hata"}"
-            delay(settleMs)
+            history += "${action.tellTr(target, cfg.privacy)} → " + if (outcome.success) "yapıldı" else "olmadı: ${outcome.detailTr ?: "bilinmeyen hata"}"
+            settle(observation)
         }
         throw Stop(AgentState.Failed, "$maxTurns adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin.")
     }
+
+    /**
+     * Eylemden sonra ekranın oturmasını bekler: ekran değişip iki okumada aynı kaldıysa hemen, hiç değişmediyse
+     * [settleMs] sonra, hareketliyse en geç [SETTLE_MAX_MS] sonra devam edilir.
+     */
+    private suspend fun settle(before: ScreenObservation) {
+        if (settleMs <= 0) return
+        delay(SETTLE_STEP_MS)
+        var waited = SETTLE_STEP_MS
+        var last: ScreenObservation? = null
+        while (waited < SETTLE_MAX_MS) {
+            checkStop()
+            val now = device.observe(includeScreenshot = false)
+            val changed = now != null && !now.sameAs(before)
+            if (now != null && now.elements.isNotEmpty() && now.sameAs(last) && (changed || waited >= settleMs)) return
+            last = now
+            delay(SETTLE_STEP_MS)
+            waited += SETTLE_STEP_MS
+        }
+    }
+
+    private fun ScreenObservation.sameAs(other: ScreenObservation?) = packageName == other?.packageName && elements == other?.elements
 
     /**
      * Ekran görüntüsü yalnızca gizlilik modu kapalıyken gönderilir (Ayarlar'daki söz). Kapalıyken de
@@ -364,14 +443,14 @@ class AgentRuntime(
         }
     }
 
-    private suspend fun verify(goal: String, claim: String, cfg: RuntimeConfig): Verdict {
+    private suspend fun verify(goal: String, claim: String, history: List<String>, cfg: RuntimeConfig): Verdict {
         val plain = device.observe(includeScreenshot = false) ?: return Verdict(false, "", "Ekran okunamadı.")
         val obs = if (needsScreenshot(plain, cfg)) device.observe(includeScreenshot = true) ?: plain else plain
         val raw = model.complete(
             cfg.verifierModel.ifBlank { cfg.plannerModel },
             listOf(
                 ChatMessage("system", Prompts.VERIFIER_SYSTEM),
-                ChatMessage("user", Prompts.verifierUser(goal, claim, Prompts.describeScreen(obs, cfg.privacy)), obs.screenshotJpegB64),
+                ChatMessage("user", Prompts.verifierUser(goal, claim, history, Prompts.describeScreen(obs, cfg.privacy)), obs.screenshotJpegB64),
             ),
             maxTokens = 160,
         )
@@ -417,8 +496,40 @@ class AgentRuntime(
         /** Görev başında hizmet hazır değilse beklenecek en uzun süre. */
         const val SERVICE_WAIT_MS = 5_000L
 
-        /** `{"thought":"…","action":{…}}` ya da yalnızca eylem nesnesi. Sayı olarak gelen `element_id` dizgeye çevrilir. */
-        fun parseDecision(raw: String): Pair<String, Action>? {
+        private const val SETTLE_STEP_MS = 200L
+        private const val SETTLE_MAX_MS = 1_600L
+
+        /** Bir yanıttan en çok bu kadar adım alınır. */
+        private const val MAX_STEPS = 6
+
+        /** "… yaz", "… yazar mısın": görev bir metin yazmayı istiyor. "Üzerinde süt yazan not" istemiyor. */
+        private val WRITE = Regex("(?:^|\\s)yaz(?:ın|ınız|ar mısın|ar mısınız|ıver)?\\s*[.!?]*\\s*$", RegexOption.IGNORE_CASE)
+
+        internal fun asksToWrite(goal: String) = WRITE.containsMatchIn(goal)
+
+        /** Sıradaki adımlar: yalnızca numarası bu ekranda olan dokunma ve yazmalar; ilk uymayanda kesilir. */
+        private fun plan(actions: List<Action>, obs: ScreenObservation): List<Planned> = actions.map { a ->
+            val id = (a as? Action.Tap)?.elementId ?: (a as? Action.TypeText)?.elementId
+            obs.elements.firstOrNull { it.id == id?.toIntOrNull() }?.let { Planned(a, it, obs.packageName) }
+        }.takeWhile { it != null }.filterNotNull()
+
+        private fun UiElement.label(): String? = text.ifBlank { null } ?: hint?.ifBlank { null }
+
+        /** Adım özeti, dokunulan öğenin adıyla: model (ve kullanıcı) "12 numaralı öğe"nin ne olduğunu bilsin. */
+        private fun Action.tellTr(target: UiElement?, mask: Boolean): String {
+            val name = target?.label()?.replace('\n', ' ')?.take(40)?.let { if (mask) Redaction.mask(it) else it } ?: return describeTr()
+            return when (this) {
+                is Action.Tap -> "\"$name\" öğesine dokunuyorum"
+                is Action.LongPress -> "\"$name\" öğesine uzun basıyorum"
+                else -> describeTr()
+            }
+        }
+
+        /**
+         * `{"thought":"…","action":{…}}` ya da yalnızca eylem nesnesi. Sayı olarak gelen `element_id` dizgeye çevrilir.
+         * Kısa şemada birden çok adım olabilir; liste hiçbir zaman boş değildir.
+         */
+        fun parseDecision(raw: String): Pair<String, List<Action>>? {
             for (obj in JsonExtract.objects(raw)) {
                 val short = "a" in obj || "end" in obj || "fail" in obj ||
                     ("type" !in obj && "action" !in obj && SHORT_VERBS.any { it in obj })
@@ -439,30 +550,35 @@ class AgentRuntime(
                     if (e is CancellationException) throw e
                     null
                 } ?: continue
-                return thought to action
+                return thought to listOf(action)
             }
             return null
         }
 
         /** Kısa şema: {"a":[{"tap":7}],"msg":"…"} · {"a":[],"end":true,"msg":"özet"} · {"a":[],"fail":"neden"}. */
-        private fun parseShort(obj: JsonObject): Pair<String, Action>? {
-            fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
-            fun JsonObject.id(k: String) = (this[k] as? JsonPrimitive)?.content
+        private fun parseShort(obj: JsonObject): Pair<String, List<Action>>? {
             val msg = obj.str("msg").orEmpty()
-            obj.str("fail")?.let { return msg to Action.Fail(it) }
-            val first = ((obj["a"] as? JsonArray)?.firstOrNull() as? JsonObject)
-                ?: obj.takeIf { o -> SHORT_VERBS.any { it in o } }
-            if (first == null) {
+            obj.str("fail")?.let { return msg to listOf(Action.Fail(it)) }
+            val items = (obj["a"] as? JsonArray)?.take(MAX_STEPS)?.ifEmpty { null } ?: listOf(obj).filter { o -> SHORT_VERBS.any { it in o } }
+            if (items.isEmpty()) {
                 val end = (obj["end"] as? JsonPrimitive)?.booleanOrNull == true
-                return if (end) msg to Action.Done(msg) else null
+                return if (end) msg to listOf(Action.Done(msg)) else null
             }
+            val actions = items.map { (it as? JsonObject)?.let(::parseStep) }.takeWhile { it != null }.filterNotNull()
+            return if (actions.isEmpty()) null else msg to actions
+        }
+
+        private fun JsonObject.str(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
+        private fun JsonObject.id(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
+
+        private fun parseStep(first: JsonObject): Action? {
             val target = first.str("target")
             fun point(k: String): Pair<Double, Double>? = (first[k] as? JsonObject)?.let { p ->
                 val x = (p["x"] as? JsonPrimitive)?.doubleOrNull
                 val y = (p["y"] as? JsonPrimitive)?.doubleOrNull
                 if (x != null && y != null) x to y else null
             }
-            val action: Action = when {
+            return when {
                 "tap" in first -> point("tap")?.let { Action.Tap(x = it.first, y = it.second, target = target) }
                     ?: Action.Tap(elementId = first.id("tap"))
                 "long" in first -> point("long")?.let { Action.LongPress(x = it.first, y = it.second, target = target) }
@@ -481,9 +597,8 @@ class AgentRuntime(
                 "home" in first -> Action.Home
                 "open" in first -> Action.OpenApp(first.str("open") ?: return null)
                 "wait" in first -> Action.Wait((first["wait"] as? JsonPrimitive)?.longOrNull ?: 1500L)
-                else -> return null
+                else -> null
             }
-            return msg to action
         }
 
         private val SHORT_VERBS = listOf("tap", "long", "type", "scroll", "back", "home", "open", "wait")
