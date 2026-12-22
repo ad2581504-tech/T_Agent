@@ -1,0 +1,56 @@
+    6634 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri başlatıldı; UYARI: penceresi henüz öne gelmedi
+    1016 ms Metin yaz: "Yarın saat 10'da ağaç dikimi var; çay, süt ve ekmek alınacak…" -> tamam 99 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI ilk yazım birebir
+   alan: ""
+    6031 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri başlatıldı; UYARI: penceresi henüz öne gelmedi
+   açılışta alan: ""
+     553 ms Metin yaz: "ikinci not
+ikinci satır
+üçüncü satır" -> tamam 36 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI geri yüklenen nota karışmaz
+      86 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     242 ms Metin yaz: "kelebek" -> tamam 7 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI seçimin üzerine yazar
+     102 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     241 ms Metin yaz: "kelebek" -> tamam 7 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+GECTI aynı metni üzerine yazmak hata sayılmaz
+      90 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+     337 ms Metin yaz: " uçtu, kelebek kondu" -> tamam 20 karakter gönderildi; UYARI: odaktaki öğe (Button "View selected, Category") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI sona ekler
+    4825 ms Uygulamayı aç: Hesap Makinesi -> tamam Hesap Makinesi açıldı
+   odak: Some(FocusInfo { label: "Pane \"Desktop 1\"", text: None, is_password: false })
+      71 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     209 ms Metin yaz: "96/8=" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Pane "Desktop 1") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI 96/8 = 12
+      55 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     208 ms Metin yaz: "6561@" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Pane "Desktop 1") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI karekök kısayolu @
+      67 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     224 ms Metin yaz: "7*7*7=" -> tamam 6 karakter gönderildi; UYARI: odaktaki öğe (Pane "Desktop 1") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+KALDI 7*7*7 = 343
+      93 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     258 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      73 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+      92 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     226 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      81 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+       3 ms Klasör oluştur: Alt -> tamam klasör oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-7252\Alt
+       0 ms Metin dosyası oluştur: şiir.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-7252\şiir.txt (7 karakter)
+       1 ms Yeniden adlandır: şiir → deneme -> tamam yeni ad: C:\Users\runneradmin\Documents\yurutucu-7252\deneme.txt
+       1 ms Kopyala: deneme.txt → Alt -> tamam deneme.txt kopyalandı: C:\Users\runneradmin\Documents\yurutucu-7252\Alt
+GECTI dosya aracı
+     929 ms Aç: Belgeler/yurutucu-7252 -> tamam C:\Users\runneradmin\Documents\yurutucu-7252 açıldı
+GECTI klasör yoldan açılır
+      79 ms Tuş kombinasyonu: down -> tamam tuşlar: down
+     174 ms Tuş kombinasyonu: home -> tamam tuşlar: home
+   odak: Some(ScreenElement { id: "odak", bbox: BBox { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }, role: ListItem, caption: "Alt", confidence: 0.95, text: "", is_password: false, automation_id: "0", class_name: "UIItem", app: "explorer" })
+GECTI Gezgin'de odak liste öğesi
+    5154 ms Aç: Belgeler/yurutucu-7252/deneme.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-7252\deneme.txt açıldı; UYARI: penceresi henüz öne gelmedi
+KALDI belge yoldan açılır
+      85 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+     300 ms Metin yaz: "
+üç" -> HATA 3 karakter gönderildi ama odaktaki ListItem "deneme" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+KALDI açılan belgeye ekler
+SONUC: 9 kontrol kaldı
