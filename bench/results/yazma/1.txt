@@ -1,0 +1,35 @@
+odak 0 +1334 ms fg=Some("searchhost") odak=Some(("Edit \"Arama kutusu\"", Some("")))
+odak 1 +19 ms fg=Some("searchhost") odak=Some(("Edit \"Arama kutusu\"", Some("")))
+odak 2 +19 ms fg=Some("searchhost") odak=Some(("Edit \"Arama kutusu\"", Some("")))
+odak 3 +24 ms fg=Some("searchhost") odak=Some(("Edit \"Arama kutusu\"", Some("")))
+odak 4 +8 ms fg=Some("searchhost") odak=Some(("Edit \"Arama kutusu\"", Some("")))
+odak 5 +116 ms fg=Some("searchhost") odak=Some(("Edit \"Arama kutusu\"", Some("")))
+klavye düzeni: 41f041f
+  paket-0: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+  paket-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidece" (Some("Edit \"Arama kutusu\""))
+YÖNTEM paket-0: 12/20 doğru, toplam 357 ms
+  paket-5: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+YÖNTEM paket-5: 16/20 doğru, toplam 30284 ms
+  paket-10: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+YÖNTEM paket-10: 16/20 doğru, toplam 43426 ms
+  paket-20: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+YÖNTEM paket-20: 16/20 doğru, toplam 59271 ms
+  paket-40: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+YÖNTEM paket-40: 16/20 doğru, toplam 83298 ms
+  tus-0: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+  tus-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek" (Some("Edit \"Arama kutusu\""))
+YÖNTEM tus-0: 12/20 doğru, toplam 680 ms
+  tus-5: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+YÖNTEM tus-5: 16/20 doğru, toplam 16469 ms
+  tus-10: beklenen "elma\narmut\nkiraz"
+     okunan "elmaarmutkiraz" (Some("Edit \"Arama kutusu\""))
+YÖNTEM tus-10: 16/20 doğru, toplam 41298 ms
