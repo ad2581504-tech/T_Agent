@@ -207,11 +207,11 @@ jobs:
             adb logcat -d -s TAgent:V | tail -20
             adb logcat -d -s TAgent:V | grep -q "hizmet bağlandı" || (echo "::error::Erişilebilirlik hizmeti bağlanmadı"; adb logcat -d | grep -i -E "accessib|tagent|FATAL" | tail -80; exit 1)
             bash scripts/android-a11y-scenarios.sh ${{ matrix.api }}
-            [ "${{ matrix.api }}" != 36 ] || python3 scripts/android-gorevler.py hazir
+            python3 scripts/android-gorevler.py hazir
       - uses: actions/upload-artifact@v5
-        if: always() && matrix.api == 36
+        if: always()
         with:
-          name: gorev-hazir
+          name: gorev-hazir-${{ matrix.api }}
           path: gorev-sonuclari/
           if-no-files-found: ignore
 

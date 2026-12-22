@@ -77,12 +77,13 @@ def setup():
         binds = {"account_name:s": "yerel", "account_type:s": "LOCAL", "name:s": "yerel", "calendar_displayName:s": "Yerel", "calendar_color:i": "-16776961",
                  "calendar_access_level:i": "700", "ownerAccount:s": "yerel", "visible:i": "1", "sync_events:i": "1"}
         print(sh(f"content insert --uri {q(base)} " + " ".join("--bind " + q(k.replace(":", ":") + ":" + v) for k, v in binds.items())))
-    app()
-    time.sleep(6)
-    tap(lambda n: n["text"] == "Devam")
-    tap(lambda n: n["text"].startswith("Okudum, anladım"))
-    tap(lambda n: n["text"] == "Kabul ediyorum")
-    tap(lambda n: n["text"] in ("Başlayalım", "Şimdilik geç"))
+    # Kurulum sihirbazı bitmiş sayılsın (DataStore: anahtar -> doğru).
+    entry = lambda k: b"\x0a" + bytes([len(k) + 6]) + b"\x0a" + bytes([len(k)]) + k + b"\x12\x02\x08\x01"
+    open("settings.preferences_pb", "wb").write(b"".join(map(entry, (b"onboarding_done", b"disclosure_accepted", b"notifications_asked"))))
+    subprocess.run(["adb", "push", "settings.preferences_pb", "/data/local/tmp/s.pb"], capture_output=True)
+    d = f"/data/data/{PKG}/files/datastore"
+    sh(f"kill -9 $(pidof {PKG}); mkdir -p {d}; cp /data/local/tmp/s.pb {d}/settings.preferences_pb; "
+       f"chown -R $(stat -c %u:%g /data/data/{PKG}/files) {d}; restorecon -R {d}")
 
 
 def running():
@@ -104,20 +105,33 @@ def restart():
     app()
     for _ in range(30):
         time.sleep(1)
-        if re.search(r"Bound services:\{[^}]*(T-Agent|tagent)", sh("dumpsys accessibility")):
+        if bound():
             return
     print("::warning::hizmet 30 sn içinde bağlanmadı")
 
 
-def run(name, goal, check, typed, limit):
+def bound():
+    return re.search(r"(?m)(?:Bound services|^\s*services):\{[^}]*(T-Agent|tagent)", sh("dumpsys accessibility"))
+
+
+def run(name, goal, check, expect, typed, limit):
     restart()
     if typed:
         tap(lambda n: n["cls"].endswith("EditText"))
         sh("input text " + q(goal.replace(" ", "%s")))
         time.sleep(1)
+        go = next((n for n in nodes() if n["text"] == "Başlat"), None)
+        if not go:
+            print("::warning::Başlat düğmesi bulunamadı: " + " | ".join(n["text"] for n in nodes() if n["text"])[:400])
+            go = {"x": 0, "y": 0}
+        # uiautomator okurken erişilebilirlik hizmetlerini kapatır: geri bağlanmadan başlatma.
+        time.sleep(2)
+        for _ in range(20):
+            if bound():
+                break
+            time.sleep(1)
         started = time.time()
-        if not tap(lambda n: n["text"] == "Başlat", tries=2):
-            print("::warning::Başlat düğmesi bulunamadı")
+        sh(f"input tap {go['x']} {go['y']}")
     else:
         started = time.time()
         app(f"-a {PKG}.COMMAND --es command {q(goal)}")
@@ -130,10 +144,13 @@ def run(name, goal, check, typed, limit):
     where = front()
     subprocess.run(f"adb exec-out screencap -p > {OUT}/{name}.png", shell=True)
     ok = bool(check(where))
+    if not ok:
+        print(f"{name}: ekranda " + " | ".join(n["text"] for n in nodes() if n["text"])[:600])
     log = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt")
     app()
     time.sleep(3)
     said = [n["text"] for n in nodes() if len(n["text"]) > 15][:6]
+    ok = ok and expect in " ".join(said)
     subprocess.run(f"adb exec-out screencap -p > {OUT}/{name}-sonuc.png", shell=True)
     res = {"ad": name, "gorev": goal, "oldu": ok, "sn": seconds, "onde": where, "ekranda": said, "gunluk": log[-2500:]}
     print(json.dumps(res, ensure_ascii=False, indent=1))
@@ -149,16 +166,27 @@ def events(title):
 
 
 def site(host):
-    return lambda where: where == "com.android.chrome" and any(host in n["text"].lower() for n in nodes())
+    def check(where):
+        for _ in range(6):
+            if where == "com.android.chrome" and any(host in n["text"].lower() for n in nodes()):
+                return True
+            time.sleep(3)
+        return False
+    return check
 
 
+def installed(pkg):
+    return "package:" in sh(f"pm path {pkg}")
+
+
+# (ad, görev, telefondan denetim, T-Agent'ın söylediğinde geçmesi gereken, gereken uygulama)
 FAST = [
-    ("alarm", "Yarın sabah 7'ye alarm kur", lambda w: next_alarm(7, 0)),
-    ("zamanlayici", "5 dakikalık zamanlayıcı kur", lambda w: "clock" in w),
-    ("takvim", "Takvime cuma günü saat 15'e doktor randevusu ekle", lambda w: events("doktor randevusu")),
-    ("chrome", "Chrome'da TÜBİTAK sitesini aç", site("tubitak")),
-    ("hesap", "Hesap makinesinde 125x8 işlemini yap", lambda w: True),
-    ("surum", "Ayarlardan telefonun Android sürümünü bul", lambda w: True),
+    ("alarm", "Yarın sabah 7'ye alarm kur", lambda w: next_alarm(7, 0), "", None),
+    ("zamanlayici", "5 dakikalık zamanlayıcı kur", lambda w: "clock" in w, "", None),
+    ("takvim", "Takvime cuma günü saat 15'e doktor randevusu ekle", lambda w: events("doktor randevusu"), "", "com.android.calendar"),
+    ("chrome", "Chrome'da TÜBİTAK sitesini aç", site("tubitak"), "", "com.android.chrome"),
+    ("hesap", "Hesap makinesinde 125x8 işlemini yap", lambda w: True, "1.000", None),
+    ("surum", "Ayarlardan telefonun Android sürümünü bul", lambda w: True, "Android", None),
 ]
 # Klavyeyle yazıldığı için Türkçe harfsiz; hazır komutlara uymayan, ekranda gezinme isteyen işler.
 LIVE = [
@@ -176,9 +204,14 @@ def main():
     setup()
     results = []
     for i in range(times):
-        for name, goal, check in FAST if mode == "hazir" else LIVE:
+        for name, goal, check, *more in FAST if mode == "hazir" else LIVE:
+            expect, needs = more or ("", None)
+            # Google Takvim hesapsız açılmıyor, eski emülatörde Chrome yok: olmayan uygulamanın görevi atlanır ve yazılır.
+            if needs and not installed(needs):
+                print(f"::notice title=Atlandı::{name}: {needs} bu emülatörde yok")
+                continue
             sh("settings put system screen_off_timeout 600000")
-            results.append(run(f"{name}-{i + 1}", goal, check, typed=mode != "hazir", limit=60 if mode == "hazir" else 240))
+            results.append(run(f"{name}-{i + 1}", goal, check, expect, typed=mode != "hazir", limit=60 if mode == "hazir" else 240))
     json.dump(results, open(f"{OUT}/sonuc.json", "w"), ensure_ascii=False, indent=1)
     lines = [f"{'OK ' if r['oldu'] else 'YOK'} {r['ad']} {r['sn']} sn · {r['onde']} · {' | '.join(r['ekranda'])[:300]}" for r in results]
     esc = lambda s: s.replace("%", "%25").replace("\n", "%0A")
@@ -188,7 +221,7 @@ def main():
     if not sh(f"pidof {PKG}").strip():
         print("::error::Görevlerden sonra uygulama çalışmıyor")
         sys.exit(1)
-    if mode == "hazir" and not all(r["oldu"] for r in results if not r["ad"].startswith("takvim")):
+    if mode == "hazir" and not all(r["oldu"] for r in results):
         sys.exit(1)
 
 

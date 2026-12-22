@@ -100,6 +100,12 @@ class AppContainer(context: Context) {
         opener = { name -> fast.openByName(name) },
         config = {
             val s = settings.settings.first()
+            // Kurulumdaki söz: bilgilendirme kabul edilmeden ekran bilgisi yapay zekâya gitmez.
+            if (!s.disclosureAccepted) {
+                throw tr.tubitak.tagent.core.agent.ModelException(
+                    "Yapay zekâ görevleri için önce bilgilendirmeyi kabul etmeniz gerekiyor: Ayarlar > \"${appContext.getString(R.string.settings_rerun_onboarding)}\".",
+                )
+            }
             RuntimeConfig(plannerModel = NimChatModel.EVREN_MODEL, verifierModel = "", privacy = s.privacyMode)
         },
         ownPackage = appContext.packageName,
