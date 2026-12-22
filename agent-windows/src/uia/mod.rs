@@ -216,8 +216,10 @@ pub fn text_focus() -> TextFocus {
         return TextFocus::Ready;
     };
     let foreground = foreground_process_name().unwrap_or_default();
-    if el.app.eq_ignore_ascii_case("explorer") && !foreground.is_empty() && foreground != "explorer"
-    {
+    let desktop = ["explorer", "csrss"]
+        .iter()
+        .any(|p| el.app.eq_ignore_ascii_case(p));
+    if desktop && !foreground.is_empty() && foreground != "explorer" {
         TextFocus::Desktop
     } else if matches!(
         el.role,
@@ -226,6 +228,16 @@ pub fn text_focus() -> TextFocus {
         TextFocus::NotText
     } else {
         TextFocus::Ready
+    }
+}
+
+/// Klavye odağını ön plandaki pencerenin kendisine verir (pencere öndeyken
+/// odak masaüstünde kaldıysa; Hesap Makinesi gibi mağaza uygulamaları).
+pub fn focus_foreground_window() {
+    if let (Some(automation), Some(h)) = (automation(), foreground_window()) {
+        if let Ok(el) = automation.element_from_handle(Handle::from(h)) {
+            let _ = el.set_focus();
+        }
     }
 }
 

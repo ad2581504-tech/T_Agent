@@ -263,6 +263,31 @@ pub fn judge_typing(before: Option<&str>, after: Option<&str>, typed: &str) -> T
     }
 }
 
+/// Metnin yalnızca başı alana ulaştıysa kaç karakterinin ulaştığı (yavaş
+/// açılan uygulama girdinin kalanını düşürebiliyor). Kalan kısım yazılabilir.
+pub fn arrived_prefix(before: &str, after: &str, typed: &str) -> Option<usize> {
+    let chars = |s: &str| normalize_text(s).chars().collect::<Vec<char>>();
+    let (b, a, t) = (chars(before), chars(after), chars(typed));
+    let trimmed = |v: &[char]| {
+        let n = v.iter().rev().take_while(|c| **c == '\n').count();
+        v[..v.len() - n].to_vec()
+    };
+    // Seçimin üzerine yazıldıysa alanda yalnızca metnin başı vardır.
+    let whole = trimmed(&a);
+    if !whole.is_empty() && whole.len() < t.len() && t.starts_with(&whole) {
+        return Some(whole.len());
+    }
+    let k = a
+        .len()
+        .checked_sub(b.len())
+        .filter(|k| (1..t.len()).contains(k))?;
+    let common = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    (0..=common)
+        .rev()
+        .any(|p| a[p..p + k] == t[..k] && a[p + k..] == b[p..])
+        .then_some(k)
+}
+
 /// Bozuk yazımı geri almak için gereken geri silme sayısı.
 pub fn typed_len(typed: &str) -> usize {
     normalize_text(typed).chars().count()
@@ -426,6 +451,20 @@ mod tests {
             judge_typing(Some(""), Some("“Selam” – Ali’den"), "\"selam\" - Ali'den"),
             TypeCheck::Confirmed
         );
+    }
+
+    #[test]
+    fn partly_arrived_text_is_recognised() {
+        assert_eq!(
+            arrived_prefix("", "Yarın saat", "Yarın saat 10'da"),
+            Some(10)
+        );
+        assert_eq!(arrived_prefix("eski\r", "eski son\r", " sonu"), Some(4));
+        assert_eq!(arrived_prefix("aaa", "aaaa", "aab"), Some(1));
+        assert_eq!(arrived_prefix("", "Yarın xaat", "Yarın saat 10'da"), None);
+        assert_eq!(arrived_prefix("a", "a", "b"), None);
+        assert_eq!(arrived_prefix("", "", "b"), None);
+        assert_eq!(arrived_prefix("", "tam", "tam"), None);
     }
 
     #[test]
