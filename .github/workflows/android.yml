@@ -117,10 +117,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete onizleme-android --yes >/dev/null 2>&1 || true
-          gh release create onizleme-android dist/ekran-goruntuleri-*.zip \
+          gh release create onizleme-android dist/ekran-goruntuleri-*.zip dist/*.apk \
             --draft --target "$GITHUB_SHA" \
             --title "Önizleme (Android, yayımlanmadı)" \
-            --notes "Çalışma dalından ekran görüntüleri: $GITHUB_REF_NAME @ $GITHUB_SHA"
+            --notes "Çalışma dalından ekran görüntüleri ve deneme APK dosyası: $GITHUB_REF_NAME @ $GITHUB_SHA"
 
       - uses: actions/upload-artifact@v5
         if: always()
@@ -207,6 +207,67 @@ jobs:
             adb logcat -d -s TAgent:V | tail -20
             adb logcat -d -s TAgent:V | grep -q "hizmet bağlandı" || (echo "::error::Erişilebilirlik hizmeti bağlanmadı"; adb logcat -d | grep -i -E "accessib|tagent|FATAL" | tail -80; exit 1)
             bash scripts/android-a11y-scenarios.sh ${{ matrix.api }}
+            [ "${{ matrix.api }}" != 36 ] || python3 scripts/android-gorevler.py hazir
+      - uses: actions/upload-artifact@v5
+        if: always() && matrix.api == 36
+        with:
+          name: gorev-hazir
+          path: gorev-sonuclari/
+          if-no-files-found: ignore
+
+  # EVREN ile canlı görev ölçümü: yalnızca commit iletisinde [canli-olcum] geçince çalışır (kredi harcar).
+  # Aynı görevler son yayımlanan sürümde de yapılır: önce / sonra karşılaştırması.
+  canli-olcum:
+    needs: build
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[canli-olcum]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        surum: [ yeni, eski ]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+          path: src
+      - uses: actions/download-artifact@v5
+        if: matrix.surum == 'yeni'
+        with:
+          name: dist
+          path: dist
+      - name: Yayımlanan sürümü indir
+        if: matrix.surum == 'eski'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download android-v0.11.0-faz3 -R "$GITHUB_REPOSITORY" -p '*.apk' -D dist
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Canlı görevler
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ETIKET: ${{ matrix.surum }}
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r dist/*.apk
+            adb shell settings put secure enabled_accessibility_services tr.tubitak.tagent/tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
+            adb shell settings put secure accessibility_enabled 1
+            python3 src/.github/scripts/android-gorevler.py zeka 3
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: gorev-canli-${{ matrix.surum }}
+          path: gorev-sonuclari/
+          if-no-files-found: ignore
 
   release:
     needs: [ build, install-test ]
