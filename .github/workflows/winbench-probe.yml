@@ -1,0 +1,52 @@
+name: TR-WinBench ortam yoklaması
+
+# Model çağrısı yok, EVREN kredisi harcamaz.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ ".github/scripts/winbench-probe.ps1", ".github/workflows/winbench-probe.yml" ]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ "windows-2025", "windows-11-arm" ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yoklama (İngilizce)
+        shell: pwsh
+        continue-on-error: true
+        run: .github/scripts/winbench-probe.ps1 -Tag en
+      - name: Türkçe arayüzü kur
+        id: lang
+        shell: powershell
+        continue-on-error: true
+        timeout-minutes: 15
+        run: |
+          Install-Language tr-TR -CopyToSettings
+          Set-SystemPreferredUILanguage tr-TR
+          Set-WinUILanguageOverride tr-TR
+          Set-WinUserLanguageList tr-TR -Force
+          Set-Culture tr-TR
+          Set-ItemProperty "HKCU:\Control Panel\Desktop" -Name PreferredUILanguages -Type MultiString -Value "tr-TR"
+          Get-InstalledLanguage
+          Stop-Process -Name explorer -Force; Start-Sleep 8
+      - name: Yoklama (Türkçe denemesi)
+        shell: powershell
+        continue-on-error: true
+        run: pwsh -File .github/scripts/winbench-probe.ps1 -Tag tr
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-${{ matrix.os }}
+          path: probe/
+      - name: Derleme
+        run: |
+          rustup default stable
+          cargo build --release -p agent-bench
