@@ -190,7 +190,9 @@ jobs:
           arch: x86_64
           target: ${{ matrix.api == 26 && 'default' || 'google_apis' }}
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature -Vulkan
           script: |
             adb install -r dist/*.apk
             adb shell am start -W -n tr.tubitak.tagent/tr.tubitak.tagent.app.MainActivity
@@ -256,7 +258,9 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature -Vulkan
           script: |
             adb install -r dist/*.apk
             adb shell settings put secure enabled_accessibility_services tr.tubitak.tagent/tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService

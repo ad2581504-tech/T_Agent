@@ -69,8 +69,8 @@ def setup():
     subprocess.run(["adb", "wait-for-device"])
     sh("setprop persist.sys.timezone Europe/Istanbul")
     sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
-    # Chrome'un ilk açılış ekranı ölçümü bozmasın.
-    sh("echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome")
+    # Chrome'un ilk açılış ekranı ölçümü bozmasın; ekran kartı kullanımı emülatörü çökertiyor.
+    sh("echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-gpu --disable-features=Vulkan' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome")
     # Google Takvim hesapsız etkinlik ekleyemez: telefonda yerel bir takvim olsun.
     base = "content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=yerel&account_type=LOCAL"
     if "yerel" not in sh("content query --uri content://com.android.calendar/calendars --projection account_name"):
@@ -184,9 +184,9 @@ FAST = [
     ("alarm", "Yarın sabah 7'ye alarm kur", lambda w: next_alarm(7, 0), "", None),
     ("zamanlayici", "5 dakikalık zamanlayıcı kur", lambda w: "clock" in w, "", None),
     ("takvim", "Takvime cuma günü saat 15'e doktor randevusu ekle", lambda w: events("doktor randevusu"), "", "com.android.calendar"),
-    ("chrome", "Chrome'da TÜBİTAK sitesini aç", site("tubitak"), "", "com.android.chrome"),
     ("hesap", "Hesap makinesinde 125x8 işlemini yap", lambda w: True, "1.000", None),
     ("surum", "Ayarlardan telefonun Android sürümünü bul", lambda w: True, "Android", None),
+    ("chrome", "Chrome'da TÜBİTAK sitesini aç", site("tubitak"), "", "com.android.chrome"),
 ]
 # Klavyeyle yazıldığı için Türkçe harfsiz; hazır komutlara uymayan, ekranda gezinme isteyen işler.
 LIVE = [
