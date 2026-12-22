@@ -1,0 +1,187 @@
+=== q-01 deneme 1: Not Defteri'ni aç
+model: deepseek-v4.1-flash (1980 token)
+adım: Uygulamayı aç: notepad
+  Done: Not Defteri açıldı
+model: gemma-4-31b (2758 token)
+ajan: Not Defteri başarıyla açıldı.
+=== q-02 deneme 1: Hesap makinesini aç
+model: deepseek-v4.1-flash (1947 token)
+adım: Tıkla: #102
+  Done: (673, 1056) konumuna sol tıklandı
+adım: Yaz: "Hesap makinesi"
+  Done: 14 karakter yazıldı ve Edit "Arama kutusu" içinde görüldü (UYARI: tıklanan pencere ön planda değil ve ön plana alınamadı)
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2085 token)
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (2248 token)
+adım: Tıkla: #193
+  Done: (695, 1056) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2508 token)
+adım: Tıkla: #77
+  Done: (1104, 326) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (2263 token)
+ajan: Hesap makinesi açıldı
+=== q-03 deneme 1: Paint'i aç
+model: deepseek-v4.1-flash (1868 token)
+adım: Tıkla: #92
+  Done: (673, 1056) konumuna sol tıklandı
+adım: Yaz: "Paint"
+  Done: 5 karakter gönderildi; UYARI: odaktaki öğe (Pane "") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2048 token)
+adım: Tıkla: #5
+  Done: (651, 1056) konumuna sol tıklandı
+adım: Yaz: "Paint"
+  Done: 5 karakter yazıldı ve Edit "Arama kutusu" içinde görüldü (UYARI: tıklanan pencere ön planda değil ve ön plana alınamadı)
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2204 token)
+adım: Tıkla: #19
+  Done: (651, 1056) konumuna sol tıklandı
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+adım: Yaz: "Paint"
+  Done: 5 karakter yazıldı ve Edit "Arama kutusu" içinde görüldü (UYARI: tıklanan pencere ön planda değil ve ön plana alınamadı)
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2046 token)
+adım: Tuş: win
+  Done: tuşlar: win
+adım: Bekle: 600 ms
+  Done: 600 ms bekledi
+adım: Yaz: "Paint"
+  Done: 5 karakter yazıldı ve Edit "Arama kutusu" içinde görüldü
+adım: Bekle: 1000 ms
+  Done: 1000 ms bekledi
+model: deepseek-v4.1-flash (2149 token)
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "Paint"
+  Done: 5 karakter yazıldı ve Edit "Arama kutusu" içinde görüldü
+adım: Bekle: 1000 ms
+  Done: 1000 ms bekledi
+model: deepseek-v4.1-flash (2112 token)
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (2094 token)
+ajan: Paint açıldı
+=== q-04 deneme 1: Lütfen ayarları açar mısın?
+model: deepseek-v4.1-flash (1661 token)
+adım: Tıkla: #24
+  Done: (1700, 158) konumuna sol tıklandı
+model: deepseek-v4.1-flash (1456 token)
+adım: Tıkla: #42
+  Done: (1697, 124) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2055 token)
+adım: Tıkla: #6
+  Done: (1466, 50) konumuna sol tıklandı
+adım: Tuş: win+i
+  Done: tuşlar: win+i
+model: deepseek-v4.1-flash (1797 token)
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2518 token)
+ajan: Ayarlar açıldı
+=== q-05 deneme 1: Ekran ayarlarını aç
+model: deepseek-v4.1-flash (2342 token)
+adım: Tuş: win+i
+  Done: tuşlar: win+i
+model: deepseek-v4.1-flash (2154 token)
+adım: Tıkla: #5
+  Done: (1500, 18) konumuna sol tıklandı
+model: deepseek-v4.1-flash (1708 token)
+adım: Tıkla: #24
+  Done: (156, 202) konumuna sol tıklandı
+model: deepseek-v4.1-flash (1833 token)
+adım: Tıkla: #71
+  Done: (1110, 257) konumuna sol tıklandı
+model: deepseek-v4.1-flash (1916 token)
+ajan: Ekran ayarları açık
+model: deepseek-v4.1-flash (2534 token)
+ajan: Ekran ayarları açık
+=== q-06 deneme 1: Bluetooth ayarlarını aç
+model: deepseek-v4.1-flash (2211 token)
+adım: Tuş: win+i
+  Done: tuşlar: win+i
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (1965 token)
+adım: Tıkla: #27
+  Done: (564, 274) konumuna sol tıklandı
+adım: Bekle: 1000 ms
+  Done: 1000 ms bekledi
+model: gemma-4-31b (1838 token)
+ajan: Bluetooth ayarları başarıyla açıldı.
+model: deepseek-v4.1-flash (2532 token)
+ajan: Bluetooth ve cihazlar ayarları açık.
+=== q-07 deneme 1: Görev yöneticisini aç
+model: deepseek-v4.1-flash (2011 token)
+adım: Tuş: ctrl+shift+esc
+  Done: tuşlar: ctrl+shift+esc
+model: deepseek-v4.1-flash (1925 token)
+ajan: Görev Yöneticisi açık.
+=== q-08 deneme 1: Not Defteri'ne 'Merhaba TÜBİTAK' yaz
+model: deepseek-v4.1-flash (1916 token)
+adım: Uygulamayı aç: notepad
+  Done: Not Defteri açıldı
+model: deepseek-v4.1-flash (1918 token)
+adım: Tıkla: #2
+  Done: (928, 604) konumuna sol tıklandı
+adım: Yaz: "Merhaba TÜBİTAK"
+  Done: 15 karakter yazıldı ve Document "Text editor" içinde görüldü
+model: deepseek-v4.1-flash (2062 token)
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "Merhaba TÜBİTAK"
+  Done: 15 karakter yazıldı ve Document "Text editor" içinde görüldü
+model: deepseek-v4.1-flash (2181 token)
+ajan: Not Defteri'ne 'Merhaba TÜBİTAK' yazıldı
+=== q-09 deneme 1: Hesap makinesinde 128 x 46 hesapla
+model: deepseek-v4.1-flash (2031 token)
+adım: Tuş: win+r
+  Done: tuşlar: win+r
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+adım: Yaz: "calc"
+  Done: 4 karakter yazıldı ve Edit "Aç:" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (1888 token)
+adım: Tıkla: #55
+  Done: (401, 812) konumuna sol tıklandı
+adım: Tıkla: #57
+  Done: (620, 812) konumuna sol tıklandı
+adım: Tıkla: #69
+  Done: (620, 611) konumuna sol tıklandı
+adım: Tıkla: #44
+  Done: (1056, 611) konumuna sol tıklandı
+adım: Tıkla: #61
+  Done: (401, 712) konumuna sol tıklandı
+adım: Tıkla: #65
+  Done: (838, 712) konumuna sol tıklandı
+model: deepseek-v4.1-flash (1755 token)
+adım: Tıkla: #51
+  Done: (1056, 912) konumuna sol tıklandı
+model: gemma-4-31b (1887 token)
+ajan: Sonuç 5.888 olarak hesaplandı.
+model: gemma-4-31b (3021 token)
+ajan: Hesaplama tamamlandı, sonuç 5.888.
+=== q-10 deneme 1: İndirilenler klasörünü aç
+model: deepseek-v4.1-flash (1891 token)
+adım: Tıkla: #106
+  Done: (964, 1056) konumuna sol tıklandı
+model: deepseek-v4.1-flash (1996 token)
+ajan: İndirilenler klasörü açık

@@ -1,0 +1,36 @@
+[1/10] q-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 23 sn, 4738 token
+[2/10] q-02 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-22T23:29:36.079184Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 4 tur, 32 sn, 11051 token
+[3/10] q-03 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-22T23:30:21.645428Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+[2m2026-12-22T23:30:29.667306Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 6 tur, 46 sn, 14521 token
+[4/10] q-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 32 sn, 9487 token
+[5/10] q-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 40 sn, 12487 token
+[6/10] q-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 42 sn, 8546 token
+[7/10] q-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 9 sn, 3936 token
+[8/10] q-08 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 30 sn, 8077 token
+[9/10] q-09 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 48 sn, 10582 token
+[10/10] q-10 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 15 sn, 3887 token
+q-01: medyan 23.1 sn (23.1-23.1), başarı 1/1
+q-02: medyan 31.8 sn (31.8-31.8), başarı 1/1
+q-03: medyan 45.7 sn (45.7-45.7), başarı 1/1
+q-04: medyan 32.2 sn (32.2-32.2), başarı 1/1
+q-05: medyan 39.9 sn (39.9-39.9), başarı 1/1
+q-06: medyan 42.1 sn (42.1-42.1), başarı 1/1
+q-07: medyan 8.7 sn (8.7-8.7), başarı 1/1
+q-08: medyan 30.5 sn (30.5-30.5), başarı 1/1
+q-09: medyan 48.3 sn (48.3-48.3), başarı 1/1
+q-10: medyan 14.8 sn (14.8-14.8), başarı 1/1
+Toplam medyan 317.0 sn, başarı 10/10; aşamalar (ms): {"action": 27547.597100000006, "capture": 2274.4661, "encode": 443.17519999999996, "model": 232745.5819, "model_first_token": 163303.74620000002, "parse": 38237.8465, "wait": 10864.5878}
+
+10 görev: başarı 10/10 (%100), yanlış başarı 0. Rapor: out\summary.md
