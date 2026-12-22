@@ -203,10 +203,34 @@ async fn main() {
         "İndirilenler öne gelir",
         front.is_some_and(|w| w.contains("Downloads") || w.contains("İndirilenler"))
     );
+    kill("wsl.exe");
     let ok = act!(Action::OpenPath {
         path: format!("{dir}/deneme.txt")
     });
     tokio::time::sleep(Duration::from_millis(1200)).await;
+    if note() != "bir\niki" {
+        // Tanılama: pencere geç mi geliyor, hiç mi gelmiyor?
+        for (cmd, args) in [
+            ("cmd", vec!["/c", "assoc .txt"]),
+            ("tasklist", vec!["/fi", "imagename eq notepad.exe"]),
+        ] {
+            let out = std::process::Command::new(cmd).args(args).output();
+            println!(
+                "   {}",
+                out.map_or_else(
+                    |e| e.to_string(),
+                    |o| String::from_utf8_lossy(&o.stdout).trim().to_string()
+                )
+            );
+        }
+        for s in (5..=40).step_by(5) {
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            println!("   +{s} sn: {:?}", uia::window_list());
+            if uia::window_list().iter().any(|w| w.contains("deneme")) {
+                break;
+            }
+        }
+    }
     check!("belge yoldan açılır", ok && note() == "bir\niki");
     act!(keys("ctrl+end"));
     let ok = act!(text("\nüç"));

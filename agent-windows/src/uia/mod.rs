@@ -624,13 +624,17 @@ pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
     }
 }
 
-/// Dosya Gezgini (ya da Denetim Masası) penceresi mi? Masaüstü ve görev
-/// çubuğu da `explorer` sürecindedir ama pencere sınıfları farklıdır.
-fn is_folder_window(hwnd: windows::Win32::Foundation::HWND) -> bool {
+fn window_class(hwnd: windows::Win32::Foundation::HWND) -> String {
     let mut buf = [0u16; 64];
     // SAFETY: arabellek çağrı boyunca geçerli.
     let n = unsafe { windows::Win32::UI::WindowsAndMessaging::GetClassNameW(hwnd, &mut buf) };
-    String::from_utf16_lossy(&buf[..n.max(0) as usize]) == "CabinetWClass"
+    String::from_utf16_lossy(&buf[..n.max(0) as usize])
+}
+
+/// Dosya Gezgini (ya da Denetim Masası) penceresi mi? Masaüstü ve görev
+/// çubuğu da `explorer` sürecindedir ama pencere sınıfları farklıdır.
+fn is_folder_window(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    window_class(hwnd) == "CabinetWClass"
 }
 
 /// Ön plandaki pencere tutamacı (değişti mi diye bakmak için).
@@ -647,14 +651,27 @@ pub fn process_in_front(process: &str) -> bool {
 
 /// `process` sürecinin penceresi öndeyse ya da öne alınabildiyse `true`.
 pub fn activate_process(process: &str) -> bool {
-    process_in_front(process)
-        || top_windows()
-            .into_iter()
-            .find(|h| {
-                window_process_name(h.0 as isize).as_deref() == Some(process)
-                    && (process != "explorer" || is_folder_window(*h))
-            })
-            .is_some_and(bring_to_front)
+    if process_in_front(process) {
+        return true;
+    }
+    let windows = top_windows();
+    let found = windows.iter().copied().find(|h| {
+        window_process_name(h.0 as isize).as_deref() == Some(process)
+            && (process != "explorer" || is_folder_window(*h))
+    });
+    // Arkadaki mağaza uygulamasının içeriği çerçevesinden ayrı durur; öne
+    // alınacak olan aynı başlıklı çerçevedir (içerik penceresi tuş almaz).
+    let target = found.and_then(|h| {
+        if window_class(h) != "Windows.UI.Core.CoreWindow" {
+            return Some(h);
+        }
+        let title = window_title(h);
+        windows
+            .iter()
+            .copied()
+            .find(|f| window_class(*f) == "ApplicationFrameWindow" && window_title(*f) == title)
+    });
+    target.is_some_and(bring_to_front)
 }
 
 /// Pencere başlığı bu belgeye/klasöre mi ait? `rapor.txt - Not Defteri`,
