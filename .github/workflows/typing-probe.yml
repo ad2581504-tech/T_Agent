@@ -4,7 +4,7 @@ name: Windows girdi sınaması (modelsiz)
 on:
   push:
     branches: [ "claude/**" ]
-    paths: [ "agent-windows/examples/**", ".github/workflows/typing-probe.yml" ]
+    paths: [ "agent-windows/examples/**", "agent-windows/src/input/**", "agent-windows/src/uia/**", ".github/workflows/typing-probe.yml" ]
 permissions:
   contents: write
 jobs:
