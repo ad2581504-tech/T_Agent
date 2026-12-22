@@ -71,16 +71,17 @@ class AppContainer(context: Context) {
     private val evrenKey: String? = BuildConfig.EVREN_API_KEY.ifBlank { null }
     // EVREN: NIM'e özgü alanlar (top_p, chat_template_kwargs) gönderilmez; yanıt JSON nesnesi istenir.
     // Her model kendi istemcisini (bağlantısını) kullanır: ölü bir bağlantı ikisini birden bekletmesin.
-    private fun evrenModel() = NimChatModel(
+    private fun evrenModel(retryBudgetMs: Long) = NimChatModel(
         apiKey = { evrenKey },
-        retryBudgetMs = 30_000,
+        retryBudgetMs = retryBudgetMs,
         providerName = "EVREN",
         nimExtensions = false,
         jsonMode = true,
     )
     private val evrenRoutes = listOf(
-        ModelRoute("EVREN", evrenModel(), NimChatModel.EVREN_MODEL, evrenKey != null),
-        ModelRoute("EVREN yedek", evrenModel(), NimChatModel.EVREN_BACKUP_MODEL, evrenKey != null),
+        // Meşgulse bir kez dener, sonra hemen yedeğe geçilir; yedek daha sabırlıdır.
+        ModelRoute("EVREN", evrenModel(3_000), NimChatModel.EVREN_MODEL, evrenKey != null),
+        ModelRoute("EVREN yedek", evrenModel(30_000), NimChatModel.EVREN_BACKUP_MODEL, evrenKey != null),
     )
     private val appScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +

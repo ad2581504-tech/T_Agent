@@ -199,6 +199,8 @@ class NimChatModel(
             code == 401 || code == 403 || (code == 400 && "API key" in body) ->
                 ModelException("$provider anahtarı kabul edilmedi. Uygulamanın güncel sürümünü indirin.")
             code == 404 -> ModelException("$provider: model bulunamadı. Uygulamanın güncel sürümünü indirin.")
+            // Hesabın aynı anda açabileceği istek sayısı doldu: günlük sınır değildir, saniyeler içinde açılır.
+            code == 429 && "fair_share" in body -> ModelException("$provider şu an çok yoğun. Birkaç saniye sonra tekrar deneyin.", retryable = true)
             code == 429 -> ModelException("$provider şu an çok yoğun ya da günlük kullanım sınırı doldu (her gece 03.00'te yenilenir). Biraz sonra tekrar deneyin.", retryable = true)
             code in 500..599 -> ModelException("$provider şu an yanıt vermiyor ($code). Biraz sonra tekrar deneyin.", retryable = true)
             else -> ModelException("$provider isteği başarısız oldu ($code).")

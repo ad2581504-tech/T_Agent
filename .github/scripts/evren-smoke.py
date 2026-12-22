@@ -40,7 +40,12 @@ def chat(model, thinking_field):
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{PNG}"}}]}]}
     if thinking_field:
         body["chat_template_kwargs"] = {"enable_thinking": False}
-    return call("POST", "/chat/completions", body)
+    # Hesap başına eşzamanlı istek sınırı var (başka bir ölçüm sürerken dolar): biraz bekleyip yeniden dene.
+    for wait in (10, 20, 30, 0):
+        code, text, dt = call("POST", "/chat/completions", body)
+        if code != 429 or not wait:
+            return code, text, dt
+        time.sleep(wait)
 
 
 if not KEY:

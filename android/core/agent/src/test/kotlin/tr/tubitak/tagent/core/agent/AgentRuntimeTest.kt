@@ -221,6 +221,7 @@ class AgentRuntimeTest {
         assertThat(NimChatModel.parseContent("""{"choices":[{"message":{"content":"tamam"}}]}""")).isEqualTo("tamam")
         assertThat(NimChatModel.errorFor(401, "").messageTr).contains("anahtar")
         assertThat(NimChatModel.errorFor(503, "").retryable).isTrue()
+        assertThat(NimChatModel.errorFor(429, """{"code":"fair_share_limit_exceeded"}""").messageTr).doesNotContain("günlük")
     }
 
     @Test
