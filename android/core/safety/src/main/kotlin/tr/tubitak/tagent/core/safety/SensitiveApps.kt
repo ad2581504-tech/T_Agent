@@ -19,6 +19,7 @@ object SensitiveApps {
         "com.ziraatkatilim.mobilenew", "com.mobillium.papara", "com.papara.app", "com.ininal.wallet", "com.tosla.app",
         "com.google.android.apps.walletnfcrel", "com.paypal.android.p2pmobile", "com.revolut.revolut", "com.wise.android",
         "com.binance.dev", "tr.gov.turkiye.edevlet.kapisi", "com.btcturk", "com.paribu.app",
+        "com.turkcell.paycell", "com.samsung.android.spay", "com.samsung.android.spaylite",
     )
 
     private val PACKAGE_MARKERS = listOf("bank", "banka", "wallet", "cuzdan", "papara", "crypto", "kripto", "borsa", "edevlet")

@@ -186,11 +186,11 @@ class NimChatModel(
                 if (e is CancellationException) throw e
                 throw ModelException("Yapay zekâ servisinden anlaşılmayan bir yanıt geldi.", retryable = true)
             }
-            val message = (root["choices"] as? JsonArray)?.firstOrNull()?.jsonObject?.get("message")?.jsonObject
+            val message = (root["choices"] as? JsonArray)?.firstOrNull()?.let { (it as? JsonObject)?.get("message") as? JsonObject }
                 ?: throw ModelException("Yapay zekâ servisi boş yanıt verdi.", retryable = true)
             return when (val content = message["content"]) {
                 is JsonPrimitive -> content.contentOrNull.orEmpty()
-                is JsonArray -> content.joinToString("") { part -> part.jsonObject["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+                is JsonArray -> content.joinToString("") { part -> ((part as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty() }
                 else -> ""
             }.ifBlank { throw ModelException("Yapay zekâ servisi boş yanıt verdi.", retryable = true) }
         }

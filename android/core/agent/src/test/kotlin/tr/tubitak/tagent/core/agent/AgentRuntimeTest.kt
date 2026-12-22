@@ -380,4 +380,118 @@ class AgentRuntimeTest {
         AgentRuntime(still, ScriptedModel("""{"a":[{"tap":1}]}"""), { FastOutcome(true) }, { RuntimeConfig("p", "v") }, settleMs = 900, clock = { 0L }).runApproving("x")
         assertThat(testScheduler.currentTime).isEqualTo(1_400)
     }
+
+    @Test
+    fun `coordinate tap on send asks like the button itself`() = runTest {
+        val device = FakeDevice(chat)
+        val rt = runtime(device, ScriptedModel("""{"a":[{"tap":{"x":1000,"y":2250},"target":"Gönder düğmesi"}]}"""))
+        val events = rt.runApproving("gönder")
+        assertThat(events.filterIsInstance<AgentEvent.ConsentRequested>().map { it.request.risk }).containsExactly(RiskLevel.Medium, RiskLevel.High).inOrder()
+        assertThat(Risk.classify(Action.Tap(x = 1.0, y = 1.0), null, "com.x")).isEqualTo(RiskLevel.High)
+        val send = UiElement(1, "Düğme", "", hint = "Send", clickable = true, right = 100, bottom = 100)
+        val nameless = FakeDevice(chat.copy(elements = listOf(send)))
+        val asked = runtime(nameless, ScriptedModel("""{"a":[{"tap":{"x":50,"y":50},"target":"sağ alttaki simge"}]}""")).runApproving("x")
+        assertThat(asked.filterIsInstance<AgentEvent.ConsentRequested>()).hasSize(2)
+    }
+
+    @Test
+    fun `nothing is tapped when another app came to the front`() = runTest {
+        val bank = chat.copy(packageName = "com.ziraat.ziraatmobil", appLabel = "Ziraat")
+        // Model düşünürken banka öne geldi.
+        val device = FakeDevice(chat)
+        val scripted = ScriptedModel("""{"a":[{"tap":3}]}""")
+        val rt = runtime(device, { m, messages, max -> scripted.complete(m, messages, max).also { device.obs = bank } })
+        rt.runApproving("x")
+        assertThat(device.performed).isEmpty()
+        // Onay beklenirken banka öne geldi.
+        val other = FakeDevice(chat)
+        val rt2 = runtime(other, ScriptedModel("""{"a":[{"tap":3}]}"""))
+        rt2.start("x").collect { e ->
+            if (e is AgentEvent.ConsentRequested) {
+                other.obs = bank
+                rt2.resolveConsent(e.request.id, ConsentDecision.Approve)
+            }
+        }
+        assertThat(other.performed).isEmpty()
+    }
+
+    @Test
+    fun `element that moved is found again before the tap`() = runTest {
+        val device = FakeDevice(chat)
+        val moved = chat.copy(elements = listOf(UiElement(1, "Düğme", "Sil", clickable = true)) + chat.elements.map { it.copy(id = it.id + 1) })
+        val scripted = ScriptedModel("""{"a":[{"tap":3}]}""")
+        runtime(device, { m, messages, max -> scripted.complete(m, messages, max).also { device.obs = moved } }).runApproving("x")
+        assertThat(device.performed).containsExactly(Action.Tap(elementId = "4"))
+    }
+
+    @Test
+    fun `unknown front app is never touched`() = runTest {
+        val device = FakeDevice(chat.copy(packageName = null))
+        val tap = """{"a":[{"tap":3}]}"""
+        val events = runtime(device, ScriptedModel(tap, tap, tap, tap)).runApproving("x")
+        assertThat(device.performed).isEmpty()
+        assertThat(events.filterIsInstance<AgentEvent.Finished>().single().result.summaryTr).contains("okuyamadım")
+    }
+
+    @Test
+    fun `stop ends a slow model call at once`() = runTest {
+        val rt = runtime(FakeDevice(chat), { _, _, _ -> kotlinx.coroutines.delay(40_000); "" })
+        launch { kotlinx.coroutines.delay(1_000); rt.stop("test") }
+        val end = rt.start("x").toList().filterIsInstance<AgentEvent.Finished>().single()
+        assertThat(end.state).isEqualTo(AgentState.Stopped)
+        assertThat(testScheduler.currentTime).isAtMost(1_200)
+    }
+
+    @Test
+    fun `app can be opened again after going home`() = runTest {
+        val home = chat.copy(packageName = "com.miui.home", appLabel = "Ana ekran")
+        val device = FakeDevice(home)
+        device.onPerform = { if (it is Action.Home) device.obs = home }
+        val opened = mutableListOf<String>()
+        val open = """{"a":[{"open":"WhatsApp"}]}"""
+        val model = ScriptedModel(open, open, """{"a":[{"home":1}]}""", open)
+        AgentRuntime(device, model, { opened += it; device.obs = chat; FastOutcome(true) }, { RuntimeConfig("p", "v") }, settleMs = 0, clock = { 0L }).runApproving("x")
+        assertThat(opened).hasSize(2)
+    }
+
+    @Test
+    fun `denied send clears only the text we typed`() = runTest {
+        val device = FakeDevice(chat)
+        device.onPerform = { a ->
+            if (a is Action.TypeText) device.obs = chat.copy(elements = chat.elements.map { if (it.editable) it.copy(text = a.text) else it })
+        }
+        suspend fun run(before: () -> Unit) {
+            val rt = runtime(device, ScriptedModel("""{"a":[{"type":"selam","in":1}]}""", """{"a":[{"tap":2}]}"""))
+            rt.start("Ali'ye selam yaz").collect { e ->
+                if (e is AgentEvent.ConsentRequested) {
+                    val high = e.request.risk == RiskLevel.High
+                    if (high) before()
+                    rt.resolveConsent(e.request.id, if (high) ConsentDecision.Deny else ConsentDecision.Approve)
+                }
+            }
+        }
+        run {}
+        assertThat(device.performed.last()).isEqualTo(Action.TypeText("", "1"))
+        device.performed.clear()
+        run { device.obs = chat.copy(elements = listOf(UiElement(1, "Yazı alanı", "kendi yazım", editable = true))) }
+        assertThat(device.performed).containsExactly(Action.TypeText("selam", "1"))
+    }
+
+    @Test
+    fun `fail false is not a failure and risk words ignore dotless i`() {
+        assertThat(decision("""{"a":[{"tap":7}],"fail":false}""")?.second).isEqualTo(Action.Tap(elementId = "7"))
+        assertThat(decision("""{"a":[],"end":true,"fail":"","msg":"oldu"}""")?.second).isEqualTo(Action.Done("oldu"))
+        for (label in listOf("UNINSTALL", "CONFIRM", "Voice call", "Görüntülü ara", "KALDIR", "Çıkış yap")) {
+            assertThat(Risk.classify(Action.Tap(elementId = "1"), UiElement(1, "Düğme", label), "com.whatsapp")).isEqualTo(RiskLevel.High)
+        }
+    }
+
+    @Test
+    fun `long screens keep the buttons and own app is not described as loading`() {
+        val texts = List(90) { UiElement(it + 1, "Metin", "yazı ${it + 1}") }
+        val s = chat.copy(elements = texts + UiElement(99, "Düğme", "Kaydet", clickable = true))
+        assertThat(Prompts.describeScreen(s, privacy = true)).contains("Kaydet")
+        val own = chat.copy(packageName = "tr.tubitak.tagent", elements = emptyList())
+        assertThat(Prompts.describeScreen(own, privacy = true, ownPackage = "tr.tubitak.tagent")).contains("open ile aç")
+    }
 }
