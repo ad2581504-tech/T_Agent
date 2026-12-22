@@ -14,10 +14,10 @@ class FastPathMoreTest {
         assertThat(action("Saat 7'ye alarm kur")).isEqualTo(FastAction.SetAlarm(7, 0))
         assertThat(action("alarm kur saat 7")).isEqualTo(FastAction.SetAlarm(7, 0))
         assertThat(action("sabah yediye alarm kur")).isEqualTo(FastAction.SetAlarm(7, 0))
-        assertThat(action("yarın sabah 6:45'e alarm kur")).isEqualTo(FastAction.SetAlarm(6, 45))
+        assertThat(action("yarın sabah 6:45'e alarm kur")).isEqualTo(FastAction.SetAlarm(6, 45, tomorrow = true))
         assertThat(action("akşam dokuz buçuğa alarm kur")).isEqualTo(FastAction.SetAlarm(21, 30))
         assertThat(action("alarm kurar mısın saat 8'e")).isEqualTo(FastAction.SetAlarm(8, 0))
-        assertThat(action("yarın sabah 7'de beni uyandır")).isEqualTo(FastAction.SetAlarm(7, 0))
+        assertThat(action("yarın sabah 7'de beni uyandır")).isEqualTo(FastAction.SetAlarm(7, 0, tomorrow = true))
         assertThat(action("on bire alarm kur")).isEqualTo(FastAction.SetAlarm(11, 0))
     }
 

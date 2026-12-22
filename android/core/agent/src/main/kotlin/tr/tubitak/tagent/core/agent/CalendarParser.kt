@@ -22,6 +22,10 @@ internal object CalendarParser {
     )
     private val MONTHS = listOf("ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık")
     private val CASE = setOf("", "a", "e", "ı", "i", "u", "ü", "ya", "ye", "yı", "yi", "da", "de", "ta", "te", "nda", "nde")
+    /** Başlıkta kalırsa tarihin anlaşılmadığını gösteren sözcükler. */
+    private val UNCLEAR = setOf(
+        "hafta", "haftaya", "haftası", "ay", "aya", "ayın", "ayda", "yıl", "yıla", "seneye", "kala", "geçe", "çeyrek", "her", "sonra", "önce", "gelecek", "önümüzdeki", "öbür", "ertesi",
+    )
     private val ADD_VERBS = setOf("ekle", "ekler", "eklesene", "ekleyin", "ekleyebilir", "kaydet", "kaydeder", "yaz", "yazar", "koy", "koyar", "oluştur", "oluşturur")
 
     fun parse(goal: String, now: LocalDateTime = LocalDateTime.now()): FastCommand? {
@@ -35,6 +39,11 @@ internal object CalendarParser {
         val w = raw.map { FastPath.normalize(it) }
         val title = mutableListOf<String>()
         val today = now.toLocalDate()
+        var afterDate = -1 // tarihten hemen sonraki sözcük: "15 Ocak Cuma"
+        var midnight = false
+        /** "cuma namazı", "sabah sporu": gün sözcüğü başlığın da parçası (ardından iyelikli son sözcük geliyor). */
+        fun inTitle(k: Int) = w.getOrNull(k + 1)?.let { n -> n.length > 3 && n.last() in "ıiuü" && !n.startsWith("gün") && n !in ADD_VERBS } == true &&
+            w.drop(k + 2).all { it in ADD_VERBS || it in FastPath.QUESTION || it in FastPath.FILLER || it.startsWith("takvim") }
         var date: LocalDate? = null
         var weekday: DayOfWeek? = null
         var nextWeek = false
@@ -51,33 +60,39 @@ internal object CalendarParser {
             val dated = date != null || weekday != null
             val day = if (dated) null else dayOf(word)
             val number = word.toIntOrNull()
+            val count = number ?: FastPathMore.numberWord(word)
             val month = next?.let { n -> MONTHS.indexOfFirst { matches(n, it) } + 1 } ?: 0
             when {
                 word.startsWith("takvim") || word in FastPath.FILLER || word in FastPath.QUESTION -> Unit
                 word in ADD_VERBS && (i == w.lastIndex || w.drop(i + 1).all { it in FastPath.QUESTION || it.startsWith("takvim") } || i > 0 && w[i - 1].startsWith("takvim")) -> Unit
-                !dated && matches(word, "bugün") -> date = today
-                !dated && matches(word, "yarın") -> date = today.plusDays(1)
+                !dated && matches(word, "bugün") -> date = today.plusDays(if (nextWeek) 7 else 0)
+                !dated && matches(word, "yarın") -> date = today.plusDays(if (nextWeek) 8 else 1)
                 !dated && (word == "öbür" || word == "ertesi") && isGun(i + 1) -> { date = today.plusDays(2); i++ }
                 !dated && word == "haftaya" -> nextWeek = true
                 !dated && word in setOf("gelecek", "önümüzdeki") && next == "hafta" -> { nextWeek = true; i++ }
                 !dated && word in setOf("gelecek", "önümüzdeki", "bu") && next != null && dayOf(next) != null -> strictlyLater = word != "bu"
-                day != null -> { weekday = day; if (isGun(i + 1)) i++ }
+                day != null -> {
+                    weekday = day
+                    if (isGun(i + 1)) i++ else if (inTitle(i)) title += raw[i]
+                }
+                i == afterDate && dayOf(word) != null -> if (isGun(i + 1)) i++
                 !dated && number != null && month > 0 -> {
                     val year = w.getOrNull(i + 2)?.toIntOrNull()?.takeIf { it in 2000..2100 }
                     val d = runCatching { LocalDate.of(year ?: today.year, month, number) }.getOrNull() ?: return null
                     if (year != null && d < today) return null
                     date = if (d < today) d.plusYears(1) else d
                     i += if (year != null) 2 else 1
+                    afterDate = i + 1
                 }
-                !dated && number != null && next in setOf("gün", "hafta") && w.getOrNull(i + 2)?.startsWith("sonra") == true -> {
-                    date = today.plusDays(number.toLong() * if (next == "hafta") 7 else 1)
+                !dated && count != null && next in setOf("gün", "hafta") && w.getOrNull(i + 2)?.startsWith("sonra") == true -> {
+                    date = today.plusDays(count.toLong() * if (next == "hafta") 7 else 1)
                     i += 2
                 }
                 word == "öğleden" && next == "sonra" -> { part = "akşam"; i++ }
                 word in setOf("sabah", "akşam", "gece", "öğle", "öğlen") -> {
                     part = word
                     // "akşam yemeği" başlığın parçasıdır.
-                    if (next != null && (next.startsWith("yeme") || next.startsWith("namaz") || next.startsWith("kahvaltı"))) title += raw[i]
+                    if (next != null && (next.startsWith("yeme") || next.startsWith("namaz") || next.startsWith("kahvaltı") || inTitle(i))) title += raw[i]
                 }
                 word == "saat" -> {
                     // "saat on bire": iki sözcüklü sayı
@@ -93,15 +108,23 @@ internal object CalendarParser {
                     hour = t.first; minute = t.second
                     if (next?.startsWith("buçu") == true) { minute = 30; i++ }
                 }
+                // "yarın akşam yedide yemek"
+                hour == null && part != null && count != null && !FastPathMore.isBareNumber(word) -> {
+                    hour = count
+                    if (next?.startsWith("buçu") == true) { minute = 30; i++ }
+                }
                 else -> title += raw[i]
             }
             i++
         }
+        // Tarih ya da saatten anlaşılmayan parça başlıkta kaldıysa "bugün" diye tahmin edilmez.
+        if (title.any { t -> FastPath.normalize(t).let { it in UNCLEAR || it.startsWith("haftan") || Regex("\\d{1,2}'.*|\\d{1,2}[:/-]\\d{1,2}.*").matches(it) } || Regex("\\d{1,2}[./]\\d{1,2}.*").matches(t) }) return null
 
         var h = hour
         if (h != null) {
             if (h > 23 || minute > 59) return null
             when {
+                h == 12 && part in setOf("gece", "akşam") -> { h = 0; midnight = true }
                 h >= 12 -> Unit
                 part == "akşam" || part == "gece" && h >= 6 || part in setOf("öğle", "öğlen") && h in 1..5 -> h += 12
                 // "Saat 3'te doktor" gündüz söylenir; hangi saatin yazılacağı onay sorusunda görünür.
@@ -117,6 +140,9 @@ internal object CalendarParser {
             }
         }
         if (date == null && nextWeek) date = today.plusWeeks(1)
+        // Gün söylenmediyse ve saat geçtiyse yarındır; "gece 12" o günün bitimidir.
+        if (date == null && h != null && !midnight && now.toLocalTime() >= java.time.LocalTime.of(h, minute)) date = today.plusDays(1)
+        if (midnight) date = (date ?: today).plusDays(1)
         val name = title.joinToString(" ").trim(' ', ',', '.', '-', ':', '"', '\'', '“', '”')
             .removeSuffix(" için").removeSuffix(" diye").removeSuffix(" olarak").trim()
         if (name.length < 2) return null
@@ -136,6 +162,8 @@ internal object CalendarParser {
             "\"$name\" takvime eklendi ($whenTr).",
         )
     }
+
+    internal fun isWeekday(word: String): Boolean = DAYS.any { word.startsWith(it.first) }
 
     private fun matches(word: String, name: String): Boolean =
         word.startsWith(name) && word.removePrefix(name).removePrefix("'") in CASE

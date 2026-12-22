@@ -19,6 +19,7 @@ import tr.tubitak.tagent.core.model.StepStatus
 @OptIn(ExperimentalCoroutinesApi::class)
 class SaveFlowTest {
     private val own = "tr.tubitak.tagent"
+    private val NOON = 12 * 3_600_000L
 
     private fun screen(pkg: String, vararg e: UiElement) = ScreenObservation(pkg, pkg, e.toList(), 1080, 2400)
     private val home = screen(own)
@@ -50,7 +51,7 @@ class SaveFlowTest {
             override fun stop(source: String) = Unit
             override fun resolveConsent(id: String, decision: ConsentDecision) = false
         }
-        val session = FastPathAgentSession(phone, fallback, saves = SaveFlow(phone, phone, { _, _ -> phone.alarmOn }, clock = { currentTime }), clock = { currentTime })
+        val session = FastPathAgentSession(phone, fallback, saves = SaveFlow(phone, phone, { _, _ -> phone.alarmOn }, clock = { NOON + currentTime }), clock = { currentTime })
         val events = mutableListOf<AgentEvent>()
         session.start(goal).collect { e ->
             events += e
@@ -252,5 +253,72 @@ class SaveFlowTest {
         assertThat(find(button(1, "", 100, 200), button(2, "", 980, 200))).isNull()
         assertThat(find(button(1, "", 100, 200), button(2, "", 980, 200), loose = true)).isEqualTo(2)
         assertThat(find(button(1, "", 500, 900, viewId = "com.x:id/save_button"))).isEqualTo(1)
+    }
+
+    // ---- Hata avında bulunanlar ----
+    private fun row(id: Int, time: String, on: Boolean, y: Int, extra: String = "") = listOf(
+        UiElement(id, "Düğme", "$time $extra".trim(), clickable = true, left = 0, right = 1080, top = y, bottom = y + 200),
+        UiElement(id + 1, "Anahtar", "", checked = on, clickable = true, left = 900, right = 1000, top = y + 60, bottom = y + 140),
+    )
+
+    @Test
+    fun `switch of the next alarm row is not ours`() {
+        val list = ScreenObservation(clockApp, null, row(1, "07:00", false, 400) + row(3, "08:00", true, 600), 1080, 2400)
+        assertThat(AlarmRows.isOn(list, 7, 0)).isFalse()
+        assertThat(AlarmRows.isOn(list, 8, 0)).isTrue()
+        assertThat(AlarmRows.isList(list)).isTrue()
+        assertThat(AlarmRows.isList(alarmEditor)).isFalse()
+        // 12 saatlik yazımda ÖÖ/ÖS ayrı öğe.
+        fun half(t: String) = screen(clockApp, label(1, "7:00"), label(2, t), UiElement(3, "Anahtar", "", checked = true, top = 670, bottom = 730))
+        assertThat(AlarmRows.isOn(half("PM"), 19, 0)).isTrue()
+        assertThat(AlarmRows.isOn(half("PM"), 7, 0)).isFalse()
+        assertThat(AlarmRows.isOn(half("ÖÖ"), 7, 0)).isTrue()
+    }
+
+    @Test
+    fun `old one-time alarm does not prove a daily one`() = runTest {
+        fun list(extra: String) = ScreenObservation(clockApp, null, row(1, "09:00", true, 400, extra), 1080, 2400)
+        val phone = Phone().apply { alarmOn = true; onExecute = { front = list("Bir kez"); FastOutcome(true, verified = it is FastAction.SetAlarm) } }
+        val (events, _) = run(phone, "Her gün saat 9'da ilacımı hatırlat")
+        assertThat(events.end().result.verified).isFalse()
+        val good = Phone().apply { alarmOn = true; onExecute = { front = list("Her gün"); FastOutcome(true) } }
+        assertThat(run(good, "Her gün saat 9'da ilacımı hatırlat").first.end().result.verified).isTrue()
+    }
+
+    @Test
+    fun `corner icons of the alarm list are never pressed as save`() = runTest {
+        val corners = arrayOf(button(20, "", 110, 320), button(21, "", 980, 320))
+        val list = ScreenObservation(clockApp, null, row(1, "06:00", true, 600) + corners, 1080, 2400)
+        val phone = Phone().apply { onExecute = { front = list; FastOutcome(true) } }
+        val (events, _) = run(phone, "Saat 7'ye alarm kur")
+        assertThat(phone.performed).isEmpty()
+        assertThat(events.end().result.verified).isFalse()
+    }
+
+    @Test
+    fun `alarm for tomorrow is not set when it would ring today`() = runTest {
+        val phone = Phone()
+        val (events, _) = run(phone, "yarın 23:30'a alarm kur")
+        assertThat(phone.executed).isEmpty()
+        assertThat(events.end().result.summaryTr).contains("bugün")
+    }
+
+    @Test
+    fun `note counts as saved only when the editor is left`() = runTest {
+        val text = "süt al"
+        val editor = screen("com.miui.notes", UiElement(3, "Yazı alanı", text, editable = true, top = 400, bottom = 600, right = 900))
+        // Geri tuşu hiçbir şeyi değiştirmedi: "kaydedildi" denmez.
+        val stuck = Phone().apply { onExecute = { front = editor; FastOutcome(true) } }
+        assertThat(run(stuck, "notlara '$text' yaz").first.end().result.verified).isFalse()
+        assertThat(stuck.performed).containsExactly(Action.Back, Action.Back)
+        // İlk geri klavyeyi, ikincisi düzenleyiciyi kapattı; not listede.
+        val good = Phone().apply { onExecute = { front = editor; FastOutcome(true) } }
+        good.onPerform = { if (good.performed.size == 2) good.front = screen("com.miui.notes", label(1, text)) }
+        assertThat(run(good, "notlara '$text' yaz").first.end().result.verified).isTrue()
+        // Uygulama seçme penceresi not ekranı değildir.
+        val chooser = Phone().apply { onExecute = { front = editor.copy(packageName = "com.android.intentresolver"); FastOutcome(true) } }
+        val (events, handedOff) = run(chooser, "notlara '$text' yaz")
+        assertThat(events.asked()).isEmpty()
+        assertThat(handedOff).isTrue()
     }
 }

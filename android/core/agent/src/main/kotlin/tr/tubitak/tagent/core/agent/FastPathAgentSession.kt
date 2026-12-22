@@ -22,8 +22,8 @@ data class FastOutcome(
     val detailTr: String? = null,
     /** Eksik izin (ör. `"contacts"`): arayüz "izin ver" düğmesi gösterir. */
     val needsPermission: String? = null,
-    /** Doğrulanamayan sonuçta komutun "yapıldı" özeti yerine söylenecek söz. */
-    val unverifiedTr: String? = null,
+    /** Komutun "yapıldı" özeti yerine söylenecek söz (iş kullanıcıya kaldıysa ya da sonuç özetten farklıysa). */
+    val sayTr: String? = null,
 )
 
 /** Hazır komutları telefonda uygulayan taraf (Android karşılığı `:app` modülünde). */
@@ -110,7 +110,7 @@ class FastPathAgentSession(
         val answer = command.summaryTr.isEmpty()
         val summary = when {
             answer -> outcome.detailTr.orEmpty()
-            !outcome.verified && outcome.unverifiedTr != null -> outcome.unverifiedTr
+            outcome.sayTr != null -> outcome.sayTr
             outcome.verified || outcome.detailTr == null -> command.summaryTr
             else -> "${command.summaryTr} ${outcome.detailTr}"
         }

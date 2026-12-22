@@ -18,6 +18,9 @@ import tr.tubitak.tagent.core.model.RiskLevel
 import tr.tubitak.tagent.core.model.StepInfo
 import tr.tubitak.tagent.core.model.StepStatus
 import tr.tubitak.tagent.core.model.TaskResult
+import java.time.Instant
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -123,10 +126,18 @@ class SaveFlow(
             return r
         }
 
+        /** Yalnızca bakmak için ekran açar: açılamazsa yapılmış iş başarısız sayılmaz. */
+        private suspend fun show(action: FastAction) { executor.execute(action) }
+
         // ---- Alarm ----
 
         suspend fun alarm(a: FastAction.SetAlarm, c: FastCommand): Outcome? {
             val time = "%02d:%02d".format(a.hour, a.minute)
+            // Gece yarısından sonra "yarın sabah" zaten birkaç saat sonrasıdır; gündüz söylenen "yarın" ise bugün çalmamalı.
+            val now = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalTime()
+            if (a.tomorrow && !a.daily && now.hour >= 5 && now < LocalTime.of(a.hour, a.minute)) {
+                throw Stop(AgentState.Failed, "Alarmı kurmadım: saat $time henüz geçmediği için telefon yarın değil bugün çaldırırdı. Bugün $time geçince tekrar isteyin ya da \"takvime yarın saat $time … ekle\" deyin.")
+            }
             begin(c.intentTr)
             val alreadySet = nextAlarmIs(a.hour, a.minute)
             val first = execute(a)
@@ -137,24 +148,27 @@ class SaveFlow(
                 return Outcome(false, "Saat uygulamasını $time için açtım. Ekranda Kaydet ya da ✓ varsa ona dokunun; alarm ancak o zaman kurulur.")
             }
             begin("Alarmın kurulduğunu kontrol et")
-            fun editor(s: ScreenObservation) = s.isClock() && SaveButtonFinder.find(s, allowUnlabelled = true) != null
+            // Alarm listesindeki köşe simgeleri (ayarlar, menü) Kaydet sanılmasın.
+            fun editor(s: ScreenObservation) = s.isClock() && !AlarmRows.isList(s) && SaveButtonFinder.find(s, allowUnlabelled = true) != null
+            // Aynı saatte eskiden kalma tek seferlik alarm, "her gün" isteğinin kanıtı değildir.
+            fun isSet(s: ScreenObservation) = s.isClock() && AlarmRows.isOn(s, a.hour, a.minute) && (!a.daily || AlarmRows.repeats(s, a.hour, a.minute))
             var screen = waitFor(1_200) { editor(it) }
             if (screen == null) {
-                execute(FastAction.OpenApp("clock"))
-                if (waitFor(3_000) { it.isClock() && AlarmRows.isOn(it, a.hour, a.minute) } != null) return listed(c, time)
+                show(FastAction.OpenApp("clock"))
+                if (waitFor(3_000) { isSet(it) } != null) return listed(c, time)
                 // Alarm yok: düzenleme ekranını göstererek yeniden iste.
                 execute(a.copy(showUi = true))
-                screen = waitFor(4_000) { editor(it) || it.isClock() && AlarmRows.isOn(it, a.hour, a.minute) }
+                screen = waitFor(4_000) { editor(it) || isSet(it) }
                     ?: return Outcome(false, "Saat uygulamasını $time için açtım ama alarmın kurulduğunu göremedim. Lütfen ekrandan kontrol edin.")
-                if (AlarmRows.isOn(screen, a.hour, a.minute)) return listed(c, time)
+                if (isSet(screen)) return listed(c, time)
             }
             consent("$time alarmını kaydedeyim mi?", "Saat uygulamasında Kaydet (✓) düğmesine basacağım.", "Alarmı kaydetmedim. Düzenleme ekranı açık duruyor.")
             begin("Alarmı kaydet")
-            pressSave(allowUnlabelled = true) { it.isClock() }
-            if (waitFor(2_500) { nextAlarmIs(a.hour, a.minute) || it.isClock() && AlarmRows.isOn(it, a.hour, a.minute) } == null) {
-                execute(FastAction.OpenApp("clock"))
-                if (waitFor(3_000) { it.isClock() && AlarmRows.isOn(it, a.hour, a.minute) } == null) {
-                    return Outcome(false, "Kaydet'e bastım ama $time alarmını listede göremedim. Lütfen alarm listesine bakın.")
+            pressSave(allowUnlabelled = true) { editor(it) }
+            if (waitFor(2_500) { !alreadySet && nextAlarmIs(a.hour, a.minute) || isSet(it) } == null) {
+                show(FastAction.OpenApp("clock"))
+                if (waitFor(3_000) { isSet(it) } == null) {
+                    return Outcome(false, "Kaydet'e bastım ama ${if (a.daily) "her gün tekrarlanan " else ""}$time alarmını listede göremedim. Lütfen alarm listesine bakın.")
                 }
             }
             return listed(c, time)
@@ -175,18 +189,19 @@ class SaveFlow(
             fun editor(s: ScreenObservation) = s.isOther() && s.elements.any { it.editable } &&
                 (s.elements.any { it.editable && MessageText.contains(it.text, a.title) } ||
                     s.packageName!!.contains("calendar") && SaveButtonFinder.find(s, allowUnlabelled = true) != null)
-            if (waitFor(6_000) { editor(it) } == null) {
+            val screen = waitFor(6_000) { editor(it) }
+            if (screen == null) {
                 log("takvim: düzenleme ekranı görülmedi (${opened.detailTr.orEmpty().take(40)})")
                 return manual
             }
             consent("Takvime kaydedeyim mi?", c.intentTr.removePrefix("Takvime ekle: "), "Takvime kaydetmedim. Düzenleme ekranı açık duruyor.")
             begin("Etkinliği kaydet")
-            pressSave(allowUnlabelled = true) { editor(it) }
+            pressSave(allowUnlabelled = true) { it.packageName == screen.packageName && editor(it) }
             if (waitFor(5_000) { !editor(it) } == null) {
                 throw Stop(AgentState.Failed, "Kaydet'e bastım ama düzenleme ekranı kapanmadı; etkinlik kaydedilmemiş olabilir. Ekrana bakıp Kaydet'e (✓) kendiniz dokunun.")
             }
             begin("Takvimde kontrol et")
-            execute(FastAction.ShowCalendarDay(a.dayOffset, a.hour, a.minute))
+            show(FastAction.ShowCalendarDay(a.dayOffset, a.hour, a.minute))
             val seen = waitFor(5_000) { s -> s.isOther() && s.elements.any { !it.editable && MessageText.contains("${it.text} ${it.hint.orEmpty()}", a.title) } }
             return if (seen != null) {
                 Outcome(true, c.summaryTr, "\"${a.title}\" takvimde görünüyor.")
@@ -204,8 +219,10 @@ class SaveFlow(
             if (!device.isReady) return Outcome(false, "Not uygulaması yazınızla açıldı. ${opened.detailTr.orEmpty()}".trim())
             // Uzun ya da çok satırlı notta ilk satır yeterli kanıttır.
             val probe = a.text.lineSequence().first().take(60)
-            fun shows(s: ScreenObservation) = s.isOther() && s.elements.any { MessageText.contains(it.text, probe) }
-            if (waitFor(5_000) { shows(it) } == null) {
+            fun editing(s: ScreenObservation) = s.isOther() && s.elements.any { it.editable && MessageText.contains(it.text, probe) }
+            fun listed(s: ScreenObservation) = s.isOther() && !editing(s) && s.elements.any { MessageText.contains(it.text, probe) } && SaveButtonFinder.find(s, allowUnlabelled = false) == null
+            val editor = waitFor(5_000) { editing(it) }
+            if (editor == null) {
                 // Hiçbir şey yazılmadı: uygulama açık, işi yapay zekâ sürdürsün.
                 log("not: yazı ekranda görülmedi, yapay zekâya bırakıldı")
                 checkStop()
@@ -213,15 +230,25 @@ class SaveFlow(
             }
             consent("Bu notu kaydedeyim mi?", a.text.take(300), "Notu kaydetmedim. Yazınız not uygulamasında açık duruyor.")
             begin("Notu kaydet")
-            val now = waitFor(2_000) { shows(it) } ?: throw Stop(AgentState.Failed, "Not ekranı kapandı; not kaydedilmemiş olabilir.")
+            val now = waitFor(6_000) { it.packageName == editor.packageName && editing(it) } ?: throw Stop(AgentState.Failed, "Not ekranı kapandı; not kaydedilmemiş olabilir.")
             val save = SaveButtonFinder.find(now, allowUnlabelled = false)
-            // Düğme yoksa uygulama notu çıkarken kendisi kaydeder (Keep, Xiaomi Notlar): geri tuşu.
-            val pressed = device.perform(if (save != null) Action.Tap(elementId = save.id.toString()) else Action.Back)
-            if (!pressed.success) throw Stop(AgentState.Failed, "Notu kaydedemedim. Yazınız ekranda duruyor; Kaydet'e (✓) kendiniz dokunun.")
-            fun saved(s: ScreenObservation) = shows(s) && SaveButtonFinder.find(s, allowUnlabelled = false) == null
-            if (waitFor(2_000) { saved(it) } == null) {
-                execute(FastAction.OpenApp("notes"))
-                if (waitFor(4_000) { saved(it) } == null) return Outcome(false, "Notu kaydettim ama not listesinde göremedim. Lütfen ekrandan kontrol edin.")
+            val seen = if (save != null) {
+                pressSave(allowUnlabelled = false) { it.packageName == editor.packageName && editing(it) }
+                // Bastığımız düğme kalktı ve yazı aynı uygulamada duruyor: kaydedildi (yazı alanı açık kalabilir).
+                waitFor(2_000) { listed(it) || it.packageName == editor.packageName && editing(it) && SaveButtonFinder.find(it, allowUnlabelled = false) == null }
+            } else {
+                // Düğme yoksa uygulama notu çıkarken kendisi kaydeder (Keep, Xiaomi Notlar). İlk geri yalnızca klavyeyi kapatabilir.
+                var presses = 0
+                while (presses < 2 && (presses == 0 || waitFor(1_200) { !editing(it) } == null)) {
+                    checkStop()
+                    if (!device.perform(Action.Back).success) throw Stop(AgentState.Failed, "Notu kaydedemedim. Yazınız ekranda duruyor; Kaydet'e (✓) kendiniz dokunun.")
+                    presses++
+                }
+                waitFor(1_500) { listed(it) }
+            }
+            if (seen == null) {
+                show(FastAction.OpenApp("notes"))
+                if (waitFor(4_000) { listed(it) } == null) return Outcome(false, "Notu yazıp ${if (save != null) "Kaydet'e bastım" else "kaydedilsin diye geri çıktım"} ama not listesinde göremedim. Lütfen ekrandan kontrol edin.")
             }
             return Outcome(true, "Notunuz kaydedildi.", "Not ekranda görünüyor: \"${probe.take(40)}\"")
         }
@@ -237,7 +264,7 @@ class SaveFlow(
             consent("${screen.appLabel ?: "Hesap Makinesi"} uygulamasında işlem yapayım mı?", "${a.keys} için tuşlara basacağım.", "Hesap makinesinde işlem yapmadım.")
             begin(c.intentTr)
             // Onay sırasında ekran değişmiş olabilir: tuşları yeniden bul.
-            val keys = waitFor(2_000) { s -> s.isOther() && a.keys.all { CalculatorKeys.find(s.elements, it) != null } } ?: return answer
+            val keys = waitFor(6_000) { s -> s.packageName == screen.packageName && a.keys.all { CalculatorKeys.find(s.elements, it) != null } } ?: return answer
             val taps = listOfNotNull(CalculatorKeys.clear(keys.elements)) + (a.keys + "=").map { CalculatorKeys.find(keys.elements, it) ?: return answer }
             for (key in taps) {
                 checkStop()
@@ -245,7 +272,7 @@ class SaveFlow(
                 delay(KEY_GAP_MS)
             }
             begin("Sonucu ekranda kontrol et")
-            return if (waitFor(2_500) { s -> s.isOther() && CalculatorKeys.shows(s.elements, a.result) } != null) {
+            return if (waitFor(2_500) { s -> s.packageName == screen.packageName && CalculatorKeys.shows(s.elements, a.result) } != null) {
                 Outcome(true, "${a.text}.", "Hesap makinesinde sonuç görünüyor.")
             } else {
                 Outcome(false, "${a.text}. Bu sonucu telefonda hesapladım; hesap makinesinin ekranında aynı sonucu göremedim.")
@@ -254,7 +281,8 @@ class SaveFlow(
 
         // ---- Ortak ----
 
-        private fun ScreenObservation.isOther() = packageName != null && packageName != device.ownPackageName
+        /** Başka bir uygulamanın kendi ekranı; "hangi uygulamayla açılsın" penceresi değil. */
+        private fun ScreenObservation.isOther() = packageName != null && packageName != device.ownPackageName && packageName != "android" && "intentresolver" !in packageName
 
         private suspend fun waitFor(timeoutMs: Long, ok: (ScreenObservation) -> Boolean): ScreenObservation? {
             // Süre, okuma süresinden bağımsız sayılır; en az bir kez bakılır.
@@ -269,16 +297,19 @@ class SaveFlow(
         }
 
         private suspend fun pressSave(allowUnlabelled: Boolean, onEditor: (ScreenObservation) -> Boolean) {
-            val s = waitFor(3_000) { onEditor(it) && SaveButtonFinder.find(it, allowUnlabelled) != null }
-            val button = s?.let { SaveButtonFinder.find(it, allowUnlabelled) }
-            if (button == null) {
-                log("kaydet düğmesi bulunamadı · ${device.observeDeep()?.let(SaveButtonFinder::describeTop)}")
-                throw Stop(AgentState.Failed, "Kaydet düğmesini bulamadım. Bilgiler ekranda dolu duruyor; Kaydet'e (✓) kendiniz dokunun.")
+            // Ekran tam o anda yenilendiyse dokunma geri çevrilir: düğme bir kez daha bulunup denenir.
+            repeat(2) {
+                val s = waitFor(6_000) { onEditor(it) && SaveButtonFinder.find(it, allowUnlabelled) != null }
+                val button = s?.let { SaveButtonFinder.find(it, allowUnlabelled) }
+                if (button == null) {
+                    log("kaydet düğmesi bulunamadı · ${device.observeDeep()?.let(SaveButtonFinder::describeTop)}")
+                    throw Stop(AgentState.Failed, "Kaydet düğmesini bulamadım. Bilgiler ekranda dolu duruyor; Kaydet'e (✓) kendiniz dokunun.")
+                }
+                log("kaydet düğmesi: ${button.viewId ?: button.text.ifEmpty { button.hint ?: "adsız" }}")
+                checkStop()
+                if (device.perform(Action.Tap(elementId = button.id.toString())).success) return
             }
-            log("kaydet düğmesi: ${button.viewId ?: button.text.ifEmpty { button.hint ?: "adsız" }}")
-            if (!device.perform(Action.Tap(elementId = button.id.toString())).success) {
-                throw Stop(AgentState.Failed, "Kaydet düğmesine basamadım. Bilgiler ekranda dolu duruyor; Kaydet'e (✓) kendiniz dokunun.")
-            }
+            throw Stop(AgentState.Failed, "Kaydet düğmesine basamadım. Bilgiler ekranda dolu duruyor; Kaydet'e (✓) kendiniz dokunun.")
         }
 
         private suspend fun consent(question: String, detail: String, denied: String) {
@@ -347,14 +378,42 @@ object AlarmRows {
     private val PM = Regex("(?:^|[^a-z])(?:pm|p\\.m\\.|os|ös)(?:$|[^a-z])")
     private val AM = Regex("(?:^|[^a-z])(?:am|a\\.m\\.|oo|öö)(?:$|[^a-z])")
 
-    fun isOn(s: ScreenObservation, hour: Int, minute: Int): Boolean {
-        val rows = s.elements.filter { !it.editable && shows(it.text, hour, minute) || shows(it.hint.orEmpty(), hour, minute) }
-        return rows.any { row ->
-            val slack = (row.bottom - row.top) / 2
-            val near = s.elements.filter { (it.top + it.bottom) / 2 in (row.top - slack)..(row.bottom + slack) }
-            val otherHalf = near.any { e -> MessageText.fold(e.text).let { t -> t.length <= 5 && (if (hour < 12) PM else AM).containsMatchIn(t) } }
-            !otherHalf && near.any { it.checked == true }
+    private val DAILY = Regex("her ?gun|every ?day|daily")
+    private val ANY_TIME = Regex("(?<![\\d:.])\\d{1,2}[:.]\\d{2}(?!\\d)")
+
+    fun isOn(s: ScreenObservation, hour: Int, minute: Int): Boolean = rows(s, hour, minute).any { near -> near.any { it.checked == true } }
+
+    /** Bu saatin açık alarmı her gün tekrarlanıyor mu ("Her gün", "Every day" ya da yedi günün adı)? */
+    fun repeats(s: ScreenObservation, hour: Int, minute: Int): Boolean = rows(s, hour, minute).any { near ->
+        val t = MessageText.fold(near.joinToString(" ") { "${it.text} ${it.hint.orEmpty()}" })
+        near.any { it.checked == true } && (DAILY.containsMatchIn(t) || "pzt" in t && "paz" in t.replace("pazartesi", "") || "mon" in t && "sun" in t && "wed" in t)
+    }
+
+    /** Alarm listesi mi (saat yazan satırda anahtar var); düzenleme ekranı değil. */
+    fun isList(s: ScreenObservation): Boolean = s.elements.any { row ->
+        ANY_TIME.containsMatchIn("${row.text} ${row.hint.orEmpty()}") && near(s, row).any { it.checked != null }
+    }
+
+    /** Dokunulabilir satır kendi sınırıyla, tek başına duran yazı yarım boy payla: komşu alarmın anahtarı sayılmasın. */
+    private fun near(s: ScreenObservation, row: UiElement): List<UiElement> {
+        val slack = if (row.clickable) 0 else (row.bottom - row.top) / 2
+        return s.elements.filter { (it.top + it.bottom) / 2 in (row.top - slack)..(row.bottom + slack) }
+    }
+
+    /** [hour]:[minute] yazan satırlar, yanındakilerle. 12 saatlik yazımda ÖÖ/ÖS ayrı bir öğe olabilir. */
+    private fun rows(s: ScreenObservation, hour: Int, minute: Int): List<List<UiElement>> = s.elements.filter { !it.editable }.mapNotNull { row ->
+        val texts = listOf(row.text, row.hint.orEmpty())
+        val near = near(s, row)
+        val halves = near.map { MessageText.fold(it.text) }.filter { it.length <= 5 }
+        val pm = halves.any(PM::containsMatchIn)
+        val am = halves.any(AM::containsMatchIn)
+        val h12 = (hour + 11) % 12 + 1
+        val matches = when {
+            pm == am -> texts.any { shows(it, hour, minute) }
+            texts.any { t -> MessageText.fold(t).let { PM.containsMatchIn(it) || AM.containsMatchIn(it) } } -> texts.any { shows(it, hour, minute) }
+            else -> pm == (hour >= 12) && texts.any { shows(it, h12, minute) }
         }
+        near.takeIf { matches }
     }
 
     /** "07:00", "7:00", "7:00 AM", "07.00" → 7:00. 12 saatlik yazımda öğleden önce/sonra ayrılır. */

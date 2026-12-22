@@ -77,7 +77,7 @@ class PhoneTestSentencesTest {
     fun `calendar understands weekdays and dates`() {
         assertThat(cal("Takvime cuma günü saat 15'e doktor randevusu ekle")).isEqualTo(FastAction.CalendarEvent("doktor randevusu", 3, 15, 0))
         assertThat(cal("cuma 15.00 doktor randevusu takvime ekle")).isEqualTo(FastAction.CalendarEvent("doktor randevusu", 3, 15, 0))
-        assertThat(cal("takvime 14:30 toplantı ekle")).isEqualTo(FastAction.CalendarEvent("toplantı", 0, 14, 30))
+        assertThat(cal("takvime 14:30 toplantı ekle")).isEqualTo(FastAction.CalendarEvent("toplantı", 1, 14, 30)) // 14:30 geçti
         assertThat(cal("takvime cumartesi pazar alışverişi ekle")).isEqualTo(FastAction.CalendarEvent("pazar alışverişi", 4, null, 0))
         assertThat(cal("takvime öbür gün saat 3'te doktor ekle")).isEqualTo(FastAction.CalendarEvent("doktor", 2, 15, 0))
         assertThat(cal("takvime 5 Ocak saat 10 buçukta diş hekimi ekle")).isEqualTo(FastAction.CalendarEvent("diş hekimi", 14, 10, 30))
@@ -94,5 +94,53 @@ class PhoneTestSentencesTest {
         assertThat(cal("takvime salı saat 15'te toplantı ekle", morning)).isEqualTo(FastAction.CalendarEvent("toplantı", 0, 15, 0))
         assertThat(cal("takvime salı saat 15'te toplantı ekle")).isEqualTo(FastAction.CalendarEvent("toplantı", 7, 15, 0))
         assertThat(CalendarParser.parse("takvime cuma saat 15'te doktor ekle", now)?.intentTr).contains("25 Aralık Cuma, 15:00")
+    }
+
+    @Test
+    fun `unclear calendar dates are not guessed as today`() {
+        for (g in listOf(
+            "takvime bu hafta sonu piknik ekle", "takvime 15.01.2027 saat 10'da doktor ekle", "takvime 15/01 doktor ekle", "takvime bir hafta sonra kontrol ekle",
+            "takvime ayın 15'inde fatura ekle", "takvime ayın 15'ine doktor ekle", "takvime gelecek ay 5'inde doktor ekle", "takvime önümüzdeki ayın 5'i doktor ekle",
+            "takvime saat 3'e çeyrek kala doktor ekle", "takvime saat 9'u 15 geçe doktor ekle",
+        )) assertThat(cal(g)).isNull()
+        assertThat(cal("takvime haftaya bugün doktor ekle")).isEqualTo(FastAction.CalendarEvent("doktor", 7, null, 0))
+        assertThat(cal("takvime iki gün sonra doktor ekle")).isEqualTo(FastAction.CalendarEvent("doktor", 2, null, 0))
+        assertThat(cal("takvime yarın akşam yedide yemek ekle")).isEqualTo(FastAction.CalendarEvent("yemek", 1, 19, 0))
+        assertThat(cal("takvime yarın gece 12'de ilaç ekle")).isEqualTo(FastAction.CalendarEvent("ilaç", 2, 0, 0))
+        assertThat(cal("takvime saat 10'da doktor ekle")).isEqualTo(FastAction.CalendarEvent("doktor", 1, 10, 0))
+        assertThat(cal("takvime bugün saat 23'te film ekle")).isEqualTo(FastAction.CalendarEvent("film", 0, 23, 0))
+    }
+
+    @Test
+    fun `calendar title keeps its day word when it belongs to the title`() {
+        assertThat(cal("takvime cuma namazı ekle")).isEqualTo(FastAction.CalendarEvent("cuma namazı", 3, null, 0))
+        assertThat(cal("takvime yarın sabah sporu ekle")).isEqualTo(FastAction.CalendarEvent("sabah sporu", 1, null, 0))
+        assertThat(cal("takvime 15 Ocak Cuma saat 10'da doktor ekle")).isEqualTo(FastAction.CalendarEvent("doktor", 24, 10, 0))
+    }
+
+    @Test
+    fun `alarms are never set at a wrong time`() {
+        for (g in listOf(
+            "Cuma günü saat 10'da doktora gideceğimi hatırlat", "Salı günü 3'te beni uyandır", "Haftaya 10'da randevumu hatırlat", "Her pazartesi saat 9'da ilacımı hatırlat",
+            "10 dakikaya çayı hatırlat", "2 saate beni uyandır", "Her 8 saatte ilacımı hatırlat", "Günde 3 ilacımı hatırlat", "Yarın 2 ilacımı hatırlat",
+        )) assertThat(action(g)).isNotInstanceOf(FastAction.SetAlarm::class.java)
+        assertThat(action("10 dakika sonrasına alarm kur")).isNotInstanceOf(FastAction.WebSearch::class.java)
+        assertThat(action("Gece 12'ye alarm kur")).isEqualTo(FastAction.SetAlarm(0, 0))
+        assertThat(action("Gece 12 buçukta beni uyandır")).isEqualTo(FastAction.SetAlarm(0, 30))
+        assertThat(action("Her gece 12'de ilacımı hatırlat")).isEqualTo(FastAction.SetAlarm(0, 0, "İlaç zamanı", daily = true))
+        assertThat(action("Saat 3'te ilacımı hatırlat")).isEqualTo(FastAction.SetAlarm(15, 0, "İlaç zamanı"))
+        assertThat(action("Saat 5'e alarm kur")).isEqualTo(FastAction.SetAlarm(5, 0))
+        assertThat(action("Sabah 6 buçukta namaza uyandır")).isEqualTo(FastAction.SetAlarm(6, 30, "Namaza"))
+        assertThat(action("555-1234")).isNull()
+        assertThat(action("22-12-2026")).isNull()
+    }
+
+    @Test
+    fun `capital first word is not part of the contact name`() {
+        fun to(g: String) = (action(g) as? FastAction.SendMessage)?.let { it.display to it.text }
+        assertThat(to("WhatsApp'tan anneme iyiyim yaz")).isEqualTo("annem" to "iyiyim")
+        assertThat(to("Lütfen anneme mesaj at: iyi geceler")).isEqualTo("annem" to "iyi geceler")
+        assertThat(to("Ayşe teyzeye 'iyi bayramlar' yaz")).isEqualTo("Ayşe teyze" to "iyi bayramlar")
+        assertThat(action("Notlara doktora git yaz")).isNotInstanceOf(FastAction.SendMessage::class.java)
     }
 }

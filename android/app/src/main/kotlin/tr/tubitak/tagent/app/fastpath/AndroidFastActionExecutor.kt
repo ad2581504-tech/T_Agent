@@ -121,7 +121,7 @@ class AndroidFastActionExecutor(
                 putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, begin + 60 * 60 * 1000L)
             },
             missing = "Bu telefonda takvim uygulaması bulunamadı.",
-        ).copy(unverifiedTr = "Takvim \"${action.title}\" etkinliğiyle açıldı. Kaydetmek için Kaydet'e (✓) dokunun.")
+        ).copy(sayTr = "Takvim \"${action.title}\" etkinliğiyle açıldı. Kaydetmek için Kaydet'e (✓) dokunun.")
         is FastAction.AddContact -> launch(
             Intent(android.provider.ContactsContract.Intents.Insert.ACTION).setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE)
                 .putExtra(android.provider.ContactsContract.Intents.Insert.NAME, action.name)
@@ -169,7 +169,7 @@ class AndroidFastActionExecutor(
             }
             return FastOutcome(true, verified = true, detailTr = "Telefonun sıradaki alarmı $day $time.")
         }
-        return outcome.copy(unverifiedTr = "$time için alarm istedim ama kurulduğunu göremedim. Lütfen alarm listesine bakın.")
+        return outcome.copy(sayTr = "$time için alarm istedim ama kurulduğunu göremedim. Lütfen alarm listesine bakın.")
     }
 
     /** Bugünden [dayOffset] gün sonrası. Saat yoksa öğlen: tüm gün etkinliğinde saat dilimi farkı günü kaydırmasın. */

@@ -44,6 +44,8 @@ object FastPath {
             val daily: Boolean = false,
             /** Saat uygulamasının düzenleme ekranını göster (sessiz kurma işe yaramadıysa). */
             val showUi: Boolean = false,
+            /** "Yarın" dendi: telefon gün seçemez, saat bugün hâlâ ilerideyse alarm bugün çalardı. */
+            val tomorrow: Boolean = false,
         ) : FastAction
         data class SetTimer(val seconds: Int) : FastAction
 
@@ -426,7 +428,7 @@ object FastPath {
 
     private val NOTE_TARGET = Regex("^(?:google )?(?:not defter|notlar|not|nota|notum|notlarım|notes|keep|ajanda)\\p{L}*$")
     /** Tek başına not uygulamasını anlatan yönelmeler ("not" tek başına "not ortalaması" da olabilir). */
-    private val NOTE_PLACE = Regex("^(?:notlara|notlarıma|notlarda|notlarımda|notes\\p{L}{0,3}|keep\\p{L}{0,3})$")
+    internal val NOTE_PLACE = Regex("^(?:notlara|notlarıma|notlarda|notlarımda|notes\\p{L}{0,3}|keep\\p{L}{0,3})$")
     private val APP_WORD = Regex("^(?:uygulama|program)\\p{L}*$")
     private val AND_SAVE = Regex("(?<=\\s(?:yaz|ekle|al))[,\\s]+(?:ve\\s+|sonra\\s+|ardından\\s+)*kaydet\\p{L}*$")
     private val OTHER_WORK = setOf(
@@ -456,7 +458,7 @@ object FastPath {
         }
 
         // Yaşlı kullanıcıların sık sorduğu bilgiler: internette aranır.
-        if (words.size in 1..5 && words.none { it in setOf("ve", "sonra") } && raw.none { it in Q }) {
+        if (words.size in 1..5 && words.none { w -> w in setOf("ve", "sonra") || listOf("uyandır", "hatırlat", "alarm", "çalar").any { w.startsWith(it) } } && raw.none { it in Q }) {
             val eczane = words.any { it.startsWith("eczane") } && words.any { it.startsWith("nöbetçi") }
             val namaz = words.any { w -> listOf("namaz", "ezan", "iftar", "sahur", "imsak").any { w.startsWith(it) } }
             if (eczane) {
@@ -572,8 +574,9 @@ object FastPath {
         if (h > 23 || minute > 59) return null
         val evening = "akşam" in words || ("öğleden" in words && "sonra" in words) || ("gece" in words && h in 6..11)
         if (evening && h < 12) h += 12
+        else if (h == 12 && ("gece" in words || "akşam" in words)) h = 0
         val time = "%02d:%02d".format(h, minute)
-        return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute), "$time için alarm kur", "Alarm $time için kuruldu.")
+        return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute, tomorrow = "yarın" in words), "$time için alarm kur", "Alarm $time için kuruldu.")
     }
 
     private val UNITS = mapOf("saniye" to 1, "dakika" to 60, "dk" to 60, "saat" to 3600)

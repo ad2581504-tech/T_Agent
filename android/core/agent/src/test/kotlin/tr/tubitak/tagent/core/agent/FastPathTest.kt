@@ -56,7 +56,7 @@ class FastPathTest {
     fun `alarms parse hour minute and part of day`() {
         assertThat(action("Saat 7'ye alarm kur")).isEqualTo(FastAction.SetAlarm(7, 0))
         assertThat(action("alarmı sabah 7'ye kur")).isEqualTo(FastAction.SetAlarm(7, 0))
-        assertThat(action("yarın 6:45'e alarm kur")).isEqualTo(FastAction.SetAlarm(6, 45))
+        assertThat(action("yarın 6:45'e alarm kur")).isEqualTo(FastAction.SetAlarm(6, 45, tomorrow = true))
         assertThat(action("07.30 alarm kur")).isEqualTo(FastAction.SetAlarm(7, 30))
         assertThat(action("akşam 9 buçuğa alarm kur")).isEqualTo(FastAction.SetAlarm(21, 30))
         assertThat(action("öğleden sonra 3'e alarm ayarla")).isEqualTo(FastAction.SetAlarm(15, 0))
