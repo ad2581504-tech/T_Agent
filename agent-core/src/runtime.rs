@@ -2052,6 +2052,13 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     continue;
                 }
                 idle = 0;
+                // Hiçbir şey yapmadan sorulan soru "tamamlandı" değildir.
+                if reply.calls.is_empty() && step_counter == 0 && reply.say.ends_with('?') {
+                    break 'run Err(AgentError::Action(format!(
+                        "Görev başlamadı: {}",
+                        reply.say
+                    )));
+                }
                 if reply.calls.is_empty() && reply.failed {
                     break 'run Err(AgentError::Action(format!(
                         "Görev tamamlanamadı: {}",
@@ -4243,6 +4250,14 @@ mod tests {
         assert!(requests
             .iter()
             .all(|r| !r.messages.last().unwrap().text().contains("DÖNGÜ")));
+    }
+
+    #[tokio::test]
+    async fn dive_question_before_any_step_is_not_a_finished_task() {
+        let (rt, _p, _e, _rx) =
+            dive_runtime(vec![r#"{"a":[],"end":true,"msg":"Neyi düzelteyim?"}"#; 2]);
+        let err = rt.run_goal("şunu düzelt".into()).await.unwrap_err();
+        assert!(err.to_string().contains("Neyi düzelteyim?"), "{err}");
     }
 
     #[tokio::test]
