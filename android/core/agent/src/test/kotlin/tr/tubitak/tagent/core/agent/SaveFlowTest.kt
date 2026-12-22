@@ -12,6 +12,8 @@ import tr.tubitak.tagent.core.model.Action
 import tr.tubitak.tagent.core.model.AgentEvent
 import tr.tubitak.tagent.core.model.AgentState
 import tr.tubitak.tagent.core.model.ConsentDecision
+import tr.tubitak.tagent.core.model.StepInfo
+import tr.tubitak.tagent.core.model.StepStatus
 
 /** Xiaomi (HyperOS 3) ekranlarını taklit eder: düzenleme ekranı dolu açılır, ✓'e basılmadan hiçbir şey kaydedilmez. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -40,7 +42,11 @@ class SaveFlowTest {
     private suspend fun TestScope.run(phone: Phone, goal: String, answer: ConsentDecision = ConsentDecision.Approve): Pair<List<AgentEvent>, Boolean> {
         var handedOff = false
         val fallback = object : AgentSession {
-            override fun start(goal: String) = flow<AgentEvent> { handedOff = true }
+            override fun start(goal: String) = flow<AgentEvent> {
+                handedOff = true
+                emit(AgentEvent.StepStarted(StepInfo(1, Action.Back, "ai")))
+                emit(AgentEvent.StepFinished(1, StepStatus.Succeeded))
+            }
             override fun stop(source: String) = Unit
             override fun resolveConsent(id: String, decision: ConsentDecision) = false
         }
@@ -132,6 +138,12 @@ class SaveFlowTest {
     }
 
     @Test
+    fun `unexpected phone error ends the task instead of crashing`() = runTest {
+        val (events, _) = run(Phone().apply { onExecute = { throw IllegalStateException("x") } }, goalCal)
+        assertThat(events.end().state).isEqualTo(AgentState.Failed)
+    }
+
+    @Test
     fun `denied calendar consent saves nothing`() = runTest {
         val phone = Phone().apply { onExecute = { front = calEditor; FastOutcome(true) } }
         val (events, _) = run(phone, goalCal, ConsentDecision.Deny)
@@ -171,6 +183,7 @@ class SaveFlowTest {
         val (events2, off2) = run(old, "notlara süt, ekmek, yumurta yaz")
         assertThat(off2).isTrue()
         assertThat(events2.filterIsInstance<AgentEvent.Finished>()).isEmpty()
+        assertThat(events2.filterIsInstance<AgentEvent.StepStarted>().map { it.step.index }).containsExactly(1, 2).inOrder()
         assertThat(old.performed).isEmpty()
     }
 

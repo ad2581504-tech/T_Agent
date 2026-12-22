@@ -1,5 +1,6 @@
 package tr.tubitak.tagent.core.agent
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -51,7 +52,7 @@ class SaveFlow(
         action is FastAction.SetAlarm || action is FastAction.CalendarEvent || action is FastAction.NewNote || action is FastAction.Calculate
 
     /** [handOff]: akış hiçbir şey kaydetmeden ilerleyemezse görev yapay zekâya bırakılır. */
-    fun run(command: FastCommand, killSwitch: KillSwitch, handOff: suspend FlowCollector<AgentEvent>.() -> Unit): Flow<AgentEvent> = flow {
+    fun run(command: FastCommand, killSwitch: KillSwitch, handOff: suspend FlowCollector<AgentEvent>.(doneSteps: Int) -> Unit): Flow<AgentEvent> = flow {
         val started = clock()
         val run = Run(this, killSwitch)
         emit(AgentEvent.StateChanged(AgentState.Acting))
@@ -66,7 +67,7 @@ class SaveFlow(
             }
             if (out == null) {
                 run.end(StepStatus.Skipped)
-                handOff()
+                handOff(run.step)
                 return@flow
             }
             run.end(StepStatus.Succeeded)
@@ -83,6 +84,14 @@ class SaveFlow(
             run.end(if (s.state == AgentState.Stopped) StepStatus.Skipped else StepStatus.Failed)
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.reason, null, run.step, clock() - started)))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Beklenmeyen bir telefon hatası uygulamayı ve yardımcı hizmeti çökertmesin.
+            log("hazır akış ${command.id.substringBefore(':')}: beklenmeyen hata ${e::class.simpleName}")
+            run.end(StepStatus.Failed)
+            emit(AgentEvent.StateChanged(AgentState.Failed))
+            emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, "Telefon bu komutu uygulayamadı. Lütfen yeniden deneyin.", null, run.step, clock() - started)))
         }
     }
 

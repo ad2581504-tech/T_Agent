@@ -3,6 +3,7 @@ package tr.tubitak.tagent.core.agent
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
 import tr.tubitak.tagent.core.model.Action
 import tr.tubitak.tagent.core.model.AgentEvent
@@ -59,7 +60,18 @@ class FastPathAgentSession(
         }
         if (saves?.handles(action) == true) {
             killSwitch.reset()
-            return saves.run(command, killSwitch, handOff = { emitAll(fallback.start(goal)) })
+            return saves.run(command, killSwitch, handOff = { done ->
+                // Adım numaraları kaldığı yerden sürsün: ekrandaki liste numaraya göre güncellenir.
+                emitAll(
+                    fallback.start(goal).map { e ->
+                        when (e) {
+                            is AgentEvent.StepStarted -> e.copy(step = e.step.copy(index = e.step.index + done))
+                            is AgentEvent.StepFinished -> e.copy(index = e.index + done)
+                            else -> e
+                        }
+                    },
+                )
+            })
         }
         return run(command)
     }

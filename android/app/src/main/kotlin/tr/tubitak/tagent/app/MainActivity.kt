@@ -62,6 +62,8 @@ class MainActivity : ComponentActivity() {
                 val match = FastPath.match(command) ?: return
                 // Mesaj komutu dışarıdan yalnızca test kilidi açıkken kabul edilir (yine de onay sorulur).
                 if (match.action is FastPath.FastAction.SendMessage && tr.tubitak.tagent.core.agent.MessageGuard.lock == null) return
+                // Not akışı ilerleyemezse yapay zekâya devredebilir: dışarıdan başlatılamaz.
+                if (match.action is FastPath.FastAction.NewNote) return
                 container.agent.start(command)
             }
         }
