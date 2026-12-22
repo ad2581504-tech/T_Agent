@@ -138,6 +138,23 @@ class SaveFlowTest {
     }
 
     @Test
+    fun `calendar editor scrolled past its title is still saved`() = runTest {
+        val phone = Phone()
+        phone.onExecute = { a ->
+            phone.front = if (a is FastAction.CalendarEvent) {
+                screen("com.android.calendar", button(1, "CANCEL", 200, 200), button(2, "DONE", 800, 200), UiElement(3, "Yazı alanı", "", hint = "Guests", editable = true, top = 900, bottom = 990))
+            } else {
+                screen("com.android.calendar", label(1, "doktor randevusu, 3 PM"))
+            }
+            FastOutcome(true)
+        }
+        phone.onPerform = { phone.front = home }
+        val (events, _) = run(phone, goalCal)
+        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"))
+        assertThat(events.end().result.verified).isTrue()
+    }
+
+    @Test
     fun `unexpected phone error ends the task instead of crashing`() = runTest {
         val (events, _) = run(Phone().apply { onExecute = { throw IllegalStateException("x") } }, goalCal)
         assertThat(events.end().state).isEqualTo(AgentState.Failed)

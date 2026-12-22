@@ -171,7 +171,10 @@ class SaveFlow(
             val opened = execute(a)
             val manual = Outcome(false, "Takvim \"${a.title}\" etkinliğiyle açıldı. Kaydetmek için Kaydet'e (✓) dokunun.")
             if (!device.isReady) return manual
-            fun editor(s: ScreenObservation) = s.isOther() && s.elements.any { it.editable && MessageText.contains(it.text, a.title) }
+            // Başlık kaydırılıp görünmez olabilir (Android 8 takvimi): takvim uygulamasında yazı alanı + Kaydet de yeter.
+            fun editor(s: ScreenObservation) = s.isOther() && s.elements.any { it.editable } &&
+                (s.elements.any { it.editable && MessageText.contains(it.text, a.title) } ||
+                    s.packageName!!.contains("calendar") && SaveButtonFinder.find(s, allowUnlabelled = true) != null)
             if (waitFor(6_000) { editor(it) } == null) {
                 log("takvim: düzenleme ekranı görülmedi (${opened.detailTr.orEmpty().take(40)})")
                 return manual
