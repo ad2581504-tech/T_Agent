@@ -427,6 +427,10 @@ pub struct TaskResult {
     pub summary: String,
     pub checks: Vec<CheckResult>,
     pub started_at: String,
+    /// Doğrulayıcılar ajan başlamadan önce de geçiyor muydu? Başarı kararını
+    /// değiştirmez; önceki görevden kalan pencerelerin etkisini gösterir.
+    #[serde(default)]
+    pub pre_passed: bool,
     /// Aşama süreleri (yakalama, model, eylem…); eski sonuç dosyalarında yok.
     #[serde(default)]
     pub stages: BTreeMap<String, agent_core::runtime::StageTiming>,
@@ -810,6 +814,7 @@ mod tests {
             summary: String::new(),
             checks: vec![cr(ok)],
             started_at: String::new(),
+            pre_passed: false,
             stages: BTreeMap::new(),
         };
         let md = markdown_report(&suite, &[mk("a", true, false), mk("b", false, true)]);

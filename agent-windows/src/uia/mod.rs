@@ -222,7 +222,22 @@ pub fn process_texts(process: &str) -> Result<Vec<String>> {
             .entry(pid)
             .or_insert_with(|| process_name(pid).to_lowercase())
             .clone();
-        if name == want {
+        // Mağaza uygulamalarının (Hesap Makinesi, Ayarlar) üst penceresi
+        // ApplicationFrameHost'a aittir; asıl süreç alt penceredir.
+        let hosted = name == "applicationframehost" && {
+            let mut child = walker.get_first_child(&win).ok();
+            let mut hit = false;
+            while let Some(c) = child {
+                let cpid = c.get_process_id().unwrap_or(0);
+                if process_name(cpid).to_lowercase() == want {
+                    hit = true;
+                    break;
+                }
+                child = walker.get_next_sibling(&c).ok();
+            }
+            hit
+        };
+        if name == want || hosted {
             let mut stack = vec![(win.clone(), 0usize)];
             while let Some((el, depth)) = stack.pop() {
                 if out.len() >= 2_000 {
