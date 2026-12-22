@@ -117,13 +117,19 @@ class AppContainer(context: Context) {
                 device = AccessibilityDevice,
                 log = { taskLog.add(it) },
             ),
+            saves = tr.tubitak.tagent.core.agent.SaveFlow(
+                executor = fast,
+                device = AccessibilityDevice,
+                nextAlarmIs = fast::nextAlarmIs,
+                log = { taskLog.add(it) },
+            ),
         ),
         appScope,
         // Yapay zekâ görevi sürerken ön plan hizmeti: telefon T-Agent'ı arka planda dondurmasın.
         onStarted = { goal ->
             val fastCmd = tr.tubitak.tagent.core.agent.FastPath.match(goal)
-            // Mesaj akışı da başka uygulamada sürer: telefon T-Agent'ı dondurmasın.
-            if (fastCmd == null || fastCmd.action is tr.tubitak.tagent.core.agent.FastPath.FastAction.SendMessage) {
+            // Mesaj, takvim, not ve hesap makinesi akışları da başka uygulamada sürer: telefon T-Agent'ı dondurmasın.
+            if (fastCmd == null || fastCmd.worksInOtherApp) {
                 tr.tubitak.tagent.app.agent.AgentTaskService.start(appContext)
             }
         },

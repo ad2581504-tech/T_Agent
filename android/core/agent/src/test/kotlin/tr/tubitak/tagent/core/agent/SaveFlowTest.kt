@@ -1,0 +1,226 @@
+package tr.tubitak.tagent.core.agent
+
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import tr.tubitak.tagent.core.agent.FastPath.FastAction
+import tr.tubitak.tagent.core.model.Action
+import tr.tubitak.tagent.core.model.AgentEvent
+import tr.tubitak.tagent.core.model.AgentState
+import tr.tubitak.tagent.core.model.ConsentDecision
+
+/** Xiaomi (HyperOS 3) ekranlarını taklit eder: düzenleme ekranı dolu açılır, ✓'e basılmadan hiçbir şey kaydedilmez. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class SaveFlowTest {
+    private val own = "tr.tubitak.tagent"
+
+    private fun screen(pkg: String, vararg e: UiElement) = ScreenObservation(pkg, pkg, e.toList(), 1080, 2400)
+    private val home = screen(own)
+    private fun button(id: Int, text: String, x: Int, y: Int, hint: String? = null, viewId: String? = null) =
+        UiElement(id, "Düğme", text, hint, clickable = true, left = x - 40, right = x + 40, top = y - 40, bottom = y + 40, viewId = viewId)
+    private fun label(id: Int, text: String, y: Int = 700) = UiElement(id, "Metin", text, left = 60, right = 500, top = y - 40, bottom = y + 40)
+
+    private inner class Phone(var front: ScreenObservation = home, val ready: Boolean = true) : DeviceController, FastActionExecutor {
+        override val ownPackageName get() = own
+        override val isReady get() = ready
+        val executed = mutableListOf<FastAction>()
+        val performed = mutableListOf<Action>()
+        var alarmOn = false
+        var onExecute: (FastAction) -> FastOutcome = { FastOutcome(true) }
+        var onPerform: (Action) -> Unit = {}
+        override suspend fun observe(includeScreenshot: Boolean) = front
+        override suspend fun perform(action: Action): ActionOutcome { performed += action; onPerform(action); return ActionOutcome(true) }
+        override suspend fun execute(action: FastAction): FastOutcome { executed += action; return onExecute(action) }
+    }
+
+    private suspend fun TestScope.run(phone: Phone, goal: String, answer: ConsentDecision = ConsentDecision.Approve): Pair<List<AgentEvent>, Boolean> {
+        var handedOff = false
+        val fallback = object : AgentSession {
+            override fun start(goal: String) = flow<AgentEvent> { handedOff = true }
+            override fun stop(source: String) = Unit
+            override fun resolveConsent(id: String, decision: ConsentDecision) = false
+        }
+        val session = FastPathAgentSession(phone, fallback, saves = SaveFlow(phone, phone, { _, _ -> phone.alarmOn }, clock = { currentTime }), clock = { currentTime })
+        val events = mutableListOf<AgentEvent>()
+        session.start(goal).collect { e ->
+            events += e
+            if (e is AgentEvent.ConsentRequested) session.resolveConsent(e.request.id, answer)
+        }
+        return events to handedOff
+    }
+
+    private fun List<AgentEvent>.end() = filterIsInstance<AgentEvent.Finished>().single()
+    private fun List<AgentEvent>.asked() = filterIsInstance<AgentEvent.ConsentRequested>().map { it.request.questionTr }
+
+    // ---- Alarm ----
+    private val clockApp = "com.android.deskclock"
+    private val alarmEditor = screen(clockApp, button(1, "", 110, 320), button(2, "", 980, 320), label(3, "07"), label(4, "00"))
+    private fun alarmList(on: Boolean) = screen(clockApp, label(1, "07:00"), UiElement(2, "Anahtar", "", checked = on, clickable = true, left = 900, right = 1000, top = 670, bottom = 730))
+
+    @Test
+    fun `alarm confirmed by the phone needs no tapping and no question`() = runTest {
+        val phone = Phone().apply { onExecute = { FastOutcome(true, verified = true, detailTr = "Telefonun sıradaki alarmı yarın 07:00.") } }
+        val (events, _) = run(phone, "Yarın sabah 7'ye alarm kur")
+        assertThat(events.end().result.verified).isTrue()
+        assertThat(events.asked()).isEmpty()
+        assertThat(phone.performed).isEmpty()
+    }
+
+    @Test
+    fun `xiaomi alarm editor is saved after consent and checked`() = runTest {
+        val phone = Phone()
+        phone.onExecute = { a ->
+            when (a) {
+                is FastAction.SetAlarm -> if (a.showUi) phone.front = alarmEditor
+                is FastAction.OpenApp -> phone.front = alarmList(on = false).copy(elements = emptyList())
+                else -> Unit
+            }
+            FastOutcome(true)
+        }
+        phone.onPerform = { if (it == Action.Tap(elementId = "2")) phone.front = alarmList(on = true) }
+        val (events, _) = run(phone, "Yarın sabah 7'ye alarm kur")
+        assertThat(events.asked()).containsExactly("07:00 alarmını kaydedeyim mi?")
+        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"))
+        assertThat(events.end().result.verified).isTrue()
+        assertThat(events.end().result.summaryTr).contains("kuruldu")
+    }
+
+    @Test
+    fun `alarm that never shows up is not claimed`() = runTest {
+        val (events, _) = run(Phone(), "Yarın sabah 7'ye alarm kur")
+        assertThat(events.end().result.verified).isFalse()
+        assertThat(events.end().result.summaryTr).doesNotContain("kuruldu.")
+        assertThat(events.end().result.summaryTr).contains("göremedim")
+    }
+
+    @Test
+    fun `switched off alarm in the list is not a success`() {
+        assertThat(AlarmRows.isOn(alarmList(on = true), 7, 0)).isTrue()
+        assertThat(AlarmRows.isOn(alarmList(on = false), 7, 0)).isFalse()
+        assertThat(AlarmRows.isOn(alarmList(on = true), 19, 0)).isFalse()
+        assertThat(AlarmRows.shows("7:00 PM", 19, 0)).isTrue()
+        assertThat(AlarmRows.shows("7:00 PM", 7, 0)).isFalse()
+        assertThat(AlarmRows.shows("ÖS 7:00", 7, 30)).isFalse()
+        assertThat(AlarmRows.shows("17:00", 7, 0)).isFalse()
+        assertThat(AlarmRows.shows("12:30 AM", 0, 30)).isTrue()
+    }
+
+    // ---- Takvim ----
+    private val goalCal = "Takvime cuma günü saat 15'e doktor randevusu ekle"
+    private val calEditor = screen(
+        "com.xiaomi.calendar", button(1, "", 110, 190, hint = "Cancel"), button(2, "", 980, 190, hint = "OK"),
+        UiElement(3, "Yazı alanı", "doktor randevusu", editable = true, clickable = true, top = 600, bottom = 700, right = 900),
+    )
+
+    @Test
+    fun `calendar event is saved after consent and seen in the calendar`() = runTest {
+        val phone = Phone()
+        phone.onExecute = { a ->
+            if (a is FastAction.CalendarEvent) phone.front = calEditor
+            if (a is FastAction.ShowCalendarDay) phone.front = screen("com.xiaomi.calendar", label(1, "doktor randevusu 15:00"))
+            FastOutcome(true)
+        }
+        phone.onPerform = { phone.front = home }
+        val (events, _) = run(phone, goalCal)
+        assertThat(events.asked()).containsExactly("Takvime kaydedeyim mi?")
+        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"))
+        assertThat(events.end().result.verified).isTrue()
+    }
+
+    @Test
+    fun `denied calendar consent saves nothing`() = runTest {
+        val phone = Phone().apply { onExecute = { front = calEditor; FastOutcome(true) } }
+        val (events, _) = run(phone, goalCal, ConsentDecision.Deny)
+        assertThat(phone.performed).isEmpty()
+        assertThat(events.end().state).isEqualTo(AgentState.Stopped)
+    }
+
+    @Test
+    fun `calendar editor that stays open is a failure`() = runTest {
+        val phone = Phone().apply { onExecute = { front = calEditor; FastOutcome(true) } }
+        val (events, _) = run(phone, goalCal)
+        assertThat(events.end().state).isEqualTo(AgentState.Failed)
+    }
+
+    @Test
+    fun `without the helper service the user is told to save`() = runTest {
+        val (events, _) = run(Phone(ready = false), goalCal)
+        assertThat(events.end().result.verified).isFalse()
+        assertThat(events.end().result.summaryTr).contains("Kaydet")
+        assertThat(events.end().result.summaryTr).doesNotContain("eklendi")
+    }
+
+    // ---- Not ----
+    @Test
+    fun `note is saved, or handed to the ai when the text never appears`() = runTest {
+        val phone = Phone()
+        val text = UiElement(3, "Yazı alanı", "süt, ekmek, yumurta", editable = true, top = 400, bottom = 600, right = 900)
+        phone.onExecute = { phone.front = screen("com.miui.notes", button(1, "", 100, 190, hint = "Back"), button(2, "", 980, 190, hint = "Done"), text); FastOutcome(true) }
+        phone.onPerform = { phone.front = screen("com.miui.notes", text) }
+        val (events, off) = run(phone, "Notes uygulamasına \"süt, ekmek, yumurta\" yaz")
+        assertThat(off).isFalse()
+        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"))
+        assertThat(events.end().result.verified).isTrue()
+
+        // Eski bir not açık kaldı: yazı görünmüyor, "kaydedildi" denmez.
+        val old = Phone().apply { onExecute = { front = screen("com.miui.notes", label(1, "eski not")); FastOutcome(true) } }
+        val (events2, off2) = run(old, "notlara süt, ekmek, yumurta yaz")
+        assertThat(off2).isTrue()
+        assertThat(events2.filterIsInstance<AgentEvent.Finished>()).isEmpty()
+        assertThat(old.performed).isEmpty()
+    }
+
+    // ---- Hesap makinesi ----
+    private val keys = "789×456−123+0.=÷".mapIndexed { i, c -> button(10 + i, "$c", 150 + (i % 4) * 250, 1400 + (i / 4) * 200) } + button(9, "AC", 150, 1200)
+
+    @Test
+    fun `calculator keys are pressed in order and the display is checked`() = runTest {
+        val phone = Phone()
+        var display = "7"
+        fun calc() = screen("com.miui.calculator", *(listOf(label(1, display, 500)) + keys).toTypedArray())
+        phone.onExecute = { phone.front = calc(); FastOutcome(true) }
+        phone.onPerform = { a ->
+            val k = keys.first { it.id.toString() == (a as Action.Tap).elementId }.text
+            display = when (k) { "AC" -> "0"; "=" -> if (display == "125×8") "= 1,000" else "hata"; else -> if (display == "0") k else display + k }
+            phone.front = calc()
+        }
+        val (events, _) = run(phone, "Hesap makinesinde 125x8 işlemini yap")
+        assertThat(display).isEqualTo("= 1,000")
+        assertThat(events.end().result.verified).isTrue()
+        assertThat(events.end().result.summaryTr).contains("125 × 8 = 1.000")
+        assertThat(events.asked()).hasSize(1)
+    }
+
+    @Test
+    fun `calculator without readable keys still gives the answer honestly`() = runTest {
+        val phone = Phone().apply { onExecute = { front = screen("com.miui.calculator", label(1, "0")); FastOutcome(true) } }
+        val (events, _) = run(phone, "Hesap makinesinde 125x8 işlemini yap")
+        assertThat(phone.performed).isEmpty()
+        assertThat(events.end().result.summaryTr).contains("tuşlarını kullanamadım")
+    }
+
+    @Test
+    fun `result numbers in different styles`() {
+        for (t in listOf("1000", "1.000", "1,000", "1 000")) assertThat(CalculatorKeys.sameNumber(t, "1000")).isTrue()
+        assertThat(CalculatorKeys.sameNumber("125×8", "1000")).isFalse()
+        assertThat(CalculatorKeys.sameNumber("100", "1000")).isFalse()
+        assertThat(CalculatorKeys.sameNumber("12,5", "12.5")).isTrue()
+        assertThat(CalculatorKeys.sameNumber("0.333333333", "0.333333")).isTrue()
+        assertThat(CalculatorKeys.sameNumber("125", "12.5")).isFalse()
+    }
+
+    @Test
+    fun `save button is never cancel, share or delete`() {
+        fun find(vararg e: UiElement, loose: Boolean = false) = SaveButtonFinder.find(screen("x", *e), loose)?.id
+        assertThat(find(button(1, "İptal", 100, 200), button(2, "KAYDET", 980, 200))).isEqualTo(2)
+        assertThat(find(button(1, "", 100, 200, "Geri"), button(2, "", 980, 200, "Diğer seçenekler"))).isNull()
+        assertThat(find(button(1, "", 100, 200, "Geri"), button(2, "", 980, 200, "Sil"), loose = true)).isNull()
+        assertThat(find(button(1, "", 100, 200), button(2, "", 980, 200))).isNull()
+        assertThat(find(button(1, "", 100, 200), button(2, "", 980, 200), loose = true)).isEqualTo(2)
+        assertThat(find(button(1, "", 500, 900, viewId = "com.x:id/save_button"))).isEqualTo(1)
+    }
+}

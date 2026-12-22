@@ -37,7 +37,14 @@ object FastPath {
         /** Wi-Fi'yi aç/kapat: Android 10+ uygulamaların Wi-Fi'yi değiştirmesine izin vermez; hızlı panel açılır. */
         data class Wifi(val on: Boolean) : FastAction
         /** Alarm kur. [label] alarmın adı ("İlaç zamanı"), [daily] her gün tekrarlansın mı. */
-        data class SetAlarm(val hour: Int, val minute: Int, val label: String? = null, val daily: Boolean = false) : FastAction
+        data class SetAlarm(
+            val hour: Int,
+            val minute: Int,
+            val label: String? = null,
+            val daily: Boolean = false,
+            /** Saat uygulamasının düzenleme ekranını göster (sessiz kurma işe yaramadıysa). */
+            val showUi: Boolean = false,
+        ) : FastAction
         data class SetTimer(val seconds: Int) : FastAction
 
         /** Numarayı tuşla; aramayı kullanıcı yeşil düğmeyle kendisi başlatır. */
@@ -117,6 +124,9 @@ object FastPath {
         /** Takvim uygulamasını etkinlik bilgisiyle aç. Kaydetme onayla yapılır (bkz. [SaveFlow]). */
         data class CalendarEvent(val title: String, val dayOffset: Int, val hour: Int?, val minute: Int) : FastAction
 
+        /** Takvimi o günde aç (kaydedilen etkinliği görmek için). */
+        data class ShowCalendarDay(val dayOffset: Int, val hour: Int?, val minute: Int) : FastAction
+
         /** Rehberi yeni kişi bilgileriyle aç; kaydı kullanıcı yapar. */
         data class AddContact(val name: String, val phone: String) : FastAction
 
@@ -146,7 +156,12 @@ object FastPath {
         val intentTr: String,
         /** Başarıda gösterilecek özet. Boşsa uygulayıcının yanıtı özet olur (ör. "Pil yüzde 87."). */
         val summaryTr: String,
-    )
+    ) {
+        /** Komut bir ekran açmakla bitmiyor, başka uygulamada birkaç adım sürüyor mu? */
+        val worksInOtherApp: Boolean
+            get() = action is FastAction.SendMessage || action is FastAction.SetAlarm || action is FastAction.CalendarEvent ||
+                action is FastAction.NewNote || action is FastAction.Calculate
+    }
 
     private class SimpleCommand(
         val id: String,

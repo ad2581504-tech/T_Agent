@@ -64,6 +64,14 @@ object AppAllowlist {
         settings("internet", "İnternet ayarları", "WIRELESS_SETTINGS", "internet ayarları", "kablosuz ve ağlar"),
         App("clock", "Saat", Target.SystemAction("android.intent.action.SHOW_ALARMS"), setOf("saat", "alarm", "alarmlar", "çalar saat")),
         App("calculator", "Hesap Makinesi", Target.Category("android.intent.category.APP_CALCULATOR"), setOf("hesap makinesi", "hesapmakinesi")),
+        // Önce telefonun kendi "Notlar" uygulaması, sonra Google Keep.
+        App(
+            "notes", "Notlar",
+            Target.Package(
+                "com.miui.notes", "com.samsung.android.app.notes", "com.coloros.note", "com.oneplus.note", "com.huawei.notepad", "com.google.android.keep",
+            ),
+            setOf("notlar", "notlarım", "not defteri"),
+        ),
         App("calendar", "Takvim", Target.Category("android.intent.category.APP_CALENDAR"), setOf("takvim", "ajanda")),
         App("contacts", "Rehber", Target.Category("android.intent.category.APP_CONTACTS"), setOf("rehber", "kişiler", "kişi listesi")),
         App("phone", "Telefon", Target.SystemAction("android.intent.action.DIAL"), setOf("telefon", "arama", "tuş takımı")),

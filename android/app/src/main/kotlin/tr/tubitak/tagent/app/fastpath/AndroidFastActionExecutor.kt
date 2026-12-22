@@ -43,26 +43,7 @@ class AndroidFastActionExecutor(
         is FastAction.Torch -> torch(action.on)
         is FastAction.Volume -> volume(action.change)
         is FastAction.Wifi -> wifi(action.on)
-        is FastAction.SetAlarm -> launch(
-            Intent(AlarmClock.ACTION_SET_ALARM)
-                .putExtra(AlarmClock.EXTRA_HOUR, action.hour)
-                .putExtra(AlarmClock.EXTRA_MINUTES, action.minute)
-                .putExtra(AlarmClock.EXTRA_MESSAGE, action.label ?: "T-Agent")
-                .apply {
-                    if (action.daily) {
-                        putExtra(
-                            AlarmClock.EXTRA_DAYS,
-                            arrayListOf(
-                                java.util.Calendar.MONDAY, java.util.Calendar.TUESDAY, java.util.Calendar.WEDNESDAY, java.util.Calendar.THURSDAY,
-                                java.util.Calendar.FRIDAY, java.util.Calendar.SATURDAY, java.util.Calendar.SUNDAY,
-                            ),
-                        )
-                    }
-                }
-                // Saat uygulaması yeni alarmı göstersin: kullanıcı kurulduğunu ekranda görür.
-                .putExtra(AlarmClock.EXTRA_SKIP_UI, false),
-            missing = "Bu telefonda alarm kurabilen bir saat uygulaması bulunamadı.",
-        )
+        is FastAction.SetAlarm -> setAlarm(action)
         is FastAction.SetTimer -> launch(
             Intent(AlarmClock.ACTION_SET_TIMER)
                 .putExtra(AlarmClock.EXTRA_LENGTH, action.seconds)
@@ -84,7 +65,7 @@ class AndroidFastActionExecutor(
         is FastAction.Ringer -> ringer(action.vibrate)
         is FastAction.Panel -> panel(action.feature, action.on)
         is FastAction.NewNote -> newNote(action.text)
-        is FastAction.WebSearch -> webSearch(action.query)
+        is FastAction.WebSearch -> webSearch(action.query, action.inChrome)
         is FastAction.Global -> global(action.kind)
         is FastAction.CallContact -> callContact(action)
         // Mesajlar MessageFlow ile (onay ve ekran denetimiyle) gönderilir; buraya gelmez.
@@ -119,23 +100,28 @@ class AndroidFastActionExecutor(
             note = "Çekmek için deklanşöre dokunun.",
         )
         is FastAction.Media -> media(action.kind)
-        is FastAction.OpenUrl -> launch(Intent(Intent.ACTION_VIEW, Uri.parse(action.url)), missing = "Telefonda internet tarayıcısı bulunamadı.")
+        is FastAction.OpenUrl -> openUrl(action.url, action.inChrome)
+        // Tuşlara SaveFlow basar; burada yalnızca telefonun kendi hesabı söylenir.
+        is FastAction.Calculate -> FastOutcome(true, verified = true, detailTr = action.text)
+        FastAction.DeviceVersion -> FastOutcome(
+            true,
+            verified = true,
+            detailTr = "Telefonunuzda Android ${Build.VERSION.RELEASE} var (${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}).",
+        )
+        is FastAction.ShowCalendarDay -> launch(
+            Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/${calendarTime(action.dayOffset, action.hour, action.minute)}")),
+            missing = "Takvim açılamadı.",
+        )
         is FastAction.CalendarEvent -> launch(
             Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI).apply {
                 putExtra(android.provider.CalendarContract.Events.TITLE, action.title)
-                val c = java.util.Calendar.getInstance().apply {
-                    add(java.util.Calendar.DAY_OF_YEAR, action.dayOffset)
-                    action.hour?.let { h ->
-                        set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, action.minute); set(java.util.Calendar.SECOND, 0)
-                    }
-                }
+                val begin = calendarTime(action.dayOffset, action.hour, action.minute)
                 if (action.hour == null) putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true)
-                putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, c.timeInMillis)
-                putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, c.timeInMillis + 60 * 60 * 1000L)
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+                putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, begin + 60 * 60 * 1000L)
             },
             missing = "Bu telefonda takvim uygulaması bulunamadı.",
-            note = "Kaydetmek için Kaydet'e dokunun.",
-        )
+        ).copy(unverifiedTr = "Takvim \"${action.title}\" etkinliğiyle açıldı. Kaydetmek için Kaydet'e (✓) dokunun.")
         is FastAction.AddContact -> launch(
             Intent(android.provider.ContactsContract.Intents.Insert.ACTION).setType(android.provider.ContactsContract.RawContacts.CONTENT_TYPE)
                 .putExtra(android.provider.ContactsContract.Intents.Insert.NAME, action.name)
@@ -148,6 +134,59 @@ class AndroidFastActionExecutor(
             missing = "Bu cihazda kamera uygulaması bulunamadı.",
             note = "Çekmek için kayıt düğmesine dokunun.",
         )
+    }
+
+    /** Telefonun sıradaki alarmı (izin gerekmez) bu saatte mi? */
+    fun nextAlarmIs(hour: Int, minute: Int): Boolean = nextAlarm()?.let { it.hour == hour && it.minute == minute } == true
+
+    private fun nextAlarm(): java.time.ZonedDateTime? = runCatching {
+        context.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock
+            ?.let { java.time.Instant.ofEpochMilli(it.triggerTime).atZone(java.time.ZoneId.systemDefault()) }
+    }.getOrNull()
+
+    /**
+     * Alarmı sessizce kurar ve telefonun "sıradaki alarm" kaydından geri okur. Okunamazsa (daha erken bir alarm
+     * varsa ya da telefon kurmadıysa) "kuruldu" denmez; gerisini [tr.tubitak.tagent.core.agent.SaveFlow] denetler.
+     */
+    private suspend fun setAlarm(action: FastAction.SetAlarm): FastOutcome {
+        val intent = Intent(AlarmClock.ACTION_SET_ALARM)
+            .putExtra(AlarmClock.EXTRA_HOUR, action.hour)
+            .putExtra(AlarmClock.EXTRA_MINUTES, action.minute)
+            .putExtra(AlarmClock.EXTRA_MESSAGE, action.label ?: "T-Agent")
+            .putExtra(AlarmClock.EXTRA_SKIP_UI, !action.showUi)
+        if (action.daily) intent.putExtra(AlarmClock.EXTRA_DAYS, ArrayList((java.util.Calendar.SUNDAY..java.util.Calendar.SATURDAY).toList()))
+        val outcome = launch(intent, missing = "Bu telefonda alarm kurabilen bir saat uygulaması bulunamadı.")
+        if (!outcome.success || action.showUi) return outcome
+        val time = "%02d:%02d".format(action.hour, action.minute)
+        repeat(10) {
+            kotlinx.coroutines.delay(200)
+            val next = nextAlarm()?.takeIf { it.hour == action.hour && it.minute == action.minute } ?: return@repeat
+            val today = java.time.LocalDate.now()
+            val day = when (next.toLocalDate()) {
+                today -> "bugün"
+                today.plusDays(1) -> "yarın"
+                else -> next.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.forLanguageTag("tr-TR")))
+            }
+            return FastOutcome(true, verified = true, detailTr = "Telefonun sıradaki alarmı $day $time.")
+        }
+        return outcome.copy(unverifiedTr = "$time için alarm istedim ama kurulduğunu göremedim. Lütfen alarm listesine bakın.")
+    }
+
+    /** Bugünden [dayOffset] gün sonrası. Saat yoksa öğlen: tüm gün etkinliğinde saat dilimi farkı günü kaydırmasın. */
+    private fun calendarTime(dayOffset: Int, hour: Int?, minute: Int): Long =
+        java.time.LocalDate.now().plusDays(dayOffset.toLong())
+            .atTime(hour ?: 12, if (hour == null) 0 else minute)
+            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+    /** Siteyi açar; Chrome istendiyse Chrome'da, Chrome yoksa varsayılan tarayıcıda. */
+    private fun openUrl(url: String, inChrome: Boolean): FastOutcome {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        if (inChrome) {
+            val chrome = launch(Intent(view).setPackage("com.android.chrome"), missing = "")
+            if (chrome.success) return chrome
+        }
+        val outcome = launch(view, missing = "Telefonda internet tarayıcısı bulunamadı.")
+        return if (inChrome && outcome.success) outcome.copy(detailTr = "Chrome bulunamadı; varsayılan tarayıcıda açtım.") else outcome
     }
 
     /** Çalan medyaya tuş gönderir (müzik/video uygulaması hangisiyse). */
@@ -285,7 +324,8 @@ class AndroidFastActionExecutor(
         return if (outcome.success) outcome.copy(detailTr = "$tail Yazı panoya da kopyalandı.") else outcome
     }
 
-    private fun webSearch(query: String): FastOutcome {
+    private fun webSearch(query: String, inChrome: Boolean = false): FastOutcome {
+        if (inChrome) return openUrl("https://www.google.com/search?q=" + Uri.encode(query), inChrome = true)
         val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, query)
         val outcome = launch(search, missing = "")
         if (outcome.success) return outcome
@@ -449,10 +489,7 @@ class AndroidFastActionExecutor(
         const val TETHER_SETTINGS = "android.settings.TETHER_SETTINGS"
         const val AUTO_ROTATE_SETTINGS = "android.settings.AUTO_ROTATE_SETTINGS"
 
-        /** Bilinen not uygulamaları (Google Keep, Xiaomi Notlar, Samsung Notes, OPPO/realme, Huawei). */
-        val NOTE_APPS = listOf(
-            "com.google.android.keep", "com.miui.notes", "com.samsung.android.app.notes",
-            "com.coloros.note", "com.oneplus.note", "com.huawei.notepad",
-        )
+        /** Bilinen not uygulamaları: "Notlar'ı aç" ile aynı sıra, yazılan not hep aynı uygulamada aransın. */
+        val NOTE_APPS = (AppAllowlist.resolve("notes")?.target as? AppAllowlist.Target.Package)?.candidates.orEmpty()
     }
 }
