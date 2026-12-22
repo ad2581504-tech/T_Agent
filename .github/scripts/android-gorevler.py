@@ -166,12 +166,11 @@ def events(title):
 
 
 def site(host):
+    """Android, siteyi Chrome'da açma isteğini aldı mı. Sayfanın çizimine bakılmaz: Chrome bu emülatörde (ekran kartı yok) çöküyor."""
     def check(where):
-        for _ in range(6):
-            if where == "com.android.chrome" and any(host in n["text"].lower() for n in nodes()):
-                return True
-            time.sleep(3)
-        return False
+        starts = [l for l in sh("logcat -d -s ActivityTaskManager:I ActivityManager:I").splitlines() if "START" in l and host in l]
+        print("\n".join(starts) or "açma isteği yok")
+        return any("com.android.chrome" in l for l in starts)
     return check
 
 
