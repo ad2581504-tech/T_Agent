@@ -181,6 +181,101 @@ pub fn focused_info() -> Option<FocusInfo> {
     })
 }
 
+/// Klavye odağındaki öğe (risk denetimi için); ad ve değer maskelenir.
+pub fn focused_element() -> Option<ScreenElement> {
+    let el = automation()?.get_focused_element().ok()?;
+    let ct = el.get_control_type().unwrap_or(ControlType::Custom);
+    let class_name = el.get_classname().unwrap_or_default();
+    Some(ScreenElement {
+        id: "odak".into(),
+        bbox: BBox::new(0.0, 0.0, 0.0, 0.0),
+        role: map_control_type(ct, &class_name),
+        caption: mask_text(&sanitize(&el.get_name().unwrap_or_default())),
+        confidence: 0.95,
+        text: String::new(),
+        is_password: el.is_password().unwrap_or(false),
+        automation_id: el.get_automation_id().unwrap_or_default(),
+        class_name,
+        app: process_name(el.get_process_id().unwrap_or(0)),
+    })
+}
+
+/// Yazmadan önce odağın durumu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextFocus {
+    /// Yazılabilir (ya da türü bilinmeyen) bir öğe odakta.
+    Ready,
+    /// Ön planda bir uygulama var ama odak hâlâ masaüstü/görev çubuğunda.
+    Desktop,
+    /// Odak sekme başlığı ya da menüde: yazı metin alanına gitmez.
+    NotText,
+}
+
+pub fn text_focus() -> TextFocus {
+    let Some(el) = focused_element() else {
+        return TextFocus::Ready;
+    };
+    let foreground = foreground_process_name().unwrap_or_default();
+    if el.app.eq_ignore_ascii_case("explorer") && !foreground.is_empty() && foreground != "explorer"
+    {
+        TextFocus::Desktop
+    } else if matches!(
+        el.role,
+        ElementRole::TabItem | ElementRole::Tab | ElementRole::MenuItem | ElementRole::Menu
+    ) {
+        TextFocus::NotText
+    } else {
+        TextFocus::Ready
+    }
+}
+
+/// Ön plandaki pencerede tek bir metin alanı varsa odağı ona verir. Birden
+/// çok alan varsa tahmin edilmez; tek "belge" varsa (düzenleyici) o seçilir.
+pub fn focus_only_text_area() -> bool {
+    let Some(automation) = automation() else {
+        return false;
+    };
+    let (Some(h), Ok(walker)) = (foreground_window(), automation.create_tree_walker()) else {
+        return false;
+    };
+    let Ok(root) = automation.element_from_handle(Handle::from(h)) else {
+        return false;
+    };
+    let deadline = std::time::Instant::now() + PARSE_BUDGET;
+    let (mut edits, mut documents) = (Vec::new(), Vec::new());
+    let mut stack = vec![(root, 0usize)];
+    while let Some((el, depth)) = stack.pop() {
+        if std::time::Instant::now() > deadline {
+            return false;
+        }
+        let ct = el.get_control_type().unwrap_or(ControlType::Custom);
+        if matches!(ct, ControlType::Edit | ControlType::Document)
+            && !el.is_offscreen().unwrap_or(true)
+            && el.is_enabled().unwrap_or(false)
+            && !el.is_password().unwrap_or(true)
+        {
+            if ct == ControlType::Document {
+                documents.push(el.clone());
+            } else {
+                edits.push(el.clone());
+            }
+        }
+        if depth < MAX_DEPTH {
+            let mut child = walker.get_first_child(&el).ok();
+            for _ in 0..MAX_SIBLINGS {
+                let Some(c) = child else { break };
+                child = walker.get_next_sibling(&c).ok();
+                stack.push((c, depth + 1));
+            }
+        }
+    }
+    let only = match (&documents[..], &edits[..]) {
+        ([one], _) | ([], [one]) => one,
+        _ => return false,
+    };
+    only.set_focus().is_ok()
+}
+
 /// Odaktaki (parola olmayan, yazılabilir) öğeye `ValuePattern.SetValue` ile
 /// değer atar ve sonra okunan metni döndürür. Desteklenmiyorsa `None`.
 pub fn set_focused_value(value: &str) -> Option<String> {

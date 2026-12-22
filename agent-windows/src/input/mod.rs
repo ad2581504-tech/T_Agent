@@ -179,37 +179,93 @@ pub enum TypeCheck {
     Confirmed,
     /// Alan okunabildi ama metin değişmedi: girdi ulaşmadı.
     NotDelivered,
+    /// Gönderilen sayıda karakter geldi ama içerik farklı (Windows 11 Not
+    /// Defteri hızlı girdide karakterleri sonuncusuyla değiştirebiliyor).
+    Corrupted,
+    /// Alan değişti ama metin olduğu gibi görülmedi (otomatik düzeltme,
+    /// biçimlendirme…): doğrulanamadı.
+    Different,
     /// Odaktaki öğenin metni okunamadı; doğrulanamadı.
     Unknown,
 }
 
+/// Karşılaştırma için sadeleştirir: satır sonları, bölünmez boşluk, görünmez
+/// karakterler ve düzeltilen tırnak/tire biçimleri fark sayılmaz.
+fn normalize_text(s: &str) -> String {
+    s.replace("\r\n", "\n")
+        .chars()
+        .filter(|c| {
+            !matches!(c, '\u{200b}'..='\u{200f}' | '\u{2060}' | '\u{feff}' | '\u{202a}'..='\u{202e}')
+        })
+        .map(|c| match c {
+            '\r' | '\u{b}' | '\u{2028}' | '\u{2029}' => '\n',
+            '\u{a0}' | '\u{202f}' => ' ',
+            '“' | '”' => '"',
+            '‘' | '’' => '\'',
+            '–' => '-',
+            c => c,
+        })
+        .collect()
+}
+
 /// Önce/sonra metinlerine bakarak yazmanın ulaşıp ulaşmadığına karar verir.
 pub fn judge_typing(before: Option<&str>, after: Option<&str>, typed: &str) -> TypeCheck {
-    let norm = |s: &str| s.replace("\r\n", "\n").replace('\r', "\n");
-    match (before, after) {
-        (Some(b), Some(a)) => {
-            let (b, a, t) = (norm(b), norm(a), norm(typed));
-            let probe: String = t.trim().chars().take(40).collect();
-            if a != b || (!probe.is_empty() && a.contains(&probe) && !b.contains(&probe)) {
-                TypeCheck::Confirmed
-            } else if t.trim().is_empty() {
-                // Yalnızca boşluk/Enter: içerik değişmemiş olabilir ama
-                // satır sonu farkları okunamayabilir.
-                TypeCheck::Unknown
-            } else {
-                TypeCheck::NotDelivered
-            }
-        }
-        (None, Some(a)) => {
-            let probe: String = norm(typed).trim().chars().take(40).collect();
-            if !probe.is_empty() && norm(a).contains(&probe) {
-                TypeCheck::Confirmed
-            } else {
-                TypeCheck::Unknown
-            }
-        }
-        _ => TypeCheck::Unknown,
+    let Some(after) = after else {
+        return TypeCheck::Unknown;
+    };
+    let (a, t) = (normalize_text(after), normalize_text(typed));
+    // Boşluk ve büyük/küçük harf farkı (otomatik girinti, cümle başı) sorun değil.
+    let tight = |s: &str| {
+        s.chars()
+            .filter(|c| !c.is_whitespace())
+            .flat_map(char::to_lowercase)
+            .collect::<String>()
+    };
+    let (at, tt) = (tight(&a), tight(&t));
+    let Some(before) = before else {
+        return if !tt.is_empty() && at.contains(&tt) {
+            TypeCheck::Confirmed
+        } else {
+            TypeCheck::Unknown
+        };
+    };
+    let b = normalize_text(before);
+    let bt = tight(&b);
+    if tt.is_empty() {
+        // Yalnızca boşluk/Enter: içerik değişmemiş olabilir ama satır sonu
+        // farkları okunamayabilir.
+        return if a != b {
+            TypeCheck::Confirmed
+        } else {
+            TypeCheck::Unknown
+        };
     }
+    // Seçili metnin üzerine aynısı yazıldıysa (Çalıştır kutusu, ad değiştirme)
+    // alan değişmez ama tam olarak istenen metni taşır.
+    if at.matches(&tt).count() > bt.matches(&tt).count() || at == tt {
+        return TypeCheck::Confirmed;
+    }
+    if a == b {
+        return TypeCheck::NotDelivered;
+    }
+    // Bazı düzenleyiciler belge sonuna kendiliğinden satır sonu ekler; hem ham
+    // hem de sondaki satır sonu atılmış uzunluğa bakılır.
+    let tl = t.chars().count();
+    let same_length = |a: &str, b: &str| {
+        let (al, bl) = (a.chars().count(), b.chars().count());
+        al == tl || al == bl + tl
+    };
+    let trim = |s: &str| s.trim_end_matches('\n').to_string();
+    if same_length(&a, &b) || same_length(&trim(&a), &b) || same_length(&trim(&a), &trim(&b)) {
+        TypeCheck::Corrupted
+    } else {
+        TypeCheck::Different
+    }
+}
+
+/// Bozuk yazımı geri almak için gereken geri silme sayısı.
+pub fn typed_len(typed: &str) -> usize {
+    normalize_text(typed).chars().count()
 }
 
 /// Genişletilmiş tuşlar: bu bayrak olmadan End/Home/oklar/Delete,
@@ -339,6 +395,37 @@ mod tests {
         );
         // Yalnızca Enter: satır sonu okunamayabilir → bilinmiyor.
         assert_eq!(judge_typing(Some("a"), Some("a"), "\n"), TypeCheck::Unknown);
+        // Seçili metnin üzerine aynısı yazıldı: alan değişmez ama doğrudur.
+        assert_eq!(
+            judge_typing(Some("calc"), Some("calc"), "calc"),
+            TypeCheck::Confirmed
+        );
+        // Başka yerde aynı sözcük varken yazı ulaşmadıysa başarı sayılmaz.
+        assert_eq!(
+            judge_typing(Some("elma armut"), Some("elma armut"), "elma"),
+            TypeCheck::NotDelivered
+        );
+        // Windows 11 Not Defteri: karakterler sonuncusuyla değişti.
+        for (b, a, t) in [
+            ("", "süt,kkkkkk\r", "süt, ekmek"),
+            ("eski\r", "eski\rMerhabaaaaaaa", "Merhaba dünya"),
+            ("seçili eski", "Merhabaaaaaaa", "Merhaba dünya"),
+        ] {
+            assert_eq!(
+                judge_typing(Some(b), Some(a), t),
+                TypeCheck::Corrupted,
+                "{a}"
+            );
+        }
+        // Otomatik düzeltme bozulma değildir ama doğrulanmış da sayılmaz.
+        assert_eq!(
+            judge_typing(Some(""), Some("merhaba dünyalı"), "merhba dünya"),
+            TypeCheck::Different
+        );
+        assert_eq!(
+            judge_typing(Some(""), Some("“Selam” – Ali’den"), "\"selam\" - Ali'den"),
+            TypeCheck::Confirmed
+        );
     }
 
     #[test]

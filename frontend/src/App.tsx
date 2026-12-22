@@ -155,6 +155,10 @@ type Action =
   | { type: 'wait'; ms: number }
   | { type: 'open_app'; app: string }
   | { type: 'open_url'; url: string; browser?: string | null }
+  | { type: 'file'; op: 'mkdir' | 'new_file'; path: string }
+  | { type: 'file'; op: 'move' | 'copy'; from: string[]; to: string }
+  | { type: 'file'; op: 'rename'; path: string; name: string }
+  | { type: 'open_path'; path: string }
   | { type: 'done'; summary: string }
   | { type: 'fail'; reason: string };
 
@@ -1776,6 +1780,21 @@ function describeAction(action: Action): string {
       return `Uygulamayı aç: ${action.app}`;
     case 'open_url':
       return `Adresi aç: ${action.url}`;
+    case 'file':
+      switch (action.op) {
+        case 'mkdir':
+          return `Klasör oluştur: ${action.path}`;
+        case 'new_file':
+          return `Metin dosyası oluştur: ${action.path}`;
+        case 'move':
+        case 'copy':
+          return `${action.op === 'move' ? 'Taşı' : 'Kopyala'} (${action.from.length} öğe): ${action.from.join(', ')} → ${action.to}`;
+        case 'rename':
+          return `Yeniden adlandır: ${action.path} → ${action.name}`;
+      }
+      break;
+    case 'open_path':
+      return `Aç: ${action.path}`;
     case 'done':
       return `Bitti: ${action.summary}`;
     case 'fail':

@@ -13,7 +13,8 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
-use crate::types::{Action, RiskLevel, ScreenElement};
+use crate::files::FileOp;
+use crate::types::{Action, ElementRole, RiskLevel, ScreenElement};
 
 /// Sınıflandırma sonucu.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,7 +51,7 @@ fn finance_re() -> &'static Regex {
 fn destructive_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
-        Regex::new(r"(?i)^\s*(sil|kaldır|delete|remove|biçimlendir|format|sıfırla|reset|discard|purge|kalıcı\s+olarak\s+sil)\b")
+        Regex::new(r"(?i)^\s*(sil|kaldır|delete|del|erase|rm|rmdir|remove|biçimlendir|format|sıfırla|reset|discard|purge|kalıcı\s+olarak\s+sil|geri\s+dönüşüm\s+kutusunu\s+boşalt|empty\s+recycle\s+bin)\b")
             .expect("geçerli desen")
     })
 }
@@ -73,6 +74,32 @@ fn credential_word_re() -> &'static Regex {
         )
         .expect("geçerli desen")
     })
+}
+
+/// Bu sayıdan çok dosyayı birden taşımak/kopyalamak onay ister.
+const MAX_FILES_WITHOUT_ASKING: usize = 10;
+
+fn has_key(keys: &[String], names: &[&str]) -> bool {
+    keys.iter()
+        .any(|k| names.contains(&k.trim().to_lowercase().as_str()))
+}
+
+/// Tuşlar seçili öğeyi siler mi? (Dosya Gezgini'nde Ctrl+D de siler.)
+fn deletes(keys: &[String], app: &str) -> bool {
+    has_key(keys, &["delete", "del", "sil"])
+        || (app == "explorer"
+            && keys.len() == 2
+            && has_key(keys, &["d"])
+            && has_key(keys, &["ctrl", "control", "kontrol"]))
+}
+
+fn presses(keys: &[String]) -> bool {
+    has_key(
+        keys,
+        &[
+            "enter", "return", "ret", "giriş", "space", "boşluk", "bosluk",
+        ],
+    )
 }
 
 /// Kullanıcı tanımlı uygulama allowlist'i ile risk sınıflandırıcısı.
@@ -116,6 +143,49 @@ impl RiskClassifier {
                     .push("Yazılan metin credential benzeri içeriyor.".into());
             }
         }
+        if let Action::File {
+            op: FileOp::NewFile { text, .. },
+        } = action
+        {
+            if credential_word_re().is_match(text) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons
+                    .push("Dosyaya yazılacak metin credential benzeri içeriyor.".into());
+            }
+        }
+
+        // 1a) Klavye: silme tuşu metin alanı dışında öğe siler; odaktaki
+        // düğmeye Enter/Boşluk ile basmak tıklamakla aynıdır.
+        let element = if let Action::PressKeys { keys } = action {
+            let role = element.map(|e| e.role);
+            let in_text = matches!(
+                role,
+                Some(ElementRole::Edit | ElementRole::Document | ElementRole::ComboBox)
+            );
+            let app = element.map(|e| e.app.to_lowercase()).unwrap_or_default();
+            // Hesap Makinesi'nde Delete yalnızca girilen sayıyı temizler.
+            if deletes(keys, &app) && !in_text && app != "calculatorapp" {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons.push(match element {
+                    Some(e) if !e.caption.trim().is_empty() => {
+                        format!("Seçili öğe silinecek: \"{}\"", e.caption.trim())
+                    }
+                    _ => "Seçili öğe silinecek.".into(),
+                });
+                return c;
+            }
+            element.filter(|_| {
+                presses(keys)
+                    && matches!(
+                        role,
+                        Some(ElementRole::Button | ElementRole::MenuItem | ElementRole::Hyperlink)
+                    )
+            })
+        } else {
+            element
+        };
 
         // 1b) Web adresi: yalnızca https; listede olmayan alan adı onay ister.
         if let Action::OpenUrl { url, .. } = action {
@@ -168,8 +238,25 @@ impl RiskClassifier {
             }
         }
 
-        // 3) Metin içeriği (TypeText) üzerinden finans kontrolü.
-        if let Action::TypeText { text, .. } = action {
+        // 2b) Toplu dosya işlemi onay ister.
+        if let Action::File {
+            op: FileOp::Move { from, .. } | FileOp::Copy { from, .. },
+        } = action
+        {
+            if from.len() > MAX_FILES_WITHOUT_ASKING {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons
+                    .push(format!("{} öğe birden taşınacak/kopyalanacak.", from.len()));
+            }
+        }
+
+        // 3) Yazılan metin (alana ya da yeni dosyaya) üzerinden finans kontrolü.
+        if let Action::TypeText { text, .. }
+        | Action::File {
+            op: FileOp::NewFile { text, .. },
+        } = action
+        {
             if finance_re().is_match(text) {
                 c.level = RiskLevel::High;
                 c.requires_modal = true;
@@ -265,6 +352,59 @@ mod tests {
         };
         let c = rc.classify(&action, Some(&el("Sil", "Outlook", false)));
         assert_eq!(c.level, RiskLevel::High);
+    }
+
+    #[test]
+    fn keyboard_deletes_ask_like_clicks_do() {
+        let rc = RiskClassifier::default();
+        let keys = |k: &str| Action::PressKeys {
+            keys: k.split('+').map(String::from).collect(),
+        };
+        let on = |role: ElementRole, caption: &str, app: &str| ScreenElement {
+            role,
+            ..el(caption, app, false)
+        };
+        let file = on(ElementRole::ListItem, "rapor.txt", "explorer");
+        for k in ["delete", "shift+delete", "Sil", "ctrl+d"] {
+            let c = rc.classify(&keys(k), Some(&file));
+            assert!(
+                c.requires_modal && c.reasons[0].contains("rapor.txt"),
+                "{k}"
+            );
+        }
+        assert!(rc.classify(&keys("delete"), None).requires_modal);
+        // Metin düzenlerken ve Hesap Makinesi'nde silme tuşu serbest.
+        let edit = on(ElementRole::Edit, "Metin", "notepad");
+        let calc = on(ElementRole::Window, "Hesap Makinesi", "CalculatorApp");
+        assert!(!rc.classify(&keys("delete"), Some(&edit)).requires_modal);
+        assert!(!rc.classify(&keys("delete"), Some(&calc)).requires_modal);
+        assert!(!rc.classify(&keys("ctrl+d"), Some(&edit)).requires_modal);
+        // Odaktaki "Sil" düğmesine Enter ile basmak tıklamakla aynı.
+        let button = on(ElementRole::Button, "Sil", "Outlook");
+        assert!(rc.classify(&keys("enter"), Some(&button)).requires_modal);
+        assert!(!rc.classify(&keys("tab"), Some(&button)).requires_modal);
+        assert!(!rc.classify(&keys("enter"), Some(&file)).requires_modal);
+    }
+
+    #[test]
+    fn file_tool_follows_the_typing_rules_and_bulk_moves_ask() {
+        let rc = RiskClassifier::default();
+        let new = |text: &str| Action::File {
+            op: FileOp::NewFile {
+                path: "Masaüstü\\a.txt".into(),
+                text: text.into(),
+            },
+        };
+        let mv = |n: usize| Action::File {
+            op: FileOp::Move {
+                from: vec!["a".into(); n],
+                to: "b".into(),
+            },
+        };
+        assert!(!rc.classify(&new("süt, ekmek"), None).requires_modal);
+        assert!(rc.classify(&new("banka şifrem 1234"), None).requires_modal);
+        assert!(!rc.classify(&mv(10), None).requires_modal);
+        assert!(rc.classify(&mv(11), None).requires_modal);
     }
 
     #[test]

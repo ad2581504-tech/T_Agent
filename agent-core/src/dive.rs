@@ -21,6 +21,7 @@
 
 use serde_json::{json, Value};
 
+use crate::files::FileOp;
 use crate::json_extract::json_objects;
 use crate::provider::ChatMessage;
 use crate::types::{Action, MouseButton};
@@ -30,7 +31,7 @@ pub const MAX_CALLS: usize = 3;
 /// Geçmişte tutulan en fazla tur (asistan + kullanıcı çifti).
 pub const MAX_EXCHANGES: usize = 3;
 
-/// Sabit sistem talimatı (yaklaşık 250 jeton). Hiç değişmediği için EVREN
+/// Sabit sistem talimatı (yaklaşık 900 jeton). Hiç değişmediği için EVREN
 /// önek önbelleği her turda kullanır. Ölçüm betiği de aynı dosyayı okur.
 pub const SYSTEM_V2: &str = include_str!("prompts/dive_v2.txt");
 
@@ -43,6 +44,8 @@ pub struct DiveReply {
     pub end: bool,
     /// Model bir sonraki turda (yüksek çözünürlüklü) görüntü istiyor.
     pub look: bool,
+    /// Model işi yapamadığını söylüyor (`"ok":false` ya da mesajı böyle diyor).
+    pub failed: bool,
 }
 
 /// Tek bir araç çağrısı.
@@ -84,6 +87,10 @@ pub enum DiveStep {
     LaunchApp(String),
     /// Web adresi (https) ya da bilinen site adı (`sites::resolve`).
     OpenUrl(String),
+    /// Kullanıcı klasörlerinde dosya işlemi.
+    File(FileOp),
+    /// Klasör ya da belge yolu.
+    OpenPath(String),
     Stop,
 }
 
@@ -128,6 +135,8 @@ impl DiveStep {
             DiveStep::Wait(ms) => format!("Bekle: {ms} ms"),
             DiveStep::LaunchApp(app) => format!("Uygulamayı aç: {app}"),
             DiveStep::OpenUrl(url) => format!("Adresi aç: {url}"),
+            DiveStep::File(op) => op.describe_tr(),
+            DiveStep::OpenPath(path) => format!("Aç: {path}"),
             DiveStep::Stop => "Oturumu kapat".into(),
         }
     }
@@ -189,6 +198,8 @@ impl DiveStep {
                 url: url.clone(),
                 browser: None,
             },
+            DiveStep::File(op) => Action::File { op: op.clone() },
+            DiveStep::OpenPath(path) => Action::OpenPath { path: path.clone() },
             DiveStep::Stop => return None,
         })
     }
@@ -199,7 +210,10 @@ impl DiveStep {
     pub fn finish_needs_screen_change(&self) -> bool {
         matches!(
             self,
-            DiveStep::Click { .. } | DiveStep::Scroll { .. } | DiveStep::OpenUrl(_)
+            DiveStep::Click { .. }
+                | DiveStep::Scroll { .. }
+                | DiveStep::OpenUrl(_)
+                | DiveStep::OpenPath(_)
         )
     }
 }
@@ -220,7 +234,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         let mut wrapped = serde_json::Map::new();
         let mut action = serde_json::Map::new();
         for (k, v) in obj.as_object().into_iter().flatten() {
-            if matches!(k.as_str(), "end" | "msg" | "look") {
+            if matches!(k.as_str(), "end" | "msg" | "look" | "ok") {
                 wrapped.insert(k.clone(), v.clone());
             } else {
                 action.insert(k.clone(), v.clone());
@@ -248,6 +262,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
             calls: Vec::new(),
             end: true,
             look: false,
+            failed: admits_failure(text),
         });
     };
     let say = ["say", "message", "content", "thought"]
@@ -276,6 +291,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         return Err(format!("bir turda en fazla {MAX_CALLS} çağrı"));
     }
     Ok(DiveReply {
+        failed: calls.is_empty() && admits_failure(&say),
         say,
         calls,
         end: false,
@@ -283,9 +299,35 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
     })
 }
 
+/// Son mesaj işin yapılmadığını söylüyor mu? Böyle biten görev "tamamlandı"
+/// diye bildirilmez. "bulunamadı" bilerek yok: soruya doğru yanıt olabilir.
+fn admits_failure(say: &str) -> bool {
+    let s = fold(say);
+    [
+        "yapilamadi",
+        "yapamadim",
+        "yapamiyorum",
+        "yapamam",
+        "tamamlanamadi",
+        "tamamlayamadim",
+        "tamamlanmadi",
+        "gerçekleştirilemedi",
+        "oluşturulamadi",
+        "açilamadi",
+        "kaydedilemedi",
+        "yazilamadi",
+        "başarisiz",
+        "mümkün olmadi",
+        "sonuç yanliş",
+    ]
+    .iter()
+    .any(|w| s.contains(w))
+}
+
 /// Kısa şemanın eylem anahtarları.
 const SHORT_VERBS: &[&str] = &[
-    "click", "dclick", "rclick", "type", "key", "scroll", "open", "url", "wait",
+    "click", "dclick", "rclick", "type", "key", "scroll", "open", "url", "wait", "mkdir",
+    "newfile", "move", "copy", "rename",
 ];
 
 /// Akışta gelen yarım yanıttan ilk eylem nesnesini çıkarır (tamamlandıysa).
@@ -345,7 +387,11 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         }
         let (name, arg) = o
             .iter()
-            .find(|(k, _)| !matches!(k.as_str(), "in" | "at"))
+            .find(|(k, _)| SHORT_VERBS.contains(&k.as_str()))
+            .or_else(|| {
+                o.iter()
+                    .find(|(k, _)| !matches!(k.as_str(), "in" | "at" | "to"))
+            })
             .ok_or("a: boş eylem")?;
         let target = |v: &Value| short_target(v);
         let (name, args) = match name.as_str() {
@@ -365,7 +411,29 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
                 json!({"delta": arg, "target": o.get("at").map(target)
                     .unwrap_or(json!({"point": {"x": 0.5, "y": 0.5}}))}),
             ),
-            "open" | "launch" | "app" => ("launch_app", json!({"app": arg})),
+            "open" | "launch" | "app" => match arg.as_str() {
+                Some(url) if url.contains("://") => ("open_url", json!({"url": url})),
+                Some(p) if crate::files::looks_like_path(p) => ("open_path", json!({"path": p})),
+                _ => ("launch_app", json!({"app": arg})),
+            },
+            "mkdir" => ("file", json!({"op": "mkdir", "path": arg})),
+            "newfile" => (
+                "file",
+                json!({"op": "new_file", "path": arg,
+                    "text": o.get("text").cloned().unwrap_or(json!(""))}),
+            ),
+            "move" | "copy" => {
+                let from = if arg.is_string() {
+                    json!([arg])
+                } else {
+                    arg.clone()
+                };
+                ("file", json!({"op": name, "from": from, "to": o.get("to")}))
+            }
+            "rename" => (
+                "file",
+                json!({"op": "rename", "path": arg, "name": o.get("to")}),
+            ),
             "url" | "goto" | "navigate" | "open_url" => ("open_url", json!({"url": arg})),
             "wait" => ("wait", json!({"ms": arg})),
             other => return Err(format!("bilinmeyen eylem: {other}")),
@@ -380,7 +448,7 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
     // (kalanını model bir sonraki turda ekranı görerek verir).
     let truncated = calls.len() > SHORT_MAX_CALLS;
     calls.truncate(SHORT_MAX_CALLS);
-    let say = obj
+    let say: String = obj
         .get("msg")
         .and_then(Value::as_str)
         .unwrap_or_default()
@@ -389,6 +457,8 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         .take(200)
         .collect();
     Ok(DiveReply {
+        failed: obj.get("ok") == Some(&Value::Bool(false))
+            || (calls.is_empty() && admits_failure(&say)),
         say,
         calls,
         end: truthy(obj.get("end")) && !truncated,
@@ -641,6 +711,17 @@ fn single(name: &str, args: &Value) -> Result<DiveStep, String> {
                 }
             }
         }
+        "file" => DiveStep::File(serde_json::from_value(args.clone()).map_err(|_| {
+            "dosya eylemi eksik; örnek: {\"mkdir\":\"Masaüstü/Ad\"}, {\"move\":[\"...\"],\"to\":\"klasör\"}, {\"rename\":\"...\",\"to\":\"yeni ad\"}"
+                .to_string()
+        })?),
+        "open_path" => DiveStep::OpenPath(
+            args.get("path")
+                .and_then(Value::as_str)
+                .ok_or("open_path: yol yok")?
+                .trim()
+                .to_string(),
+        ),
         "stop" => DiveStep::Stop,
         other => return Err(format!("bilinmeyen araç: {other}")),
     })
@@ -798,6 +879,36 @@ impl DiveSession {
 mod tests {
     use super::*;
     use crate::provider::{ContentPart, Role};
+
+    #[test]
+    fn short_file_actions_and_paths() {
+        let steps = |raw: &str| -> Vec<DiveStep> {
+            let r = parse_reply(raw).unwrap();
+            r.calls.iter().flat_map(|c| steps_of(c).unwrap()).collect()
+        };
+        assert_eq!(
+            steps(
+                r#"{"a":[{"newfile":"Belgeler/n.txt","text":"a\nb"},{"rename":"Belgeler/n.txt","to":"m"},{"open":"Belgeler/m.txt"},{"open":"https://example.org/a"},{"open":"notepad"}]}"#
+            ),
+            vec![
+                DiveStep::File(FileOp::NewFile {
+                    path: "Belgeler/n.txt".into(),
+                    text: "a\nb".into()
+                }),
+                DiveStep::File(FileOp::Rename {
+                    path: "Belgeler/n.txt".into(),
+                    name: "m".into()
+                }),
+                DiveStep::OpenPath("Belgeler/m.txt".into()),
+                DiveStep::OpenUrl("https://example.org/a".into()),
+                DiveStep::LaunchApp("notepad".into()),
+            ]
+        );
+        // Tek eylem "a" olmadan da anlaşılır; eksik hedef açıklanır.
+        assert_eq!(steps(r#"{"mkdir":"Masaüstü/X","end":true}"#).len(), 1);
+        let bad = parse_reply(r#"{"a":[{"move":["a"]}]}"#).unwrap();
+        assert!(steps_of(&bad.calls[0]).unwrap_err().contains("mkdir"));
+    }
 
     #[test]
     fn element_targets_in_every_form() {
