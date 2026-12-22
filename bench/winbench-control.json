@@ -1,6 +1,41 @@
 {
-  "label": "deneme-1",
+  "label": "asil-kosu",
   "jobs": [
-    { "name": "deneme", "args": "--only np-01,np-05,np-11,calc-01,calc-05,fs-01,set-02,web-03,multi-04,q-03,q-06,q-09,q-10" }
+    {
+      "name": "tam-1",
+      "args": ""
+    },
+    {
+      "name": "tam-2",
+      "args": ""
+    },
+    {
+      "name": "tam-3",
+      "args": ""
+    },
+    {
+      "name": "hizli-acik-1",
+      "args": "--category quick"
+    },
+    {
+      "name": "hizli-kapali-1",
+      "args": "--category quick --fast-path off"
+    },
+    {
+      "name": "hizli-acik-2",
+      "args": "--category quick"
+    },
+    {
+      "name": "hizli-kapali-2",
+      "args": "--category quick --fast-path off"
+    },
+    {
+      "name": "hizli-acik-3",
+      "args": "--category quick"
+    },
+    {
+      "name": "hizli-kapali-3",
+      "args": "--category quick --fast-path off"
+    }
   ]
 }

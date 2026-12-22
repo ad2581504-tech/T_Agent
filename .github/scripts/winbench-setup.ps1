@@ -31,7 +31,7 @@ public class Disp {
 "@
 "cozunurluk degisimi (0 = tamam): $([Disp]::Set(1920,1080))"
 
-Stop-Process -Name WWAHost, UserOOBEBroker, CloudExperienceHostBroker, SystemPropertiesPerformance -Force -EA SilentlyContinue
+Stop-Process -Name wsl, WWAHost, UserOOBEBroker, CloudExperienceHostBroker, SystemPropertiesPerformance -Force -EA SilentlyContinue
 Get-Process | Where-Object Path -match 'OOBE|CloudExperience' | Stop-Process -Force -EA SilentlyContinue
 Stop-Process -Name explorer -Force; Start-Sleep 10
 if (-not (Get-Process explorer -EA SilentlyContinue)) { Start-Process explorer; Start-Sleep 5 }
