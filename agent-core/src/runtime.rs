@@ -2466,6 +2466,9 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                                 && e.bbox.w > 0.0
                                 && e.bbox.h > 0.0
                                 && !e.is_password
+                                // Küçültülmüş pencerenin öğesi (-32000, -32000) dolayındadır.
+                                && e.center().0 >= 0.0
+                                && e.center().1 >= 0.0
                         })
                         .collect();
                     crate::dive::match_label(label, &same_role, |e| e.caption.as_str()).map(|e| {
