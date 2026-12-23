@@ -57,7 +57,7 @@ jobs:
           disable-animations: true
           ram-size: 4096M
           cores: 4
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -timezone Europe/Istanbul -noaudio -no-boot-anim -camera-back none
           script: |
             adb install -r dist/*.apk
             adb install -r notes.apk || true

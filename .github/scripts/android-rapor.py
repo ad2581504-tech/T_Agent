@@ -12,6 +12,8 @@ import datetime, importlib.util, json, os, re, subprocess, sys, time
 spec = importlib.util.spec_from_file_location("gorevler", os.path.join(os.path.dirname(os.path.abspath(__file__)), "android-gorevler.py"))
 g = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(g)
+TR = datetime.timezone(datetime.timedelta(hours=3))
+CLOCK = "com.google.android.deskclock"
 sh, q, PKG, OUT = g.sh, g.q, g.PKG, g.OUT
 
 # $1: başlatma komutu, $2: üst sınır (sn), $3: onaylardan önce beklenecek süre (sn; onay penceresini görüntülemek için), $4: onay numaraları
@@ -70,9 +72,16 @@ def typed(text):
     g.app()
     time.sleep(3)
     g.tap(lambda n: n["cls"].endswith("EditText"))
-    sh("input text " + q(text.replace(" ", "%s")))
-    time.sleep(1)
-    go = next(n for n in g.nodes() if n["text"] == "Başlat")
+    for _ in range(3):
+        sh("input text " + q(text.replace(" ", "%s")))
+        time.sleep(1)
+        seen = g.nodes()
+        if any(n["text"] == text for n in seen):
+            break
+        sh("input keycombination 113 29; input keyevent 67")  # yarım yazıldıysa sil (Ctrl+A, sil)
+    else:
+        raise SystemExit("görev yazılamadı: " + " | ".join(n["text"] for n in seen))
+    go = next(n for n in seen if n["text"] == "Başlat")
     for _ in range(20):
         time.sleep(1)
         if g.bound():
@@ -88,7 +97,8 @@ def said():
 
 
 def once(name, t, consent_shot=False):
-    sh(t.get("once", "true"))
+    # Önceki denemenin izi (kurulu alarm, süren zamanlayıcı) sonucu kolaylaştırmasın, ekranı örtmesin.
+    sh(f"pm clear {CLOCK}; pm grant {CLOCK} android.permission.POST_NOTIFICATIONS; " + t.get("once", "true"))
     g.restart()
     # Türkçe harfli komut kabuktan bozulmadan geçsin diye dosyayla verilir.
     launch = typed(t["yaz"]) if "yaz" in t else gate(t["gorev"])
@@ -108,15 +118,18 @@ def once(name, t, consent_shot=False):
     time.sleep(t.get("bekle", 3))
     where = g.front()
     shot(f"{name}-bitis")
+    g.nodes()
+    subprocess.run(["adb", "pull", "/sdcard/ui.xml", f"{OUT}/{name}.xml"], capture_output=True)
     ok, proof = t["denetim"]()
-    if "kanit" in t:
-        sh(t["kanit"])
-        time.sleep(4)
-        shot(f"{name}-kanit")
     log = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt")
     says = said()
     shot(f"{name}-tagent")
-    res = {"ad": name, "gorev": t.get("yaz") or t["gorev"], "oldu": bool(ok and finished), "sn": sec, "kanit": proof, "onde": where,
+    # T-Agent'ın sonuç kutusu kapandıktan sonra aynı ekran: üstü örtülmeden kanıt.
+    sh(t.get("kanit", "input keyevent KEYCODE_BACK"))
+    time.sleep(5)
+    shot(f"{name}-kanit")
+    own = re.search(r"· (\d+) saniye", " ".join(says))
+    res = {"ad": name, "uygulamadaki_sn": int(own[1]) if own else None, "gorev": t.get("yaz") or t["gorev"], "oldu": bool(ok and finished), "sn": sec, "kanit": proof, "onde": where,
            "tagent": says, "ekrana_gelen": shown[-3:], "gunluk": log[-1500:]}
     print(json.dumps(res, ensure_ascii=False, indent=1), flush=True)
     return res
@@ -139,14 +152,18 @@ def app_open(pkg):
 
 def alarm():
     # Yarın 07.00: telefonun kendi alarm kaydı.
-    raw = sh("dumpsys alarm | grep -A4 -i 'next alarm clock'")
-    tomorrow = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3))) + datetime.timedelta(days=1)).strftime("%Y-%m-%d 07:00")
-    return tomorrow in raw, " ".join(raw.split())[:200]
+    raw = sh("dumpsys alarm | grep -A1 -i 'next alarm clock'")
+    due = (datetime.datetime.now(TR) + datetime.timedelta(days=1)).replace(hour=7, minute=0, second=0, microsecond=0)
+    return f"{int(due.timestamp())}000" in raw, " ".join(raw.split())[:200]
 
 
 def timer():
-    raw = sh("dumpsys notification --noredact | grep -A60 'pkg=com.google.android.deskclock' | grep -iE 'NotificationRecord|android.title|android.text|channel=' | head -8")
-    return "deskclock" in raw and "imer" in raw, " ".join(raw.split())[:300]
+    # Saat uygulaması temizlenmişti ve önden çekildi: bildirimi varsa süren zamanlayıcınındır.
+    front = g.front()
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    raw = sh("dumpsys notification --noredact | grep 'NotificationRecord.*deskclock'")
+    return front == CLOCK and "imer" in raw, " ".join(raw.split())[:300]
 
 
 def says(*words):
@@ -171,21 +188,18 @@ def sms():
 def calendar():
     raw = sh("content query --uri content://com.android.calendar/events --projection title:dtstart")
     m = re.search(r"title=doktor randevusu, dtstart=(\d+)", raw, re.I)
-    at = datetime.datetime.fromtimestamp(int(m[1]) / 1000, datetime.timezone(datetime.timedelta(hours=3))) if m else None
+    at = datetime.datetime.fromtimestamp(int(m[1]) / 1000, TR) if m else None
     return bool(at and at.weekday() == 4 and (at.hour, at.minute) == (15, 0)), f"{raw.strip()[:120]} -> {at}"
 
 
-CLOCK = "com.google.android.deskclock"
 YENI = {
-    "02-alarm": {"gorev": "Yarın sabah 7'ye alarm kur", "denetim": alarm, "kanit": "am start -a android.intent.action.SHOW_ALARMS",
-                 "once": f"pm clear {CLOCK}; pm grant {CLOCK} android.permission.POST_NOTIFICATIONS"},
-    "03-zamanlayici": {"gorev": "5 dakikalık zamanlayıcı kur", "denetim": timer,
-                       "once": f"pm clear {CLOCK}; pm grant {CLOCK} android.permission.POST_NOTIFICATIONS"},
+    "02-alarm": {"gorev": "Yarın sabah 7'ye alarm kur", "denetim": alarm, "kanit": "am start -a android.intent.action.SHOW_ALARMS"},
+    "03-zamanlayici": {"gorev": "5 dakikalık zamanlayıcı kur", "denetim": timer, "kanit": "am start -a android.intent.action.SHOW_TIMERS"},
     "04-hava": {"gorev": "Hava durumunu göster", "denetim": screen("hava"), "bekle": 20},
     "05-sms": {"gorev": 'Aziz\'e "bu bir test mesajıdır" diye mesaj gönder', "denetim": sms, "once": "content delete --uri content://sms"},
     "07-surum": {"gorev": "Ayarlardan telefonun Android sürümünü bul", "denetim": says("Android 16")},
     "08-not": {"yaz": 'Notes uygulamasina "sut, ekmek, yumurta" yaz', "gorev": "", "denetim": screen("sut, ekmek, yumurta"), "sinir": 240, "onay": "kaydet-1 onay-1 onay-2 onay-3",
-               "once": "pm clear org.fossify.notes"},
+               "once": "pm clear org.fossify.notes", "kanit": "monkey -p org.fossify.notes 1"},
     "09-chrome": {"gorev": "Chrome'da TÜBİTAK sitesini aç", "denetim": chrome, "bekle": 25, "once": "am force-stop com.android.chrome"},
 }
 ESKI = {
@@ -198,8 +212,14 @@ ESKI = {
 
 def main():
     tasks, n = {"yeni": YENI, "eski": ESKI}[sys.argv[1]], int(sys.argv[2])
+    g.app()  # ilk açılış: ayar klasörünü uygulamanın kendisi oluştursun
+    time.sleep(6)
     g.setup()
     sh("wm size reset; wm density reset")
+    # Buradaki ekran kartı ayarıyla (swangle) Chrome sayfayı çizebiliyor: setup'ın kapattığı hızlandırma açılır.
+    sh("echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
+    # Kullanılan bir telefonda konum sorusu çoktan yanıtlanmıştır: ilk açılış penceresi hava durumunu örtmesin.
+    sh("for p in FINE COARSE; do pm revoke com.google.android.googlequicksearchbox android.permission.ACCESS_${p}_LOCATION; done")
     sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS; settings put system screen_off_timeout 1800000")
     sh("pm grant %s android.permission.READ_CONTACTS" % PKG)
     if "Aziz" not in sh("content query --uri content://com.android.contacts/contacts --projection display_name"):
