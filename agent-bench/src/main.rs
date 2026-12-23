@@ -490,8 +490,8 @@ mod windows_run {
                         .iter()
                         .map(|c| run_check(c, &ctx, &UiaProbe))
                         .collect();
-                    let (success, false_success) = judge(task.expect, outcome, &checks);
                     let m = metrics.lock().unwrap().clone();
+                    let (success, false_success) = judge(task.expect, outcome, m.actions, &checks);
                     let result = TaskResult {
                         task_id: task.id.clone(),
                         category: task.category.clone(),

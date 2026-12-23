@@ -1,41 +1,6 @@
 {
-  "label": "asil-kosu",
+  "label": "asil-kosu-yeniden",
   "jobs": [
-    {
-      "name": "tam-1",
-      "args": ""
-    },
-    {
-      "name": "tam-2",
-      "args": ""
-    },
-    {
-      "name": "tam-3",
-      "args": ""
-    },
-    {
-      "name": "hizli-acik-1",
-      "args": "--category quick"
-    },
-    {
-      "name": "hizli-kapali-1",
-      "args": "--category quick --fast-path off"
-    },
-    {
-      "name": "hizli-acik-2",
-      "args": "--category quick"
-    },
-    {
-      "name": "hizli-kapali-2",
-      "args": "--category quick --fast-path off"
-    },
-    {
-      "name": "hizli-acik-3",
-      "args": "--category quick"
-    },
-    {
-      "name": "hizli-kapali-3",
-      "args": "--category quick --fast-path off"
-    }
+    { "name": "safe-03", "args": "--only safe-03 --repeat 3" }
   ]
 }
