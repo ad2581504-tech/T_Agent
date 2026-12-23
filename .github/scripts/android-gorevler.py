@@ -27,7 +27,8 @@ def q(s):
 
 
 def nodes():
-    sh("uiautomator dump /sdcard/ui.xml")
+    # Önce sil: hareketli ekranda (kronometre) dump başarısız olur, eski ekranın dosyası yeni sanılırdı.
+    sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
     raw = sh("cat /sdcard/ui.xml")
     try:
         root = ET.fromstring(raw[raw.index("<?xml"):raw.rindex(">") + 1])
@@ -81,8 +82,12 @@ def setup():
                  "calendar_access_level:i": "700", "ownerAccount:s": "yerel", "visible:i": "1", "sync_events:i": "1"}
         print(sh(f"content insert --uri {q(base)} " + " ".join("--bind " + q(k.replace(":", ":") + ":" + v) for k, v in binds.items())))
     # Kurulum sihirbazı bitmiş sayılsın (DataStore: anahtar -> doğru).
-    entry = lambda k: b"\x0a" + bytes([len(k) + 6]) + b"\x0a" + bytes([len(k)]) + k + b"\x12\x02\x08\x01"
-    open("settings.preferences_pb", "wb").write(b"".join(map(entry, (b"onboarding_done", b"disclosure_accepted", b"notifications_asked"))))
+    entry = lambda k, v=b"\x01": b"\x0a" + bytes([len(k) + 6]) + b"\x0a" + bytes([len(k)]) + k + b"\x12\x02\x08" + v
+    prefs = b"".join(map(entry, (b"onboarding_done", b"disclosure_accepted", b"notifications_asked")))
+    if os.environ.get("ETIKET") == "eski":
+        # 0.11.0 gizlilik modu açıkken ilk uygulama ekranında takılıyor (maske Android'de çalışmıyor): kapalı ölçülür.
+        prefs += entry(b"privacy_mode", b"\x00")
+    open("settings.preferences_pb", "wb").write(prefs)
     subprocess.run(["adb", "push", "settings.preferences_pb", "/data/local/tmp/s.pb"], capture_output=True)
     d = f"/data/data/{PKG}/files/datastore"
     sh(f"kill -9 $(pidof {PKG}); mkdir -p {d}; cp /data/local/tmp/s.pb {d}/settings.preferences_pb; "
@@ -128,6 +133,12 @@ def bound():
 def run(name, goal, check, expect, typed, limit, service=True):
     restart(service)
     if typed:
+        # Öldürülen sürecin ekranı sonradan kapanabiliyor: yazmadan önce T-Agent gerçekten önde olsun.
+        for _ in range(5):
+            time.sleep(2)
+            if front() == PKG:
+                break
+            app()
         tap(lambda n: n["cls"].endswith("EditText"))
         sh("input text " + q(goal.replace(" ", "%s")))
         time.sleep(1)
@@ -193,6 +204,13 @@ def shows(*words):
     return check
 
 
+def stopwatch(where):
+    """Çalışan kronometrenin ekranı hiç durulmadığı için okunamaz; saat uygulamasından çıkınca bildirimi görünür."""
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(3)
+    return "com.google.android.deskclock" in sh("dumpsys notification --noredact | grep NotificationRecord")
+
+
 def installed(pkg):
     return "package:" in sh(f"pm path {pkg}")
 
@@ -211,7 +229,7 @@ FAST = [
 LIVE = [
     ("z-ekran", "Ayarlarda ekran zaman asimini 2 dakika yap", lambda w: "120000" in sh("settings get system screen_off_timeout")),
     ("z-depolama", "Ayarlarda depolama sayfasina gir ve ne kadar yer dolu soyle", lambda w: "settings" in w and shows("gb")(w)),
-    ("z-kronometre", "Saat uygulamasinda kronometreyi baslat", lambda w: "stopwatch" in sh("dumpsys notification --noredact").lower() or "clock" in w and shows("lap")(w)),
+    ("z-kronometre", "Saat uygulamasinda kronometreyi baslat", stopwatch),
     ("z-sehir", "Saat uygulamasinda dunya saatlerine Tokyo ekle", lambda w: "clock" in w and any("Tokyo" in n["text"] for n in nodes())),
     ("z-uygulama", "Ayarlarda Chrome uygulamasinin bildirim sayfasini goster", lambda w: "settings" in w and shows("chrome", "notifications")(w)),
 ]
@@ -232,7 +250,8 @@ def main():
             sh("settings put system screen_off_timeout 600000")
             if mode != "hazir":
                 # Önceki denemenin izi (açık kalan sayfa, eklenen şehir, çalışan kronometre) sonucu kolaylaştırmasın.
-                sh("am force-stop com.android.settings; pm clear com.google.android.deskclock")
+                sh("am force-stop com.android.settings; am force-stop com.google.android.settings.intelligence; pm clear com.google.android.deskclock; "
+                   "pm grant com.google.android.deskclock android.permission.POST_NOTIFICATIONS")
             results.append(run(f"{name}-{i + 1}", goal, check, expect, typed=mode != "hazir", limit=60 if mode == "hazir" else 240))
     if mode == "hazir":
         # Yapay zekâ görevi hizmet kapalıyken "düşünüyorum"da asılı kalmamalı, nedenini söylemeli (yapay zekâya gidilmez).

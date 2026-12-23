@@ -266,7 +266,7 @@ jobs:
             adb install -r dist/*.apk
             adb shell settings put secure enabled_accessibility_services tr.tubitak.tagent/tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
             adb shell settings put secure accessibility_enabled 1
-            python3 src/.github/scripts/android-gorevler.py zeka ${{ matrix.surum == 'yeni' && 3 || 1 }}
+            python3 src/.github/scripts/android-gorevler.py zeka 3
       - uses: actions/upload-artifact@v5
         if: always()
         with:
