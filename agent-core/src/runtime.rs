@@ -2018,6 +2018,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         text: reply.say.clone(),
                     });
                 }
+                session.remember(&reply.note);
                 look = reply.look;
                 // Kısa şemada "bitti" demeyen eylemsiz yanıt iş yapmaz; görev
                 // bitmiş sayılmaz, döngüde de bırakılmaz.
@@ -2097,7 +2098,12 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 for call in &reply.calls {
                     match dive::steps_of(call) {
                         Ok(list) => {
-                            for ds in list {
+                            for mut ds in list {
+                                if let DiveStep::Text(t) = &ds {
+                                    if let Some(chord) = crate::dive::shortcut_in_text(t, goal) {
+                                        ds = DiveStep::Key(chord);
+                                    }
+                                }
                                 if ds == DiveStep::Stop {
                                     stop = true;
                                     continue;

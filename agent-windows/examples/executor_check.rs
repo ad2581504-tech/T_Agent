@@ -235,5 +235,74 @@ async fn main() {
     act!(keys("ctrl+end"));
     let ok = act!(text("\nüç"));
     check!("açılan belgeye ekler", ok && note() == "bir\niki\nüç");
+    // 7) Not Defteri'nde bul/değiştir: tıklamalar ve ctrl+s işliyor mu?
+    let parser = agent_windows::create_parser().unwrap();
+    let find = |name: &[&str]| {
+        let frame = agent_core::types::CapturedFrame {
+            rgba: Vec::new(),
+            width: 1920,
+            height: 1080,
+            monitor: 0,
+            captured_at_ms: 0,
+        };
+        let r = parser.parse(&frame).ok()?;
+        r.elements
+            .into_iter()
+            .filter(|e| e.app.eq_ignore_ascii_case("notepad"))
+            .find(|e| name.iter().any(|n| e.caption.eq_ignore_ascii_case(n)))
+    };
+    let click = |e: &agent_core::types::ScreenElement| Action::Click {
+        x: e.bbox.x + e.bbox.w / 2.0,
+        y: e.bbox.y + e.bbox.h / 2.0,
+        button: agent_core::types::MouseButton::Left,
+        element_id: Some(e.id.clone()),
+    };
+    for i in 0..4 {
+        kill("Notepad.exe");
+        let path = format!("{dir}/kedi{i}.txt");
+        act!(file(FileOp::NewFile {
+            path: path.clone(),
+            text: "Bahçede bir kedi var".into()
+        }));
+        act!(Action::OpenPath { path });
+        act!(keys("ctrl+h"));
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        for (field, value) in [("Find", "kedi"), ("Replace", "köpek")] {
+            match find(&[field]) {
+                Some(e) => {
+                    println!("   {field}: {:?} {:?}", e.role, e.bbox);
+                    act!(click(&e));
+                    act!(text(value));
+                }
+                None => println!("   {field} bulunamadı"),
+            }
+        }
+        for round in 0..3 {
+            let Some(e) = find(&["Replace all"]) else {
+                println!("   Replace all bulunamadı");
+                break;
+            };
+            println!("   {round}: {e:?}");
+            act!(click(&e));
+            tokio::time::sleep(Duration::from_millis(700)).await;
+            println!(
+                "   kedi: {}, köpek: {}",
+                has("Notepad", "bir kedi"),
+                has("Notepad", "bir köpek")
+            );
+        }
+        act!(keys("ctrl+s"));
+        tokio::time::sleep(Duration::from_millis(700)).await;
+        let home = std::env::var("USERPROFILE").unwrap_or_default();
+        let saved = std::fs::read_to_string(format!(
+            "{home}/Documents/{}/kedi{i}.txt",
+            &dir["Belgeler/".len()..]
+        ));
+        println!("   dosya: {saved:?}");
+        check!(
+            "bul/değiştir kaydedilir",
+            saved.is_ok_and(|t| t.trim() == "Bahçede bir köpek var")
+        );
+    }
     println!("SONUC: {failed} kontrol kaldı");
 }

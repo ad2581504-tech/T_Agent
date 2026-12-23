@@ -30,6 +30,8 @@ use crate::types::{Action, MouseButton};
 pub const MAX_CALLS: usize = 3;
 /// Geçmişte tutulan en fazla tur (asistan + kullanıcı çifti).
 pub const MAX_EXCHANGES: usize = 3;
+/// Görev boyunca tutulan en fazla model notu.
+pub const MAX_MEMO: usize = 5;
 
 /// Sabit sistem talimatı (yaklaşık 900 jeton). Hiç değişmediği için EVREN
 /// önek önbelleği her turda kullanır. Ölçüm betiği de aynı dosyayı okur.
@@ -51,6 +53,9 @@ pub struct DiveReply {
     pub look: bool,
     /// Model işi yapamadığını söylüyor (`"ok":false` ya da mesajı böyle diyor).
     pub failed: bool,
+    /// Modelin sonraki turlar için sakladığı bilgi (`"note"`): eski ekranlar
+    /// geçmişe girmediğinden başka penceredeki sayı böyle hatırlanır.
+    pub note: String,
 }
 
 /// Tek bir araç çağrısı.
@@ -239,7 +244,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         let mut wrapped = serde_json::Map::new();
         let mut action = serde_json::Map::new();
         for (k, v) in obj.as_object().into_iter().flatten() {
-            if matches!(k.as_str(), "end" | "msg" | "look" | "ok") {
+            if matches!(k.as_str(), "end" | "msg" | "look" | "ok" | "note") {
                 wrapped.insert(k.clone(), v.clone());
             } else {
                 action.insert(k.clone(), v.clone());
@@ -254,7 +259,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         o.as_object().is_some_and(|m| {
             (m.contains_key("end") || m.contains_key("ok"))
                 && m.keys()
-                    .all(|k| matches!(k.as_str(), "end" | "ok" | "msg" | "look"))
+                    .all(|k| matches!(k.as_str(), "end" | "ok" | "msg" | "look" | "note"))
         })
     }) {
         return parse_short(obj);
@@ -279,6 +284,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
             end: true,
             look: false,
             failed: admits_failure(text),
+            note: String::new(),
         });
     };
     let say = ["say", "message", "content", "thought"]
@@ -312,6 +318,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         calls,
         end: false,
         look: false,
+        note: String::new(),
     })
 }
 
@@ -476,14 +483,11 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
     // (kalanını model bir sonraki turda ekranı görerek verir).
     let truncated = calls.len() > SHORT_MAX_CALLS;
     calls.truncate(SHORT_MAX_CALLS);
-    let say: String = obj
-        .get("msg")
-        .and_then(Value::as_str)
-        .unwrap_or_default()
-        .trim()
-        .chars()
-        .take(200)
-        .collect();
+    let short = |key: &str| -> String {
+        let text = obj.get(key).and_then(Value::as_str).unwrap_or_default();
+        text.trim().chars().take(200).collect()
+    };
+    let say = short("msg");
     Ok(DiveReply {
         // Açıkça "ok":true denmişse "güncelleme yüklenemedi" bir yanıttır.
         failed: match obj.get("ok") {
@@ -494,6 +498,7 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         calls,
         end: truthy(obj.get("end")) && !truncated,
         look,
+        note: short("note"),
     })
 }
 
@@ -802,6 +807,24 @@ fn expand(name: &str, args: &Value) -> Result<Vec<DiveStep>, String> {
     }
 }
 
+/// Metin gibi yazılmak istenen kısayol: {"type":"ctrl+a"}. Belgeye "ctrl+a"
+/// yazılmasın diye tuşa çevrilir; görevde aynen geçiyorsa gerçekten metindir.
+pub fn shortcut_in_text(text: &str, goal: &str) -> Option<Vec<String>> {
+    let t = text.trim().to_lowercase();
+    if fold(goal).contains(&fold(&t)) {
+        return None;
+    }
+    let parts: Vec<String> = t.split('+').map(|p| p.trim().to_string()).collect();
+    let (last, held) = parts.split_last()?;
+    let combo = !held.is_empty()
+        && held
+            .iter()
+            .all(|p| matches!(p.as_str(), "ctrl" | "alt" | "shift" | "win"))
+        && !last.is_empty()
+        && last.chars().all(|c| c.is_ascii_alphanumeric());
+    (combo || t == "esc").then_some(parts)
+}
+
 /// Türkçe büyük/küçük harf ve noktalı/noktasız i farkını yok sayan biçim.
 pub fn fold(s: &str) -> String {
     s.chars()
@@ -848,6 +871,7 @@ pub fn match_label<'a, T>(query: &str, items: &'a [T], name: impl Fn(&T) -> &str
 pub struct DiveSession {
     goal: Option<String>,
     history: Vec<(String, String)>,
+    memo: Vec<String>,
 }
 
 impl DiveSession {
@@ -882,16 +906,28 @@ impl DiveSession {
             out.push(ChatMessage::user(n.clone()));
             out.push(ChatMessage::assistant(a.clone()));
         }
-        let text = if notes.is_empty() {
+        let mut text = if notes.is_empty() {
             screen.to_string()
         } else {
             format!("{notes}\n{screen}")
         };
+        if !self.memo.is_empty() {
+            text = format!("NOTLARIN: {}\n{text}", self.memo.join(" | "));
+        }
         out.push(match image {
             Some((mime, b64)) => ChatMessage::user_with_image(text, mime, b64),
             None => ChatMessage::user(text),
         });
         out
+    }
+
+    /// Modelin notunu görev boyunca saklar (en son [`MAX_MEMO`] tanesi).
+    pub fn remember(&mut self, note: &str) {
+        if !note.is_empty() && !self.memo.iter().any(|m| m == note) {
+            self.memo.push(note.to_string());
+            let extra = self.memo.len().saturating_sub(MAX_MEMO);
+            self.memo.drain(..extra);
+        }
     }
 
     /// Turu geçmişe ekler: ekran listesi olmadan, yalnızca notlar ve yanıt.
@@ -1167,6 +1203,40 @@ mod tests {
         assert!(!req[2].text().contains("EKRAN"), "geçmişte ekran yok");
         assert_eq!(images(&req), 1);
         assert!(req.last().unwrap().text().contains("EKRAN 2"));
+    }
+
+    #[test]
+    fn model_notes_survive_the_pruned_history() {
+        let mut s = DiveSession::new();
+        s.start("topla");
+        let r = parse_reply(r#"{"a":[{"open":"calculator"}],"note":"sayılar 1000 ve 234"}"#);
+        s.remember(&r.unwrap().note);
+        s.remember("");
+        for i in 0..8 {
+            s.record(&format!("SONUÇ {i}"), "{}");
+        }
+        let last = s.request("SONUÇ", "EKRAN", None).pop().unwrap().text();
+        assert!(
+            last.starts_with("NOTLARIN: sayılar 1000 ve 234\n"),
+            "{last}"
+        );
+        assert!(
+            !parse_reply(r#"{"note":"x","end":true,"msg":"Bitti"}"#)
+                .unwrap()
+                .failed
+        );
+    }
+
+    #[test]
+    fn shortcut_written_as_text_becomes_a_key() {
+        let keys = |t: &str| shortcut_in_text(t, "dosyayı kopyala").map(|k| k.join("+"));
+        assert_eq!(keys("ctrl+a").as_deref(), Some("ctrl+a"));
+        assert_eq!(keys("Ctrl + Shift + S").as_deref(), Some("ctrl+shift+s"));
+        assert_eq!(keys("esc").as_deref(), Some("esc"));
+        for t in ["a+b", "12+3", "ctrl+", "ctrl", "ctrl+c kopyalar", "", "+"] {
+            assert_eq!(keys(t), None, "{t}");
+        }
+        assert_eq!(shortcut_in_text("ctrl+c", "nota \"Ctrl+C\" yaz"), None);
     }
 
     #[test]
