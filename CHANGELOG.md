@@ -3,6 +3,11 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [Windows 0.12.1] - 2026-12-23
+
+### Düzeltme
+- Mağaza uygulamalarında (Hesap Makinesi, Ayarlar) açılır listeden seçim yapılamıyordu: 0.12.0'da eklenen örtülü pencere denetimi, listeyi başka bir uygulamanın penceresi sanıyordu
+
 ## [Windows 0.12.0] - 2026-12-23
 
 ### Düzeltme

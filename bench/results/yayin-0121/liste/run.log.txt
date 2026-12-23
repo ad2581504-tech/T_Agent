@@ -1,0 +1,46 @@
+[1/18] y-calc-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 35 sn, 9949 token
+[2/18] y-multi-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 7 tur, 51 sn, 22415 token
+[3/18] y-set-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 37 sn, 12937 token
+[4/18] y-set-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 45 sn, 15291 token
+[5/18] y-set-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 7 sn, 5295 token
+[6/18] y-calc-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 10 tur, 121 sn, 30778 token
+[7/18] y-calc-03 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 5 tur, 55 sn, 17767 token
+[8/18] y-multi-01 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 7 tur, 71 sn, 22359 token
+[9/18] y-set-01 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Failed | 3 tur, 44 sn, 10423 token
+[10/18] y-set-02 (deepseek-v4.1-flash, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 5 sn, 2650 token
+[11/18] y-set-03 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 5 sn, 2658 token
+[12/18] y-calc-04 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 4 tur, 53 sn, 15731 token
+[13/18] y-calc-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 4 tur, 44 sn, 13966 token
+[14/18] y-multi-01 (deepseek-v4.1-flash, deneme 3)
+[2m2026-12-23T09:53:52.376391Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARISIZ | ajan: Failed | 8 tur, 86 sn, 33893 token
+[15/18] y-set-01 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 3 tur, 44 sn, 11576 token
+[16/18] y-set-02 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 3 tur, 45 sn, 12182 token
+[17/18] y-set-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 9 sn, 5099 token
+[18/18] y-calc-04 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 4 tur, 51 sn, 15754 token
+y-calc-03: medyan 44.2 sn (35.1-54.9), başarı 3/3
+y-calc-04: medyan 53.1 sn (50.9-121.0), başarı 3/3
+y-multi-01: medyan 71.3 sn (51.2-86.1), başarı 2/3
+y-set-01: medyan 43.7 sn (36.5-43.9), başarı 3/3
+y-set-02: medyan 45.3 sn (4.7-45.5), başarı 2/3
+y-set-03: medyan 7.5 sn (5.1-8.7), başarı 3/3
+Toplam medyan 265.1 sn, başarı 16/18; aşamalar (ms): {"action": 17938.1404, "capture": 1057.6007, "encode": 280.7869, "model": 208446.3678, "model_first_token": 121508.50989999999, "parse": 26886.515, "wait": 7510.263400000001}
+
+18 görev: başarı 16/18 (%89), yanlış başarı 1. Rapor: out\summary.md
