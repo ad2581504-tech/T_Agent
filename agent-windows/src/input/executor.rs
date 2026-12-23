@@ -220,12 +220,30 @@ impl WindowsExecutor {
     /// Metni karakter karakter gönderir; satır sonu Enter, sekme Tab olur.
     async fn send_text(&self, text: &str, gap_ms: u64) -> Result<()> {
         let mut responsive = true;
+        // Uygulama ilk harfte ve Enter'dan sonra 1-2 sn takılabiliyor; o sırada
+        // biriken harfler bozulur. Bu tuşların alanda görünmesi beklenir.
+        let (mut echo, mut line_start) = (true, true);
         for c in text.replace("\r\n", "\n").chars() {
             self.check_kill()?;
+            let enter = matches!(c, '\n' | '\r');
+            let before = (echo && c != '\t' && (line_start || enter))
+                .then(field_text)
+                .flatten();
             match c {
                 '\n' | '\r' => self.press_vk(vk::RETURN).await?,
                 '\t' => self.press_vk(vk::TAB).await?,
                 _ => type_char(c)?,
+            }
+            line_start = enter;
+            if before.is_some() {
+                // Tek satırlık kutuda Enter metni değiştirmez; orada kısa beklenir.
+                let limit = Duration::from_millis(if enter { 500 } else { 2_500 });
+                let start = std::time::Instant::now();
+                while field_text() == before && start.elapsed() < limit {
+                    self.check_kill()?;
+                    tokio::time::sleep(Duration::from_millis(15)).await;
+                }
+                echo = enter || start.elapsed() < limit;
             }
             // tokio saati Windows'ta ~15 ms'ye yuvarlanır; kısa aralık için std.
             let gap = Duration::from_millis(gap_ms);
@@ -498,6 +516,12 @@ tuş gönderilmedi. Önce ekrana bak"
             )
         }
     }
+}
+
+/// Odaktaki alanın metni; okunamıyorsa ya da okuması uzun sürecek kadar
+/// büyükse `None`.
+fn field_text() -> Option<String> {
+    uia::focused_info()?.text.filter(|t| t.len() < 20_000)
 }
 
 /// Öndeki pencere elindeki tuşu işleyene dek bekler (en çok 600 ms). Meşgul
