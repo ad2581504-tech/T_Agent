@@ -37,8 +37,16 @@ jobs:
         run: |
           $exe = Get-ChildItem "$env:ProgramFiles","${env:ProgramFiles(x86)}","$env:LOCALAPPDATA\Programs" -Recurse -Filter *.exe -EA SilentlyContinue | Where-Object FullName -match 'Kullan' | Select-Object -First 1
           "uygulama: $($exe.FullName) $($exe.VersionInfo.FileVersion)"
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"
+          # Yönetici oturumunda ortam değişkeni yok sayılıyor; ilke HKLM'den okunur.
+          $k = "HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item $k -Force | Out-Null
+          Set-ItemProperty $k $exe.Name "--remote-debugging-port=9222"
+          Start-Sleep 15
+          Stop-Process -Name wsl, WindowsTerminal, OpenConsole -Force -EA SilentlyContinue
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
           Start-Process $exe.FullName
+          Start-Sleep 10
+          Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
           node .github/scripts/app-shots.mjs
       - name: Dala yaz
         if: always()
