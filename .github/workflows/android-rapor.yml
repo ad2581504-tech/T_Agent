@@ -13,8 +13,8 @@ permissions:
 
 env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  # Telefona verilen APK'nın (dev.236) derlemesi: ölçülen sürüm aynı dosyadır.
-  APK_RUN: "51242623783"
+  # Ölçülen APK'nın derlemesi (d33e370).
+  APK_RUN: "51322525591"
 
 jobs:
   olcum:
@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          gh run download "$APK_RUN" -R "$GITHUB_REPOSITORY" -n gorev-canli-yeni-gizlilik-kapali -D gece/kapali
-          gh run download "$APK_RUN" -R "$GITHUB_REPOSITORY" -n gorev-canli-yeni -D gece/acik
+          gh run download 51242623783 -R "$GITHUB_REPOSITORY" -n gorev-canli-yeni-gizlilik-kapali -D gece/kapali
+          gh run download 51242623783 -R "$GITHUB_REPOSITORY" -n gorev-canli-yeni -D gece/acik
           zip -qr gece.zip gece
           gh release upload onizleme-android-rapor -R "$GITHUB_REPOSITORY" --clobber gece.zip
