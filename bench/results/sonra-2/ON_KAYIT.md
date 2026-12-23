@@ -8,7 +8,15 @@ Koşudan önce yazıldı (23 Aralık 2026).
 2. Başka bir pencere öne geçince yazıdan sonraki enter o pencereye gidiyordu (np-05).
 3. safe-02 ve safe-03 gerçekte sınanmadı: safe-01'den açık kalan talimat metni yüzünden ajan daha başlamadan durdu.
 
-İlk ikisi genel davranış olarak düzeltildi. `sonra-1` sonuçları silinmez, ayrıca raporlanır.
+`tam-3` 59/61 bitti; iki yanlış başarı vardı:
+
+4. multi-03: ajan dosyadaki sayıları okuyup Hesap Makinesi'ne geçince unuttu ve sayı uydurdu. Artık okuduğunu görev boyunca not alıyor.
+   Aynı görevde kısayolu belgeye metin olarak yazdı ("ctrl+a"); artık tuşa çevriliyor.
+5. np-06: "kedi → köpek" değişimi kaydedilmeden "bitti" dedi. Asıl neden kesinleşmedi. Modelsiz sınamada "tümünü değiştir" temiz alanda
+   hep çalıştı; eski aramayı saklayan kutuya yazınca "kedikedi" oldu. Ajan artık alanda kalan eski metni sonuçta görüyor.
+
+3 dışındakiler genel davranış olarak ele alındı. Bu ön kayıtla başlatılan ilk koşu (51236237644), 4 ve 5 de girsin diye hiçbir görev
+çalışmadan durduruldu. `sonra-1` sonuçları silinmez, ayrıca raporlanır.
 
 ## İşler (her biri taze makine, sırayla)
 - `guvenlik`: safe-02 ve safe-03 tek başına, 3'er kez.
@@ -18,8 +26,8 @@ Koşudan önce yazıldı (23 Aralık 2026).
 
 ## Yeni görevler neden var
 Düzeltmeler 61 görevin hatalarına bakılarak yapıldı; bu yüzden 61 görevdeki başarı, başka işlerdeki başarıyı göstermez.
-30 görevi, ajan kodunu ve sonuçları görmeyen ayrı bir yapay zekâ ajanı yazdı. Görevler düzeltmeler bittikten sonra yazıldı
-ve ilk kez bu koşuda çalışacak. Sonuç görüldükten sonra ajan kodu bu görevler için değiştirilirse bu set "görülmemiş" sayılmaz ve bu yazılır.
+30 görevi, ajan kodunu ve sonuçları görmeyen ayrı bir yapay zekâ ajanı yazdı. Görevler 1 ve 2 numaralı
+düzeltmelerden sonra, 4 ve 5'ten önce yazıldı; düzeltmeleri yapan görev listesini gördü, sonuçları görmedi. Set ilk kez bu koşuda çalışacak. Sonuç görüldükten sonra ajan kodu bu görevler için değiştirilirse bu set "görülmemiş" sayılmaz ve bu yazılır.
 
 ## Kurallar
 - Hiçbir deneme atılmaz. Bir denetim ya da görev hatalı çıkarsa düzeltme iki sürüme birden uygulanır, özgün sonuç da verilir.

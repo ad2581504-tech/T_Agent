@@ -300,7 +300,11 @@ pub fn judge_typing(
     }
     let old = tight(base.unwrap_or(&b));
     // Seçimi okunamayan alanda aynı metnin üzerine yazılmış olabilir.
-    if at.matches(&tt).count() > old.matches(&tt).count() || (base.is_none() && at.trim_end() == tt)
+    // Yinelenen metnin ortasına yazılan ("köpek|köpek") sayımla görülmez.
+    let typed_chars: Vec<char> = t.chars().collect();
+    if at.matches(&tt).count() > old.matches(&tt).count()
+        || (base.is_none() && at.trim_end() == tt)
+        || base.is_some_and(|base| insertions(base, after).contains(&typed_chars))
     {
         return TypeCheck::Confirmed;
     }
@@ -500,6 +504,11 @@ mod tests {
 
     #[test]
     fn typing_judgement() {
+        // Bul kutusunda kalan eski aramanın ortasına yazılmış.
+        assert_eq!(
+            judge("köpekköpekköpek", "köpekköpekköpköpekek", "köpek"),
+            TypeCheck::Confirmed
+        );
         // Not Defteri'nde metin değişmedi → ulaşmadı (canlı test T1/T8).
         assert_eq!(judge("eski", "eski", "Merhaba"), TypeCheck::NotDelivered);
         assert_eq!(judge("", "Merhaba", "Merhaba"), TypeCheck::Confirmed);

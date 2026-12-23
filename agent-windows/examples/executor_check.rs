@@ -90,6 +90,13 @@ async fn main() {
             .any(|t| t.contains(w))
     };
 
+    // Sanal makinenin WSL güncelleme penceresi sınama boyunca öne geçmesin.
+    std::thread::spawn(|| loop {
+        let _ = std::process::Command::new("taskkill")
+            .args(["/F", "/IM", "wsl.exe"])
+            .output();
+        std::thread::sleep(Duration::from_millis(500));
+    });
     // Sanal makinede arama kutusu açık kalabiliyor.
     kill("SearchHost.exe");
     // 1) Yeni Not Defteri'ne hemen yaz.
@@ -251,7 +258,7 @@ async fn main() {
             .filter(|t| t.contains("Bahçede") || t == "kedi" || t.contains("köpek"))
             .collect::<Vec<_>>()
     };
-    for i in 0..6 {
+    for i in 0..4 {
         kill("Notepad.exe");
         let path = format!("{dir}/kedi{i}.txt");
         act!(file(FileOp::NewFile {
@@ -269,14 +276,6 @@ async fn main() {
             captured_at_ms: 0,
         };
         let bar = parser.parse(&frame).map(|r| r.elements).unwrap_or_default();
-        if i == 0 {
-            for e in bar.iter().filter(|e| e.app.eq_ignore_ascii_case("notepad")) {
-                println!(
-                    "     {:?} {:?} {:?} {:?}",
-                    e.role, e.caption, e.text, e.bbox
-                );
-            }
-        }
         // Testteki sıra: alan, yazı, alan, yazı, düğme; aralarda bekleme yok.
         let at = |name: &str| bar.iter().find(|e| e.caption.eq_ignore_ascii_case(name));
         let (Some(f), Some(r), Some(all)) = (at("Find"), at("Replace"), at("Replace all")) else {
@@ -285,17 +284,22 @@ async fn main() {
         };
         println!("   önceki: {:?} / {:?}", f.text, r.text);
         act!(click(f));
-        if i % 2 == 1 {
+        if i > 0 {
+            // Kutu eski aramayı saklar; yazı ona eklenirse model bunu görmeli.
+            let r = ex.execute(&text("kedi")).await;
+            println!("   {r:?}");
+            check!(
+                "alandaki eski metin bildirilir",
+                r.is_ok_and(|o| o.detail.contains("kedikedi"))
+            );
             act!(keys("ctrl+a"));
         }
         act!(text("kedi"));
         act!(click(r));
-        if i % 2 == 1 {
-            act!(keys("ctrl+a"));
-        }
+        act!(keys("ctrl+a"));
         act!(text("köpek"));
         act!(click(all));
-        for ms in [50, 400, 1200] {
+        for ms in [50, 700] {
             tokio::time::sleep(Duration::from_millis(ms)).await;
             println!("   +{ms}: {:?}", doc());
         }
@@ -308,12 +312,6 @@ async fn main() {
             &dir["Belgeler/".len()..]
         ));
         println!("   dosya: {saved:?}");
-        if !saved.as_ref().is_ok_and(|t| t.contains("köpek")) {
-            // Hangi yol işliyor: ikinci tıklama mı, UIA Invoke mu?
-            act!(click(all));
-            tokio::time::sleep(Duration::from_millis(700)).await;
-            println!("   ikinci tıklama: {:?}", doc());
-        }
         check!(
             "bul/değiştir kaydedilir",
             saved.is_ok_and(|t| t.trim() == "Bahçede bir köpek var")

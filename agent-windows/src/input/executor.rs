@@ -1073,9 +1073,27 @@ hâline döndüğü doğrulanamadı. Alana bak; yalnızca eksik olanı yaz, var 
                     format!(" ({})", notes.join("; "))
                 };
                 match check {
-                    TypeCheck::Confirmed => Ok(done(format!(
-                        "{count} karakter yazıldı ve {label} içinde görüldü{extra}"
-                    ))),
+                    TypeCheck::Confirmed => {
+                        // Arama kutusu eski aramayı saklıyorsa yazı ona eklenir
+                        // ("kedikedi"); model bunu görmeden düğmeye basmasın.
+                        let mixed = base.is_some_and(|b| !b.trim().is_empty())
+                            && !text.contains('\n')
+                            && !text_of(&focus_after)
+                                .unwrap_or_default()
+                                .trim()
+                                .contains(['\n', '\r']);
+                        let note = if mixed {
+                            format!(
+                                "; alanda önceden metin vardı, şimdi şu yazıyor: \"{}\"",
+                                seen()
+                            )
+                        } else {
+                            String::new()
+                        };
+                        Ok(done(format!(
+                            "{count} karakter yazıldı ve {label} içinde görüldü{note}{extra}"
+                        )))
+                    }
                     TypeCheck::NotDelivered => Ok(ActionOutcome {
                         success: false,
                         detail: format!(
