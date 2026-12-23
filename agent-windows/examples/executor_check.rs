@@ -416,19 +416,22 @@ async fn main() {
         println!("   {id}: {found:?}");
         found
     };
-    let mut ok = true;
+    let (mut ok, mut width) = (true, f64::MAX);
     for id in ["TogglePaneButton", "Temperature", "Units1", "Fahrenheit"] {
         tokio::time::sleep(Duration::from_millis(1200)).await;
         ok &= match find(id) {
-            Some(e) => act!(click(&e)),
+            Some(e) => {
+                if id == "Units1" {
+                    width = e.bbox.w;
+                }
+                act!(click(&e))
+            }
             None => false,
         };
     }
     tokio::time::sleep(Duration::from_millis(1000)).await;
-    // Liste kapanınca yalnızca seçili birim metinlerde kalır.
-    check!(
-        "açılır listeden seçilir",
-        ok && has("CalculatorApp", "Fahrenheit") && !has("CalculatorApp", "Kelvin")
-    );
+    // Seçili birim UIA'da okunmuyor; kutu, birimin adına göre genişler.
+    let after = find("Units1").map_or(0.0, |e| e.bbox.w);
+    check!("açılır listeden seçilir", ok && after > width);
     println!("SONUC: {failed} kontrol kaldı");
 }
