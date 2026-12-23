@@ -154,6 +154,7 @@ class AgentRuntime(
         var rejections = 0
         var failedOpens = 0
         val tried = HashMap<String, Int>() // (ekran, eylem) → kaç kez
+        val doneHere = HashMap<String, MutableSet<String>>() // ekran → orada yapılmış dokunma ve kaydırmalar
         val queue = ArrayDeque<Planned>()
         var queuedThought = ""
         var typed = false
@@ -200,6 +201,10 @@ class AgentRuntime(
                 val withImage = needsScreenshot(obs, cfg)
                 observation = if (withImage) device.observe(includeScreenshot = true) ?: obs else obs
                 val screen = Prompts.describeScreen(observation, cfg.privacy, ownPackage)
+                // Menüye girip geri dönen model aynı menüyü yeniden seçiyordu: uyarı, dönülen ekranda verilmeli.
+                doneHere[screenKey(obs)]?.let {
+                    note = listOfNotNull(note, "Bu ekranda şunları zaten yaptın ve yine buradasın: ${it.joinToString("; ")}. Görev bitmediyse başka bir öğe seç.").joinToString(" ")
+                }
 
                 val askedAt = clock()
                 val raw = ask(
@@ -272,7 +277,7 @@ class AgentRuntime(
             }
 
             // Aynı eylem aynı ekranda yeniden seçiliyorsa (arada başka ekranlara gidip dönülse de) ilerlenemiyor demektir.
-            val actionKey = "${obs.packageName}|${obs.elements.joinToString("|") { "${it.text}${it.checked ?: ""}" }.hashCode()}|$action"
+            val actionKey = "${screenKey(obs)}|$action"
             val repeats = tried.merge(actionKey, 1, Int::plus)!! - 1
             // Bekleme, yavaş açılan ekranda doğrudur: daha uzun süre izin verilir.
             if (repeats >= if (action is Action.Wait) 6 else 3) {
@@ -412,6 +417,7 @@ class AgentRuntime(
                 typed = true
             }
             if (!outcome.success) queue.clear()
+            if (action is Action.Tap || action is Action.Scroll) doneHere.getOrPut(screenKey(obs)) { linkedSetOf() } += action.tellTr(target, cfg.privacy)
             log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.let(::logSafe)}"}")
             emit(AgentEvent.StepFinished(step, if (outcome.success) StepStatus.Succeeded else StepStatus.Failed))
             history += "${action.tellTr(target, cfg.privacy)} → " + if (outcome.success) "yapıldı" else "olmadı: ${(outcome.detailTr ?: "bilinmeyen hata").let { if (cfg.privacy) Redaction.mask(it) else it }}"
@@ -419,6 +425,8 @@ class AgentRuntime(
         }
         throw Stop(AgentState.Failed, "$maxTurns adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin.")
     }
+
+    private fun screenKey(s: ScreenObservation) = "${s.packageName}|${s.elements.joinToString("|") { "${it.text}${it.checked ?: ""}" }.hashCode()}"
 
     /**
      * Eylemden sonra ekranın oturmasını bekler: ekran değişip iki okumada aynı kaldıysa hemen, hiç değişmediyse

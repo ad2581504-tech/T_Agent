@@ -160,6 +160,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
         val cls = node.className?.toString().orEmpty()
         return when {
             node.isEditable || cls.endsWith("EditText") -> "Yazı alanı"
+            node.extras.getCharSequence("AccessibilityNodeInfo.roleDescription").toString().lowercase() in TAB_ROLES -> "Sekme"
             cls.endsWith("Switch") || cls.endsWith("ToggleButton") -> "Anahtar"
             cls.endsWith("CheckBox") -> "Onay kutusu"
             cls.endsWith("RadioButton") -> "Seçenek"
@@ -210,6 +211,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
 
     private companion object {
         const val MAX_NODES = 400
+        val TAB_ROLES = setOf("tab", "sekme")
         const val DEEP_NODES = 1500
     }
 }

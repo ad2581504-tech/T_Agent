@@ -94,6 +94,17 @@ class AgentRuntimeTest {
     }
 
     @Test
+    fun `coming back to a screen tells the model what it already tried there`() = runTest {
+        val menu = chat.copy(elements = listOf(UiElement(1, "Metin", "Ayarlar")))
+        val device = FakeDevice(chat)
+        device.onPerform = { device.obs = if (it is Action.Back) chat else menu }
+        val model = ScriptedModel("""{"a":[{"tap":1}]}""", """{"a":[{"back":1}]}""", """{"a":[],"fail":"yok"}""")
+        val rt = runtime(device, model)
+        rt.start("x").collect { e -> if (e is AgentEvent.ConsentRequested) rt.resolveConsent(e.request.id, ConsentDecision.Approve) }
+        assertThat(model.prompts.map { "zaten yaptın" in it.last().text }).containsExactly(false, false, true).inOrder()
+    }
+
+    @Test
     fun `denied app consent stops without acting`() = runTest {
         val device = FakeDevice(chat)
         val rt = runtime(device, ScriptedModel("""{"thought":"","action":{"type":"tap","element_id":"1"}}"""))

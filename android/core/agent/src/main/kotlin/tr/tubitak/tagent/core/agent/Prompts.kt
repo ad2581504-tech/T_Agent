@@ -25,6 +25,7 @@ Kurallar:
 - Genelde tek EYLEM ver. Ekran değişmeden arka arkaya yapılacaksa (tuş takımı, form alanları) en çok 6 EYLEM ver.
 - ŞİMDİYE KADARKİ ADIMLAR'ı sen yaptın; ekrandaki sayı ve yazı onların sonucudur. Silme, baştan başlama, kaldığın yerden sürdür.
 - Aynı eylem işe yaramadıysa başka yol dene. Düğme adları İngilizce olabilir (Send, Settings).
+- Aradığın bölüm ekranda yoksa önce Sekme'lere dokun (alt ya da üst çubuk), sonra ⋮ menüsüne bak.
 - Arama sonuçları geç gelir: yazdıktan sonra sonuç yoksa yeniden yazma, önce wait ver. Yine yoksa menüden git ya da
   ekranın dilinde kısa bir sözcük ara (İngilizce ekranda "ekran zaman aşımı" değil "screen timeout").
 - Mesaj: open → arama (büyüteç) ile kişiyi bul, sohbete dokun → alttaki Mesaj alanına type → Gönder'e dokun.

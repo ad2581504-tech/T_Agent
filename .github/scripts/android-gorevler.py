@@ -84,8 +84,8 @@ def setup():
     # Kurulum sihirbazı bitmiş sayılsın (DataStore: anahtar -> doğru).
     entry = lambda k, v=b"\x01": b"\x0a" + bytes([len(k) + 6]) + b"\x0a" + bytes([len(k)]) + k + b"\x12\x02\x08" + v
     prefs = b"".join(map(entry, (b"onboarding_done", b"disclosure_accepted", b"notifications_asked")))
-    if os.environ.get("ETIKET") == "eski":
-        # 0.11.0 gizlilik modu açıkken ilk uygulama ekranında takılıyor (maske Android'de çalışmıyor): kapalı ölçülür.
+    if os.environ.get("ETIKET", "").endswith(("eski", "gizlilik-kapali")):
+        # Kapalıyken modele ekran görüntüsü de gider. 0.11.0 açıkken takılıyor (maske Android'de çalışmıyor): kapalı ölçülür.
         prefs += entry(b"privacy_mode", b"\x00")
     open("settings.preferences_pb", "wb").write(prefs)
     subprocess.run(["adb", "push", "settings.preferences_pb", "/data/local/tmp/s.pb"], capture_output=True)
