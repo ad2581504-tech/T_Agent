@@ -3,6 +3,21 @@
 TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
 dokümante edilir.
 
+## [Windows 0.12.0] - 2026-12-23
+
+### Düzeltme
+- Yazma: Windows 11 Not Defteri'nin hızlı Unicode girdisini bozması aralıklı gönderim, her tuştan sonra hazır bekleme ve okuyarak denetlemeyle giderildi; bozuk ya da yarım gelen yazı silinip tamamlanır
+- Hesap Makinesi öne doğru pencereyle gelir, ondalık ayraç bölge ayarına çevrilir
+- Dosya ve klasör işleri doğrudan yapılır ve denetlenir; silme hâlâ Gezgin'den ve onayla
+- Tuş ve yazı araya giren pencereye gönderilmez; örtülü öğeye tıklamadan önce penceresi öne alınır, alınamazsa tıklanmaz
+- Az önce yazılan metin yanlışlıkla ikinci kez yazılmaz; kutuda eski metin kaldıysa kalan adımlar bekler
+- Ajan başka pencerede gerekecek değeri görev boyunca not alır (gizli veri maskelenir, yeni istekte silinir)
+- Belirsiz istekte ("şunu düzelt") işlem yapılmaz, soru sorulur; klavyeyle silme de onaya girer
+
+### Ölçüm
+- TR-WinBench, 61 görev x3, gerçek Windows 11: 136/183 → 182/183; yanlış başarı 32 → 0; ortanca 30 sn → 4 sn (ham kayıt: bench/results/sonra-3)
+- Görülmemiş 30 yeni görev (önceki deneme kodu 3fd6de0): araca göre 28/30, elle incelemeyle 27/30
+
 ## [0.11.0] - 2026-12-20 - Hızlandırma (Windows 0.11.0, Android 0.11.0-faz3)
 
 ### Hız
