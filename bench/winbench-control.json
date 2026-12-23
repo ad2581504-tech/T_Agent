@@ -1,20 +1,13 @@
 {
-  "label": "ogrenci",
-  "jobs": [
-    {
-      "name": "tur-1",
-      "args": "--tasks bench/ogrenci-gorevleri.json --shots",
-      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
-    },
-    {
-      "name": "tur-2",
-      "args": "--tasks bench/ogrenci-gorevleri.json --shots",
-      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
-    },
-    {
-      "name": "tur-3",
-      "args": "--tasks bench/ogrenci-gorevleri.json --shots",
-      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
-    }
-  ]
+    "label": "aday-0122",
+    "jobs": [
+        {
+            "name": "tam-1",
+            "args": "--shots"
+        },
+        {
+            "name": "yeni-1",
+            "args": "--tasks bench/tr-winbench-yeni.json --shots"
+        }
+    ]
 }
