@@ -99,6 +99,7 @@ pub struct RuntimeSettings {
     pub thinking: bool,
     /// `done` kararından önce sonucu taze ekran görüntüsüyle ayrı bir model
     /// çağrısında doğrula (önerilen; kapatılırsa model kararına güvenilir).
+    /// Yalnızca ölçüm (`tr-winbench --no-verify`) kapatır; uygulama açık tutar.
     #[serde(default = "default_true")]
     pub verify_completion: bool,
     /// Doğrulayıcı model; boşsa ana model kullanılır.
@@ -1862,6 +1863,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let mut opened_url = false;
         // "Bitti" iddiası güncel ekran görüntüsüyle bir kez sınandı mı?
         let mut confirmed = false;
+        // Yalnızca sonuç doğrulaması; onay, risk ve yazma denetimleri sürer.
+        let verify = self.settings().verify_completion;
         let mut look = false;
         let mut repeats = RepeatGuard::default();
         // Eylemsiz geçen art arda turlar (görüntü isteme, boş yanıt).
@@ -2084,8 +2087,9 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 if reply.calls.is_empty() {
                     // Kısa şema: görüntüsüz verilen "bitti" bir kez güncel ekran
                     // görüntüsüyle sınanır (ölçümde yanlış başarıların çoğu buydu).
-                    if reply.end && !confirmed && obs.image.is_none() {
+                    if reply.end && !confirmed && obs.image.is_none() && verify {
                         confirmed = true;
+                        self.audit_verify("asked", "görüntüsüz bitti");
                         look = true;
                         pending = CONFIRM_NOTE.into();
                         carried = Some(obs);
@@ -2099,6 +2103,9 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     });
                 }
 
+                if confirmed {
+                    self.audit_verify("rejected", "son kontrolde iş sürdü");
+                }
                 confirmed = false;
                 // --- çağrıları adımlara çevir ---
                 let mut results: Vec<String> = Vec::new();
@@ -2300,6 +2307,9 @@ tamam, geri alma",
                     } else {
                         reply.say.clone()
                     };
+                    if !verify {
+                        break 'run Ok(summary);
+                    }
                     // Yerel doğrulama: açılan uygulama öne geldi mi, tıklama /
                     // kaydırma ekranı değiştirdi mi. İkinci model turu yalnızca
                     // doğrulama başarısızsa.
@@ -2328,10 +2338,12 @@ tamam, geri alma",
                         // Ekran değişti ama doğru mu değişti? Görüntüyle bir tur
                         // son kontrol (kısa ve önbellekli; yanlış başarıyı önler).
                         results.push(CONFIRM_NOTE.into());
+                        self.audit_verify("asked", "eylemden sonra");
                         confirmed = true;
                         look = true;
                         carried = Some(fresh_obs);
                     } else {
+                        self.audit_verify("rejected", "ekranda beklenen değişiklik yok");
                         results.push(if app_ok {
                             "NOT: eylemden sonra ekranda değişiklik görülmedi; görev bitmedi."
                                 .into()
@@ -2530,6 +2542,12 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                 ))
             }
         }
+    }
+
+    /// Doğrulamanın ne sıklıkta araya girdiği ölçülebilsin (yalnızca denetim kaydı).
+    fn audit_verify(&self, outcome: &str, detail: &str) {
+        self.audit
+            .append_lossy(AuditEntry::new("verify.dive", outcome, detail));
     }
 
     /// `done` iddiasını taze gözlemle ayrı bir model çağrısında doğrular.
@@ -4505,6 +4523,20 @@ mod tests {
         assert_eq!(image_count(&requests[1]), 1, "son kontrol görüntülü");
         let last = requests[1].messages.last().unwrap().text();
         assert!(last.contains("SON KONTROL"), "{last}");
+    }
+
+    #[tokio::test]
+    async fn verification_off_trusts_the_models_end() {
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+s"}],"end":true,"msg":"Kaydettim."}"#,
+            r#"{"a":[],"end":true,"msg":"Son kontrol."}"#,
+        ]);
+        rt.set_settings(RuntimeSettings {
+            verify_completion: false,
+            ..rt.settings()
+        });
+        assert_eq!(rt.run_goal("kaydet".into()).await.unwrap(), "Kaydettim.");
+        assert_eq!(provider.requests.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
