@@ -1515,6 +1515,7 @@ tıklayıp tekrar deneyin.",
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
+        self.executor.new_request();
         let mut note = String::new();
         // Basit, önceden tanımlı komutlar modele sorulmadan uygulanır: API
         // anahtarı, ekran görüntüsü ve NVIDIA erişimi gerekmez. Jeton

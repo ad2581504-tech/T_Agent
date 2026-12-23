@@ -334,6 +334,7 @@ async fn main() {
     tokio::time::sleep(Duration::from_millis(1200)).await;
     act!(keys("ctrl+end"));
     let first = act!(text("\npeynir\nzeytin"));
+    act!(keys("ctrl+end"));
     let second = act!(text("\npeynir\nzeytin"));
     check!(
         "aynı metin hemen yinelenmez",

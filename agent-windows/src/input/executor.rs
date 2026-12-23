@@ -90,7 +90,8 @@ pub struct WindowsExecutor {
     /// önce odak bu pencereye geri verilir (tuşlar kutuya yazılmasın).
     last_external: Mutex<Option<isize>>,
     /// Alanda görüldüğü doğrulanan son yazı (aynısını ikinci kez yazmamak için).
-    last_typed: Mutex<Option<String>>,
+    /// `true`: ardından tıklama ya da tuş geldi; aynı gruptaki art arda yazı yinelemedir.
+    last_typed: Mutex<Option<(String, bool)>>,
 }
 
 impl WindowsExecutor {
@@ -815,6 +816,20 @@ impl ActionExecutor for WindowsExecutor {
             action,
             Action::TypeText { .. } | Action::PressKeys { .. }
         ));
+        if matches!(
+            action,
+            Action::Click { .. } | Action::DoubleClick { .. } | Action::PressKeys { .. }
+        ) {
+            if let Some((_, moved)) = self
+                .last_typed
+                .lock()
+                .ok()
+                .as_deref_mut()
+                .and_then(Option::as_mut)
+            {
+                *moved = true;
+            }
+        }
         match action {
             Action::Wait { ms } => {
                 let capped = (*ms).min(30_000);
@@ -1117,7 +1132,7 @@ impl ActionExecutor for WindowsExecutor {
                 // Model az önce yazdığını görmeyip yineleyebiliyor. Bir kez
                 // geri çevrilir; ikinci istek bilinçlidir, yazılır.
                 let last = self.last_typed.lock().ok().and_then(|mut l| l.take());
-                if last.as_deref() == Some(text.as_str())
+                if last.is_some_and(|(t, moved)| moved && t == *text)
                     && base.is_some_and(|b| already_at_end(b, text))
                 {
                     return Ok(ActionOutcome {
@@ -1228,16 +1243,18 @@ hâline döndüğü doğrulanamadı. Alana bak; yalnızca eksik olanı yaz, var 
                 match check {
                     TypeCheck::Confirmed => {
                         if let Ok(mut l) = self.last_typed.lock() {
-                            *l = Some(text.clone());
+                            *l = Some((text.clone(), false));
                         }
                         // Arama kutusu eski aramayı saklıyorsa yazı ona eklenir
                         // ("kedikedi"); model bunu görmeden düğmeye basmasın.
-                        let mixed = base.is_some_and(|b| !b.trim().is_empty())
-                            && !text.contains('\n')
-                            && !text_of(&focus_after)
-                                .unwrap_or_default()
-                                .trim()
-                                .contains(['\n', '\r']);
+                        // Yazınca kaybolan ipucu metni eski içerik sayılmaz.
+                        let now = text_of(&focus_after).unwrap_or_default();
+                        let mixed = base.is_some_and(|b| {
+                            !b.trim().is_empty()
+                                && normalize_text(&now).chars().count()
+                                    >= b.trim().chars().count() + text.trim().chars().count()
+                        }) && !text.contains('\n')
+                            && !now.trim().contains(['\n', '\r']);
                         let note = if mixed {
                             format!(
                                 "; {}, şimdi şu yazıyor: \"{}\"",
@@ -1362,6 +1379,12 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
                 }
                 Ok(done(format!("kaydırıldı (dx={dx}, dy={dy})")))
             }
+        }
+    }
+
+    fn new_request(&self) {
+        if let Ok(mut l) = self.last_typed.lock() {
+            *l = None;
         }
     }
 

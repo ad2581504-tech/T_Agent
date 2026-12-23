@@ -409,7 +409,11 @@ pub fn calculator_text(text: &str, decimal: char) -> String {
             let whole = digits(&mut c[..i].iter().rev());
             let fraction = digits(&mut c[i + 1..].iter());
             let zero = whole == 1 && c[i - 1] == '0';
-            if matches!(c[i], '.' | ',') && whole > 0 && fraction > 0 && (fraction != 3 || zero) {
+            if matches!(c[i], '.' | ',')
+                && whole > 0
+                && fraction > 0
+                && (fraction != 3 || zero || whole > 3)
+            {
                 decimal
             } else {
                 c[i]
@@ -461,6 +465,7 @@ mod tests {
     fn calculator_gets_the_local_decimal_mark() {
         assert_eq!(calculator_text("7450 * 1.2/6=", ','), "7450*1,2/6=");
         assert_eq!(calculator_text("0.125*8=", ','), "0,125*8=");
+        assert_eq!(calculator_text("1000.125*2=", ','), "1000,125*2=");
         assert_eq!(calculator_text("1.250,50+1=", ','), "1.250,50+1=");
         assert_eq!(calculator_text("12.500/2=", ','), "12.500/2=");
         assert_eq!(calculator_text("1,5*2=", '.'), "1.5*2=");
