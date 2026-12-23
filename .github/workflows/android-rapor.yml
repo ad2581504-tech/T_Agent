@@ -1,7 +1,7 @@
 name: Android rapor ölçümü
 
-# Telefon deneme listesindeki görevleri emülatörde yapar; süre, sonuç ve ekran görüntülerini taslak sürüme koyar.
-# Yalnızca commit iletisinde [rapor-yokla] ya da [rapor-olcum] geçince çalışır.
+# Telefon deneme listesindeki 10 görevi emülatörde yapar; süre, sonuç ve ekran görüntülerini taslak sürüme koyar.
+# Yalnızca commit iletisinde [rapor-olcum:N] geçince çalışır (N: görev başına deneme).
 on:
   push:
     branches: [ "claude/**" ]
@@ -11,56 +11,70 @@ permissions:
   contents: write
   actions: read
 
+env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Telefona verilen APK'nın (dev.236) derlemesi: ölçülen sürüm aynı dosyadır.
+  APK_RUN: "51242623783"
+
 jobs:
-  # Hangi emülatörde hangi uygulama var, Chrome sayfayı çizebiliyor mu?
-  yokla:
-    if: contains(github.event.head_commit.message, '[rapor-yokla]')
+  olcum:
+    if: contains(github.event.head_commit.message, '[rapor-olcum:')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ad: g36-swift, api: 36, target: google_apis, gpu: swiftshader_indirect, ek: "-feature -Vulkan", bayrak: "" }
-          - { ad: g36-vulkan, api: 36, target: google_apis, gpu: swiftshader_indirect, ek: "", bayrak: "" }
-          - { ad: g36-swangle, api: 36, target: google_apis, gpu: swangle_indirect, ek: "", bayrak: "" }
-          - { ad: g36-yazilim, api: 36, target: google_apis, gpu: swiftshader_indirect, ek: "-feature -Vulkan", bayrak: "--disable-gpu --disable-features=Vulkan" }
-          - { ad: g34, api: 34, target: google_apis, gpu: swiftshader_indirect, ek: "-feature -Vulkan", bayrak: "" }
-          - { ad: a34, api: 34, target: default, gpu: swiftshader_indirect, ek: "", bayrak: "" }
-          - { ad: a30, api: 30, target: default, gpu: swiftshader_indirect, ek: "", bayrak: "" }
+          # swangle: Chrome'un bu emülatörde sayfa çizebildiği tek ekran kartı ayarı.
+          - { ad: yeni, api: 36, target: google_apis, gpu: swangle_indirect, profil: pixel_6 }
+          - { ad: eski, api: 26, target: default, gpu: swiftshader_indirect, profil: pixel }
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - name: APK'lar
+        env:
+          MESAJ: ${{ github.event.head_commit.message }}
+        run: |
+          gh run download "$APK_RUN" -R "$GITHUB_REPOSITORY" -n dist -D dist
+          ls -l dist
+          # Emülatörde not uygulaması yok: yerine açık kaynaklı "Notes" (Fossify) kurulur.
+          gh release download -R FossifyOrg/Notes -p '*foss-release.apk' -O notes.apk
+          echo "5a56e0e39cc488e1f3b947d3801006d3b7450ec73c67f03195c64c5fd3b6bced  notes.apk" | sha256sum -c
+          echo "KEZ=$(grep -oP '\[rapor-olcum:\K\d+' <<< "$MESAJ" | head -1)" >> "$GITHUB_ENV"
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Yokla
+      - name: Görevler
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: ${{ matrix.target }}
+          profile: ${{ matrix.profil }}
           disable-animations: true
           ram-size: 4096M
           cores: 4
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none ${{ matrix.ek }}
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: |
-            echo "UYGULAMALAR ${{ matrix.ad }}: $(adb shell pm list packages | sed 's/package://' | grep -iE 'calc|calendar|note|keep|messag|mms|clock|chrome|browser|weather|quicksearch' | tr -d '\r' | tr '\n' ' ')"
-            adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check ${{ matrix.bayrak }}' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome" || true
-            adb shell "am start -a android.intent.action.VIEW -d https://tubitak.gov.tr/tr" || true
-            sleep 45
-            adb exec-out screencap -p > ${{ matrix.ad }}.png
-            echo "ONDE ${{ matrix.ad }}: $(adb shell dumpsys activity activities | grep -m1 -iE 'topResumedActivity|mResumedActivity')"
-            adb logcat -d | grep -E "FATAL|Fatal signal|CRASH" | head -5 || true
-      - name: Görüntüyü taslak sürüme koy
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            adb install -r dist/*.apk
+            adb install -r notes.apk || true
+            python3 .github/scripts/android-rapor.py ${{ matrix.ad }} "$KEZ"
+      - name: Sonuçlar taslak sürüme
+        if: always()
         run: |
-          gh release view onizleme-android-rapor -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create onizleme-android-rapor -R "$GITHUB_REPOSITORY" --draft --title "Android rapor görüntüleri (taslak)" --notes "Emülatör ekran görüntüleri" || true
-          sleep $((RANDOM % 15))
-          gh release upload onizleme-android-rapor -R "$GITHUB_REPOSITORY" --clobber ${{ matrix.ad }}.png
-      - name: Fossify Notes sürümü var mı
-        if: matrix.ad == 'a30'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release view -R FossifyOrg/Notes --json tagName,assets --jq '.tagName, (.assets[]|.name+" "+(.digest//""))'
+          (cd gorev-sonuclari && zip -qr "../olcum-${{ matrix.ad }}.zip" .)
+          gh release upload onizleme-android-rapor -R "$GITHUB_REPOSITORY" --clobber "olcum-${{ matrix.ad }}.zip"
+
+  # Gece ölçülen yapay zekâ görevlerinin ekran görüntüleri.
+  gece:
+    if: contains(github.event.head_commit.message, '[rapor-gece]')
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh run download "$APK_RUN" -R "$GITHUB_REPOSITORY" -n gorev-canli-yeni-gizlilik-kapali -D gece/kapali
+          gh run download "$APK_RUN" -R "$GITHUB_REPOSITORY" -n gorev-canli-yeni -D gece/acik
+          zip -qr gece.zip gece
+          gh release upload onizleme-android-rapor -R "$GITHUB_REPOSITORY" --clobber gece.zip
