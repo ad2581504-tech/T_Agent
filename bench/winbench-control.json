@@ -1,13 +1,25 @@
 {
-  "label": "yayin-0121",
+  "label": "h2",
   "jobs": [
     {
-      "name": "liste",
-      "args": "--tasks bench/tr-winbench-yeni.json --only y-calc-03,y-calc-04,y-multi-01,y-set-01,y-set-02,y-set-03 --repeat 3"
+      "name": "acik-1",
+      "args": "--tasks bench/tr-winbench-h2.json --shots",
+      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
     },
     {
-      "name": "tam-1",
-      "args": ""
+      "name": "kapali-1",
+      "args": "--tasks bench/tr-winbench-h2.json --shots --no-verify",
+      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
+    },
+    {
+      "name": "kapali-2",
+      "args": "--tasks bench/tr-winbench-h2.json --shots --no-verify",
+      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
+    },
+    {
+      "name": "acik-2",
+      "args": "--tasks bench/tr-winbench-h2.json --shots",
+      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
     }
   ]
 }
