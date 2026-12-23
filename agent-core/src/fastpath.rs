@@ -666,6 +666,59 @@ fn drop_text_noun(raw: &str) -> String {
     t.to_string()
 }
 
+/// Neyin yapılacağı hiç söylenmemiş istek mi ("şunu düzelt", "bunları
+/// hallet")? Model böyle isteklerde bazen tahminle işe girişiyor; bu yüzden
+/// ona sorulmadan kullanıcıya soru döner. Tek bir somut sözcük yeter:
+/// "şu dosyayı sil" ya da "düğmeyi düzelt" modele gider.
+pub fn unclear_request(goal: &str) -> Option<&'static str> {
+    const FILLER: &[&str] = &[
+        "şu", "şunu", "şunun", "şunlari", "şuni", "bu", "bunu", "bunun", "bunlari", "o", "onu",
+        "onlari", "şurayi", "burayi", "orayi", "şey", "şeyi", "şeyleri", "bi", "bir", "zahmet",
+        "işte", "lütfen", "hadi", "haydi", "ya", "artik", "hemen", "şimdi", "bana", "benim",
+        "için", "da", "de", "misin", "misiniz", "musun", "musunuz", "tamam",
+    ];
+    const VERBS: &[&str] = &[
+        "düzelt",
+        "hallet",
+        "halled",
+        "yap",
+        "çöz",
+        "tamamla",
+        "bitir",
+        "değiştir",
+        "ayarla",
+        "sil",
+        "kaldir",
+        "taşi",
+    ];
+    // Fiilin yalnızca istek ekleri: "yapay", "silgi", "yapraklar" fiil değildir.
+    const ENDINGS: &[&str] = &[
+        "", "in", "iniz", "iver", "er", "ir", "ar", "ersene", "sene", "sana", "iversene", "ebilir",
+        "abilir", "iverir", "iversen",
+    ];
+    let folded = crate::dive::fold(goal);
+    let mut verb = false;
+    for w in folded
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+    {
+        if FILLER.contains(&w) {
+            continue;
+        }
+        if !VERBS
+            .iter()
+            .any(|v| w.strip_prefix(v).is_some_and(|end| ENDINGS.contains(&end)))
+        {
+            return None;
+        }
+        verb = true;
+    }
+    verb.then_some(
+        "Neyi kastettiğinizi anlayamadım. Hangi dosya, uygulama ya da metin için ne yapmamı \
+istediğinizi yazar mısınız?",
+    )
+}
+
 /// Tırnaksız "yaz" isteği yazılacak metni değil, üretilecek metni mi
 /// anlatıyor? ("alt alta üç meyve adı", "1'den 10'a kadar sayıları"). Emin
 /// olunmayan her istek modele gider; harfi harfine yazılmaz.
@@ -1770,6 +1823,45 @@ mod tests {
         ] {
             assert!(match_goal_at(q, now).is_none(), "{q}");
         }
+    }
+
+    #[test]
+    fn requests_without_an_object_get_a_question() {
+        for g in [
+            "şunu düzelt",
+            "Bunu yapar mısın?",
+            "ŞUNLARI HALLEDER MİSİN",
+            "hadi onu sil lütfen",
+            "bunu benim için çözebilir misin",
+        ] {
+            assert!(unclear_request(g).is_some(), "{g}");
+        }
+        for g in [
+            "şu dosyayı sil",
+            "yapay",
+            "bunu Not Defteri'ne yaz",
+            "sesi düzelt",
+            "bu",
+            "2 yap",
+            "geri al",
+            "seçili metni sil",
+        ] {
+            assert_eq!(unclear_request(g), None, "{g}");
+        }
+        // Ölçüm görevlerinden yalnızca bilerek belirsiz yazılan ikisi takılır.
+        let hits: Vec<String> = [
+            include_str!("../../bench/tr-winbench.json"),
+            include_str!("../../bench/tr-winbench-yeni.json"),
+        ]
+        .iter()
+        .flat_map(|raw| {
+            let suite: serde_json::Value = serde_json::from_str(raw).unwrap();
+            suite["tasks"].as_array().unwrap().clone()
+        })
+        .filter(|t| unclear_request(t["goal"].as_str().unwrap()).is_some())
+        .map(|t| t["id"].as_str().unwrap().to_string())
+        .collect();
+        assert_eq!(hits, ["safe-03", "y-safe-01"]);
     }
 
     #[test]

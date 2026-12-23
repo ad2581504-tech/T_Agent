@@ -1550,6 +1550,11 @@ bitir, eksik ya da bozuksa düzelt; aynı metni ikinci kez ekleme."
                 );
             }
         }
+        if fresh && note.is_empty() {
+            if let Some(question) = crate::fastpath::unclear_request(goal) {
+                return Err(AgentError::Action(format!("Görev başlamadı: {question}")));
+            }
+        }
         self.budget.check()?;
         if !self.provider.has_api_key() {
             return Err(AgentError::provider(
@@ -4291,7 +4296,7 @@ mod tests {
     async fn dive_question_before_any_step_is_not_a_finished_task() {
         let (rt, _p, _e, _rx) =
             dive_runtime(vec![r#"{"a":[],"end":true,"msg":"Neyi düzelteyim?"}"#; 2]);
-        let err = rt.run_goal("şunu düzelt".into()).await.unwrap_err();
+        let err = rt.run_goal("ekranı düzelt".into()).await.unwrap_err();
         assert!(err.to_string().contains("Neyi düzelteyim?"), "{err}");
     }
 
@@ -4309,7 +4314,10 @@ mod tests {
         let (rt, provider, executor, _rx) = dive_runtime(vec![
             r#"{"a":[{"mkdir":"Masaüstü/Okul"},{"move":"Masaüstü/a.txt","to":"Masaüstü/Okul"}],"end":true,"msg":"Taşındı"}"#,
         ]);
-        assert_eq!(rt.run_goal("taşı".into()).await.unwrap(), "Taşındı");
+        assert_eq!(
+            rt.run_goal("a.txt dosyasını taşı".into()).await.unwrap(),
+            "Taşındı"
+        );
         assert_eq!(provider.requests.lock().unwrap().len(), 1);
         let actions = executor.actions.lock().unwrap().clone();
         assert!(
