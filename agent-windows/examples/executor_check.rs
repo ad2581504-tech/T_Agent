@@ -487,6 +487,48 @@ async fn main() {
     } else {
         check!("görev çubuğu simgesi listede", false);
     }
+    // 13) Kurulu uygulama yalnızca kullanıcının sözüyle ve hedefi uygunsa açılır.
+    let made = std::process::Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "$d = \"$env:LOCALAPPDATA\\Deneme\"; mkdir $d -Force | Out-Null; \
+             Copy-Item C:\\Windows\\System32\\charmap.exe \"$d\\denemeharita.exe\"; \
+             $m = \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\"; \
+             $w = New-Object -ComObject WScript.Shell; \
+             $s = $w.CreateShortcut(\"$m\\Deneme Haritam.lnk\"); $s.TargetPath = \"$d\\denemeharita.exe\"; $s.Save(); \
+             $s = $w.CreateShortcut(\"$m\\Yemek Tarifleri.lnk\"); $s.TargetPath = \"$PSHOME\\powershell.exe\"; $s.Save()",
+        ])
+        .output();
+    println!("   kısayollar: {made:?}");
+    let shells = || {
+        let out = std::process::Command::new("tasklist").output();
+        String::from_utf8_lossy(&out.map(|o| o.stdout).unwrap_or_default())
+            .to_lowercase()
+            .matches("powershell.exe")
+            .count()
+    };
+    ex.new_request("Not Defteri'ndeki metni oku");
+    check!(
+        "kullanıcının söylemediği uygulama açılmaz",
+        !act!(open("Deneme Haritam"))
+    );
+    ex.new_request("Yemek Tarifleri'ni aç");
+    let before = shells();
+    let opened = act!(open("Yemek Tarifleri"));
+    check!(
+        "adı değiştirilmiş PowerShell kısayolu açılmaz",
+        !opened && shells() <= before
+    );
+    ex.new_request("Deneme Haritam uygulamasını aç");
+    let opened = act!(open("Deneme Haritam"));
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    check!(
+        "kullanıcının adını söylediği kurulu uygulama açılır",
+        opened
+            && uia::foreground_process_name()
+                .is_some_and(|p| p.to_lowercase().contains("denemeharita"))
+    );
     println!("SONUC: {failed} kontrol kaldı");
 }
 

@@ -1516,7 +1516,7 @@ tıklayıp tekrar deneyin.",
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
-        self.executor.new_request();
+        self.executor.new_request(goal);
         let mut note = String::new();
         // Basit, önceden tanımlı komutlar modele sorulmadan uygulanır: API
         // anahtarı, ekran görüntüsü ve NVIDIA erişimi gerekmez. Jeton
@@ -1892,6 +1892,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     .map(|mut i| std::mem::take(&mut *i))
                     .unwrap_or_default();
                 for text in extra {
+                    // Ek istek de kullanıcının kendi sözüdür.
+                    self.executor.new_request(&format!("{goal}\n{text}"));
                     pending.push_str(&format!("\nKULLANICI EKLEDİ: {text}"));
                 }
 
@@ -2323,6 +2325,8 @@ tamam, geri alma",
                     // değişiklik görülmeden bitmiş sayılmaz (yanlış başarı).
                     let needs_change = steps.iter().any(|(ds, _, _)| {
                         ds.finish_needs_screen_change()
+                            // Listede olmayan uygulamanın geldiği ayrıca bilinmez.
+                            || matches!(ds, DiveStep::LaunchApp(a) if crate::apps::resolve(a).is_none())
                             || (reply.end && matches!(ds, DiveStep::Text(_) | DiveStep::Key(_)))
                     });
                     let summary = if reply.say.is_empty() {

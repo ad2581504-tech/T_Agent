@@ -23,7 +23,8 @@ pub trait ActionExecutor: Send + Sync {
     fn notify_move(&self, _x: f64, _y: f64) {}
 
     /// Yeni istek başlıyor: önceki isteğin izi (ör. son yazılan metin) unutulur.
-    fn new_request(&self) {}
+    /// `goal`: kullanıcının kendi cümlesi; adıyla uygulama açma buna bakar.
+    fn new_request(&self, _goal: &str) {}
 
     /// Ön plandaki pencerenin süreç adı (küçük harf, uzantısız, ör.
     /// `notepad`, `calculatorapp`). Bilinmiyorsa `None`.

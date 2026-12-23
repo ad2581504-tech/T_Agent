@@ -92,6 +92,9 @@ pub struct WindowsExecutor {
     /// Alanda görüldüğü doğrulanan son yazı (aynısını ikinci kez yazmamak için).
     /// `true`: ardından tıklama ya da tuş geldi; aynı gruptaki art arda yazı yinelemedir.
     last_typed: Mutex<Option<(String, bool)>>,
+    /// Kullanıcının kendi cümlesi: listede olmayan uygulama yalnızca burada
+    /// adı geçiyorsa açılır.
+    goal: Mutex<String>,
 }
 
 impl WindowsExecutor {
@@ -102,6 +105,7 @@ impl WindowsExecutor {
             last_click: Mutex::new(None),
             last_external: Mutex::new(None),
             last_typed: Mutex::new(None),
+            goal: Mutex::new(String::new()),
         }
     }
 
@@ -903,15 +907,25 @@ impl ActionExecutor for WindowsExecutor {
             Action::Done { summary } => Ok(done(summary.clone())),
             Action::OpenApp { app } => {
                 // Hedef her zaman izin listesinden gelir; model yol/komut veremez.
-                let Some(target) = agent_core::apps::resolve(app) else {
-                    return Ok(ActionOutcome {
-                        success: false,
-                        detail: format!(
-                            "'{app}' izin listesinde yok; bilinen anahtarlar: {}. \
-                             Başlat menüsünden açmayı deneyin.",
-                            agent_core::apps::known_keys()
-                        ),
-                    });
+                // Listede yoksa yalnızca kullanıcının adını söylediği kurulu uygulama.
+                let target = match agent_core::apps::resolve(app) {
+                    Some(t) => t,
+                    None => {
+                        let goal = self.goal.lock().map(|g| g.clone()).unwrap_or_default();
+                        let windir = std::env::var("SystemRoot").unwrap_or_default();
+                        match agent_core::apps::installed(app, &goal, &shortcuts(app), &windir) {
+                            Ok(t) => t,
+                            Err(why) => {
+                                return Ok(ActionOutcome {
+                                    success: false,
+                                    detail: format!(
+                                        "'{app}' açılmadı: {why}. Bilinen anahtarlar: {}",
+                                        agent_core::apps::known_keys()
+                                    ),
+                                })
+                            }
+                        }
+                    }
                 };
                 // Açık kalan Başlat menüsü/arama, açılan pencerenin önünde kalıp
                 // yazıyı kendine alır.
@@ -1470,7 +1484,10 @@ içeriği okunamadığı için {}, ekrandan kontrol et{extra}",
         }
     }
 
-    fn new_request(&self) {
+    fn new_request(&self, goal: &str) {
+        if let Ok(mut g) = self.goal.lock() {
+            *g = goal.to_string();
+        }
         if let Ok(mut l) = self.last_typed.lock() {
             *l = None;
         }
@@ -1567,6 +1584,61 @@ fn user_roots() -> agent_core::files::Roots {
         .into_iter()
         .filter_map(|(names, id)| known_folder(id).map(|p| (names, p)))
         .collect(),
+    }
+}
+
+/// Başlat menüsünde adı `app` olan kısayollar: (ad, hedef, parametre).
+fn shortcuts(app: &str) -> Vec<(String, String, String)> {
+    use windows::Win32::UI::Shell::{FOLDERID_CommonPrograms, FOLDERID_Programs};
+    let mut dirs: Vec<_> = [&FOLDERID_Programs, &FOLDERID_CommonPrograms]
+        .into_iter()
+        .filter_map(known_folder)
+        .collect();
+    let mut out = Vec::new();
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            // Bağlantı (junction) izlenmez: döngüye girmesin.
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                dirs.push(path);
+            } else if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("lnk"))
+            {
+                let name = path.file_stem().unwrap_or_default().to_string_lossy();
+                if agent_core::apps::same_app(&name, app) {
+                    if let Ok((target, args)) = read_shortcut(&path) {
+                        out.push((name.into_owned(), target, args));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Kısayolun gösterdiği program ve parametresi (çalıştırılmadan okunur).
+fn read_shortcut(path: &std::path::Path) -> windows::core::Result<(String, String)> {
+    use windows::core::{Interface, HSTRING};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+        STGM_READ,
+    };
+    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+    // SAFETY: arabellekler çağrı boyunca geçerli; COM bu iş parçacığında açık.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+        link.cast::<IPersistFile>()?
+            .Load(&HSTRING::from(path), STGM_READ)?;
+        let (mut target, mut args) = ([0u16; 1024], [0u16; 1024]);
+        link.GetPath(&mut target, std::ptr::null_mut(), 0)?;
+        link.GetArguments(&mut args)?;
+        let text = |b: &[u16]| {
+            let end = b.iter().position(|c| *c == 0).unwrap_or(b.len());
+            String::from_utf16_lossy(&b[..end])
+        };
+        Ok((text(&target), text(&args)))
     }
 }
 
