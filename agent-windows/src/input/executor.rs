@@ -472,25 +472,22 @@ impl Drop for ClickThrough {
     }
 }
 
+/// Noktadaki üst düzey pencere. Yüzen kutu yok sayılır: ekran görüntüsünde
+/// görünmez ve tık onun altına gider, yazı da altındaki pencereye gitmeli.
+fn window_under(x: i32, y: i32) -> HWND {
+    let _through = ClickThrough::own_window_at(x, y);
+    unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) }
+}
+
 /// Tıklanan noktadaki üst düzey pencere ön planda değilse ön plana alır.
 /// Dönen metin geçmişe yazılır (boşsa sorun yok). Öne başka bir uygulama
 /// geçtiyse ve pencere geri alınamıyorsa `Err`: tuşlar oraya giderdi.
 fn ensure_foreground_at(x: i32, y: i32) -> std::result::Result<Option<String>, String> {
     unsafe {
-        let target = WindowFromPoint(POINT { x, y });
-        if target.is_invalid() {
-            return Ok(None);
-        }
-        let root = GetAncestor(target, GA_ROOT);
+        let root = window_under(x, y);
         let fg = GetForegroundWindow();
         // Görev çubuğundan açılan uygulama öndedir; çubuğa yazılmaz.
-        if root.is_invalid()
-            || root == fg
-            || matches!(
-                uia::window_class(root).as_str(),
-                "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
-            )
-        {
+        if root.is_invalid() || root == fg || uia::window_class(root).contains("TrayWnd") {
             return Ok(None);
         }
         if uia::bring_to_front(root) {
@@ -573,8 +570,8 @@ fn edits_text(keys: &[String]) -> bool {
     )
 }
 
-/// Noktada `window` yerine başka bir pencere mi duruyor?
-fn covered(window: isize, app: u32, x: f64, y: f64) -> bool {
+/// Noktada `window` yerine duran başka pencere.
+fn covered(window: isize, app: u32, x: f64, y: f64) -> Option<HWND> {
     let target = HWND(window as *mut core::ffi::c_void);
     unsafe {
         let pid = |h| {
@@ -582,11 +579,7 @@ fn covered(window: isize, app: u32, x: f64, y: f64) -> bool {
             GetWindowThreadProcessId(h, Some(&mut pid));
             pid
         };
-        let point = POINT {
-            x: x.round() as i32,
-            y: y.round() as i32,
-        };
-        let front = GetAncestor(WindowFromPoint(point), GA_ROOT);
+        let front = window_under(x.round() as i32, y.round() as i32);
         // Aynı sürecin öndeki penceresi çoğu kez menü ya da iletişim kutusudur;
         // mağaza uygulamaları ile klasörler ise tek süreçte ayrı pencerelerdir.
         let separate = matches!(
@@ -596,13 +589,18 @@ fn covered(window: isize, app: u32, x: f64, y: f64) -> bool {
         // Başlık çubuğu olmayan pencere açılır liste, menü ya da ipucudur ve
         // çoğu kez öğenin kendisini taşır; öne alma onu kapatırdı.
         let captioned = GetWindowLongPtrW(front, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0;
-        // Kendi kutumuz tıklama anında geçirgendir.
-        !front.is_invalid()
+        let covers = !front.is_invalid()
             && front != target
             && captioned
             && pid(front) != std::process::id()
-            && (separate || ![pid(target), app].contains(&pid(front)))
+            && (separate || ![pid(target), app].contains(&pid(front)));
+        covers.then_some(front)
     }
+}
+
+fn on_taskbar(x: f64, y: f64) -> bool {
+    let root = window_under(x.round() as i32, y.round() as i32);
+    uia::window_class(root).contains("TrayWnd")
 }
 
 /// Tıklanacak öğe başka uygulamanın penceresi altındaysa penceresini öne alır;
@@ -616,19 +614,35 @@ async fn raise_covered(
     let Some((window, app)) = id.and_then(|id| uia::element_window(id, x, y)) else {
         return Ok("");
     };
-    if !covered(window, app, x, y) {
+    if covered(window, app, x, y).is_none() {
         return Ok("");
     }
-    uia::bring_to_front(HWND(window as *mut core::ffi::c_void));
-    tokio::time::sleep(Duration::from_millis(150)).await;
-    if covered(window, app, x, y) {
-        return Err(
-            "öğe başka bir pencerenin altında ve penceresi öne alınamadı; tıklanmadı. \
-Önce o pencereye geç"
-                .into(),
-        );
+    // HWND bekleme sınırını geçemez (`Send` değil).
+    let target = || HWND(window as *mut core::ffi::c_void);
+    uia::bring_to_front(target());
+    // Simge durumundan dönen pencere canlandırma bitince yerine gelir.
+    for _ in 0..6 {
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        if covered(window, app, x, y).is_none() {
+            return Ok(" (arkadaki penceresi öne alındı)");
+        }
     }
-    Ok(" (arkadaki penceresi öne alındı)")
+    let Some(front) = covered(window, app, x, y) else {
+        return Ok("");
+    };
+    let front = uia::process_of(front);
+    // Masaüstü öne alınamaz; simgesi ancak pencereler çekilince tıklanır.
+    Err(if uia::is_desktop(target()) {
+        format!(
+            "öğe masaüstünde ve {front} penceresinin altında; tıklanmadı. Masaüstündeki \
+bir şey gerekiyorsa önce win+d, yoksa öndeki {front} penceresinin öğesini seç"
+        )
+    } else {
+        format!(
+            "öğe {front} penceresinin altında ve kendi penceresi öne alınamadı; tıklanmadı. \
+Önce o pencereye geç ya da öndeki pencerenin öğesini seç"
+        )
+    })
 }
 
 fn done(detail: impl Into<String>) -> ActionOutcome {
@@ -1082,7 +1096,20 @@ impl ActionExecutor for WindowsExecutor {
                     }
                 };
                 self.animate_to(*x, *y).await?;
+                let front = uia::foreground_handle();
+                let taskbar = on_taskbar(*x, *y);
                 self.click(*button).await?;
+                let mut raised = raised.to_string();
+                if taskbar && matches!(button, MouseButton::Left) {
+                    // Zaten önde olan uygulamanın simgesine tık onu küçültür.
+                    tokio::time::sleep(Duration::from_millis(350)).await;
+                    if uia::restore_if_minimized(front) {
+                        raised.push_str(
+                            "; uygulama zaten öndeydi, tık onu küçülttü ve pencere geri açıldı. \
+Simgesine yeniden tıklama",
+                        );
+                    }
+                }
                 self.set_last_click(matches!(button, MouseButton::Left).then_some((*x, *y)));
                 let label = match button {
                     MouseButton::Left => "sol",
@@ -1094,6 +1121,16 @@ impl ActionExecutor for WindowsExecutor {
                 )))
             }
             Action::DoubleClick { x, y, element_id } => {
+                // Görev çubuğunda ikinci tık, açılan pencereyi küçültürdü.
+                if on_taskbar(*x, *y) {
+                    let once = Action::Click {
+                        x: *x,
+                        y: *y,
+                        button: MouseButton::Left,
+                        element_id: element_id.clone(),
+                    };
+                    return self.execute(&once).await;
+                }
                 let raised = match raise_covered(element_id.as_deref(), *x, *y).await {
                     Ok(note) => note,
                     Err(detail) => {
@@ -1346,7 +1383,8 @@ uygulamalara da yazılamaz){extra}"
                     ))),
                     TypeCheck::Unknown => Ok(done(format!(
                         "{count} karakter gönderildi; UYARI: odaktaki öğe ({label}) metin \
-içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et{extra}"
+içeriği okunamadığı için {}, ekrandan kontrol et{extra}",
+                        agent_core::dive::TEXT_UNREAD
                     ))),
                 }
             }

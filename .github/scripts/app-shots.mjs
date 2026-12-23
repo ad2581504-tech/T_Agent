@@ -3,7 +3,7 @@
 // elenmez; sonuçlar olduğu gibi yazılır.
 import { chromium } from 'playwright-core';
 import { execFile } from 'node:child_process';
-import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const OUT = 'shots';
 // TR-WinBench'in kum havuzuyla aynı klasör.
@@ -17,7 +17,7 @@ writeFileSync(DIR + '\\Dilekce\\sablon.txt',
   'Sayın Yetkili,\r\nBen [AD SOYAD], 5 Mayıs günü için izin rica ediyorum.\r\nSaygılarımla');
 
 // TR-WinBench'in "yeni" setinden, metni değişmeden.
-const TASKS = [
+const DEMO = [
   ['y-np-01', 'Not Defteri\'ne şunu not alır mısın: "Diş randevusu perşembe 14.30". Kaydetmene gerek yok'],
   ['y-fs-01', `${DIR}\\Evrak klasörünün içine "Sigorta" ve "Okul" diye iki ayrı klasör aç`],
   ['y-calc-03', 'Hesap Makinesi\'nde 7450 liraya yüzde 20 KDV ekle, çıkan tutarı 6 taksite böl. Aylık taksit tutarı ekranda görünsün'],
@@ -25,6 +25,14 @@ const TASKS = [
   ['y-set-02', 'Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar\'da depolama sayfasını aç'],
   ['y-np-06', `${DIR}\\Dilekce\\sablon.txt dosyasını Not Defteri'nde aç, [AD SOYAD] yazan yere "Elif Karaca" yaz ve aynı klasöre elif.txt adıyla farklı kaydet. sablon.txt olduğu gibi kalsın`],
 ];
+// Öğrencinin bilgisayarında tutmayan görevlerin sanal makinedeki karşılığı.
+// Yalnızca hata ayıklama: sonuçları raporun oranlarına girmez.
+const PC = [1, 2, 3].flatMap((i) => [
+  [`opera-${i}`, 'Opera\'yı aç ve "gemini" diye arat'],
+  [`vscode-${i}`, 'VS Code\'u aç'],
+  [`firefox-${i}`, 'Firefox\'u aç'],
+]);
+const TASKS = process.env.SET === 'pc' ? PC : DEMO;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (s) => { console.log(s); appendFileSync(OUT + '/sonuc.txt', s + '\n'); };
@@ -55,7 +63,7 @@ if (await page.getByRole('button', { name: 'Sonraki' }).count()) {
 
 for (const [id, goal] of TASKS) {
   // Dil değişince kendiliğinden açılan WSL penceresi görevle ilgisizdir.
-  await ps("Get-Process -EA SilentlyContinue wsl,WindowsTerminal,OpenConsole,Notepad,CalculatorApp,SystemSettings,msedge | Stop-Process -Force");
+  await ps("Get-Process -EA SilentlyContinue wsl,WindowsTerminal,OpenConsole,Notepad,CalculatorApp,SystemSettings,msedge,opera,Code,firefox | Stop-Process -Force");
   await sleep(2000);
   await page.keyboard.press('Escape');
   const fresh = page.getByRole('button', { name: /Yeni (görev|sohbet)/ });
@@ -96,7 +104,11 @@ for (const [id, goal] of TASKS) {
     await sleep(1200);
   }
   await desktop(`${id}-4-uygulama`);
+  writeFileSync(`${OUT}/${id}-adimlar.txt`, await page.locator('body').innerText());
   await page.screenshot({ path: `${OUT}/${id}-4-pencere.png` }).catch(() => {});
 }
 log('Dosyalar: ' + (await ps(`Get-ChildItem ${DIR} -Recurse | ForEach-Object { $_.FullName; if (-not $_.PSIsContainer) { '   ' + ((Get-Content $_.FullName -Encoding UTF8) -join ' / ') } }`)));
+for (const f of ['audit.jsonl', 'makrolar.json']) {
+  try { copyFileSync(`${process.env.APPDATA}\\com.tubitak.bilgisayar-kullanicisi\\${f}`, `${OUT}/${f}`); } catch (e) { log(`${f}: ${e.code}`); }
+}
 process.exit(0);

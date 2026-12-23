@@ -2206,9 +2206,26 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 let mut turn_keys = Vec::new();
                 let mut last_was_click = false;
                 let mut all_ok = !steps.is_empty() && results.is_empty();
+                let mut unread = false;
                 for (ds, step, ok) in steps.iter_mut() {
                     if self.kill.is_active() {
                         break 'run Err(AgentError::Killed);
+                    }
+                    // Okunamayan alana yazılan metin görülmeden gönderilmez.
+                    // Hesap Makinesi'nde Enter yalnızca "=" demektir.
+                    if unread
+                        && !app.eq_ignore_ascii_case("calculatorapp")
+                        && matches!(&step.action, Action::PressKeys { keys }
+                            if keys.iter().any(|k| k.eq_ignore_ascii_case("enter")))
+                    {
+                        all_ok = false;
+                        look = true;
+                        results.push(
+                            "NOT: enter basılmadı; yazdığın metin alanda okunamadı. Görüntüye bak: \
+tam yazıldıysa yalnızca enter'a bas, eksikse düzelt."
+                                .into(),
+                        );
+                        break;
                     }
                     let key = action_key(&step.action);
                     if let Some(k) = &key {
@@ -2263,6 +2280,7 @@ tamam, geri alma",
                                 );
                             }
                             results.push(result);
+                            unread = detail.contains(dive::TEXT_UNREAD);
                             if is_keyboard
                                 && (detail.contains(dive::TEXT_NOT_SEEN)
                                     || detail.contains(dive::TEXT_LEFTOVER))
@@ -4429,6 +4447,32 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn enter_waits_for_a_look_when_the_typed_text_cannot_be_read() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"type":"gemini"},{"key":"enter"}],"end":true}"#,
+            r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#,
+        ]);
+        *executor.detail.lock().unwrap() = Some(format!(
+            "6 karakter gönderildi; {}",
+            crate::dive::TEXT_UNREAD
+        ));
+        assert!(rt.run_goal("gemini arat".into()).await.is_err());
+        let actions = executor.actions.lock().unwrap();
+        assert!(
+            matches!(actions[..], [Action::TypeText { .. }]),
+            "{actions:?}"
+        );
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(image_count(&requests[1]), 1);
+        assert!(requests[1]
+            .messages
+            .last()
+            .unwrap()
+            .text()
+            .contains("enter basılmadı"));
+    }
+
+    #[tokio::test]
     async fn keyboard_delete_waits_for_consent() {
         let (rt, _p, executor, mut rx) = dive_runtime(vec![r#"{"a":[{"key":"delete"}]}"#]);
         let rt = Arc::new(rt);
@@ -4560,7 +4604,7 @@ mod tests {
 
     #[tokio::test]
     async fn macro_with_a_wrong_result_is_dropped_and_the_task_goes_on() {
-        let (rt, provider, executor, _rx) = dive_runtime(vec![
+        let (rt, _p, executor, _rx) = dive_runtime(vec![
             r#"{"a":[{"open":"notepad"},{"key":"ctrl+s"}],"end":true}"#,
             r#"{"a":[],"end":true}"#,
             // İkinci istek: kayıtlı yol yürür, son kontrol sonucu görmez.

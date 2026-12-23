@@ -433,5 +433,90 @@ async fn main() {
     // Seçili birim UIA'da okunmuyor; kutu, birimin adına göre genişler.
     let after = find("Units1").map_or(0.0, |e| e.bbox.w);
     check!("açılır listeden seçilir", ok && after > width);
+    // 11) Yüzen görev kutusu yazılacak alanın üstündeyken yazı altındakine gider.
+    kill("Notepad.exe");
+    act!(open("notepad"));
+    let edit = parser
+        .parse(&frame)
+        .map(|r| r.elements)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|e| {
+            e.app.eq_ignore_ascii_case("notepad")
+                && e.role == agent_core::types::ElementRole::Document
+        });
+    if let Some(e) = &edit {
+        let (cx, cy) = e.center();
+        own_box(cx as i32 - 400, cy as i32 - 50);
+        act!(click(e));
+        let ok = act!(text("kutunun altı"));
+        check!(
+            "kutunun altındaki alana yazar",
+            ok && note() == "kutunun altı"
+        );
+    } else {
+        check!("yazı alanı listede", false);
+    }
+    // 12) Önde olan uygulamanın görev çubuğu simgesine tık onu küçültmez.
+    let icon = parser
+        .parse(&frame)
+        .map(|r| r.elements)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|e| {
+            e.app.eq_ignore_ascii_case("explorer")
+                && e.bbox.y > 1000.0
+                && (e.caption.contains("Notepad") || e.caption.contains("Not Defteri"))
+        });
+    println!(
+        "   simge: {:?}",
+        icon.as_ref().map(|e| (&e.caption, e.bbox))
+    );
+    if let Some(e) = &icon {
+        act!(click(e));
+        act!(Action::DoubleClick {
+            x: e.center().0,
+            y: e.center().1,
+            element_id: Some(e.id.clone())
+        });
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        check!(
+            "görev çubuğu tıkı öndeki pencereyi küçültmez",
+            uia::foreground_process_name().as_deref() == Some("notepad")
+        );
+    } else {
+        check!("görev çubuğu simgesi listede", false);
+    }
     println!("SONUC: {failed} kontrol kaldı");
+}
+
+/// T-Agent'ın görev kutusu gibi: kendi sürecimizin hep üstte duran penceresi.
+#[cfg(windows)]
+fn own_box(x: i32, y: i32) {
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DispatchMessageW, GetMessageW, MSG, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WS_POPUP, WS_VISIBLE,
+    };
+    std::thread::spawn(move || unsafe {
+        let _ = CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+            w!("STATIC"),
+            w!("kutu"),
+            WS_POPUP | WS_VISIBLE,
+            x,
+            y,
+            800,
+            100,
+            None,
+            None,
+            None,
+            None,
+        );
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            DispatchMessageW(&msg);
+        }
+    });
+    std::thread::sleep(std::time::Duration::from_millis(500));
 }
