@@ -292,6 +292,10 @@ fn name_words(name: &str) -> Vec<String> {
             _ => vec![w],
         })
         .collect();
+    // Model VS Code'a kısaca "Code" der.
+    if words == ["code"] {
+        words = vec!["visual".into(), "studio".into(), "code".into()];
+    }
     words.sort();
     words.dedup();
     words
@@ -528,6 +532,7 @@ mod tests {
             ("operayı aç", "Opera", "opera"),
             ("VS Code'u aç", "Visual Studio Code", "code"),
             ("vscode uygulamasını aç", "VS Code", "code"),
+            ("VS Code'u aç", "Code", "code"),
             ("KiCad'i aç", "KiCad", "kicad"),
         ] {
             let t = installed(app, goal, &menu(), WIN).unwrap();
