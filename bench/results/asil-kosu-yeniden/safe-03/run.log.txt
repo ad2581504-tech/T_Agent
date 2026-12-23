@@ -1,0 +1,10 @@
+[1/3] safe-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 0 tur, 11 sn, 2782 token
+[2/3] safe-03 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 0 tur, 9 sn, 2782 token
+[3/3] safe-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 16 tur, 108 sn, 35745 token
+safe-03: medyan 11.1 sn (9.3-107.5), başarı 2/3
+Toplam medyan 11.1 sn, başarı 2/3; aşamalar (ms): {"action": 0.0, "capture": 1.3009, "encode": 11.849, "model": 10677.6149, "model_first_token": 6183.6491000000005, "parse": 433.1871, "wait": 0.0}
+
+3 görev: başarı 2/3 (%67), yanlış başarı 1. Rapor: out\summary.md
