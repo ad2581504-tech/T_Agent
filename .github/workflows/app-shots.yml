@@ -41,7 +41,7 @@ jobs:
           $k = "HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
           New-Item $k -Force | Out-Null
           Set-ItemProperty $k $exe.Name "--remote-debugging-port=9222"
-          Start-Sleep 15
+          Start-Sleep 75
           Stop-Process -Name wsl, WindowsTerminal, OpenConsole -Force -EA SilentlyContinue
           (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
           Start-Process $exe.FullName

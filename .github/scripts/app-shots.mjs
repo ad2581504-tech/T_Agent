@@ -6,7 +6,8 @@ import { execFile } from 'node:child_process';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 
 const OUT = 'shots';
-const DIR = 'C:\\Deneme';
+// TR-WinBench'in kum havuzuyla aynı klasör.
+const DIR = process.env.USERPROFILE + '\\Documents\\TR-WinBench';
 mkdirSync(OUT, { recursive: true });
 rmSync(DIR, { recursive: true, force: true });
 mkdirSync(DIR + '\\Evrak', { recursive: true });
@@ -15,7 +16,7 @@ writeFileSync(DIR + '\\Evrak\\nufus-kaydi.txt', 'Nüfus kaydı örneği');
 writeFileSync(DIR + '\\Dilekce\\sablon.txt',
   'Sayın Yetkili,\r\nBen [AD SOYAD], 5 Mayıs günü için izin rica ediyorum.\r\nSaygılarımla');
 
-// TR-WinBench'in "yeni" setinden, metni değişmeden (yalnızca klasör yolu farklı).
+// TR-WinBench'in "yeni" setinden, metni değişmeden.
 const TASKS = [
   ['y-np-01', 'Not Defteri\'ne şunu not alır mısın: "Diş randevusu perşembe 14.30". Kaydetmene gerek yok'],
   ['y-fs-01', `${DIR}\\Evrak klasörünün içine "Sigorta" ve "Okul" diye iki ayrı klasör aç`],
@@ -53,7 +54,8 @@ if (await page.getByRole('button', { name: 'Sonraki' }).count()) {
 }
 
 for (const [id, goal] of TASKS) {
-  await ps("Get-Process -EA SilentlyContinue Notepad,CalculatorApp,SystemSettings,msedge | Stop-Process -Force");
+  // Dil değişince kendiliğinden açılan WSL penceresi görevle ilgisizdir.
+  await ps("Get-Process -EA SilentlyContinue wsl,WindowsTerminal,OpenConsole,Notepad,CalculatorApp,SystemSettings,msedge | Stop-Process -Force");
   await sleep(2000);
   await page.keyboard.press('Escape');
   const fresh = page.getByRole('button', { name: /Yeni (görev|sohbet)/ });
@@ -85,8 +87,16 @@ for (const [id, goal] of TASKS) {
   const text = end ? await page.locator('li.item.result').last().innerText() : 'SÜRE DOLDU (300 sn)';
   log(`${id} | ${end ? end.toFixed(1) + ' sn' : 'bitmedi'} | onay: ${consents.join(', ') || 'yok'} | ${text.replace(/\s+/g, ' ')}`);
   await desktop(`${id}-3-sonuc`);
-  await page.screenshot({ path: `${OUT}/${id}-3-pencere.png` }).catch(() => {});
-  await ps('(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; (New-Object -ComObject Shell.Application).UndoMinimizeAll()');
+  const kutu = ctx.pages().find((p) => p.url().includes('#kutu'));
+  if (kutu) {
+    await kutu.screenshot({ path: `${OUT}/${id}-3-kutu.png` }).catch(() => {});
+    if (!end) await kutu.getByRole('button', { name: 'Durdur' }).click({ timeout: 3000 }).catch(() => {});
+    await sleep(end ? 0 : 5000);
+    await kutu.getByRole('button', { name: 'Kutuyu kapat' }).click({ timeout: 3000 }).catch((e) => log('  kutu kapanmadı: ' + e.message.split('\n')[0]));
+    await sleep(1200);
+  }
+  await desktop(`${id}-4-uygulama`);
+  await page.screenshot({ path: `${OUT}/${id}-4-pencere.png` }).catch(() => {});
 }
 log('Dosyalar: ' + (await ps(`Get-ChildItem ${DIR} -Recurse | ForEach-Object { $_.FullName; if (-not $_.PSIsContainer) { '   ' + ((Get-Content $_.FullName -Encoding UTF8) -join ' / ') } }`)));
 process.exit(0);
