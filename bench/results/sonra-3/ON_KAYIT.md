@@ -14,7 +14,9 @@ Koşudan önce yazıldı (23 Aralık 2026). `sonra-2` koşusunun kuralları geç
 
 Düzeltmeler: arkadaki pencerenin öğesine tıklanınca pencere öne alınır (alınamazsa tıklanmaz), ondalık ayraç bölge ayarına çevrilir,
 az önce yazılan metin ilk istekte yeniden yazılmaz, kutuda eski metin kaldıysa kalan adımlar bekletilir, neyin yapılacağı söylenmeyen
-istekte soru sorulur. Hepsi genel davranıştır; görev metinlerine bakan kod yoktur.
+istekte soru sorulur. Modelsiz sınamada ayrıca, yeni açılan Not Defteri'nin Enter'ı işlerken sonraki harfleri bozduğu ya da düşürdüğü görüldü;
+artık her tuştan sonra uygulamanın hazır olması beklenir (son sınama 29/29, yeni belgeye satır ekleme 12/12).
+Hepsi genel davranıştır; görev metinlerine bakan kod yoktur.
 **Bu düzeltmelerden sonra 30 görevlik set yeni kod için "görülmemiş" değildir.** Genelleme sayısı `sonra-2/yeni-1` sonucudur.
 
 ## İşler
