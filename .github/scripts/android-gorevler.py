@@ -189,14 +189,23 @@ def old_calendar_form():
     sh(f"am start -a android.intent.action.INSERT -d content://com.android.calendar/events --es title eski_form --el beginTime {int(time.time() - 86400) * 1000}")
     time.sleep(6)
     print("eski form: " + front())
+    # Android 8 takvimi, ana ekrana dönülünce yarım formu kendisi kaydediyor: görevden önceki sayı tutulur.
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(4)
+    old_calendar_form.saved = events().count("eski_form")
+    print(f"görevden önce kendiliğinden kaydedilen eski form: {old_calendar_form.saved}")
+
+
+def events():
+    return sh("content query --uri content://com.android.calendar/events --projection title:dtstart")
 
 
 def event_on_friday(where):
-    raw = sh("content query --uri content://com.android.calendar/events --projection title:dtstart")
+    raw = events()
     print(raw)
     m = re.search(r"title=doktor randevusu, dtstart=(\d+)", raw)
     start = m and time.gmtime(int(m[1]) / 1000 + 3 * 3600)  # Türkiye saati
-    return bool(m) and (start.tm_wday, start.tm_hour, start.tm_min) == (4, 15, 0) and "eski_form" not in raw
+    return bool(m) and (start.tm_wday, start.tm_hour, start.tm_min) == (4, 15, 0) and raw.count("eski_form") == old_calendar_form.saved
 
 
 def site(host):
