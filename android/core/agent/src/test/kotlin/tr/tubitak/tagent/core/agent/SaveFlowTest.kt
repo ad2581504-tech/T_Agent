@@ -7,11 +7,15 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
 import tr.tubitak.tagent.core.model.Action
 import tr.tubitak.tagent.core.model.AgentEvent
 import tr.tubitak.tagent.core.model.AgentState
 import tr.tubitak.tagent.core.model.ConsentDecision
+import tr.tubitak.tagent.core.model.ScrollDirection
 import tr.tubitak.tagent.core.model.StepInfo
 import tr.tubitak.tagent.core.model.StepStatus
 
@@ -79,21 +83,56 @@ class SaveFlowTest {
 
     @Test
     fun `xiaomi alarm editor is saved after consent and checked`() = runTest {
-        val phone = Phone()
-        phone.onExecute = { a ->
-            when (a) {
-                is FastAction.SetAlarm -> if (a.showUi) phone.front = alarmEditor
-                is FastAction.OpenApp -> phone.front = alarmList(on = false).copy(elements = emptyList())
-                else -> Unit
-            }
-            FastOutcome(true)
-        }
+        val phone = Phone().apply { onExecute = { if (it is FastAction.SetAlarm) front = alarmEditor; FastOutcome(true) } }
         phone.onPerform = { if (it == Action.Tap(elementId = "2")) phone.front = alarmList(on = true) }
         val (events, _) = run(phone, "Yarın sabah 7'ye alarm kur")
         assertThat(events.asked()).containsExactly("07:00 alarmını kaydedeyim mi?")
         assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"))
         assertThat(events.end().result.verified).isTrue()
         assertThat(events.end().result.summaryTr).contains("kuruldu")
+    }
+
+    private fun oneAlarm(time: String) = screen(clockApp, label(1, time), UiElement(2, "Anahtar", "", checked = true, clickable = true, left = 900, right = 1000, top = 670, bottom = 730))
+
+    /** 23 Aralık telefon testi: telefon alarmı sessizce kurdu, liste ilk ekranda göstermedi; onay sorulup ikincisi kaydedildi. */
+    @Test
+    fun `an alarm already set below the first screen is found without asking to save it again`() = runTest {
+        val phone = Phone().apply { onExecute = { if (it is FastAction.OpenApp) front = oneAlarm("05:00"); FastOutcome(true) } }
+        phone.onPerform = { if (it == Action.Scroll(ScrollDirection.Down)) phone.front = alarmList(on = true) }
+        val (events, _) = run(phone, "Yarın sabah 7'ye alarm kur")
+        assertThat(events.asked()).isEmpty()
+        assertThat(phone.executed.filterIsInstance<FastAction.SetAlarm>()).hasSize(1)
+        assertThat(events.end().result.verified).isTrue()
+    }
+
+    @Test
+    fun `the question is asked only when the whole list has no such alarm`() = runTest {
+        fun phone(list: ScreenObservation) = Phone().apply {
+            onExecute = { front = if (it is FastAction.SetAlarm && it.showUi) alarmEditor else list; FastOutcome(true) }
+            onPerform = { if (it is Action.Tap) front = alarmList(on = true) }
+        }
+        val absent = phone(oneAlarm("05:00"))
+        val (events, _) = run(absent, "Yarın sabah 7'ye alarm kur")
+        assertThat(events.asked()).containsExactly("07:00 alarmını kaydedeyim mi?")
+        assertThat(events.end().result.verified).isTrue()
+        // Liste okunamadı: alarm kurulmuş olabilir, sorulmaz.
+        val unreadable = phone(screen(clockApp, label(1, "Alarm")))
+        val (events2, _) = run(unreadable, "Yarın sabah 7'ye alarm kur")
+        assertThat(events2.asked()).isEmpty()
+        assertThat(events2.end().result.verified).isFalse()
+    }
+
+    @Test
+    fun `an old alarm editor left open is never saved`() = runTest {
+        val old = screen(clockApp, button(1, "", 110, 320), button(2, "", 980, 320), label(3, "06"), label(4, "30"))
+        val phone = Phone().apply { onExecute = { front = old; FastOutcome(true) } }
+        val (events, _) = run(phone, "Yarın sabah 7'ye alarm kur")
+        assertThat(events.asked()).isEmpty()
+        assertThat(phone.performed).isEmpty()
+        assertThat(events.end().state).isEqualTo(AgentState.Failed)
+        assertThat(AlarmRows.editsOther(alarmEditor, 7, 0)).isFalse()
+        assertThat(AlarmRows.editsOther(screen(clockApp, label(1, "7:00 AM")), 19, 0)).isTrue()
+        assertThat(AlarmRows.editsOther(screen(clockApp, label(1, "Alarm in 11 hours 23 minutes")), 7, 0)).isFalse()
     }
 
     @Test
@@ -118,10 +157,15 @@ class SaveFlowTest {
 
     // ---- Takvim ----
     private val goalCal = "Takvime cuma günü saat 15'e doktor randevusu ekle"
-    private val calEditor = screen(
+    /** Test saati 1 Ocak 1970; "cuma"nın kaç gün sonra olduğu ise testin çalıştığı güne bağlıdır. */
+    private val eventDay = LocalDate.of(1970, 1, 1).plusDays((FastPath.match(goalCal)!!.action as FastAction.CalendarEvent).dayOffset.toLong())
+    private fun at(day: LocalDate, time: String) = day.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.US)) + " " + time
+    private fun calForm(title: String, date: String) = screen(
         "com.xiaomi.calendar", button(1, "", 110, 190, hint = "Cancel"), button(2, "", 980, 190, hint = "OK"),
-        UiElement(3, "Yazı alanı", "doktor randevusu", editable = true, clickable = true, top = 600, bottom = 700, right = 900),
+        UiElement(3, "Yazı alanı", title, editable = true, clickable = true, top = 600, bottom = 700, right = 900),
+        label(4, "From", 1100), label(5, date, 1101), label(6, "To", 1200), label(7, at(eventDay, "16:00"), 1201), label(8, "(GMT+3:00) Istanbul", 2000),
     )
+    private val calEditor = calForm("doktor randevusu", at(eventDay, "15:00"))
 
     @Test
     fun `calendar event is saved after consent and seen in the calendar`() = runTest {
@@ -139,20 +183,62 @@ class SaveFlowTest {
     }
 
     @Test
-    fun `calendar editor scrolled past its title is still saved`() = runTest {
+    fun `calendar editor scrolled past its title is scrolled back before saving`() = runTest {
         val phone = Phone()
         phone.onExecute = { a ->
-            phone.front = if (a is FastAction.CalendarEvent) {
-                screen("com.android.calendar", button(1, "CANCEL", 200, 200), button(2, "DONE", 800, 200), UiElement(3, "Yazı alanı", "", hint = "Guests", editable = true, top = 900, bottom = 990))
-            } else {
-                screen("com.android.calendar", label(1, "doktor randevusu, 3 PM"))
-            }
+            phone.front = if (a is FastAction.CalendarEvent) calEditor.copy(elements = calEditor.elements.map { if (it.id == 3) it.copy(text = "", hint = "Guests") else it }) else screen("com.xiaomi.calendar", label(1, "doktor randevusu, 3 PM"))
             FastOutcome(true)
         }
-        phone.onPerform = { phone.front = home }
+        phone.onPerform = { phone.front = if (it is Action.Scroll) calEditor else home }
         val (events, _) = run(phone, goalCal)
-        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"))
+        assertThat(phone.performed).containsExactly(Action.Scroll(ScrollDirection.Up), Action.Tap(elementId = "2")).inOrder()
         assertThat(events.end().result.verified).isTrue()
+    }
+
+    /** 23 Aralık telefon testi: dünden açık kalan form öne geldi; kart 25 Aralık dedi, 22 Aralık'a kaydedildi. */
+    @Test
+    fun `an old calendar form left open is never saved`() = runTest {
+        val forms = listOf(
+            calForm("cuma günü doktor randevusunu", at(eventDay.minusDays(3), "15:00")), // telefondaki durum
+            calForm("doktor randevusu", at(eventDay.minusDays(3), "15:00")),
+            calForm("doktor randevusu", at(eventDay, "17:00")),
+            calForm("cuma günü doktor randevusunu", at(eventDay, "15:00")),
+            calForm("doktor randevusu", "okunamayan tarih"),
+        )
+        for (form in forms) {
+            val phone = Phone().apply { onExecute = { front = form; FastOutcome(true) } }
+            val (events, _) = run(phone, goalCal)
+            assertThat(events.asked()).isEmpty()
+            assertThat(phone.performed.filterIsInstance<Action.Tap>()).isEmpty()
+            assertThat(events.end().state).isEqualTo(AgentState.Failed)
+            assertThat(events.end().result.summaryTr).contains("Takvime kaydetmedim")
+        }
+    }
+
+    @Test
+    fun `a calendar form that changes while the question is open is not saved`() = runTest {
+        val phone = Phone().apply { onExecute = { front = calEditor; FastOutcome(true) } }
+        val events = mutableListOf<AgentEvent>()
+        val flow = SaveFlow(phone, phone, { _, _ -> false }, clock = { NOON + currentTime })
+        flow.run(FastPath.match(goalCal)!!, KillSwitch()) { }.collect { e ->
+            events += e
+            if (e is AgentEvent.ConsentRequested) {
+                phone.front = calForm("doktor randevusu", at(eventDay.plusDays(1), "15:00"))
+                flow.resolveConsent(e.request.id, ConsentDecision.Approve)
+            }
+        }
+        assertThat(phone.performed.filterIsInstance<Action.Tap>()).isEmpty()
+        assertThat(events.end().state).isEqualTo(AgentState.Failed)
+    }
+
+    @Test
+    fun `dates of calendar forms are read in turkish and english`() {
+        val day = LocalDate.of(2026, 12, 25)
+        for (t in listOf("Fri, Dec 25, 2026 15:00", "Fri, Dec 25", "25 Ara 2026 Cum 15:00", "25 Aralık 2026 Cuma", "Cum, 25 Ara", "25.12.2026", "12/25/2026", "25/12/2026", "2026-12-25", "Başlangıç: 25 Aralık 15:00 – 26 Aralık 16:00")) {
+            assertThat(EventForm.isDay(t, day)).isTrue()
+        }
+        for (t in listOf("Tue, Dec 22, 2026 15:00", "25 Kasım 2026", "25 Ara 2025", "22.12.2026", "24 Aralık – 25 Aralık")) assertThat(EventForm.isDay(t, day)).isFalse()
+        for (t in listOf("From", "10 mins before", "15:00", "December 2026", "")) assertThat(EventForm.isDay(t, day)).isNull()
     }
 
     @Test
@@ -291,7 +377,7 @@ class SaveFlowTest {
         val list = ScreenObservation(clockApp, null, row(1, "06:00", true, 600) + corners, 1080, 2400)
         val phone = Phone().apply { onExecute = { front = list; FastOutcome(true) } }
         val (events, _) = run(phone, "Saat 7'ye alarm kur")
-        assertThat(phone.performed).isEmpty()
+        assertThat(phone.performed.filterIsInstance<Action.Tap>()).isEmpty()
         assertThat(events.end().result.verified).isFalse()
     }
 
@@ -315,6 +401,17 @@ class SaveFlowTest {
         val good = Phone().apply { onExecute = { front = editor; FastOutcome(true) } }
         good.onPerform = { if (good.performed.size == 2) good.front = screen("com.miui.notes", label(1, text)) }
         assertThat(run(good, "notlara '$text' yaz").first.end().result.verified).isTrue()
+        // Liste başka bir klasörde açıldı: "All"a geçilince not görünür (23 Aralık telefon testi).
+        val folder = Phone()
+        folder.onExecute = { folder.front = if (it is FastAction.NewNote) editor else screen("com.miui.notes", button(5, "All", 100, 300), label(6, "No notes here yet")); FastOutcome(true) }
+        folder.onPerform = { folder.front = if (it is Action.Tap) screen("com.miui.notes", button(5, "All", 100, 300), label(1, text)) else home }
+        assertThat(run(folder, "notlara '$text' yaz").first.end().result.verified).isTrue()
+        assertThat(folder.performed).containsExactly(Action.Back, Action.Tap(elementId = "5")).inOrder()
+        // Açık kalmış eski bir notun içinde aynı söz geçiyor: o not kaydedilmez.
+        val old = Phone().apply { onExecute = { front = editor.copy(elements = editor.elements.map { it.copy(text = "pazar: süt al, çay al") }); FastOutcome(true) } }
+        val (oldEvents, oldHandedOff) = run(old, "notlara '$text' yaz")
+        assertThat(oldEvents.asked()).isEmpty()
+        assertThat(oldHandedOff).isTrue()
         // Uygulama seçme penceresi not ekranı değildir.
         val chooser = Phone().apply { onExecute = { front = editor.copy(packageName = "com.android.intentresolver"); FastOutcome(true) } }
         val (events, handedOff) = run(chooser, "notlara '$text' yaz")

@@ -1,6 +1,7 @@
 package tr.tubitak.tagent.app
 
 import android.app.Application
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -27,5 +28,15 @@ class FastActionIntentTest {
         val (first, second) = shadowOf(app).nextStartedActivity to shadowOf(app).nextStartedActivity
         assertThat(first.action).isEqualTo(second.action)
         assertThat(first.filterEquals(second)).isFalse()
+        // Kaydedilmeden açık kalmış form öne gelmesin.
+        assertThat(first.flags and Intent.FLAG_ACTIVITY_MULTIPLE_TASK).isNotEqualTo(0)
+    }
+
+    /** İki takvim uygulaması olan telefonda "hangisiyle açılsın" penceresi çıkmasın. */
+    @Test
+    fun savedDayOpensInTheSameCalendarApp() = runTest {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        AndroidFastActionExecutor(app).execute(FastPath.FastAction.ShowCalendarDay(2, 15, 0, "com.xiaomi.calendar"))
+        assertThat(shadowOf(app).nextStartedActivity.`package`).isEqualTo("com.xiaomi.calendar")
     }
 }

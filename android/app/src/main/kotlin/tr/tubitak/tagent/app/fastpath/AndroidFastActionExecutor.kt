@@ -111,7 +111,8 @@ class AndroidFastActionExecutor(
             detailTr = "Telefonunuzda Android ${Build.VERSION.RELEASE} var (${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}).",
         )
         is FastAction.ShowCalendarDay -> launch(
-            Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/${calendarTime(action.dayOffset, action.hour, action.minute)}")),
+            // Etkinliğin kaydedildiği takvim: iki takvim uygulaması varsa "hangisiyle açılsın" penceresi çıkmasın.
+            Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/${calendarTime(action.dayOffset, action.hour, action.minute)}")).setPackage(action.app),
             missing = "Takvim açılamadı.",
         )
         is FastAction.CalendarEvent -> launch(
@@ -121,6 +122,8 @@ class AndroidFastActionExecutor(
                 if (action.hour == null) putExtra(android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY, true)
                 putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
                 putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, begin + 60 * 60 * 1000L)
+                // Kaydedilmeden açık kalmış eski form öne gelmesin; o form da silinmeden yerinde kalır.
+                addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
             },
             missing = "Bu telefonda takvim uygulaması bulunamadı.",
         ).copy(sayTr = "Takvim \"${action.title}\" etkinliğiyle açıldı. Kaydetmek için Kaydet'e (✓) dokunun.")

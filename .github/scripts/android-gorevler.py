@@ -184,8 +184,19 @@ def next_alarm(h, m):
     return f"{h:02d}:{m:02d}" in sh("dumpsys alarm | grep -A4 -i 'next alarm clock'") or f"{h}:{m:02d} AM" in sh("settings get system next_alarm_formatted")
 
 
-def events(title):
-    return title in sh("content query --uri content://com.android.calendar/events --projection title:dtstart")
+def old_calendar_form():
+    """Telefonda görülen hata: kaydedilmeden açık kalmış eski form öne gelip onaylananın yerine kaydedilmişti."""
+    sh(f"am start -a android.intent.action.INSERT -d content://com.android.calendar/events --es title eski_form --el beginTime {int(time.time() - 86400) * 1000}")
+    time.sleep(6)
+    print("eski form: " + front())
+
+
+def event_on_friday(where):
+    raw = sh("content query --uri content://com.android.calendar/events --projection title:dtstart")
+    print(raw)
+    m = re.search(r"title=doktor randevusu, dtstart=(\d+)", raw)
+    start = m and time.gmtime(int(m[1]) / 1000 + 3 * 3600)  # Türkiye saati
+    return bool(m) and (start.tm_wday, start.tm_hour, start.tm_min) == (4, 15, 0) and "eski_form" not in raw
 
 
 def site(host):
@@ -221,7 +232,7 @@ FAST = [
     # "Yarın" denirse 05.00-07.00 arasında (alarm bugün çalacağı için) bilerek kurulmaz.
     ("alarm", "Sabah 7'ye alarm kur", lambda w: next_alarm(7, 0), "", None),
     ("zamanlayici", "5 dakikalık zamanlayıcı kur", lambda w: "clock" in w, "", None),
-    ("takvim", "Takvime cuma günü saat 15'e doktor randevusu ekle", lambda w: events("doktor randevusu"), "", "com.android.calendar"),
+    ("takvim", "Takvime cuma günü saat 15'e doktor randevusu ekle", event_on_friday, "", "com.android.calendar"),
     ("hesap", "Hesap makinesinde 125x8 işlemini yap", lambda w: True, "1.000", None),
     ("surum", "Ayarlardan telefonun Android sürümünü bul", lambda w: True, "Android", None),
     ("chrome", "Chrome'da TÜBİTAK sitesini aç", site("tubitak"), "", "com.android.chrome"),
@@ -249,6 +260,8 @@ def main():
                 print(f"::notice title=Atlandı::{name}: {needs} bu emülatörde yok")
                 continue
             sh("settings put system screen_off_timeout 600000")
+            if name == "takvim":
+                old_calendar_form()
             if mode != "hazir":
                 # Önceki denemenin izi (açık kalan sayfa, eklenen şehir, çalışan kronometre) sonucu kolaylaştırmasın.
                 sh("am force-stop com.android.settings; am force-stop com.google.android.settings.intelligence; pm clear com.google.android.deskclock; "

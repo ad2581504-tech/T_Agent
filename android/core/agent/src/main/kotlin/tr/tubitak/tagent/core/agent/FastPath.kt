@@ -126,8 +126,8 @@ object FastPath {
         /** Takvim uygulamasını etkinlik bilgisiyle aç. Kaydetme onayla yapılır (bkz. [SaveFlow]). */
         data class CalendarEvent(val title: String, val dayOffset: Int, val hour: Int?, val minute: Int) : FastAction
 
-        /** Takvimi o günde aç (kaydedilen etkinliği görmek için). */
-        data class ShowCalendarDay(val dayOffset: Int, val hour: Int?, val minute: Int) : FastAction
+        /** [app] takvimini o günde aç (kaydedilen etkinliği görmek için). */
+        data class ShowCalendarDay(val dayOffset: Int, val hour: Int?, val minute: Int, val app: String) : FastAction
 
         /** Rehberi yeni kişi bilgileriyle aç; kaydı kullanıcı yapar. */
         data class AddContact(val name: String, val phone: String) : FastAction
