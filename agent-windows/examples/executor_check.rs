@@ -425,10 +425,10 @@ async fn main() {
         };
     }
     tokio::time::sleep(Duration::from_millis(1000)).await;
-    let unit = find("Units1");
+    // Liste kapanınca yalnızca seçili birim metinlerde kalır.
     check!(
         "açılır listeden seçilir",
-        ok && unit.is_some_and(|e| format!("{} {}", e.caption, e.text).contains("Fahrenheit"))
+        ok && has("CalculatorApp", "Fahrenheit") && !has("CalculatorApp", "Kelvin")
     );
     println!("SONUC: {failed} kontrol kaldı");
 }
