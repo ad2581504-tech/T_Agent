@@ -41,7 +41,7 @@ class AgentController(
                 session.start(g).collect { event -> _state.update { it.reduce(event) } }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 // Son güvenlik ağı: görevdeki bir hata uygulamayı (ve yardımcı hizmeti) asla çökertmesin.
                 android.util.Log.e("TAgent", "görev hatası", e)
                 val msg = "Beklenmeyen bir sorun oldu, görev durduruldu. Lütfen yeniden deneyin."

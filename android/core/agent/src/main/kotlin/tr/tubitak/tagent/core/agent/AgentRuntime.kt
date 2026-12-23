@@ -125,7 +125,7 @@ class AgentRuntime(
             emit(AgentEvent.Finished(AgentState.Failed, TaskResult(false, e.messageTr, null, steps[0], clock() - started)))
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) { // Error da: sınıf yüklenemezse görev "düşünüyorum"da asılı kalmasın.
             log("beklenmeyen hata: ${e::class.simpleName}: ${e.message?.take(100)}")
             // Beklenmeyen bir hata (ör. telefonun erişilebilirlik ağacı okunurken) uygulamayı ve onunla birlikte
             // yardımcı hizmeti çökertmesin: görev "başarısız" olarak biter, hizmet çalışmaya devam eder.

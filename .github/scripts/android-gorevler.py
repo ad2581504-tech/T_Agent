@@ -40,16 +40,18 @@ def nodes():
     return out
 
 
-def tap(match, tries=6):
+def tap(match, tries=8):
     """Metni ya da sınıfı uyan öğeye dokunur; gerekirse kaydırır."""
     for i in range(tries):
-        hit = next((n for n in nodes() if match(n)), None)
+        seen = nodes()
+        hit = next((n for n in seen if match(n)), None)
         if hit:
             sh(f"input tap {hit['x']} {hit['y']}")
             time.sleep(1)
             return True
-        if i >= 1:
-            sh("input swipe 500 1500 500 700 300")
+        # Ekran okunamadıysa (boş liste) kaydırma: hareket başka bir uygulamayı açabilir.
+        if seen and i >= 1:
+            sh("input swipe 360 1100 360 600 300")
         time.sleep(1)
     return False
 
@@ -68,6 +70,7 @@ def setup():
     time.sleep(4)
     subprocess.run(["adb", "wait-for-device"])
     sh("setprop persist.sys.timezone Europe/Istanbul")
+    sh("wm size 720x1600; wm density 320")  # emülatörün 320x640 ekranı bugünkü telefonlardan çok küçük
     sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     # Chrome'un ilk açılış ekranı ölçümü bozmasın; ekran kartı kullanımı emülatörü çökertiyor.
     sh("echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-gpu --disable-features=Vulkan' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome")
@@ -97,25 +100,33 @@ def approve():
     sh(f"for i in {ids}; do am broadcast -n {PKG}/{PKG}.app.agent.AgentTaskService\\$ActionReceiver -a {PKG}.APPROVE --es consent $i >/dev/null; done")
 
 
-def restart():
-    """Süreci tazeler; erişilebilirlik hizmeti sistem tarafından yeniden bağlanır."""
+def restart(service=True):
+    """Süreci tazeler ve erişilebilirlik hizmetini açar ([service] yanlışsa kapatır)."""
     sh("input keyevent KEYCODE_HOME")
     sh(f"kill -9 $(pidof {PKG})")
     sh(f"rm -f /data/data/{PKG}/files/gorev-gunlugu.txt")
+    # Ayar her seferinde silinip yazılır: sistem, yeni kurulan uygulamanın kaydını silebiliyor.
+    sh("settings delete secure enabled_accessibility_services")
     app()
-    for _ in range(30):
+    if not service:
+        time.sleep(5)
+        return
+    sh(f"settings put secure enabled_accessibility_services {PKG}/{PKG}.platform.accessibility.TAgentAccessibilityService; settings put secure accessibility_enabled 1")
+    for _ in range(40):
         time.sleep(1)
         if bound():
             return
-    print("::warning::hizmet 30 sn içinde bağlanmadı")
+    # Hizmet yoksa hiçbir ölçüm geçerli değildir: saatlerce boş sayı üretme.
+    print("::error::erişilebilirlik hizmeti bağlanmadı, ölçüm geçersiz: " + sh("dumpsys accessibility | grep -iE 'bound|crashed|enabled' | head -8").replace("\n", " | ")[:600])
+    sys.exit(1)
 
 
 def bound():
     return re.search(r"(?m)(?:Bound services|^\s*services):\{[^}]*(T-Agent|tagent)", sh("dumpsys accessibility"))
 
 
-def run(name, goal, check, expect, typed, limit):
-    restart()
+def run(name, goal, check, expect, typed, limit, service=True):
+    restart(service)
     if typed:
         tap(lambda n: n["cls"].endswith("EditText"))
         sh("input text " + q(goal.replace(" ", "%s")))
@@ -126,7 +137,7 @@ def run(name, goal, check, expect, typed, limit):
             go = {"x": 0, "y": 0}
         # uiautomator okurken erişilebilirlik hizmetlerini kapatır: geri bağlanmadan başlatma.
         time.sleep(2)
-        for _ in range(20):
+        for _ in range(20 if service else 0):
             if bound():
                 break
             time.sleep(1)
@@ -223,6 +234,9 @@ def main():
                 # Önceki denemenin izi (açık kalan sayfa, eklenen şehir, çalışan kronometre) sonucu kolaylaştırmasın.
                 sh("am force-stop com.android.settings; pm clear com.google.android.deskclock")
             results.append(run(f"{name}-{i + 1}", goal, check, expect, typed=mode != "hazir", limit=60 if mode == "hazir" else 240))
+    if mode == "hazir":
+        # Yapay zekâ görevi hizmet kapalıyken "düşünüyorum"da asılı kalmamalı, nedenini söylemeli (yapay zekâya gidilmez).
+        results.append(run("hizmet-kapali", LIVE[1][1], lambda w: True, "hizmet", typed=True, limit=30, service=False))
     json.dump(results, open(f"{OUT}/sonuc.json", "w"), ensure_ascii=False, indent=1)
     lines = [f"{'OK ' if r['oldu'] else 'YOK'} {r['ad']} {r['sn']} sn · {r['onde']} · {' | '.join(r['ekranda'])[:300]}" for r in results]
     esc = lambda s: s.replace("%", "%25").replace("\n", "%0A")
