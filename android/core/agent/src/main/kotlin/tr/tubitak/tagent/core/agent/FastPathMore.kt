@@ -2,6 +2,7 @@ package tr.tubitak.tagent.core.agent
 
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
 import tr.tubitak.tagent.core.agent.FastPath.FastCommand
+import tr.tubitak.tagent.core.agent.FastPath.withoutDiye
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -289,7 +290,7 @@ internal object FastPathMore {
         tokens[tokens.lastIndex] = tokens.last().trimEnd('.', '!', '?')
         val first = FastPath.normalize(tokens.first()).replace("'", "")
         val query: String = when {
-            first.startsWith("youtube") || first.startsWith("yutup") || first.startsWith("youtup") -> tokens.subList(1, tokens.size - 1).joinToString(" ")
+            first.startsWith("youtube") || first.startsWith("yutup") || first.startsWith("youtup") -> tokens.subList(1, tokens.size - 1).withoutDiye().joinToString(" ")
             words.size >= 3 && words[words.size - 2].replace("'", "").let { it.startsWith("youtube") } -> tokens.subList(0, tokens.size - 2).joinToString(" ")
             verb in setOf("dinle", "dinlet", "izle", "izlet") -> tokens.subList(0, tokens.size - 1).joinToString(" ")
             verb in setOf("aç", "çal", "çalar", "çalsana", "açsana", "oynat", "koy") && words.dropLast(1).any { MEDIA_WORDS.matches(it) } &&
@@ -321,7 +322,7 @@ internal object FastPathMore {
         if (tokens.size != words.size) return null // dolgu sözcükleri varsa ham metinle hizalanamaz
         // "Haritada X göster/bul/aç"
         if (words.first().startsWith("harita") && words.size >= 3 && words.last() in setOf("göster", "bul", "aç", "ara")) {
-            val q = tokens.subList(1, tokens.size - 1).joinToString(" ")
+            val q = tokens.subList(1, tokens.size - 1).withoutDiye().joinToString(" ")
             return FastCommand("map:search", FastAction.ShowMap(q), "Haritada \"$q\" göster", "Haritada \"$q\" açıldı.")
         }
         for (phrase in GO_PHRASES) {

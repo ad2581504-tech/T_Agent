@@ -153,6 +153,20 @@ class FastPathTest {
     }
 
     @Test
+    fun `the word diye before the search verb is not searched`() {
+        assertThat(action("Google'da hava durumu diye ara")).isEqualTo(FastAction.WebSearch("hava durumu"))
+        assertThat(action("internette kahve tarifi diye arat")).isEqualTo(FastAction.WebSearch("kahve tarifi"))
+        assertThat(action("Google'da 'kahve tarifi' diye ara")).isEqualTo(FastAction.WebSearch("kahve tarifi"))
+        assertThat(action("Chrome'da kahve tarifi diye ara")).isEqualTo(FastAction.WebSearch("kahve tarifi", inChrome = true))
+        assertThat(action("Kadıköy nöbetçi eczane diye ara")).isEqualTo(FastAction.WebSearch("kadıköy nöbetçi eczane"))
+        assertThat(action("YouTube'da Neşet Ertaş diye ara")).isEqualTo(FastAction.YouTube("Neşet Ertaş"))
+        assertThat(action("YouTube'da 'Neşet Ertaş' diye ara")).isEqualTo(FastAction.YouTube("Neşet Ertaş"))
+        assertThat(action("Haritada Kadıköy diye ara")).isEqualTo(FastAction.ShowMap("Kadıköy"))
+        // Cümle ortasındaki "diye" aranan sözün parçasıdır.
+        assertThat(action("Google'da ne diye bağırdı ara")).isEqualTo(FastAction.WebSearch("ne diye bağırdı"))
+    }
+
+    @Test
     fun `messages to people and other apps still go to the model`() {
         assertThat(id("Ahmet'e WhatsApp'tan 'geliyorum' yaz")).isEqualTo("message:whatsapp")
         assertThat(id("'merhaba' yaz")).isNull()

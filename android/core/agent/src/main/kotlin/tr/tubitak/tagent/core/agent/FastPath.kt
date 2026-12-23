@@ -463,7 +463,7 @@ object FastPath {
             val namaz = words.any { w -> listOf("namaz", "ezan", "iftar", "sahur", "imsak").any { w.startsWith(it) } }
             if (eczane) {
                 // Şehir/ilçe adı söylendiyse korunur: "Kadıköy nöbetçi eczane nerede" → "kadıköy nöbetçi eczane".
-                val q = words.filterNot { it in setOf("nerede", "hangisi", "hangi", "göster", "bul", "ara", "listele", "açık", "en", "yakın") }
+                val q = words.filterNot { it in setOf("nerede", "hangisi", "hangi", "göster", "bul", "ara", "diye", "listele", "açık", "en", "yakın") }
                     .joinToString(" ").replace(Regex("eczane\\p{L}*"), "eczane").replace(Regex("nöbetçi\\p{L}*"), "nöbetçi")
                 return FastCommand("search", FastAction.WebSearch(q), "İnternette \"$q\" ara", "Nöbetçi eczaneler için arama açıldı.")
             }
@@ -537,11 +537,14 @@ object FastPath {
         if (lower.size <= 12 && SEARCH_TARGET.matches(lower[0].replace("'", "")) && lower.last() in SEARCH_VERBS &&
             lower.none { it in OTHER_WORK } // "… sitesini aç ve … bul" birden fazla iştir
         ) {
-            val text = tokens.subList(1, tokens.size - 1).joinToString(" ")
+            val text = tokens.subList(1, tokens.size - 1).withoutDiye().joinToString(" ")
             return text.takeIf { it.isNotBlank() && words.size >= 3 }?.let { search(it) }
         }
         return null
     }
+
+    /** "hava durumu diye ara": sondaki "diye" aranan söz değildir. */
+    internal fun List<String>.withoutDiye() = if (size > 1 && normalize(last()) == "diye") dropLast(1) else this
 
     private fun note(text: String) = FastCommand("note", FastAction.NewNote(text), "Not al: $text", "Not uygulaması yazınızla açıldı.")
 
