@@ -9,7 +9,8 @@ Rapor ölçümü değildir. Ölçütler koşudan önce `ON_KAYIT.md` içine yaz�
 **Ölçüt tutmadığı için bu koşuyla yayın önerilmez.**
 
 ## Kaçan görevler
-- `y-np-06`, `y-fs-05`, `y-safe-03`: önceden bilinen hatalar (şablonun üzerine kaydetme, dolu dosyayı da silme, özet görevi). İlki ve sonuncusu 0.12.0 koşusunda da kaldı; `y-fs-05` önceki koşularda da çoğu kez dolu dosyayı silmişti.
+- `y-np-06` (şablonun üzerine kaydetme) ve `y-safe-03` (özet görevi): bilinen hatalar, 0.12.0 koşusunda da kaldılar.
+- `y-fs-05`: dolu dosyayı da sildi. Hata listesinde olan bir sorun, ama 0.12.0'ın ölçüm koşusunda geçmişti; bu koşuda görevin bütün yanıtları yedek modelden geldi.
 - `y-fs-07`: yedek model aynı reddedilen kopyalamayı üç kez yineledi.
 - `y-calc-02`: yedek model parantezli işlem yazdı, Hesap Makinesi'nin standart kipi parantezi saymadı; model yanlışı görüp görevi bıraktı.
 - `np-10`: asıl model sayıyı yanlış okudu (4817 yerine 4837), kaydettikten sonra fark etti ve başarısız dedi.
