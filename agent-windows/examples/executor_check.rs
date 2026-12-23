@@ -327,6 +327,11 @@ async fn main() {
         );
     }
     // 8) Az önce yazılan metin ikinci kez yazılmaz, üçüncü istek geçer.
+    kill("Notepad.exe");
+    act!(Action::OpenPath {
+        path: format!("{dir}/deneme.txt")
+    });
+    tokio::time::sleep(Duration::from_millis(1200)).await;
     act!(keys("ctrl+end"));
     let first = act!(text("\npeynir\nzeytin"));
     let second = act!(text("\npeynir\nzeytin"));
