@@ -6,7 +6,7 @@
 //! yalnızca JSON yükü olarak planlayıcıya gider (prompt injection savunması).
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use agent_core::error::{AgentError, Result};
 use agent_core::redaction::mask_text;
@@ -28,6 +28,17 @@ const MAX_SIBLINGS: usize = 300;
 const MAX_TEXT: usize = 4_000;
 /// Metin dökümü için eleman başına üst sınır.
 const MAX_CAPTION: usize = 160;
+
+/// Son ağaç okumasındaki öğelerin üst düzey pencereleri (öğe kimliği → pencere,
+/// kutu): arkada kalan pencerenin öğesine tıklamadan önce pencere öne alınır.
+static ELEMENT_WINDOWS: Mutex<Option<HashMap<String, (isize, BBox)>>> = Mutex::new(None);
+
+/// `id` öğesinin penceresi; nokta öğenin içinde değilse (liste eskimiş) `None`.
+pub fn element_window(id: &str, x: f64, y: f64) -> Option<isize> {
+    let windows = ELEMENT_WINDOWS.lock().unwrap_or_else(|e| e.into_inner());
+    let (hwnd, b) = windows.as_ref()?.get(id)?;
+    (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h).then_some(*hwnd)
+}
 
 /// Fabrika.
 pub fn create() -> Arc<dyn ScreenParser> {
@@ -152,7 +163,20 @@ pub struct FocusInfo {
     pub label: String,
     /// Metin içeriği (okunabiliyorsa).
     pub text: Option<String>,
+    /// Seçili metin; seçim yoksa boş, öğrenilemiyorsa `None`.
+    pub selected: Option<String>,
+    /// UIA çalışma zamanı kimliği: yazarken odak başka alana geçti mi?
+    pub id: Vec<i32>,
     pub is_password: bool,
+}
+
+fn selected_text(el: &UIElement) -> Option<String> {
+    let ranges = el
+        .get_pattern::<uiautomation::patterns::UITextPattern>()
+        .ok()?
+        .get_selection()
+        .ok()?;
+    ranges.iter().map(|r| r.get_text(100_000).ok()).collect()
 }
 
 fn automation() -> Option<UIAutomation> {
@@ -176,9 +200,118 @@ pub fn focused_info() -> Option<FocusInfo> {
     };
     Some(FocusInfo {
         label: format!("{ct:?} \"{short}\""),
+        selected: text.as_ref().and_then(|_| selected_text(&el)),
+        id: el.get_runtime_id().unwrap_or_default(),
         text,
         is_password,
     })
+}
+
+/// Klavye odağındaki öğe (risk denetimi için); ad ve değer maskelenir.
+pub fn focused_element() -> Option<ScreenElement> {
+    let el = automation()?.get_focused_element().ok()?;
+    let ct = el.get_control_type().unwrap_or(ControlType::Custom);
+    let class_name = el.get_classname().unwrap_or_default();
+    Some(ScreenElement {
+        id: "odak".into(),
+        bbox: BBox::new(0.0, 0.0, 0.0, 0.0),
+        role: map_control_type(ct, &class_name),
+        caption: mask_text(&sanitize(&el.get_name().unwrap_or_default())),
+        confidence: 0.95,
+        text: String::new(),
+        is_password: el.is_password().unwrap_or(false),
+        automation_id: el.get_automation_id().unwrap_or_default(),
+        class_name,
+        app: process_name(el.get_process_id().unwrap_or(0)),
+    })
+}
+
+/// Yazmadan önce odağın durumu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TextFocus {
+    /// Yazılabilir (ya da türü bilinmeyen) bir öğe odakta.
+    Ready,
+    /// Ön planda bir uygulama var ama odak hâlâ masaüstü/görev çubuğunda.
+    Desktop,
+    /// Odak sekme başlığı ya da menüde: yazı metin alanına gitmez.
+    NotText,
+}
+
+pub fn text_focus() -> TextFocus {
+    let Some(el) = focused_element() else {
+        return TextFocus::Ready;
+    };
+    let foreground = foreground_process_name().unwrap_or_default();
+    let desktop = ["explorer", "csrss"]
+        .iter()
+        .any(|p| el.app.eq_ignore_ascii_case(p));
+    if desktop && !foreground.is_empty() && foreground != "explorer" {
+        TextFocus::Desktop
+    } else if matches!(
+        el.role,
+        ElementRole::TabItem | ElementRole::Tab | ElementRole::MenuItem | ElementRole::Menu
+    ) {
+        TextFocus::NotText
+    } else {
+        TextFocus::Ready
+    }
+}
+
+/// Klavye odağını ön plandaki pencerenin kendisine verir (pencere öndeyken
+/// odak masaüstünde kaldıysa; Hesap Makinesi gibi mağaza uygulamaları).
+pub fn focus_foreground_window() {
+    if let (Some(automation), Some(h)) = (automation(), foreground_window()) {
+        if let Ok(el) = automation.element_from_handle(Handle::from(h)) {
+            let _ = el.set_focus();
+        }
+    }
+}
+
+/// Ön plandaki pencerede tek bir metin alanı varsa odağı ona verir. Birden
+/// çok alan varsa tahmin edilmez; tek "belge" varsa (düzenleyici) o seçilir.
+pub fn focus_only_text_area() -> bool {
+    let Some(automation) = automation() else {
+        return false;
+    };
+    let (Some(h), Ok(walker)) = (foreground_window(), automation.create_tree_walker()) else {
+        return false;
+    };
+    let Ok(root) = automation.element_from_handle(Handle::from(h)) else {
+        return false;
+    };
+    let deadline = std::time::Instant::now() + PARSE_BUDGET;
+    let (mut edits, mut documents) = (Vec::new(), Vec::new());
+    let mut stack = vec![(root, 0usize)];
+    while let Some((el, depth)) = stack.pop() {
+        if std::time::Instant::now() > deadline {
+            return false;
+        }
+        let ct = el.get_control_type().unwrap_or(ControlType::Custom);
+        if matches!(ct, ControlType::Edit | ControlType::Document)
+            && !el.is_offscreen().unwrap_or(true)
+            && el.is_enabled().unwrap_or(false)
+            && !el.is_password().unwrap_or(true)
+        {
+            if ct == ControlType::Document {
+                documents.push(el.clone());
+            } else {
+                edits.push(el.clone());
+            }
+        }
+        if depth < MAX_DEPTH {
+            let mut child = walker.get_first_child(&el).ok();
+            for _ in 0..MAX_SIBLINGS {
+                let Some(c) = child else { break };
+                child = walker.get_next_sibling(&c).ok();
+                stack.push((c, depth + 1));
+            }
+        }
+    }
+    let only = match (&documents[..], &edits[..]) {
+        ([one], _) | ([], [one]) => one,
+        _ => return false,
+    };
+    only.set_focus().is_ok()
 }
 
 /// Odaktaki (parola olmayan, yazılabilir) öğeye `ValuePattern.SetValue` ile
@@ -222,7 +355,22 @@ pub fn process_texts(process: &str) -> Result<Vec<String>> {
             .entry(pid)
             .or_insert_with(|| process_name(pid).to_lowercase())
             .clone();
-        if name == want {
+        // Mağaza uygulamalarının (Hesap Makinesi, Ayarlar) üst penceresi
+        // ApplicationFrameHost'a aittir; asıl süreç alt penceredir.
+        let hosted = name == "applicationframehost" && {
+            let mut child = walker.get_first_child(&win).ok();
+            let mut hit = false;
+            while let Some(c) = child {
+                let cpid = c.get_process_id().unwrap_or(0);
+                if process_name(cpid).to_lowercase() == want {
+                    hit = true;
+                    break;
+                }
+                child = walker.get_next_sibling(&c).ok();
+            }
+            hit
+        };
+        if name == want || hosted {
             let mut stack = vec![(win.clone(), 0usize)];
             while let Some((el, depth)) = stack.pop() {
                 if out.len() >= 2_000 {
@@ -389,12 +537,16 @@ fn foreground_window() -> Option<isize> {
 /// uygulamalarında (Hesap Makinesi …) üst pencere `ApplicationFrameHost`'a
 /// aittir; asıl uygulama onun çocuk penceresindedir.
 pub fn foreground_process_name() -> Option<String> {
+    window_process_name(foreground_window()?)
+}
+
+/// Bir üst düzey pencerenin süreç adı ([`foreground_process_name`] gibi).
+fn window_process_name(hwnd: isize) -> Option<String> {
     use windows::core::PCWSTR;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        FindWindowExW, GetForegroundWindow, GetWindowThreadProcessId,
-    };
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId};
     unsafe {
-        let hwnd = GetForegroundWindow();
+        let hwnd = HWND(hwnd as *mut core::ffi::c_void);
         if hwnd.is_invalid() {
             return None;
         }
@@ -418,6 +570,153 @@ pub fn foreground_process_name() -> Option<String> {
         }
         Some(name.to_lowercase())
     }
+}
+
+fn window_title(hwnd: windows::Win32::Foundation::HWND) -> String {
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowTextW;
+    let mut buf = [0u16; 512];
+    // SAFETY: arabellek çağrı boyunca geçerli.
+    let n = unsafe { GetWindowTextW(hwnd, &mut buf) }.max(0) as usize;
+    String::from_utf16_lossy(&buf[..n])
+}
+
+/// Görünür, başlıklı üst düzey pencereler (üstteki önce).
+fn top_windows() -> Vec<windows::Win32::Foundation::HWND> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, IsWindowVisible};
+    let mut out = Vec::new();
+    let mut prev = None;
+    // SAFETY: tutamaçlar yalnızca bu çağrılarda kullanılır; kapanmış pencere
+    // döngüyü bitirir.
+    while let Ok(h) = unsafe { FindWindowExW(None, prev, PCWSTR::null(), PCWSTR::null()) } {
+        if h.is_invalid() || out.len() > 1_000 {
+            break;
+        }
+        if unsafe { IsWindowVisible(h) }.as_bool() && !window_title(h).is_empty() {
+            out.push(h);
+        }
+        prev = Some(h);
+    }
+    out
+}
+
+/// Tanılama: üst düzey pencerelerin süreç adı ve başlığı (üstteki önce).
+pub fn window_list() -> Vec<String> {
+    top_windows()
+        .into_iter()
+        .map(|h| {
+            let process = window_process_name(h.0 as isize).unwrap_or_default();
+            format!("{process}: {}", window_title(h))
+        })
+        .collect()
+}
+
+/// Arka planda açılan pencereyi öne alır. Windows, ön planda olmayan bir
+/// sürecin (biz) açtığı pencereyi çoğu zaman öne getirmez; o zaman yazı eski
+/// pencereye giderdi.
+pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE,
+    };
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            // Donmuş pencere bizi de bekletmesin.
+            let _ = ShowWindowAsync(hwnd, SW_RESTORE);
+        }
+        // Boş (hareketsiz) fare girdisi, sürece ön plan değiştirme hakkı verir.
+        let nudge = INPUT {
+            r#type: INPUT_MOUSE,
+            ..Default::default()
+        };
+        SendInput(&[nudge], std::mem::size_of::<INPUT>() as i32);
+        let _ = SetForegroundWindow(hwnd);
+        GetForegroundWindow() == hwnd
+    }
+}
+
+pub fn window_class(hwnd: windows::Win32::Foundation::HWND) -> String {
+    let mut buf = [0u16; 64];
+    // SAFETY: arabellek çağrı boyunca geçerli.
+    let n = unsafe { windows::Win32::UI::WindowsAndMessaging::GetClassNameW(hwnd, &mut buf) };
+    String::from_utf16_lossy(&buf[..n.max(0) as usize])
+}
+
+/// Dosya Gezgini (ya da Denetim Masası) penceresi mi? Masaüstü ve görev
+/// çubuğu da `explorer` sürecindedir ama pencere sınıfları farklıdır.
+fn is_folder_window(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    window_class(hwnd) == "CabinetWClass"
+}
+
+/// Ön plandaki pencere tutamacı (değişti mi diye bakmak için).
+pub fn foreground_handle() -> isize {
+    foreground_window().unwrap_or(0)
+}
+
+/// `process` sürecinin (Gezgin'de klasör) penceresi önde mi?
+pub fn process_in_front(process: &str) -> bool {
+    let h = windows::Win32::Foundation::HWND(foreground_handle() as *mut core::ffi::c_void);
+    foreground_process_name().as_deref() == Some(process)
+        && (process != "explorer" || is_folder_window(h))
+}
+
+/// `process` sürecinin penceresi öndeyse ya da öne alınabildiyse `true`.
+pub fn activate_process(process: &str) -> bool {
+    if process_in_front(process) {
+        return true;
+    }
+    let windows = top_windows();
+    let found = windows.iter().copied().find(|h| {
+        window_process_name(h.0 as isize).as_deref() == Some(process)
+            && (process != "explorer" || is_folder_window(*h))
+    });
+    // Arkadaki mağaza uygulamasının içeriği çerçevesinden ayrı durur; öne
+    // alınacak olan aynı başlıklı çerçevedir (içerik penceresi tuş almaz).
+    let target = found.and_then(|h| {
+        if window_class(h) != "Windows.UI.Core.CoreWindow" {
+            return Some(h);
+        }
+        let title = window_title(h);
+        windows
+            .iter()
+            .copied()
+            .find(|f| window_class(*f) == "ApplicationFrameWindow" && window_title(*f) == title)
+    });
+    target.is_some_and(bring_to_front)
+}
+
+/// Pencere başlığı bu belgeye/klasöre mi ait? `rapor.txt - Not Defteri`,
+/// `*rapor - Not Defteri`, `Rapor - Dosya Gezgini`, `Fotoğraflar - a.png`.
+fn title_names(title: &str, name: &str) -> bool {
+    use agent_core::dive::fold;
+    let (title, name) = (fold(title), fold(name));
+    let title = title.trim_start_matches('*').trim_start();
+    !name.is_empty()
+        && title.match_indices(&name).any(|(i, _)| {
+            let rest = &title[i + name.len()..];
+            (i == 0 || title[..i].ends_with(" - "))
+                && (rest.is_empty() || [".", " - ", " (", " ["].iter().any(|e| rest.starts_with(e)))
+        })
+}
+
+/// Başlığında `name` geçen pencere öndeyse ya da öne alınabildiyse `true`.
+/// Belge `Rapor.docx`, açık duran `Rapor` klasörüyle ya da açmadan önce önde
+/// olan (`before`) "Rapor - …" penceresiyle karıştırılmaz.
+pub fn activate_titled(name: &str, full: &str, folder: bool, before: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    let hit = |h: windows::Win32::Foundation::HWND| {
+        let title = window_title(h);
+        is_folder_window(h) == folder
+            && title_names(&title, name)
+            && (h.0 as isize != before || title_names(&title, full))
+    };
+    if hit(unsafe { GetForegroundWindow() }) {
+        return true;
+    }
+    top_windows()
+        .into_iter()
+        .find(|h| hit(*h))
+        .is_some_and(bring_to_front)
 }
 
 fn handle_of(el: &UIElement) -> Option<isize> {
@@ -451,6 +750,7 @@ impl ScreenParser for UiAParser {
         let fg = foreground_window();
         let deadline = std::time::Instant::now() + PARSE_BUDGET;
         let mut starts: Vec<(UIElement, usize)> = Vec::new();
+        let mut element_windows = HashMap::new();
         if let Some(h) = fg {
             if let Ok(el) = automation.element_from_handle(Handle::from(h)) {
                 if el.get_process_id().unwrap_or(0) != own_pid {
@@ -462,11 +762,14 @@ impl ScreenParser for UiAParser {
 
         for (start, start_depth) in starts {
             let mut stack: Vec<(UIElement, usize)> = vec![(start, start_depth)];
+            // Yığın derinlik öncelikli: `top`, gezilen öğenin penceresidir.
+            let mut top = None;
             while let Some((el, depth)) = stack.pop() {
                 if elements.len() >= self.max_elements || std::time::Instant::now() > deadline {
                     break;
                 }
                 if depth == 1 {
+                    top = handle_of(&el);
                     // Üst düzey pencere: kendi uygulamamızı ve zaten gezilen
                     // ön plan penceresini (ikinci turda) atla.
                     if el.get_process_id().unwrap_or(0) == own_pid {
@@ -500,10 +803,14 @@ impl ScreenParser for UiAParser {
                     if !text.is_empty() {
                         texts.push(text);
                     }
+                    if let Some(h) = top {
+                        element_windows.insert(element.id.clone(), (h, element.bbox));
+                    }
                     elements.push(element);
                 }
             }
         }
+        *ELEMENT_WINDOWS.lock().unwrap_or_else(|e| e.into_inner()) = Some(element_windows);
 
         let mut text_dump = mask_text(&texts.join("\n"));
         if text_dump.chars().count() > MAX_TEXT {
@@ -538,6 +845,16 @@ mod tests {
         let out = sanitize(&long);
         assert_eq!(out.chars().count(), MAX_CAPTION + 1);
         assert!(out.ends_with('…'));
+    }
+
+    #[test]
+    fn window_titles_match_whole_names() {
+        assert!(title_names("*Rapor.txt - Not Defteri", "rapor"));
+        assert!(title_names("Alt - Dosya Gezgini", "Alt"));
+        assert!(title_names("Fotoğraflar - a.png", "a"));
+        assert!(!title_names("Altın - Dosya Gezgini", "Alt"));
+        assert!(!title_names("Ayarlar", "a"));
+        assert!(title_names("Rapor - Son.docx - Word", "Rapor - Son"));
     }
 
     #[test]

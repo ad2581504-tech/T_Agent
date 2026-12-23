@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 
 use crate::error::Result;
-use crate::types::{Action, ActionOutcome};
+use crate::types::{Action, ActionOutcome, ScreenElement};
 
 /// Eylemleri gerçek girdiye çeviren platform implementasyonu.
 ///
@@ -22,9 +22,18 @@ pub trait ActionExecutor: Send + Sync {
     /// Görsel geri bildirim için overlay'e hareket bildir (varsa).
     fn notify_move(&self, _x: f64, _y: f64) {}
 
+    /// Yeni istek başlıyor: önceki isteğin izi (ör. son yazılan metin) unutulur.
+    fn new_request(&self) {}
+
     /// Ön plandaki pencerenin süreç adı (küçük harf, uzantısız, ör.
     /// `notepad`, `calculatorapp`). Bilinmiyorsa `None`.
     fn foreground_app(&self) -> Option<String> {
+        None
+    }
+
+    /// Klavye odağındaki öğe. Tuşla silme ve odaktaki düğmeyi Enter/Boşluk ile
+    /// basma da tıklama gibi risk denetiminden geçsin diye sorulur.
+    fn focused(&self) -> Option<ScreenElement> {
         None
     }
 }

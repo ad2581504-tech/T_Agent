@@ -22,12 +22,16 @@ use std::time::Duration;
 use agent_core::action_executor::ActionExecutor;
 use agent_core::error::{AgentError, Result};
 use agent_core::overlay_renderer::{CursorStyle, OverlayRenderer};
-use agent_core::types::{Action, ActionOutcome, MouseButton};
+use agent_core::redaction::mask_text;
+use agent_core::types::{Action, ActionOutcome, ElementRole, MouseButton, ScreenElement};
 
-use super::{is_extended_key, judge_typing, split_combo, vk, TypeCheck};
-use crate::uia;
+use super::{
+    already_at_end, arrived_prefix, calculator_text, corrupted_len, is_extended_key, judge_typing,
+    normalize_text, split_combo, typed_exactly, vk, without_selection, TypeCheck,
+};
+use crate::uia::{self, TextFocus};
 
-use windows::Win32::Foundation::POINT;
+use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT,
     KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSEEVENTF_HWHEEL,
@@ -36,8 +40,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetAncestor, GetCursorPos, GetForegroundWindow, SetCursorPos, SetForegroundWindow,
-    WindowFromPoint, GA_ROOT,
+    GetAncestor, GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId, SetCursorPos,
+    SetForegroundWindow, WindowFromPoint, GA_ROOT,
 };
 
 #[cfg(feature = "uwp-injector")]
@@ -61,6 +65,11 @@ const CLICK_HOLD_MS: u64 = 30;
 const DOUBLE_GAP_MS: u64 = 60;
 /// Tekerlek birimi (WHEEL_DELTA).
 const WHEEL_DELTA: i32 = 120;
+/// Karakterler arası bekleme (ms): olağan ve bozulma görülünce.
+/// Windows 11 Not Defteri'nde ölçüldü (bench/results/yazma): aralıksız 11/15,
+/// 5 ms ile 15/15 doğru.
+const TYPE_GAP_MS: u64 = 8;
+const TYPE_GAP_SLOW_MS: u64 = 40;
 /// Yazma bittikten sonra hedef uygulamanın metni işlemesi için bekleme (ms).
 const TYPE_SETTLE_MS: u64 = 150;
 
@@ -80,6 +89,9 @@ pub struct WindowsExecutor {
     /// yüzen kutuya tıklayınca odak T-Agent'a geçer; klavye eylemi gelmeden
     /// önce odak bu pencereye geri verilir (tuşlar kutuya yazılmasın).
     last_external: Mutex<Option<isize>>,
+    /// Alanda görüldüğü doğrulanan son yazı (aynısını ikinci kez yazmamak için).
+    /// `true`: ardından tıklama ya da tuş geldi; aynı gruptaki art arda yazı yinelemedir.
+    last_typed: Mutex<Option<(String, bool)>>,
 }
 
 impl WindowsExecutor {
@@ -89,6 +101,7 @@ impl WindowsExecutor {
             overlay,
             last_click: Mutex::new(None),
             last_external: Mutex::new(None),
+            last_typed: Mutex::new(None),
         }
     }
 
@@ -204,6 +217,154 @@ impl WindowsExecutor {
         Ok(())
     }
 
+    /// Metni karakter karakter gönderir; satır sonu Enter, sekme Tab olur.
+    async fn send_text(&self, text: &str, gap_ms: u64) -> Result<()> {
+        let mut responsive = true;
+        for c in text.replace("\r\n", "\n").chars() {
+            self.check_kill()?;
+            match c {
+                '\n' | '\r' => self.press_vk(vk::RETURN).await?,
+                '\t' => self.press_vk(vk::TAB).await?,
+                _ => type_char(c)?,
+            }
+            // tokio saati Windows'ta ~15 ms'ye yuvarlanır; kısa aralık için std.
+            let gap = Duration::from_millis(gap_ms);
+            if gap_ms < 15 {
+                std::thread::sleep(gap);
+            } else {
+                tokio::time::sleep(gap).await;
+            }
+            responsive = responsive && front_is_ready();
+        }
+        Ok(())
+    }
+
+    /// Yazılanı odaktaki alandan okuyup değerlendirir. Not Defteri hızlı
+    /// girdiyi gecikmeli gösterebildiği için metin görülene ya da alan bir süre
+    /// değişmeden kalana kadar beklenir.
+    async fn read_typed(
+        &self,
+        before: Option<&uia::FocusInfo>,
+        base: Option<&str>,
+        typed: &str,
+    ) -> (Option<uia::FocusInfo>, TypeCheck) {
+        let mut last: Option<String> = None;
+        let mut same = 0;
+        for _ in 0..25 {
+            tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
+            let focus = uia::focused_info();
+            let text = focus.as_ref().and_then(|f| f.text.clone());
+            let same_field =
+                matches!((before, &focus), (Some(b), Some(f)) if !b.id.is_empty() && b.id == f.id);
+            let check = if same_field {
+                let old = before.and_then(|b| b.text.as_deref());
+                judge_typing(old, base, text.as_deref(), typed)
+            } else if before.is_some() && typed.contains(['\t', '\n']) {
+                // Sekme/Enter başka alana geçirdi: oradaki metin bizim değil.
+                TypeCheck::Unknown
+            } else {
+                judge_typing(None, None, text.as_deref(), typed)
+            };
+            same = if text == last { same + 1 } else { 0 };
+            // Metni okunamayan alanda beklemenin yararı yok.
+            if check == TypeCheck::Confirmed || text.is_none() || same >= 5 {
+                return (focus, check);
+            }
+            last = text;
+        }
+        (uia::focused_info(), TypeCheck::Different)
+    }
+
+    /// Klavye girdisinden önce odağın doğru yerde olmasını sağlar. Uygulama
+    /// yeni açıldığında pencere öne gelir ama odak bir süre masaüstünde
+    /// kalabilir; sekmeye tıklanınca da odak sekme başlığında kalır. Metin
+    /// alanı bulunamazsa hata metni döner ve hiçbir tuş gönderilmez.
+    async fn settle_text_focus(&self) -> std::result::Result<(), String> {
+        for _ in 0..15 {
+            if uia::text_focus() != TextFocus::Desktop {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        if uia::text_focus() == TextFocus::Desktop {
+            uia::focus_foreground_window();
+            tokio::time::sleep(Duration::from_millis(150)).await;
+        }
+        if uia::text_focus() == TextFocus::Ready {
+            return Ok(());
+        }
+        if uia::focus_only_text_area() {
+            tokio::time::sleep(Duration::from_millis(80)).await;
+            if uia::text_focus() == TextFocus::Ready {
+                return Ok(());
+            }
+        }
+        Err("odak bir metin alanında değil; önce yazılacak alana tıkla".into())
+    }
+
+    /// Yeni başlayan Not Defteri eski bir notla geldiyse Ctrl+N ile boş
+    /// sekme açar. Eski not varsa sonucun geçmişe yazılacak açıklaması döner.
+    async fn leave_restored_note(&self) -> Result<Option<&'static str>> {
+        let text = || {
+            (uia::foreground_process_name().as_deref() == Some("notepad"))
+                .then(|| uia::focused_info().and_then(|f| f.text))
+                .flatten()
+        };
+        // Sekmeler pencereden biraz sonra yüklenir.
+        if self.settle_text_focus().await.is_err() {
+            return Ok(None);
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if text().is_none_or(|t| t.trim().is_empty()) {
+            return Ok(None);
+        }
+        self.key_event(vk::CONTROL, false)?;
+        let pressed = self.press_vk(u16::from(b'N')).await;
+        self.key_event(vk::CONTROL, true)?;
+        pressed?;
+        for _ in 0..15 {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            if text().is_some_and(|t| t.trim().is_empty()) {
+                return Ok(Some(
+                    "önceki notlar kendi sekmelerinde duruyor, yeni boş sekmedesin",
+                ));
+            }
+        }
+        Ok(Some(
+            "UYARI: önceki bir not açık; ona karıştırmamak için önce ctrl+n ile yeni sekme aç",
+        ))
+    }
+
+    /// Bozuk gelen `count` karakteri geri siler; alan yazmadan önceki hâline
+    /// (`base`) döndüyse `true`. Not Defteri geç gösterdiği için beklenir.
+    async fn undo_typing(&self, count: usize, base: &str, id: &[i32]) -> Result<bool> {
+        for _ in 0..count {
+            self.press_vk(vk::BACK).await?;
+        }
+        let plain = |s: &str| normalize_text(s).trim_end_matches('\n').to_string();
+        for _ in 0..8 {
+            tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
+            // Okunamayan ya da başka bir alan (araya giren parola kutusu) geri alınmış sayılmaz.
+            let now = uia::focused_info()
+                .filter(|f| f.id == id)
+                .and_then(|f| f.text);
+            if now.is_some_and(|now| plain(&now) == plain(base)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Yeniden yazmadan önce: araya parola kutusu girdiyse durur.
+    fn refuse_password_focus() -> Result<()> {
+        if Self::typing_blocked_by_password() {
+            return Err(AgentError::Action(
+                "odak parola alanında; yazma ikinci savunma tarafından engellendi".into(),
+            ));
+        }
+        Ok(())
+    }
+
     /// Yazma öncesi ikinci savunma: odak parola alanındaysa `true`.
     fn typing_blocked_by_password() -> bool {
         let automation = match uiautomation::UIAutomation::new()
@@ -294,26 +455,152 @@ impl Drop for ClickThrough {
 }
 
 /// Tıklanan noktadaki üst düzey pencere ön planda değilse ön plana alır.
-/// Döndürdüğü metin geçmişe yazılır (boşsa sorun yok).
-fn ensure_foreground_at(x: i32, y: i32) -> Option<String> {
+/// Dönen metin geçmişe yazılır (boşsa sorun yok). Öne başka bir uygulama
+/// geçtiyse ve pencere geri alınamıyorsa `Err`: tuşlar oraya giderdi.
+fn ensure_foreground_at(x: i32, y: i32) -> std::result::Result<Option<String>, String> {
     unsafe {
         let target = WindowFromPoint(POINT { x, y });
         if target.is_invalid() {
-            return None;
+            return Ok(None);
         }
         let root = GetAncestor(target, GA_ROOT);
         let fg = GetForegroundWindow();
-        if root.is_invalid() || root == fg {
-            return None;
+        // Görev çubuğundan açılan uygulama öndedir; çubuğa yazılmaz.
+        if root.is_invalid()
+            || root == fg
+            || matches!(
+                uia::window_class(root).as_str(),
+                "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+            )
+        {
+            return Ok(None);
         }
-        if SetForegroundWindow(root).as_bool() {
+        if uia::bring_to_front(root) {
             tracing::debug!("yazma öncesi tıklanan pencere ön plana alındı");
-            Some("tıklanan pencere ön planda değildi, ön plana alındı".into())
+            Ok(Some(
+                "tıklanan pencere ön planda değildi, ön plana alındı".into(),
+            ))
         } else {
             tracing::warn!("tıklanan pencere ön plana alınamadı");
-            Some("UYARI: tıklanan pencere ön planda değil ve ön plana alınamadı".into())
+            let pid = |h| {
+                let mut pid = 0u32;
+                GetWindowThreadProcessId(h, Some(&mut pid));
+                pid
+            };
+            // Tıklama aynı uygulamanın iletişim kutusunu açmış olabilir.
+            if pid(root) == pid(fg) {
+                return Ok(None);
+            }
+            Err(
+                "öne başka bir pencere geçti ve tıklanan pencere geri alınamadı; hiçbir \
+tuş gönderilmedi. Önce ekrana bak"
+                    .into(),
+            )
         }
     }
+}
+
+/// Öndeki pencere elindeki tuşu işleyene dek bekler (en çok 600 ms). Meşgul
+/// uygulamada biriken Unicode tuşları bozuluyor: "zeytin" → "nnnnnn".
+fn front_is_ready() -> bool {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_NULL};
+    // SAFETY: WM_NULL'ın etkisi yoktur; kapanmış pencerede çağrı 0 döner.
+    unsafe {
+        SendMessageTimeoutW(
+            GetForegroundWindow(),
+            WM_NULL,
+            WPARAM(0),
+            LPARAM(0),
+            SMTO_ABORTIFHUNG,
+            600,
+            None,
+        )
+        .0 != 0
+    }
+}
+
+/// Hesap Makinesi'nin beklediği ondalık ayraç (kullanıcının bölge ayarı).
+fn decimal_mark() -> char {
+    use windows::Win32::Globalization::{GetLocaleInfoEx, LOCALE_SDECIMAL};
+    let mut buf = [0u16; 8];
+    // SAFETY: arabellek çağrı boyunca geçerli; ad verilmezse kullanıcı ayarı okunur.
+    let n = unsafe {
+        GetLocaleInfoEx(
+            windows::core::PCWSTR::null(),
+            LOCALE_SDECIMAL,
+            Some(&mut buf),
+        )
+    };
+    match buf[0] {
+        44 if n > 0 => ',',
+        _ => '.',
+    }
+}
+
+/// Yalnızca metin alanında anlamlı tuşlar mı? Menü ve sekme gezintisi
+/// (oklar, Tab, Enter, Home/End) bilerek dışarıda.
+fn edits_text(keys: &[String]) -> bool {
+    matches!(
+        split_combo(keys),
+        Some((m, k)) if m == [vk::CONTROL]
+            && matches!(k[..], [k] if k == vk::END || k == vk::HOME
+                || k == u16::from(b'A') || k == u16::from(b'V'))
+    )
+}
+
+/// Noktada `window` yerine başka bir pencere mi duruyor?
+fn covered(window: isize, x: f64, y: f64) -> bool {
+    let target = HWND(window as *mut core::ffi::c_void);
+    unsafe {
+        let pid = |h| {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            pid
+        };
+        let point = POINT {
+            x: x.round() as i32,
+            y: y.round() as i32,
+        };
+        let front = GetAncestor(WindowFromPoint(point), GA_ROOT);
+        // Aynı sürecin öndeki penceresi çoğu kez menü ya da iletişim kutusudur;
+        // mağaza uygulamaları ile klasörler ise tek süreçte ayrı pencerelerdir.
+        let separate = matches!(
+            uia::window_class(front).as_str(),
+            "ApplicationFrameWindow" | "CabinetWClass"
+        );
+        // Kendi kutumuz tıklama anında geçirgendir.
+        !front.is_invalid()
+            && front != target
+            && pid(front) != std::process::id()
+            && (pid(front) != pid(target) || separate)
+    }
+}
+
+/// Tıklanacak öğe başka uygulamanın penceresi altındaysa penceresini öne alır;
+/// olmuyorsa hata döner (tıklama yanlış pencereye gitmesin). Dönen metin
+/// sonuca eklenir.
+async fn raise_covered(
+    id: Option<&str>,
+    x: f64,
+    y: f64,
+) -> std::result::Result<&'static str, String> {
+    let Some(window) = id.and_then(|id| uia::element_window(id, x, y)) else {
+        return Ok("");
+    };
+    if !covered(window, x, y) {
+        return Ok("");
+    }
+    uia::bring_to_front(HWND(window as *mut core::ffi::c_void));
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    if covered(window, x, y) {
+        return Err(
+            "öğe başka bir pencerenin altında ve penceresi öne alınamadı; tıklanmadı. \
+Önce o pencereye geç"
+                .into(),
+        );
+    }
+    Ok(" (arkadaki penceresi öne alındı)")
 }
 
 fn done(detail: impl Into<String>) -> ActionOutcome {
@@ -533,12 +820,38 @@ impl ActionExecutor for WindowsExecutor {
         uia::foreground_process_name()
     }
 
+    fn focused(&self) -> Option<ScreenElement> {
+        // Tuş basılırken odak T-Agent'tan geri alınacak; risk denetimi de
+        // o pencerenin öğesini görmeli. Alınamadıysa odak bilinmiyor sayılır.
+        if self.keep_focus_off_self(true) {
+            std::thread::sleep(Duration::from_millis(80));
+            if self.keep_focus_off_self(false) {
+                return None;
+            }
+        }
+        uia::focused_element()
+    }
+
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
         self.check_kill()?;
         self.keep_focus_off_self(matches!(
             action,
             Action::TypeText { .. } | Action::PressKeys { .. }
         ));
+        if matches!(
+            action,
+            Action::Click { .. } | Action::DoubleClick { .. } | Action::PressKeys { .. }
+        ) {
+            if let Some((_, moved)) = self
+                .last_typed
+                .lock()
+                .ok()
+                .as_deref_mut()
+                .and_then(Option::as_mut)
+            {
+                *moved = true;
+            }
+        }
         match action {
             Action::Wait { ms } => {
                 let capped = (*ms).min(30_000);
@@ -558,29 +871,74 @@ impl ActionExecutor for WindowsExecutor {
                         ),
                     });
                 };
+                // Açık kalan Başlat menüsü/arama, açılan pencerenin önünde kalıp
+                // yazıyı kendine alır.
+                if uia::foreground_process_name()
+                    .is_some_and(|p| matches!(p.as_str(), "startmenuexperiencehost" | "searchhost"))
+                {
+                    self.press_vk(vk::ESCAPE).await?;
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                }
                 let before = uia::foreground_process_name();
+                let front = uia::foreground_handle();
+                let new_notepad = target.key == "notepad" && !notepad_running();
                 shell_open(&target.target)?;
-                // Sabit 1,2 sn yerine: hedef (ya da yeni bir) pencere öne gelene
-                // kadar 100 ms aralıkla bekle, en fazla 3 sn; sonra kısa oturma.
-                let stem = target
-                    .target
-                    .strip_suffix(".exe")
-                    .map(str::to_ascii_lowercase);
-                for _ in 0..30 {
+                // Hedef (ya da yeni bir) pencere öne gelene kadar 100 ms aralıkla
+                // bekle, en fazla 5 sn; 2,5 sn sonra hâlâ arkadaysa öne al.
+                let mut arrived = false;
+                for i in 0..50 {
                     tokio::time::sleep(Duration::from_millis(100)).await;
-                    let fg = uia::foreground_process_name().map(|f| f.to_ascii_lowercase());
-                    let arrived = match (&stem, &fg) {
-                        (Some(stem), Some(fg)) => fg == stem,
-                        (None, Some(_)) => fg != before.as_ref().map(|b| b.to_ascii_lowercase()),
-                        _ => false,
+                    arrived = match target.process() {
+                        // Açık duran başka bir klasör, istenen klasör sanılmasın.
+                        Some("explorer") if i < 25 => {
+                            uia::process_in_front("explorer") && uia::foreground_handle() != front
+                        }
+                        Some(process) => {
+                            uia::process_in_front(process)
+                                || (i >= 25 && i % 5 == 0 && uia::activate_process(process))
+                        }
+                        None => {
+                            let fg = uia::foreground_process_name();
+                            fg.is_some() && fg != before
+                        }
                     };
-                    if arrived {
+                    if arrived || (target.process().is_none() && i >= 30) {
                         break;
+                    }
+                }
+                // Hemen yazılacak uygulamalarda pencere gelse de içerik
+                // yüklenmemiş olabilir; ilk tuşlar kaybolmasın.
+                if matches!(target.key.as_str(), "notepad" | "calculator") {
+                    for _ in 0..15 {
+                        if uia::focused_element().is_some_and(|f| {
+                            !matches!(f.role, ElementRole::Window | ElementRole::Pane)
+                        }) {
+                            break;
+                        }
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                    }
+                    if uia::text_focus() == TextFocus::Desktop {
+                        uia::focus_foreground_window();
+                        tokio::time::sleep(Duration::from_millis(150)).await;
                     }
                 }
                 tokio::time::sleep(Duration::from_millis(150)).await;
                 self.set_last_click(None);
-                Ok(done(format!("{} açıldı", target.label)))
+                // Windows 11 Not Defteri yeni başlarken eski sekmeleri geri
+                // yükler; yazı eski nota karışmasın diye boş sekmeye geçilir.
+                if new_notepad {
+                    if let Some(note) = self.leave_restored_note().await? {
+                        return Ok(done(format!("{} açıldı; {note}", target.label)));
+                    }
+                }
+                Ok(done(if arrived || target.process().is_none() {
+                    format!("{} açıldı", target.label)
+                } else {
+                    format!(
+                        "{} başlatıldı; UYARI: penceresi henüz öne gelmedi",
+                        target.label
+                    )
+                }))
             }
             Action::OpenUrl { url, browser } => {
                 // İkinci savunma: risk sınıflandırıcısı da https dışını engeller.
@@ -606,6 +964,72 @@ impl ActionExecutor for WindowsExecutor {
                 self.set_last_click(None);
                 Ok(done(format!("{url} açıldı")))
             }
+            Action::File { op } => {
+                let op = op.clone();
+                let result =
+                    tokio::task::spawn_blocking(move || agent_core::files::run(&op, &user_roots()))
+                        .await
+                        .map_err(|e| AgentError::Action(format!("dosya işlemi kesildi: {e}")))?;
+                Ok(match result {
+                    Ok(detail) => done(detail),
+                    Err(detail) => ActionOutcome {
+                        success: false,
+                        detail,
+                    },
+                })
+            }
+            Action::OpenPath { path } => {
+                let target = match agent_core::files::openable(path, &user_roots()) {
+                    Ok(p) => p,
+                    Err(detail) => {
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail,
+                        })
+                    }
+                };
+                // Pencere başlığı dosya/klasör adını taşır (uzantı gizli olabilir).
+                let folder = target.is_dir();
+                let name = if folder {
+                    target.file_name()
+                } else {
+                    target.file_stem()
+                }
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+                let full = target
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
+                let front = uia::foreground_handle();
+                shell_open(&target.to_string_lossy())?;
+                let mut arrived = false;
+                // Soğuk açılışta belge penceresi 5 sn'yi geçebiliyor (ölçüldü).
+                for _ in 0..45 {
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    // "Documents" klasörünün başlığı "Belgeler" olabilir: yeni
+                    // gelen klasör penceresi yeterli.
+                    if (folder
+                        && uia::process_in_front("explorer")
+                        && uia::foreground_handle() != front)
+                        || uia::activate_titled(&name, &full, folder, front)
+                    {
+                        arrived = true;
+                        break;
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(150)).await;
+                self.set_last_click(None);
+                Ok(done(format!(
+                    "{} açıldı{}",
+                    target.display(),
+                    if arrived {
+                        ""
+                    } else {
+                        "; UYARI: penceresi henüz öne gelmedi"
+                    }
+                )))
+            }
             Action::Fail { reason } => Ok(ActionOutcome {
                 success: false,
                 detail: reason.clone(),
@@ -614,7 +1038,21 @@ impl ActionExecutor for WindowsExecutor {
                 self.animate_to(*x, *y).await?;
                 Ok(done(format!("imleç ({x:.0}, {y:.0}) konumuna taşındı")))
             }
-            Action::Click { x, y, button, .. } => {
+            Action::Click {
+                x,
+                y,
+                button,
+                element_id,
+            } => {
+                let raised = match raise_covered(element_id.as_deref(), *x, *y).await {
+                    Ok(note) => note,
+                    Err(detail) => {
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail,
+                        })
+                    }
+                };
                 self.animate_to(*x, *y).await?;
                 self.click(*button).await?;
                 self.set_last_click(matches!(button, MouseButton::Left).then_some((*x, *y)));
@@ -623,15 +1061,28 @@ impl ActionExecutor for WindowsExecutor {
                     MouseButton::Right => "sağ",
                     MouseButton::Middle => "orta",
                 };
-                Ok(done(format!("({x:.0}, {y:.0}) konumuna {label} tıklandı")))
+                Ok(done(format!(
+                    "({x:.0}, {y:.0}) konumuna {label} tıklandı{raised}"
+                )))
             }
-            Action::DoubleClick { x, y, .. } => {
+            Action::DoubleClick { x, y, element_id } => {
+                let raised = match raise_covered(element_id.as_deref(), *x, *y).await {
+                    Ok(note) => note,
+                    Err(detail) => {
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail,
+                        })
+                    }
+                };
                 self.animate_to(*x, *y).await?;
                 self.click(MouseButton::Left).await?;
                 tokio::time::sleep(Duration::from_millis(DOUBLE_GAP_MS)).await;
                 self.click(MouseButton::Left).await?;
                 self.set_last_click(Some((*x, *y)));
-                Ok(done(format!("({x:.0}, {y:.0}) konumuna çift tıklandı")))
+                Ok(done(format!(
+                    "({x:.0}, {y:.0}) konumuna çift tıklandı{raised}"
+                )))
             }
             Action::RightClick { x, y } => {
                 self.animate_to(*x, *y).await?;
@@ -644,12 +1095,44 @@ impl ActionExecutor for WindowsExecutor {
                 // Tıklamanın hemen ardından yazılıyorsa, tıklanan pencere ön
                 // planda olmalı (aksi halde tuşlar başka pencereye gider).
                 if let Some((cx, cy)) = self.take_last_click() {
-                    if let Some(n) = ensure_foreground_at(cx, cy) {
-                        notes.push(n);
-                        tokio::time::sleep(Duration::from_millis(120)).await;
+                    match ensure_foreground_at(cx, cy) {
+                        Ok(None) => {}
+                        Ok(Some(n)) => {
+                            notes.push(n);
+                            tokio::time::sleep(Duration::from_millis(120)).await;
+                        }
+                        Err(detail) => {
+                            return Ok(ActionOutcome {
+                                success: false,
+                                detail,
+                            })
+                        }
                     }
                 }
 
+                if let Err(detail) = self.settle_text_focus().await {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail,
+                    });
+                }
+                let compact: String;
+                let text = if uia::process_in_front("calculatorapp") {
+                    compact = calculator_text(text, decimal_mark());
+                    &compact
+                } else {
+                    text
+                };
+                if let Some(f) = uia::focused_element().filter(|f| would_press(f.role, text)) {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail: format!(
+                            "odak metin alanında değil, \"{}\" öğesinde; hiçbir şey yazılmadı. \
+Önce yazılacak alana tıkla",
+                            f.caption
+                        ),
+                    });
+                }
                 let focus_before = uia::focused_info();
                 if focus_before.as_ref().is_some_and(|f| f.is_password) {
                     tracing::warn!(
@@ -660,37 +1143,113 @@ impl ActionExecutor for WindowsExecutor {
                     ));
                 }
 
-                let mut count = 0usize;
-                for c in text.chars() {
-                    self.check_kill()?;
-                    match c {
-                        '\n' | '\r' => self.press_vk(vk::RETURN).await?,
-                        '\t' => self.press_vk(vk::TAB).await?,
-                        _ => type_char(c)?,
-                    }
-                    count += 1;
-                    if count % 25 == 0 {
-                        tokio::time::sleep(Duration::from_millis(5)).await;
-                    }
+                // --- yazma doğrulaması ---
+                let before = focus_before.as_ref();
+                let before_text = before.and_then(|f| f.text.as_deref());
+                // Geri silme ve tamamlama yalnızca, yazının neyin içine
+                // eklendiği kesin biliniyorsa yapılır.
+                let base = before_text
+                    .and_then(|t| without_selection(t, before.and_then(|f| f.selected.as_deref())));
+                let base = base.as_deref();
+                // Model az önce yazdığını görmeyip yineleyebiliyor. Bir kez
+                // geri çevrilir; ikinci istek bilinçlidir, yazılır.
+                let last = self.last_typed.lock().ok().and_then(|mut l| l.take());
+                if last.is_some_and(|(t, moved)| moved && t == *text)
+                    && base.is_some_and(|b| already_at_end(b, text))
+                {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail: "bu metni az önce yazdın ve alanın sonunda duruyor; yeniden \
+yazılmadı. Yazma işi tamamsa kalan adımı yap ya da bitir; gerçekten ikinci kez gerekiyorsa yeniden gönder"
+                            .into(),
+                    });
                 }
 
-                // --- yazma doğrulaması ---
-                tokio::time::sleep(Duration::from_millis(TYPE_SETTLE_MS)).await;
-                let focus_after = uia::focused_info();
+                let count = text.chars().count();
+                let front = uia::foreground_handle();
+                self.send_text(text, TYPE_GAP_MS).await?;
+
+                let (mut focus_after, mut check) = self.read_typed(before, base, text).await;
                 let label = focus_after
                     .as_ref()
-                    .or(focus_before.as_ref())
+                    .or(before)
                     .map(|f| f.label.clone())
                     .unwrap_or_else(|| "bilinmeyen öğe".into());
-                let before_text = focus_before.as_ref().and_then(|f| f.text.as_deref());
-                let after_text = focus_after.as_ref().and_then(|f| f.text.as_deref());
-                let mut check = judge_typing(before_text, after_text, text);
+                let text_of = |f: &Option<uia::FocusInfo>| f.as_ref().and_then(|f| f.text.clone());
+                // Yalnızca baş kısmı geldiyse kalanı yavaşça tamamlanır.
+                let arrived = matches!(check, TypeCheck::Corrupted | TypeCheck::Different)
+                    .then(|| arrived_prefix(base?, &text_of(&focus_after)?, text))
+                    .flatten();
+                let id = before.map(|f| f.id.clone()).unwrap_or_default();
+                if let (Some(n), Some(base)) = (arrived, base) {
+                    let rest: String = text.replace("\r\n", "\n").chars().skip(n).collect();
+                    Self::refuse_password_focus()?;
+                    self.send_text(&rest, TYPE_GAP_SLOW_MS).await?;
+                    (focus_after, check) = self.read_typed(before, Some(base), text).await;
+                    if check == TypeCheck::Confirmed {
+                        let now = text_of(&focus_after).unwrap_or_default();
+                        if typed_exactly(base, &now, text) {
+                            notes.push("metnin sonu ilk seferde ulaşmadı, tamamlandı".into());
+                        } else {
+                            // Geciken tuşlar sonradan gelmişse son kısım yinelenir.
+                            check = TypeCheck::Different;
+                        }
+                    }
+                }
+                if let (TypeCheck::Corrupted, Some(base)) = (&check, base) {
+                    let first = text_of(&focus_after).unwrap_or_default();
+                    let count = corrupted_len(base, &first, text).unwrap_or(0);
+                    if self.undo_typing(count, base, &id).await? {
+                        Self::refuse_password_focus()?;
+                        self.send_text(text, TYPE_GAP_SLOW_MS).await?;
+                        // Alan artık `base`; seçim de kalmadı.
+                        (focus_after, check) = self.read_typed(before, Some(base), text).await;
+                        if check == TypeCheck::Corrupted
+                            && text_of(&focus_after).as_deref() == Some(first.as_str())
+                        {
+                            // İki kez aynı sonuç: uygulama metni kendisi değiştiriyor.
+                            check = TypeCheck::Different;
+                        } else {
+                            notes.push("ilk yazım bozuk çıktı, silinip yavaş yazıldı".into());
+                        }
+                    } else {
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail: format!(
+                                "metin {label} içine bozuk ulaştı ve geri silindi, ama alanın eski \
+hâline döndüğü doğrulanamadı. Alana bak; yalnızca eksik olanı yaz, var olan metni silme"
+                            ),
+                        });
+                    }
+                }
+                // Yazarken öne başka pencere geçtiyse metin oraya gitmiş olabilir.
+                if check == TypeCheck::Unknown
+                    && !text.contains(['\t', '\n'])
+                    && uia::foreground_handle() != front
+                {
+                    notes.push("yazarken öne başka bir pencere geçti".into());
+                    check = TypeCheck::Different;
+                }
+                let seen = || {
+                    // Önce maskelenir: ortadan kesilen kart numarası tanınmazdı.
+                    let t = mask_text(
+                        focus_after
+                            .as_ref()
+                            .and_then(|f| f.text.as_deref())
+                            .unwrap_or_default()
+                            .trim(),
+                    );
+                    let skip = t.chars().count().saturating_sub(80);
+                    t.chars().skip(skip).collect::<String>()
+                };
 
                 // Yedek yol: alan boştu ve SendInput metni ulaştıramadıysa
                 // ValuePattern ile değer atanır (yalnızca boş alanda; içerik ezilmez).
                 if check == TypeCheck::NotDelivered && before_text.is_some_and(|b| b.is_empty()) {
                     let now = uia::set_focused_value(text);
-                    if judge_typing(Some(""), now.as_deref(), text) == TypeCheck::Confirmed {
+                    if judge_typing(Some(""), Some(""), now.as_deref(), text)
+                        == TypeCheck::Confirmed
+                    {
                         notes.push(
                             "tuş vuruşları ulaşmadı; metin UI Automation ile alana yazıldı".into(),
                         );
@@ -704,9 +1263,37 @@ impl ActionExecutor for WindowsExecutor {
                     format!(" ({})", notes.join("; "))
                 };
                 match check {
-                    TypeCheck::Confirmed => Ok(done(format!(
-                        "{count} karakter yazıldı ve {label} içinde görüldü{extra}"
-                    ))),
+                    TypeCheck::Confirmed => {
+                        if let Ok(mut l) = self.last_typed.lock() {
+                            *l = Some((text.clone(), false));
+                        }
+                        // Arama kutusu eski aramayı saklıyorsa yazı ona eklenir
+                        // ("kedikedi"); model bunu görmeden düğmeye basmasın.
+                        // Yazınca kaybolan ipucu metni eski içerik sayılmaz.
+                        let now = text_of(&focus_after).unwrap_or_default();
+                        let mixed = base.is_some_and(|b| {
+                            !b.trim().is_empty()
+                                && normalize_text(&now).chars().count()
+                                    >= b.trim().chars().count() + text.trim().chars().count()
+                        }) && !text.contains('\n')
+                            && !now.trim().contains(['\n', '\r']);
+                        let note = if mixed {
+                            format!(
+                                "; {}, şimdi şu yazıyor: \"{}\"",
+                                if label.starts_with("Edit") {
+                                    agent_core::dive::TEXT_LEFTOVER
+                                } else {
+                                    "alanda önceden metin vardı"
+                                },
+                                seen()
+                            )
+                        } else {
+                            String::new()
+                        };
+                        Ok(done(format!(
+                            "{count} karakter yazıldı ve {label} içinde görüldü{note}{extra}"
+                        )))
+                    }
                     TypeCheck::NotDelivered => Ok(ActionOutcome {
                         success: false,
                         detail: format!(
@@ -715,6 +1302,20 @@ metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak �
 uygulamalara da yazılamaz){extra}"
                         ),
                     }),
+                    TypeCheck::Corrupted => Ok(ActionOutcome {
+                        success: false,
+                        detail: format!(
+                            "metin {label} içine BOZUK yazıldı; alanın sonunda şu görünüyor: \
+\"{}\". Bozuk kısmı silip yeniden yaz{extra}",
+                            seen()
+                        ),
+                    }),
+                    TypeCheck::Different => Ok(done(format!(
+                        "{count} karakter gönderildi; UYARI: {label} içinde {}, alanın sonunda \
+şu var: \"{}\"{extra}",
+                        agent_core::dive::TEXT_NOT_SEEN,
+                        seen()
+                    ))),
                     TypeCheck::Unknown => Ok(done(format!(
                         "{count} karakter gönderildi; UYARI: odaktaki öğe ({label}) metin \
 içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et{extra}"
@@ -729,7 +1330,24 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
                         .iter()
                         .all(|k| matches!(super::key_to_vk(k), Some(vk::LWIN)));
                     if !only_win {
-                        let _ = ensure_foreground_at(cx, cy);
+                        if let Err(detail) = ensure_foreground_at(cx, cy) {
+                            return Ok(ActionOutcome {
+                                success: false,
+                                detail,
+                            });
+                        }
+                    }
+                }
+                // Düzenleme tuşları (imleç, seçim, yapıştırma) metin alanına gitmeli.
+                // Odak masaüstünde kaldıysa diğer tuşlar da kaybolurdu.
+                let focus = uia::text_focus();
+                if focus == TextFocus::Desktop || (edits_text(keys) && focus != TextFocus::Ready) {
+                    let settled = self.settle_text_focus().await;
+                    if let (true, Err(detail)) = (edits_text(keys), settled) {
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail,
+                        });
                     }
                 }
                 if Self::typing_blocked_by_password() {
@@ -786,6 +1404,12 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
         }
     }
 
+    fn new_request(&self) {
+        if let Ok(mut l) = self.last_typed.lock() {
+            *l = None;
+        }
+    }
+
     fn set_kill_switch(&self, active: bool) {
         self.kill.store(active, Ordering::SeqCst);
         if active {
@@ -803,21 +1427,22 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
 impl WindowsExecutor {
     /// Ön plandaki pencere T-Agent'ın kendisiyse (ana pencere ya da yüzen
     /// kutu) ve klavye eylemi geliyorsa odağı ajanın son çalıştığı pencereye
-    /// geri verir; değilse o pencereyi hatırlar.
-    fn keep_focus_off_self(&self, keyboard: bool) {
+    /// geri verir; değilse o pencereyi hatırlar. Öndeki pencere T-Agent
+    /// idiyse `true`.
+    fn keep_focus_off_self(&self, keyboard: bool) -> bool {
         use windows::Win32::Foundation::HWND;
         use windows::Win32::System::Threading::GetCurrentProcessId;
         use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
         unsafe {
             let fg = GetForegroundWindow();
             if fg.is_invalid() {
-                return;
+                return false;
             }
             let mut pid = 0u32;
             GetWindowThreadProcessId(fg, Some(&mut pid));
             let own = pid == GetCurrentProcessId();
             let Ok(mut last) = self.last_external.lock() else {
-                return;
+                return own;
             };
             if !own {
                 *last = Some(fg.0 as isize);
@@ -829,7 +1454,65 @@ impl WindowsExecutor {
                     }
                 }
             }
+            own
         }
+    }
+}
+
+/// Metindeki Enter/boşluk, odaktaki düğmeye basar ya da liste öğesini açar mı?
+/// (Onaysız basmış olmamak için böyle metin hiç gönderilmez.)
+fn would_press(role: ElementRole, text: &str) -> bool {
+    match role {
+        ElementRole::Button
+        | ElementRole::Checkbox
+        | ElementRole::RadioButton
+        | ElementRole::Hyperlink
+        | ElementRole::MenuItem => text.contains([' ', '\n']),
+        ElementRole::ListItem | ElementRole::TreeItem => text.contains('\n'),
+        _ => false,
+    }
+}
+
+fn notepad_running() -> bool {
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
+    // SAFETY: sabit sınıf adı; pencere başlığı verilmez.
+    unsafe { FindWindowW(w!("Notepad"), None) }.is_ok_and(|h| !h.is_invalid())
+}
+
+/// Dosya aracının çalışabileceği kullanıcı klasörleri (OneDrive'a taşınmış
+/// olsalar bile gerçek yerleri).
+fn user_roots() -> agent_core::files::Roots {
+    use agent_core::files::{Roots, DESKTOP, DOCUMENTS, DOWNLOADS, MUSIC, PICTURES, VIDEOS};
+    use windows::Win32::UI::Shell::{
+        FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_Music,
+        FOLDERID_Pictures, FOLDERID_Profile, FOLDERID_Videos,
+    };
+    Roots {
+        home: known_folder(&FOLDERID_Profile).unwrap_or_default(),
+        named: [
+            (DESKTOP, &FOLDERID_Desktop),
+            (DOCUMENTS, &FOLDERID_Documents),
+            (DOWNLOADS, &FOLDERID_Downloads),
+            (PICTURES, &FOLDERID_Pictures),
+            (MUSIC, &FOLDERID_Music),
+            (VIDEOS, &FOLDERID_Videos),
+        ]
+        .into_iter()
+        .filter_map(|(names, id)| known_folder(id).map(|p| (names, p)))
+        .collect(),
+    }
+}
+
+fn known_folder(id: &windows::core::GUID) -> Option<std::path::PathBuf> {
+    use windows::Win32::System::Com::CoTaskMemFree;
+    use windows::Win32::UI::Shell::{SHGetKnownFolderPath, KF_FLAG_DEFAULT};
+    // SAFETY: dönen dize kopyalandıktan sonra belgelere uygun olarak bırakılır.
+    unsafe {
+        let raw = SHGetKnownFolderPath(id, KF_FLAG_DEFAULT, None).ok()?;
+        let path = raw.to_string().ok();
+        CoTaskMemFree(Some(raw.0 as *const core::ffi::c_void));
+        path.filter(|p| !p.is_empty()).map(Into::into)
     }
 }
 

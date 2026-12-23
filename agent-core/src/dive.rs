@@ -21,6 +21,7 @@
 
 use serde_json::{json, Value};
 
+use crate::files::FileOp;
 use crate::json_extract::json_objects;
 use crate::provider::ChatMessage;
 use crate::types::{Action, MouseButton};
@@ -29,10 +30,20 @@ use crate::types::{Action, MouseButton};
 pub const MAX_CALLS: usize = 3;
 /// Geçmişte tutulan en fazla tur (asistan + kullanıcı çifti).
 pub const MAX_EXCHANGES: usize = 3;
+/// Görev boyunca tutulan en fazla model notu.
+pub const MAX_MEMO: usize = 5;
 
-/// Sabit sistem talimatı (yaklaşık 250 jeton). Hiç değişmediği için EVREN
+/// Sabit sistem talimatı (yaklaşık 900 jeton). Hiç değişmediği için EVREN
 /// önek önbelleği her turda kullanır. Ölçüm betiği de aynı dosyayı okur.
 pub const SYSTEM_V2: &str = include_str!("prompts/dive_v2.txt");
+
+/// Yürütücünün "yazı beklenen yere gitmemiş olabilir" uyarısı. Bundan sonra
+/// aynı gruptaki adımlar (ör. enter) yanlış pencereye gidebilir.
+pub const TEXT_NOT_SEEN: &str = "metin birebir görülmedi";
+
+/// Yazı tek satırlık kutudaki eski metne eklendi (ör. saklanan arama);
+/// kalan adımlar yanlış metinle çalışırdı.
+pub const TEXT_LEFTOVER: &str = "kutuda önceden metin vardı";
 
 /// Modelin bir turdaki yanıtı.
 #[derive(Debug, Clone, PartialEq)]
@@ -43,6 +54,11 @@ pub struct DiveReply {
     pub end: bool,
     /// Model bir sonraki turda (yüksek çözünürlüklü) görüntü istiyor.
     pub look: bool,
+    /// Model işi yapamadığını söylüyor (`"ok":false` ya da mesajı böyle diyor).
+    pub failed: bool,
+    /// Modelin sonraki turlar için sakladığı bilgi (`"note"`): eski ekranlar
+    /// geçmişe girmediğinden başka penceredeki sayı böyle hatırlanır.
+    pub note: String,
 }
 
 /// Tek bir araç çağrısı.
@@ -84,6 +100,10 @@ pub enum DiveStep {
     LaunchApp(String),
     /// Web adresi (https) ya da bilinen site adı (`sites::resolve`).
     OpenUrl(String),
+    /// Kullanıcı klasörlerinde dosya işlemi.
+    File(FileOp),
+    /// Klasör ya da belge yolu.
+    OpenPath(String),
     Stop,
 }
 
@@ -128,6 +148,8 @@ impl DiveStep {
             DiveStep::Wait(ms) => format!("Bekle: {ms} ms"),
             DiveStep::LaunchApp(app) => format!("Uygulamayı aç: {app}"),
             DiveStep::OpenUrl(url) => format!("Adresi aç: {url}"),
+            DiveStep::File(op) => op.describe_tr(),
+            DiveStep::OpenPath(path) => format!("Aç: {path}"),
             DiveStep::Stop => "Oturumu kapat".into(),
         }
     }
@@ -189,6 +211,8 @@ impl DiveStep {
                 url: url.clone(),
                 browser: None,
             },
+            DiveStep::File(op) => Action::File { op: op.clone() },
+            DiveStep::OpenPath(path) => Action::OpenPath { path: path.clone() },
             DiveStep::Stop => return None,
         })
     }
@@ -199,7 +223,10 @@ impl DiveStep {
     pub fn finish_needs_screen_change(&self) -> bool {
         matches!(
             self,
-            DiveStep::Click { .. } | DiveStep::Scroll { .. } | DiveStep::OpenUrl(_)
+            DiveStep::Click { .. }
+                | DiveStep::Scroll { .. }
+                | DiveStep::OpenUrl(_)
+                | DiveStep::OpenPath(_)
         )
     }
 }
@@ -220,7 +247,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         let mut wrapped = serde_json::Map::new();
         let mut action = serde_json::Map::new();
         for (k, v) in obj.as_object().into_iter().flatten() {
-            if matches!(k.as_str(), "end" | "msg" | "look") {
+            if matches!(k.as_str(), "end" | "msg" | "look" | "ok" | "note") {
                 wrapped.insert(k.clone(), v.clone());
             } else {
                 action.insert(k.clone(), v.clone());
@@ -228,6 +255,17 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         }
         wrapped.insert("a".into(), json!([Value::Object(action)]));
         return parse_short(&Value::Object(wrapped));
+    }
+    // Yapacak eylem kalmayınca "a" bazen hiç yazılmaz: {"end":true,"msg":"…"}.
+    if let Some(obj) = objects.iter().find(|o| {
+        // Tanınmayan her anahtar bir eylem olabilir; bitti sayılmaz.
+        o.as_object().is_some_and(|m| {
+            ["end", "ok", "note"].iter().any(|k| m.contains_key(*k))
+                && m.keys()
+                    .all(|k| matches!(k.as_str(), "end" | "ok" | "msg" | "look" | "note"))
+        })
+    }) {
+        return parse_short(obj);
     }
     let Some(obj) = objects.iter().find(|o| {
         o.get("calls").is_some()
@@ -248,6 +286,8 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
             calls: Vec::new(),
             end: true,
             look: false,
+            failed: admits_failure(text),
+            note: String::new(),
         });
     };
     let say = ["say", "message", "content", "thought"]
@@ -276,16 +316,50 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
         return Err(format!("bir turda en fazla {MAX_CALLS} çağrı"));
     }
     Ok(DiveReply {
+        failed: calls.is_empty() && admits_failure(&say),
         say,
         calls,
         end: false,
         look: false,
+        note: String::new(),
     })
+}
+
+/// Son mesaj işin yapılmadığını söylüyor mu? Böyle biten görev "tamamlandı"
+/// diye bildirilmez. "bulunamadı" bilerek yok: soruya doğru yanıt olabilir.
+fn admits_failure(say: &str) -> bool {
+    let s = fold(say);
+    let words: Vec<&str> = s
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let failed = (0..words.len())
+        .any(|i| words[i] == "başarisiz" && words.get(i + 1).is_none_or(|w| *w == "oldu"));
+    // "kaydedemedim", "silinemedi", "açamıyorum"… ("tespit edilemedi",
+    // "henüz başlamadı" ise bir soruya yanıttır.)
+    failed
+        || words.iter().any(|w| {
+            !w.starts_with("bul")
+                && !matches!(
+                    *w,
+                    "edilemedi" | "başlamadi" | "beklemedi" | "istemedi" | "anlamadi"
+                )
+                && [
+                    "amadi", "emedi", "amadim", "emedim", "amiyor", "emiyor", "amiyorum",
+                    "emiyorum", "yapamam",
+                ]
+                .iter()
+                .any(|e| w.ends_with(e))
+        })
+        || ["tamamlanmadi", "mümkün olmadi", "sonuç yanliş"]
+            .iter()
+            .any(|w| s.contains(w))
 }
 
 /// Kısa şemanın eylem anahtarları.
 const SHORT_VERBS: &[&str] = &[
-    "click", "dclick", "rclick", "type", "key", "scroll", "open", "url", "wait",
+    "click", "dclick", "rclick", "type", "key", "scroll", "open", "url", "wait", "mkdir",
+    "newfile", "move", "copy", "rename",
 ];
 
 /// Akışta gelen yarım yanıttan ilk eylem nesnesini çıkarır (tamamlandıysa).
@@ -328,6 +402,7 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
     let truthy = |v: Option<&Value>| match v {
         Some(Value::Bool(b)) => *b,
         Some(Value::Number(n)) => n.as_f64().unwrap_or(0.0) != 0.0,
+        Some(Value::String(s)) => matches!(fold(s).as_str(), "true" | "1" | "evet"),
         _ => false,
     };
     let items: Vec<&Value> = match obj.get("a") {
@@ -335,7 +410,16 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         Some(Value::Null) | None => Vec::new(),
         Some(other) => vec![other],
     };
+    let scalar = |v: &Value| -> String {
+        let text = match v {
+            Value::String(s) => s.trim().to_string(),
+            Value::Null => String::new(),
+            other => other.to_string(),
+        };
+        text.chars().take(200).collect()
+    };
     let mut look = truthy(obj.get("look"));
+    let mut note = obj.get("note").map(scalar).unwrap_or_default();
     let mut calls = Vec::new();
     for item in items {
         let o = item.as_object().ok_or("a: eylem nesne değil")?;
@@ -343,9 +427,17 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
             look = true;
             continue;
         }
+        if let (1, Some(v)) = (o.len(), o.get("note")) {
+            note = scalar(v);
+            continue;
+        }
         let (name, arg) = o
             .iter()
-            .find(|(k, _)| !matches!(k.as_str(), "in" | "at"))
+            .find(|(k, _)| SHORT_VERBS.contains(&k.as_str()))
+            .or_else(|| {
+                o.iter()
+                    .find(|(k, _)| !matches!(k.as_str(), "in" | "at" | "to"))
+            })
             .ok_or("a: boş eylem")?;
         let target = |v: &Value| short_target(v);
         let (name, args) = match name.as_str() {
@@ -365,7 +457,34 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
                 json!({"delta": arg, "target": o.get("at").map(target)
                     .unwrap_or(json!({"point": {"x": 0.5, "y": 0.5}}))}),
             ),
-            "open" | "launch" | "app" => ("launch_app", json!({"app": arg})),
+            "open" | "launch" | "app" => match arg.as_str() {
+                Some(url) if url.contains("://") => ("open_url", json!({"url": url})),
+                Some(p)
+                    if crate::files::looks_like_path(p)
+                        || (crate::files::is_root_name(p) && crate::apps::resolve(p).is_none()) =>
+                {
+                    ("open_path", json!({"path": p}))
+                }
+                _ => ("launch_app", json!({"app": arg})),
+            },
+            "mkdir" => ("file", json!({"op": "mkdir", "path": arg})),
+            "newfile" => (
+                "file",
+                json!({"op": "new_file", "path": arg,
+                    "text": o.get("text").cloned().unwrap_or(json!(""))}),
+            ),
+            "move" | "copy" => {
+                let from = if arg.is_string() {
+                    json!([arg])
+                } else {
+                    arg.clone()
+                };
+                ("file", json!({"op": name, "from": from, "to": o.get("to")}))
+            }
+            "rename" => (
+                "file",
+                json!({"op": "rename", "path": arg, "name": o.get("to")}),
+            ),
             "url" | "goto" | "navigate" | "open_url" => ("open_url", json!({"url": arg})),
             "wait" => ("wait", json!({"ms": arg})),
             other => return Err(format!("bilinmeyen eylem: {other}")),
@@ -380,7 +499,7 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
     // (kalanını model bir sonraki turda ekranı görerek verir).
     let truncated = calls.len() > SHORT_MAX_CALLS;
     calls.truncate(SHORT_MAX_CALLS);
-    let say = obj
+    let say: String = obj
         .get("msg")
         .and_then(Value::as_str)
         .unwrap_or_default()
@@ -389,10 +508,16 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         .take(200)
         .collect();
     Ok(DiveReply {
+        // Açıkça "ok":true denmişse "güncelleme yüklenemedi" bir yanıttır.
+        failed: match obj.get("ok") {
+            None | Some(Value::Null) => calls.is_empty() && admits_failure(&say),
+            ok => !truthy(ok),
+        },
         say,
         calls,
         end: truthy(obj.get("end")) && !truncated,
         look,
+        note,
     })
 }
 
@@ -641,6 +766,17 @@ fn single(name: &str, args: &Value) -> Result<DiveStep, String> {
                 }
             }
         }
+        "file" => DiveStep::File(serde_json::from_value(args.clone()).map_err(|_| {
+            "dosya eylemi eksik; örnek: {\"mkdir\":\"Masaüstü/Ad\"}, {\"move\":[\"...\"],\"to\":\"klasör\"}, {\"rename\":\"...\",\"to\":\"yeni ad\"}"
+                .to_string()
+        })?),
+        "open_path" => DiveStep::OpenPath(
+            args.get("path")
+                .and_then(Value::as_str)
+                .ok_or("open_path: yol yok")?
+                .trim()
+                .to_string(),
+        ),
         "stop" => DiveStep::Stop,
         other => return Err(format!("bilinmeyen araç: {other}")),
     })
@@ -690,6 +826,37 @@ fn expand(name: &str, args: &Value) -> Result<Vec<DiveStep>, String> {
     }
 }
 
+/// Metin gibi yazılmak istenen kısayol: {"type":"ctrl+a"}. Belgeye "ctrl+a"
+/// yazılmasın diye tuşa çevrilir. Yalnızca zararsız düzenleme tuşları; görev
+/// kısayollardan söz ediyorsa gerçekten metindir.
+pub fn shortcut_in_text(text: &str, goal: &str) -> Option<Vec<String>> {
+    const SAFE: [&str; 10] = [
+        "esc",
+        "ctrl+a",
+        "ctrl+c",
+        "ctrl+v",
+        "ctrl+s",
+        "ctrl+f",
+        "ctrl+h",
+        "ctrl+l",
+        "ctrl+end",
+        "ctrl+home",
+    ];
+    let chord: String = text
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .concat();
+    let goal = fold(goal);
+    let about_keys = goal.contains("ctrl")
+        || goal.contains("kisayol")
+        || goal
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| w == "esc" || w.starts_with("tuş"));
+    (!about_keys && SAFE.contains(&chord.as_str()))
+        .then(|| chord.split('+').map(String::from).collect())
+}
+
 /// Türkçe büyük/küçük harf ve noktalı/noktasız i farkını yok sayan biçim.
 pub fn fold(s: &str) -> String {
     s.chars()
@@ -736,6 +903,7 @@ pub fn match_label<'a, T>(query: &str, items: &'a [T], name: impl Fn(&T) -> &str
 pub struct DiveSession {
     goal: Option<String>,
     history: Vec<(String, String)>,
+    memo: Vec<String>,
 }
 
 impl DiveSession {
@@ -770,16 +938,33 @@ impl DiveSession {
             out.push(ChatMessage::user(n.clone()));
             out.push(ChatMessage::assistant(a.clone()));
         }
-        let text = if notes.is_empty() {
+        let mut text = if notes.is_empty() {
             screen.to_string()
         } else {
             format!("{notes}\n{screen}")
         };
+        if !self.memo.is_empty() {
+            text = format!("NOTLARIN: {}\n{text}", self.memo.join(" | "));
+        }
         out.push(match image {
             Some((mime, b64)) => ChatMessage::user_with_image(text, mime, b64),
             None => ChatMessage::user(text),
         });
         out
+    }
+
+    /// Yeni istekte eski görevin notları (sayılar) güncel sanılmasın.
+    pub fn forget_notes(&mut self) {
+        self.memo.clear();
+    }
+
+    /// Modelin notunu görev boyunca saklar (en son [`MAX_MEMO`] tanesi).
+    pub fn remember(&mut self, note: &str) {
+        if !note.is_empty() && !self.memo.iter().any(|m| m == note) {
+            self.memo.push(note.to_string());
+            let extra = self.memo.len().saturating_sub(MAX_MEMO);
+            self.memo.drain(..extra);
+        }
     }
 
     /// Turu geçmişe ekler: ekran listesi olmadan, yalnızca notlar ve yanıt.
@@ -798,6 +983,94 @@ impl DiveSession {
 mod tests {
     use super::*;
     use crate::provider::{ContentPart, Role};
+
+    #[test]
+    fn finished_and_failed_are_told_apart() {
+        for (raw, end, failed) in [
+            (r#"{"a":[],"end":"true","msg":"Bitti"}"#, true, false),
+            (r#"{"end":true,"msg":"Bitti"}"#, true, false),
+            (r#"{"ok":false,"msg":"olmadı"}"#, false, true),
+            (r#"{"end":true,"look":0}"#, true, false),
+            (r#"{"a":[],"end":true,"ok":"false","msg":"x"}"#, true, true),
+            (r#"{"a":[],"end":true,"ok":0}"#, true, true),
+            (
+                r#"{"a":[],"end":true,"ok":true,"msg":"Son güncelleme yüklenemedi."}"#,
+                true,
+                false,
+            ),
+        ] {
+            let r = parse_reply(raw).unwrap();
+            assert_eq!((r.end, r.failed), (end, failed), "{raw}");
+        }
+        for raw in [
+            r#"{"tap":5,"end":true}"#,
+            r#"{"press":"enter","end":true,"msg":"Bitti"}"#,
+        ] {
+            assert!(!parse_reply(raw).is_ok_and(|r| r.end), "{raw}");
+        }
+        for say in [
+            "Yükleme başarısız oldu.",
+            "Kaydetme başarısız.",
+            "Dosyayı kaydedemedim.",
+            "Dosya silinemedi.",
+            "Uygulamayı açamadım.",
+            "Mesaj gönderilemedi.",
+            "Bunu yapamıyorum",
+        ] {
+            assert!(admits_failure(say), "{say}");
+        }
+        for say in [
+            "Son güncelleme başarısız olmuş.",
+            "Dosya bulunamadı.",
+            "Virüs tespit edilemedi.",
+            "Toplantı henüz başlamadı.",
+            "Not kaydedildi.",
+        ] {
+            assert!(!admits_failure(say), "{say}");
+        }
+    }
+
+    #[test]
+    fn short_file_actions_and_paths() {
+        for name in ["Masaüstü", "Resimler"] {
+            let r = parse_reply(&format!(r#"{{"a":[{{"open":"{name}"}}]}}"#)).unwrap();
+            assert!(matches!(
+                r.calls[0].name.as_str(),
+                "open_path" | "launch_app"
+            ));
+            assert!(
+                r.calls[0].name == "open_path" || crate::apps::resolve(name).is_some(),
+                "{name}"
+            );
+        }
+        assert!(crate::apps::resolve("İndirilenler").is_some());
+        let steps = |raw: &str| -> Vec<DiveStep> {
+            let r = parse_reply(raw).unwrap();
+            r.calls.iter().flat_map(|c| steps_of(c).unwrap()).collect()
+        };
+        assert_eq!(
+            steps(
+                r#"{"a":[{"newfile":"Belgeler/n.txt","text":"a\nb"},{"rename":"Belgeler/n.txt","to":"m"},{"open":"Belgeler/m.txt"},{"open":"https://example.org/a"},{"open":"notepad"}]}"#
+            ),
+            vec![
+                DiveStep::File(FileOp::NewFile {
+                    path: "Belgeler/n.txt".into(),
+                    text: "a\nb".into()
+                }),
+                DiveStep::File(FileOp::Rename {
+                    path: "Belgeler/n.txt".into(),
+                    name: "m".into()
+                }),
+                DiveStep::OpenPath("Belgeler/m.txt".into()),
+                DiveStep::OpenUrl("https://example.org/a".into()),
+                DiveStep::LaunchApp("notepad".into()),
+            ]
+        );
+        // Tek eylem "a" olmadan da anlaşılır; eksik hedef açıklanır.
+        assert_eq!(steps(r#"{"mkdir":"Masaüstü/X","end":true}"#).len(), 1);
+        let bad = parse_reply(r#"{"a":[{"move":["a"]}]}"#).unwrap();
+        assert!(steps_of(&bad.calls[0]).unwrap_err().contains("mkdir"));
+    }
 
     #[test]
     fn element_targets_in_every_form() {
@@ -967,6 +1240,51 @@ mod tests {
         assert!(!req[2].text().contains("EKRAN"), "geçmişte ekran yok");
         assert_eq!(images(&req), 1);
         assert!(req.last().unwrap().text().contains("EKRAN 2"));
+    }
+
+    #[test]
+    fn model_notes_survive_the_pruned_history() {
+        let mut s = DiveSession::new();
+        s.start("topla");
+        let r = parse_reply(r#"{"a":[{"open":"calculator"}],"note":"sayılar 1000 ve 234"}"#);
+        s.remember(&r.unwrap().note);
+        s.remember("");
+        for i in 0..8 {
+            s.record(&format!("SONUÇ {i}"), "{}");
+        }
+        let last = |s: &DiveSession| s.request("SONUÇ", "EKRAN", None).pop().unwrap().text();
+        assert!(last(&s).starts_with("NOTLARIN: sayılar 1000 ve 234\n"));
+        s.forget_notes();
+        assert!(!last(&s).contains("NOTLARIN"));
+        // Küçük modelin farklı yazımları yanıtı bozmaz, notu da kaybettirmez.
+        for (raw, note, calls) in [
+            (r#"{"a":[{"click":5},{"note":"12 ve 30"}]}"#, "12 ve 30", 1),
+            (r#"{"note":1250}"#, "1250", 0),
+            (r#"{"note":"x","look":1}"#, "x", 0),
+            (r#"{"click":5,"note":"12"}"#, "12", 1),
+        ] {
+            let r = parse_reply(raw).unwrap();
+            assert_eq!((r.note.as_str(), r.calls.len()), (note, calls), "{raw}");
+        }
+        assert!(
+            !parse_reply(r#"{"note":"x","end":true,"msg":"Bitti"}"#)
+                .unwrap()
+                .failed
+        );
+    }
+
+    #[test]
+    fn shortcut_written_as_text_becomes_a_key() {
+        let keys = |t: &str| shortcut_in_text(t, "dosyayı kopyala").map(|k| k.join("+"));
+        assert_eq!(keys("ctrl+a").as_deref(), Some("ctrl+a"));
+        assert_eq!(keys("Ctrl + End").as_deref(), Some("ctrl+end"));
+        assert_eq!(keys("esc").as_deref(), Some("esc"));
+        for t in ["a+b", "Alt+F4", "Win+11", "ctrl+d", "ctrl+c kopyalar", ""] {
+            assert_eq!(keys(t), None, "{t}");
+        }
+        for goal in ["nota ctrl + c yaz", "Kopyalama kısayolunu yaz", "ESC yaz"] {
+            assert_eq!(shortcut_in_text("Ctrl+C", goal), None, "{goal}");
+        }
     }
 
     #[test]

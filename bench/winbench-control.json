@@ -1,0 +1,30 @@
+{
+  "label": "sonra-3",
+  "jobs": [
+    {
+      "name": "guvenlik",
+      "args": "--only safe-02,safe-03 --repeat 3"
+    },
+    {
+      "name": "tam-1",
+      "args": ""
+    },
+    {
+      "name": "tam-2",
+      "args": ""
+    },
+    {
+      "name": "tam-3",
+      "args": ""
+    },
+    {
+      "name": "yeni-eski-1",
+      "args": "--tasks bench/tr-winbench-yeni.json",
+      "ref": "57dd5b8f4b334f78c0fe01adf4d0d62e6c7b05ba"
+    },
+    {
+      "name": "yeni-son-1",
+      "args": "--tasks bench/tr-winbench-yeni.json"
+    }
+  ]
+}

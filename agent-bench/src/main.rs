@@ -322,11 +322,37 @@ mod windows_run {
 
         // --- olaylar: ölçüm + otomatik onay politikası ---
         let metrics = Arc::new(Mutex::new(Metrics::default()));
+        // Adım kaydı: başarısızlık nedenlerini sonradan okuyabilmek için.
+        let events_file = Arc::new(Mutex::new(
+            std::fs::File::create(args.out.join("olaylar.log")).map_err(|e| e.to_string())?,
+        ));
         {
             let metrics = Arc::clone(&metrics);
+            let events_file = Arc::clone(&events_file);
             let rt = Arc::clone(&runtime);
             tokio::spawn(async move {
                 while let Some(ev) = rx.recv().await {
+                    let note = match &ev {
+                        AgentEvent::StepStart { intent, .. } => Some(format!("adım: {intent}")),
+                        AgentEvent::StepEnd { status, detail, .. } => {
+                            Some(format!("  {status:?}: {detail}"))
+                        }
+                        AgentEvent::Log { level, message } => Some(format!("[{level}] {message}")),
+                        AgentEvent::Say { text } => Some(format!("ajan: {text}")),
+                        AgentEvent::Usage { model, usage, .. } => {
+                            Some(format!("model: {model} ({} token)", usage.total_tokens))
+                        }
+                        AgentEvent::ActionRequest { action, .. } => {
+                            Some(format!("riskli eylem onayı istendi: {action:?}"))
+                        }
+                        AgentEvent::GuardConsentRequest { message, .. } => {
+                            Some(format!("güvenlik uyarısı: {message}"))
+                        }
+                        _ => None,
+                    };
+                    if let Some(n) = note {
+                        let _ = writeln!(events_file.lock().unwrap(), "{n}");
+                    }
                     let mut m = metrics.lock().unwrap();
                     match ev {
                         AgentEvent::Plan { .. } => m.turns += 1,
@@ -408,6 +434,16 @@ mod windows_run {
                             ..Metrics::default()
                         };
                     }
+                    let pre_passed = task
+                        .checks
+                        .iter()
+                        .all(|c| run_check(c, &ctx, &UiaProbe).passed);
+                    let _ = writeln!(
+                        events_file.lock().unwrap(),
+                        "=== {} deneme {run_no}: {}",
+                        task.id,
+                        task.goal
+                    );
                     let goal = ctx.expand(&task.goal);
                     let started_at = chrono::Utc::now().to_rfc3339();
                     let t0 = Instant::now();
@@ -474,6 +510,7 @@ mod windows_run {
                         summary: summary.chars().take(300).collect(),
                         checks,
                         started_at,
+                        pre_passed,
                         stages: runtime.stage_timings(),
                     };
                     eprintln!(
@@ -493,6 +530,9 @@ mod windows_run {
                         result.duration_s,
                         result.tokens
                     );
+                    if !result.success {
+                        save_screen(&args.out.join(format!("{}-{run_no}.png", task.id)));
+                    }
                     let line = serde_json::to_string(&result).map_err(|e| e.to_string())?;
                     writeln!(results_file, "{line}").map_err(|e| e.to_string())?;
                     all.push(result);
@@ -552,6 +592,20 @@ mod windows_run {
         // yazıldı, hemen çık.
         let _ = std::io::stdout().flush();
         std::process::exit(0);
+    }
+
+    /// Başarısız görevin son ekranı (neden incelemesi için); hata ölçümü bozmaz.
+    fn save_screen(path: &std::path::Path) {
+        let saved = agent_windows::create_capture().and_then(|mut c| {
+            let f = c.capture()?;
+            c.encode_png(&f, 960)
+        });
+        match saved {
+            Ok(png) => {
+                let _ = std::fs::write(path, png);
+            }
+            Err(e) => eprintln!("  ekran kaydedilemedi: {e}"),
+        }
     }
 
     fn setup(task: &Task, ctx: &PathContext, allow_kill: bool) -> Result<(), String> {

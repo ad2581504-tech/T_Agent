@@ -207,6 +207,7 @@ mod tests {
             summary: String::new(),
             checks: vec![],
             started_at: String::new(),
+            pre_passed: false,
             stages,
         }
     }

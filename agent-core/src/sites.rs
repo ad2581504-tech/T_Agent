@@ -161,6 +161,18 @@ pub fn search_url(goal: &str) -> Option<String> {
     if query_words.is_empty() || query_words.len() > 8 {
         return None;
     }
+    // "hava durumu ara ve ilk sonucu aç": arama yalnızca ilk adım, modele gider.
+    let then = |w: &[&str]| {
+        w[1] == "ve"
+            && ["ara", "arat", "bul", "aç", "oynat", "göster", "gir", "git"].contains(&w[0])
+    };
+    if query_words.windows(2).any(then)
+        || query_words
+            .iter()
+            .any(|w| ["sonra", "ara", "arat", "arayıp", "bulup", "açıp", "girip"].contains(w))
+    {
+        return None;
+    }
     Some(format!("{engine}{}", encode_query(&query_words.join(" "))))
 }
 
@@ -269,6 +281,13 @@ mod tests {
         assert_eq!(search_url("Aziz'i ara"), None);
         assert_eq!(search_url("hava durumu ara"), None);
         assert_eq!(search_url("ara"), None);
+        for g in [
+            "Google'da hava durumu ara ve ilk sonucu aç",
+            "YouTube'da Tarkan ara ilk videoyu aç",
+            "YouTube'a gir ve Tarkan ara",
+        ] {
+            assert_eq!(search_url(g), None, "{g}");
+        }
     }
 
     #[test]

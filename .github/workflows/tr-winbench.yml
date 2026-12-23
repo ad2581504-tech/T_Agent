@@ -1,0 +1,88 @@
+name: TR-WinBench koşusu
+
+# 61 görevlik seti gerçek ajanla koşar ve HAM kayıtları dala yazar.
+# Tetik: bench/winbench-control.json değişip claude/** dalına gönderilince.
+# Her iş taze bir sanal makinedir (tekrarlar birbirinin penceresini görmez) ve
+# işler sırayla koşar (EVREN hız sınırına takılıp süreleri bozmasın).
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "bench/winbench-control.json" ]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tr-winbench
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.p.outputs.jobs }}
+      label: ${{ steps.p.outputs.label }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: |
+          echo "jobs=$(jq -c .jobs bench/winbench-control.json)" >> "$GITHUB_OUTPUT"
+          echo "label=$(jq -r .label bench/winbench-control.json)" >> "$GITHUB_OUTPUT"
+  bench:
+    needs: plan
+    name: ${{ matrix.job.name }}
+    runs-on: windows-11-arm
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        job: ${{ fromJson(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      # "ref" verilen iş, aynı görevleri eski ajan koduyla koşar (karşılaştırma).
+      - name: Eski sürümün kodunu al
+        if: matrix.job.ref
+        shell: bash
+        run: |
+          git fetch --depth 1 origin "${{ matrix.job.ref }}"
+          git checkout FETCH_HEAD -- agent-core agent-windows agent-providers-nim agent-bench Cargo.lock
+          git reset -q
+      - name: Derle
+        shell: pwsh
+        run: |
+          rustup default stable
+          cargo build --release -p agent-bench
+      - name: Türkçe masaüstünü hazırla
+        shell: powershell
+        timeout-minutes: 25
+        run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log
+      - name: Ortam kaydı
+        shell: powershell
+        continue-on-error: true
+        run: pwsh -File .github/scripts/winbench-probe.ps1 -Tag ortam -Out probe *> $null; (New-Object -ComObject Shell.Application).MinimizeAll()
+      - name: Görevleri koş
+        shell: bash
+        timeout-minutes: 190
+        env:
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+        run: |
+          rc=0
+          ./target/release/tr-winbench run --allow-kill --out out ${{ matrix.job.args }} > run.log 2>&1 || rc=$?
+          cat run.log
+          if grep -rqF "$EVREN_API_KEY" out run.log; then rm -rf out run.log; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
+          exit $rc
+      - name: Ham kayıtları dala yaz
+        if: always()
+        shell: bash
+        run: |
+          d="bench/results/${{ needs.plan.outputs.label }}/${{ matrix.job.name }}"
+          mkdir -p "$d/ortam"
+          cp -r out/* "$d/" 2>/dev/null || true
+          cp run.log "$d/run.log.txt" 2>/dev/null || true
+          cp setup.log "$d/ortam/setup.txt" 2>/dev/null || true
+          cp probe/* "$d/ortam/" 2>/dev/null || true
+          echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }} args: ${{ matrix.job.args }} ajan kodu: ${{ matrix.job.ref || github.sha }}" > "$d/run.txt"
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add -f "$d"; git commit -m "TR-WinBench ham kayıt: ${{ needs.plan.outputs.label }}/${{ matrix.job.name }} [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done

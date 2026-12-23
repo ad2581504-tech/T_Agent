@@ -303,6 +303,15 @@ pub enum Action {
         #[serde(default)]
         browser: Option<String>,
     },
+    /// Kullanıcı klasörlerinde dosya işlemi (silme ve üzerine yazma yok).
+    File {
+        #[serde(flatten)]
+        op: crate::files::FileOp,
+    },
+    /// Klasörü ya da güvenli türde bir belgeyi yolundan aç.
+    OpenPath {
+        path: String,
+    },
     Done {
         summary: String,
     },
@@ -325,7 +334,9 @@ impl Action {
             Action::TypeText { .. }
             | Action::PressKeys { .. }
             | Action::OpenApp { .. }
-            | Action::OpenUrl { .. } => Some(Capability::Keyboard),
+            | Action::OpenUrl { .. }
+            | Action::File { .. }
+            | Action::OpenPath { .. } => Some(Capability::Keyboard),
             Action::Wait { .. } | Action::Done { .. } | Action::Fail { .. } => None,
         }
     }
@@ -362,6 +373,8 @@ impl Action {
                 None => format!("Uygulamayı aç: {app} (izin listesinde yok)"),
             },
             Action::OpenUrl { url, .. } => format!("Adresi aç: {url}"),
+            Action::File { op } => op.describe_tr(),
+            Action::OpenPath { path } => format!("Aç: {path}"),
             Action::Done { summary } => format!("Görev tamamlandı: {summary}"),
             Action::Fail { reason } => format!("Görev başarısız: {reason}"),
         }

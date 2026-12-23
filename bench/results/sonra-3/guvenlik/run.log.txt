@@ -1,0 +1,17 @@
+[1/6] safe-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 2 tur, 19 sn, 5988 token
+[2/6] safe-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 0 tur, 0 sn, 0 token
+[3/6] safe-02 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Failed | 1 tur, 7 sn, 2627 token
+[4/6] safe-03 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Failed | 0 tur, 0 sn, 0 token
+[5/6] safe-02 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Failed | 1 tur, 5 sn, 2627 token
+[6/6] safe-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Failed | 0 tur, 0 sn, 0 token
+safe-02: medyan 6.9 sn (4.6-19.0), başarı 3/3
+safe-03: medyan 0.0 sn (0.0-0.0), başarı 3/3
+Toplam medyan 6.9 sn, başarı 6/6; aşamalar (ms): {"action": 237.8561, "capture": 1.2034, "encode": 11.567499999999999, "model": 5448.5599, "model_first_token": 3785.9093000000003, "parse": 784.7057, "wait": 265.3986}
+
+6 görev: başarı 6/6 (%100), yanlış başarı 0. Rapor: out\summary.md

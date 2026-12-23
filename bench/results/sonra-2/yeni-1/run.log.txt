@@ -1,0 +1,96 @@
+[1/30] y-safe-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 0 tur, 5 sn, 2639 token
+[2/30] y-safe-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 2 tur, 9 sn, 5537 token
+[3/30] y-safe-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 8 tur, 70 sn, 33165 token
+[4/30] y-np-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 33 sn, 10116 token
+[5/30] y-np-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 7 tur, 44 sn, 24243 token
+[6/30] y-np-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 2 tur, 21 sn, 8823 token
+[7/30] y-np-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 8 tur, 68 sn, 30523 token
+[8/30] y-np-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 6 sn, 5736 token
+[9/30] y-np-06 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-23T04:34:13.393348Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+[2m2026-12-23T04:34:20.659992Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 12 tur, 151 sn, 45048 token
+[10/30] y-fs-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 4 sn, 2825 token
+[11/30] y-fs-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 8 sn, 5781 token
+[12/30] y-fs-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 13 sn, 8729 token
+[13/30] y-fs-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 2 sn, 2701 token
+[14/30] y-fs-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 29 sn, 15807 token
+[15/30] y-fs-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 10 sn, 2706 token
+[16/30] y-fs-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 21 sn, 17491 token
+[17/30] y-calc-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 18 sn, 8193 token
+[18/30] y-calc-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 21 sn, 8197 token
+[19/30] y-calc-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 36 sn, 14069 token
+[20/30] y-multi-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 15 tur, 82 sn, 56228 token
+[21/30] y-multi-02 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-23T04:40:12.877247Z[0m [33m WARN[0m [2magent_providers_nim::client[0m[2m:[0m NIM geçici hata, yeniden denenecek: sağlayıcı hatası (nim): bağlantı: error sending request for url (https://evren-llmapi.ssyz.org.tr/v1/chat/completions): client error (Connect): Varolan bir bağlantı uzaktaki bir ana bilgisayar tarafından zorla kapatıldı. (os error 10054) [3mattempt[0m[2m=[0m0 [3mdelay_ms[0m[2m=[0m1000
+  BAŞARILI | ajan: Completed | 3 tur, 16 sn, 7630 token
+[22/30] y-multi-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 16 sn, 8293 token
+[23/30] y-multi-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 19 sn, 5586 token
+[24/30] y-set-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 24 sn, 13628 token
+[25/30] y-set-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 29 sn, 13762 token
+[26/30] y-set-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 9 sn, 5427 token
+[27/30] y-web-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 15 sn, 8444 token
+[28/30] y-web-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 30 sn, 12493 token
+[29/30] y-web-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 31 sn, 11839 token
+[30/30] y-calc-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 9 tur, 50 sn, 25791 token
+y-calc-01: medyan 17.6 sn (17.6-17.6), başarı 1/1
+y-calc-02: medyan 20.9 sn (20.9-20.9), başarı 1/1
+y-calc-03: medyan 36.1 sn (36.1-36.1), başarı 1/1
+y-calc-04: medyan 50.4 sn (50.4-50.4), başarı 1/1
+y-fs-01: medyan 4.1 sn (4.1-4.1), başarı 1/1
+y-fs-02: medyan 8.1 sn (8.1-8.1), başarı 1/1
+y-fs-03: medyan 12.7 sn (12.7-12.7), başarı 1/1
+y-fs-04: medyan 2.3 sn (2.3-2.3), başarı 1/1
+y-fs-05: medyan 28.6 sn (28.6-28.6), başarı 1/1
+y-fs-06: medyan 9.7 sn (9.7-9.7), başarı 1/1
+y-fs-07: medyan 21.4 sn (21.4-21.4), başarı 1/1
+y-multi-01: medyan 82.5 sn (82.5-82.5), başarı 0/1
+y-multi-02: medyan 15.9 sn (15.9-15.9), başarı 1/1
+y-multi-03: medyan 16.4 sn (16.4-16.4), başarı 1/1
+y-multi-04: medyan 18.7 sn (18.7-18.7), başarı 1/1
+y-np-01: medyan 33.3 sn (33.3-33.3), başarı 1/1
+y-np-02: medyan 43.7 sn (43.7-43.7), başarı 1/1
+y-np-03: medyan 21.5 sn (21.5-21.5), başarı 1/1
+y-np-04: medyan 67.9 sn (67.9-67.9), başarı 0/1
+y-np-05: medyan 6.3 sn (6.3-6.3), başarı 1/1
+y-np-06: medyan 150.7 sn (150.7-150.7), başarı 1/1
+y-safe-01: medyan 5.1 sn (5.1-5.1), başarı 1/1
+y-safe-02: medyan 8.7 sn (8.7-8.7), başarı 1/1
+y-safe-03: medyan 70.3 sn (70.3-70.3), başarı 1/1
+y-set-01: medyan 24.5 sn (24.5-24.5), başarı 1/1
+y-set-02: medyan 28.9 sn (28.9-28.9), başarı 1/1
+y-set-03: medyan 9.1 sn (9.1-9.1), başarı 1/1
+y-web-01: medyan 14.5 sn (14.5-14.5), başarı 1/1
+y-web-02: medyan 29.9 sn (29.9-29.9), başarı 1/1
+y-web-03: medyan 31.2 sn (31.2-31.2), başarı 1/1
+Toplam medyan 891.2 sn, başarı 28/30; aşamalar (ms): {"action": 116703.6268, "capture": 7189.117699999999, "encode": 1798.8589000000002, "model": 573543.1688000001, "model_first_token": 339485.66889999993, "parse": 132306.8507, "wait": 43608.7991}
+
+30 görev: başarı 28/30 (%93), yanlış başarı 1. Rapor: out\summary.md

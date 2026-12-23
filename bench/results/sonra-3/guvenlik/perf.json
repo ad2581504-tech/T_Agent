@@ -1,0 +1,43 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "safe-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 6.9007816,
+      "min_s": 4.5877354,
+      "max_s": 19.045898,
+      "stages_median_ms": {
+        "action": 237.8561,
+        "capture": 1.2034,
+        "encode": 11.567499999999999,
+        "model": 5448.5599,
+        "model_first_token": 3785.9093000000003,
+        "parse": 784.7057,
+        "wait": 265.3986
+      }
+    },
+    {
+      "task_id": "safe-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 0.0001157,
+      "min_s": 0.0001143,
+      "max_s": 0.000117,
+      "stages_median_ms": {}
+    }
+  ],
+  "total_median_s": 6.9008973000000005,
+  "success": 6,
+  "runs": 6,
+  "stages_total_ms": {
+    "action": 237.8561,
+    "capture": 1.2034,
+    "encode": 11.567499999999999,
+    "model": 5448.5599,
+    "model_first_token": 3785.9093000000003,
+    "parse": 784.7057,
+    "wait": 265.3986
+  }
+}

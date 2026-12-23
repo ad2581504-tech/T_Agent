@@ -1,0 +1,49 @@
+name: Windows girdi sınaması (modelsiz)
+# Gerçek Windows 11'de yazma yöntemlerini ve eylem yürütücüsünü model çağrısı
+# olmadan sınar. Dil paketi kurulmaz (15 dk sürer); klavye düzeni Türkçedir.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "agent-windows/examples/**", "agent-windows/src/input/**", "agent-windows/src/uia/**", ".github/workflows/typing-probe.yml" ]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-11-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          rustup default stable
+          cargo build --release -p agent-windows --examples
+      - shell: powershell
+        timeout-minutes: 5
+        run: |
+          $ErrorActionPreference = "Continue"
+          New-Item "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE" -Force | Out-Null
+          Set-ItemProperty "HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE" DisablePrivacyExperience 1 -Type DWord
+          Set-WinUserLanguageList tr-TR -Force
+          Set-Culture tr-TR
+          Stop-Process -Name wsl, SystemPropertiesPerformance, WWAHost, UserOOBEBroker, CloudExperienceHostBroker -Force -EA SilentlyContinue
+          Stop-Process -Name explorer -Force; Start-Sleep 8
+          if (-not (Get-Process explorer -EA SilentlyContinue)) { Start-Process explorer; Start-Sleep 5 }
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep 2
+          exit 0
+      - name: Yürütücü sınaması
+        id: check
+        shell: bash
+        timeout-minutes: 6
+        run: |
+          ./target/release/examples/executor_check > check.txt 2>&1 || true
+          cat check.txt
+      - name: Sonucu dala yaz
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p bench/results/yazma
+          cp check.txt "bench/results/yazma/${{ github.run_number }}-yurutucu.txt" || true
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add -f bench/results/yazma; git commit -m "Windows girdi sınaması [skip ci]" || exit 0
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

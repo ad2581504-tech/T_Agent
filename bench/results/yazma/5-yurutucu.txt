@@ -1,0 +1,76 @@
+   10794 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri açıldı
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+     990 ms Metin yaz: "Yarın saat 10'da ağaç dikimi var; çay, süt ve ekmek alınacak…" -> tamam 99 karakter gönderildi; UYARI: Document "Text editor" içinde metin birebir görülmedi, alanın sonunda şu var: "Yarın saat 10'da ağaç"
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: *Yarın saat 10'da ağaç - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+KALDI ilk yazım birebir
+   alan: "Yarın saat 10'da ağaç"
+     912 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri açıldı; önceki notlar kendi sekmelerinde duruyor, yeni boş sekmedesin
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+   açılışta alan: ""
+     533 ms Metin yaz: "ikinci not
+ikinci satır
+üçüncü satır" -> tamam 36 karakter yazıldı ve Document "Text editor" içinde görüldü
+GECTI geri yüklenen nota karışmaz
+      91 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     222 ms Metin yaz: "kelebek" -> tamam 7 karakter yazıldı ve Document "Text editor" içinde görüldü
+GECTI seçimin üzerine yazar
+      91 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     225 ms Metin yaz: "kelebek" -> tamam 7 karakter yazıldı ve Document "Text editor" içinde görüldü
+GECTI aynı metni üzerine yazmak hata sayılmaz
+      92 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+     334 ms Metin yaz: " uçtu, kelebek kondu" -> tamam 20 karakter yazıldı ve Document "Text editor" içinde görüldü
+GECTI sona ekler
+    5533 ms Uygulamayı aç: Hesap Makinesi -> tamam Hesap Makinesi açıldı
+         önde: Some("calculatorapp"), odak: Some(("csrss", Pane, "Desktop 1"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *kelebek uçtu, kelebek kondu - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+   odak: Some(FocusInfo { label: "Pane \"Desktop 1\"", text: None, is_password: false })
+      60 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     206 ms Metin yaz: "96/8=" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Pane "Desktop 1") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+         önde: Some("calculatorapp"), odak: Some(("csrss", Pane, "Desktop 1"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *kelebek uçtu, kelebek kondu - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+KALDI 96/8 = 12
+      65 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     206 ms Metin yaz: "6561@" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Pane "Desktop 1") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+         önde: Some("calculatorapp"), odak: Some(("csrss", Pane, "Desktop 1"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *kelebek uçtu, kelebek kondu - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+KALDI karekök kısayolu @
+      45 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     206 ms Metin yaz: "7*7*7=" -> tamam 6 karakter gönderildi; UYARI: odaktaki öğe (Pane "Desktop 1") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+         önde: Some("calculatorapp"), odak: Some(("csrss", Pane, "Desktop 1"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *kelebek uçtu, kelebek kondu - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+KALDI 7*7*7 = 343
+      85 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     239 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      60 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+      74 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     225 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      75 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+       1 ms Klasör oluştur: Alt -> tamam klasör oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-6048\Alt
+       0 ms Metin dosyası oluştur: şiir.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-6048\şiir.txt (7 karakter)
+       0 ms Yeniden adlandır: şiir → deneme -> tamam yeni ad: C:\Users\runneradmin\Documents\yurutucu-6048\deneme.txt
+       0 ms Kopyala: deneme.txt → Alt -> tamam deneme.txt kopyalandı: C:\Users\runneradmin\Documents\yurutucu-6048\Alt
+GECTI dosya aracı
+     647 ms Aç: Belgeler/yurutucu-6048 -> tamam C:\Users\runneradmin\Documents\yurutucu-6048 açıldı
+         önde: Some("explorer"), odak: Some(("explorer", Text, "Working on it..."))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "explorer: yurutucu-6048 - File Explorer", "calculatorapp: Calculator", "notepad: *kelebek uçtu, kelebek kondu - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI klasör yoldan açılır
+      63 ms Tuş kombinasyonu: down -> tamam tuşlar: down
+      63 ms Tuş kombinasyonu: home -> tamam tuşlar: home
+   odak: Some(ScreenElement { id: "odak", bbox: BBox { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }, role: ListItem, caption: "Alt", confidence: 0.95, text: "", is_password: false, automation_id: "0", class_name: "UIItem", app: "explorer" })
+GECTI Gezgin'de odak liste öğesi
+     426 ms Aç: Belgeler/yurutucu-6048/deneme.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-6048\deneme.txt açıldı
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: deneme.txt - Notepad", "explorer: yurutucu-6048 - File Explorer", "calculatorapp: Calculator", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI belge yoldan açılır
+      76 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+     224 ms Metin yaz: "
+üç" -> tamam 3 karakter gönderildi; UYARI: Document "Text editor" içinde metin birebir görülmedi, alanın sonunda şu var: "biriki"
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["gamebar: Game Bar", "shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: *deneme.txt - Notepad", "explorer: yurutucu-6048 - File Explorer", "calculatorapp: Calculator", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+KALDI açılan belgeye ekler
+SONUC: 5 kontrol kaldı

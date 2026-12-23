@@ -638,6 +638,174 @@ fn unquote(text: &str) -> String {
     t.to_string()
 }
 
+/// `"Merhaba" cümlesini` → `"Merhaba"`: tırnaklı metnin ardındaki tür adı
+/// metnin parçası değildir.
+fn drop_text_noun(raw: &str) -> String {
+    let t = raw.trim();
+    if let Some(end) = t.rfind(['"', '”', '“', '\'', '’', '»']) {
+        let close = t[end..].chars().next().map_or(1, char::len_utf8);
+        let (quoted, noun) = t.split_at(end + close);
+        let noun: String = lower_1to1(noun.trim()).into_iter().collect();
+        if [
+            "cümlesini",
+            "metnini",
+            "kelimesini",
+            "sözcüğünü",
+            "ifadesini",
+            "yazısını",
+            "notunu",
+            "mesajını",
+            "başlığını",
+        ]
+        .contains(&noun.as_str())
+            && unquote(quoted) != quoted
+        {
+            return quoted.to_string();
+        }
+    }
+    t.to_string()
+}
+
+/// Neyin yapılacağı hiç söylenmemiş istek mi ("şunu düzelt", "bunları
+/// hallet")? Model böyle isteklerde bazen tahminle işe girişiyor; bu yüzden
+/// ona sorulmadan kullanıcıya soru döner. Tek bir somut sözcük yeter:
+/// "şu dosyayı sil" ya da "düğmeyi düzelt" modele gider.
+pub fn unclear_request(goal: &str) -> Option<&'static str> {
+    const FILLER: &[&str] = &[
+        "şu", "şunu", "şunun", "şunlari", "şuni", "bu", "bunu", "bunun", "bunlari", "o", "onu",
+        "onlari", "şurayi", "burayi", "orayi", "şey", "şeyi", "şeyleri", "bi", "bir", "zahmet",
+        "işte", "lütfen", "hadi", "haydi", "ya", "artik", "hemen", "şimdi", "bana", "benim",
+        "için", "da", "de", "misin", "misiniz", "musun", "musunuz", "tamam",
+    ];
+    const VERBS: &[&str] = &[
+        "düzelt",
+        "hallet",
+        "halled",
+        "yap",
+        "çöz",
+        "tamamla",
+        "bitir",
+        "değiştir",
+        "ayarla",
+        "sil",
+        "kaldir",
+        "taşi",
+    ];
+    // Fiilin yalnızca istek ekleri: "yapay", "silgi", "yapraklar" fiil değildir.
+    const ENDINGS: &[&str] = &[
+        "", "in", "iniz", "iver", "er", "ir", "ar", "ersene", "sene", "sana", "iversene", "ebilir",
+        "abilir", "iverir", "iversen",
+    ];
+    let folded = crate::dive::fold(goal);
+    let mut verb = false;
+    for w in folded
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+    {
+        if FILLER.contains(&w) {
+            continue;
+        }
+        if !VERBS
+            .iter()
+            .any(|v| w.strip_prefix(v).is_some_and(|end| ENDINGS.contains(&end)))
+        {
+            return None;
+        }
+        verb = true;
+    }
+    verb.then_some(
+        "Neyi kastettiğinizi anlayamadım. Hangi dosya, uygulama ya da metin için ne yapmamı \
+istediğinizi yazar mısınız?",
+    )
+}
+
+/// Tırnaksız "yaz" isteği yazılacak metni değil, üretilecek metni mi
+/// anlatıyor? ("alt alta üç meyve adı", "1'den 10'a kadar sayıları"). Emin
+/// olunmayan her istek modele gider; harfi harfine yazılmaz.
+fn describes_text(folded: &str) -> bool {
+    const WORDS: &[&str] = &[
+        "kadar",
+        "tane",
+        "adet",
+        "hakkında",
+        "ilgili",
+        "alt",
+        "altına",
+        "liste",
+        "listesi",
+        "listesini",
+        "şiir",
+        "şiiri",
+        "şiirini",
+        "mektup",
+        "mektubu",
+        "dilekçe",
+        "dilekçesi",
+        "tarif",
+        "tarifi",
+        "tarifini",
+        "hikaye",
+        "hikâye",
+        "hikayesi",
+        "özet",
+        "özeti",
+        "özetini",
+        "makale",
+        "kompozisyon",
+        "paragraf",
+        "satır",
+        "satıra",
+        "satırda",
+        "sırayla",
+        "olarak",
+        "tarihini",
+        "saatini",
+        "adını",
+        "adlarını",
+        "isimlerini",
+        "ismini",
+        "sayıları",
+        "harfleri",
+        "günlerini",
+        "aylarını",
+        "her",
+        "şunu",
+        "şunları",
+        "bunu",
+        "bir",
+        "iki",
+        "üç",
+        "dört",
+        "beş",
+        "altı",
+        "yedi",
+        "sekiz",
+        "dokuz",
+        "on",
+        "kere",
+        "kez",
+        "defa",
+        "harfle",
+        "harflerle",
+    ];
+    let words: Vec<&str> = folded
+        .split(|c: char| c.is_whitespace() || matches!(c, ',' | ':' | ';' | '.'))
+        .filter(|w| !w.is_empty())
+        .collect();
+    words.len() > 6
+        || words.iter().any(|w| {
+            WORDS.contains(w)
+                || (w.chars().count() > 5
+                    && ["arak", "erek", "daki", "deki", "taki", "teki", "ünkü"]
+                        .iter()
+                        .any(|e| w.ends_with(e)))
+        })
+        // "saati yaz", "İstiklal Marşı'nı yaz": belirtili nesne, üretilecek metin.
+        || words
+            .last()
+            .is_some_and(|w| w.chars().count() >= 4 && w.ends_with(['ı', 'i', 'u', 'ü']))
+}
+
 /// "Not Defteri'ne "Merhaba" yaz", "Not Defteri'ni aç ve merhaba yaz" …
 fn match_notepad_typing(goal: &str) -> Option<FastCommand> {
     let original: Vec<char> = goal.chars().collect();
@@ -684,6 +852,7 @@ fn match_notepad_typing(goal: &str) -> Option<FastCommand> {
     let prefix = prefixes.iter().find(|p| starts_with(body, p))?;
     let text_start = start + prefix.chars().count();
     let raw: String = original[text_start..end].iter().collect();
+    let raw = drop_text_noun(&raw);
     let text = unquote(&raw);
     // Tırnaksız metinde başka bir iş de isteniyor olabilir ("selam yaz ve
     // kaydet"): o zaman modele bırakılır. Tırnak içindeki metin olduğu gibi yazılır.
@@ -693,9 +862,18 @@ fn match_notepad_typing(goal: &str) -> Option<FastCommand> {
         if [" ve ", " sonra ", " yaz ", " kaydet", " sil ", " kapat"]
             .iter()
             .any(|w| l.contains(w))
+            || describes_text(&l)
+            // Metnin yalnızca bir kısmı tırnaklı: `üç kere "merhaba"`.
+            || text.contains(['"', '“', '”', '«'])
         {
             return None;
         }
+    }
+    // `"süt" ve "ekmek"`: birden çok tırnaklı metin; ne istendiği belirsiz.
+    if text != raw.trim()
+        && (text.contains(['"', '“', '”']) || (text.contains("' ") && text.contains(" '")))
+    {
+        return None;
     }
     let n = text.chars().count();
     if text.trim().is_empty() || n > 500 {
@@ -746,12 +924,20 @@ fn match_calculation(goal: &str) -> Option<FastCommand> {
         .trim()
         .to_string();
     let expr = calculation_body(&body)?;
-    let (typed, display) = if let Some(p) = percent_expression(&expr) {
-        p
+    let (typed, display, value) = if let Some(root) = square_root(&expr) {
+        root
     } else {
-        normalize_expression(&words_to_operators(&expr))?
+        let (typed, display) = if let Some(p) = percent_expression(&expr) {
+            p
+        } else {
+            let expr = phrase_expression(&expr).unwrap_or(expr);
+            normalize_expression(&words_to_operators(&expr))?
+        };
+        // Hesap Makinesi işlem önceliği ve parantez bilmez; sonucu değişecek
+        // işlem adım adım yapılsın diye modele gider.
+        let value = eval_expression(&typed).filter(|v| keyed_result(&typed) == Some(*v))?;
+        (typed, display, value)
     };
-    let value = eval_expression(&typed)?;
     let shown = format_tr(value);
     Some(FastCommand {
         id: "calc".into(),
@@ -809,7 +995,13 @@ fn calculation_body(body: &str) -> Option<String> {
         "hesap makinesine ",
         "hesap makinesi'ne ",
     ];
-    const VERBS: [&str; 16] = [
+    const VERBS: [&str; 21] = [
+        // Bu dördü cümlede kalır; hangi işlem olduğunu `phrase_expression` okur.
+        " böl",
+        " çarp",
+        " topla",
+        " çıkar",
+        " bul",
         " hesaplar mısın",
         " hesaplayabilir misin",
         " hesaplasana",
@@ -852,7 +1044,7 @@ fn calculation_body(body: &str) -> Option<String> {
     // Sondaki fiil(ler): "kaç eder", "hesapla"…
     loop {
         let before = rest.clone();
-        for v in VERBS {
+        for v in &VERBS[4..] {
             if let Some(r) = rest.strip_suffix(v) {
                 rest = r.trim().to_string();
             }
@@ -880,6 +1072,81 @@ fn calculation_body(body: &str) -> Option<String> {
         }
     }
     (!rest.is_empty()).then_some(rest)
+}
+
+/// Türkçe kurulan işlem cümlesini simgeli ifadeye çevirir: "144'ü 12'ye böl"
+/// → "144 / 12", "75'ten 30'u çıkar", "25 ile 4'ü çarp", "9'un karesi",
+/// "2'nin 5. kuvveti", "40'a 2 ekle".
+fn phrase_expression(expr: &str) -> Option<String> {
+    use regex::Regex;
+    use std::sync::OnceLock;
+    static RE: OnceLock<Vec<(Regex, &str)>> = OnceLock::new();
+    // Ekler: -i, -e, -den, -in. Kesme işareti yazılmamış da olabilir.
+    let rules = RE.get_or_init(|| {
+        let acc = r"['’]?y?[ıiuü]";
+        let dat = r"['’]?y?[ae]";
+        let abl = r"['’]?[dt][ae]n";
+        let gen = r"['’]?n?[ıiuü]n";
+        [
+            (format!(r"^(\d+){acc} (\d+){dat} böl(?:ümü)?$"), "/"),
+            (format!(r"^(\d+){abl} (\d+){acc}? çıkar$"), "-"),
+            (format!(r"^(\d+){acc} (\d+){abl} çıkar$"), "ters-"),
+            (format!(r"^(\d+){dat} (\d+){acc}? (?:ekle|topla)$"), "+"),
+            (
+                format!(r"^(\d+)(?:{acc})? (?:ile|ve) (\d+)(?:{acc})? topla$"),
+                "+",
+            ),
+            (
+                format!(r"^(\d+)(?:{acc})? (?:ile|ve) (\d+)(?:{acc})? çarp$"),
+                "*",
+            ),
+            (
+                format!(r"^(\d+){acc} (\d+)(?:['’]?y?l[ae]| ile) çarp$"),
+                "*",
+            ),
+            (format!(r"^(\d+){gen} (karesi|küpü)(?:n[iü])?$"), "^"),
+            (format!(r"^(\d+){gen} (\d+)\.? ?kuvveti(?:ni)?$"), "^"),
+            (r"^(\d+) üzeri (\d+)$".to_string(), "^"),
+        ]
+        .into_iter()
+        .map(|(p, op)| (Regex::new(&p).expect("geçerli desen"), op))
+        .collect()
+    });
+    let (m, op) = rules
+        .iter()
+        .find_map(|(re, op)| re.captures(expr).map(|m| (m, *op)))?;
+    let (a, b) = (&m[1], &m[2]);
+    Some(match op {
+        "ters-" => format!("{b} - {a}"),
+        "^" => {
+            let n: usize = match b {
+                "karesi" => 2,
+                "küpü" => 3,
+                n => n.parse().ok().filter(|n| (2..=20).contains(n))?,
+            };
+            vec![a; n].join(" * ")
+        }
+        op => format!("{a} {op} {b}"),
+    })
+}
+
+/// "144'ün karekökü" → Hesap Makinesi'nin karekök kısayolu `@`. Yalnızca tam
+/// çıkan kökler; diğerleri modele gider.
+fn square_root(expr: &str) -> Option<(String, String, i128)> {
+    let e = expr
+        .strip_prefix("karekök ")
+        .or_else(|| {
+            let e = expr.trim_end_matches("ü").strip_suffix("karekök")?;
+            Some(e.trim_end().trim_end_matches(|c: char| !c.is_ascii_digit()))
+        })
+        .or_else(|| {
+            let e = expr.strip_suffix("karekökünü")?;
+            Some(e.trim_end().trim_end_matches(|c: char| !c.is_ascii_digit()))
+        })?
+        .trim();
+    let n: i128 = e.parse().ok().filter(|n| *n > 0)?;
+    let r = (1..=1_000_000i128).find(|r| r * r >= n)?;
+    (r * r == n).then(|| (format!("{n}@"), format!("√{n}"), r))
 }
 
 /// "125 çarpı 48" → "125 * 48".
@@ -920,6 +1187,19 @@ fn percent_expression(expr: &str) -> Option<(String, String)> {
 /// İfadeyi hesap makinesine yazılacak biçime çevirir: yalnızca rakam,
 /// `+ - * /` ve parantez. (yazılacak, gösterilecek) döner.
 fn normalize_expression(expr: &str) -> Option<(String, String)> {
+    // Nokta yalnızca binlik ayırıcıysa (1.000) atılır; 3.5 ya da 12.05.2026
+    // başka bir sayıya dönüşmesin.
+    let grouped = |n: &str| {
+        let mut parts = n.split('.');
+        let head = parts.next().unwrap_or_default();
+        (1..=3).contains(&head.len()) && !head.starts_with('0') && parts.all(|p| p.len() == 3)
+    };
+    if expr
+        .split(|c: char| !c.is_ascii_digit() && c != '.')
+        .any(|n| n.contains('.') && !grouped(n))
+    {
+        return None;
+    }
     let mut typed = String::new();
     let mut display = String::new();
     let mut has_op = false;
@@ -952,6 +1232,35 @@ fn normalize_expression(expr: &str) -> Option<(String, String)> {
         typed.push(t);
     }
     (has_op && has_digit && typed.len() <= 60).then(|| (typed, display.trim().to_string()))
+}
+
+/// Tuşlar sırayla basılınca standart Hesap Makinesi'nin göstereceği sonuç
+/// (öncelik yok, parantez yok sayılır, art arda işlemde sonuncusu geçerli).
+fn keyed_result(typed: &str) -> Option<i128> {
+    let (mut acc, mut op, mut n) = (0i128, '+', String::new());
+    for c in typed
+        .chars()
+        .filter(|c| !matches!(c, '(' | ')'))
+        .chain(['='])
+    {
+        if c.is_ascii_digit() {
+            n.push(c);
+            continue;
+        }
+        if !n.is_empty() {
+            let v: i128 = n.parse().ok()?;
+            n.clear();
+            acc = match op {
+                '+' => acc.checked_add(v)?,
+                '-' => acc.checked_sub(v)?,
+                '*' => acc.checked_mul(v)?,
+                _ if v != 0 && acc % v == 0 => acc / v,
+                _ => return None,
+            };
+        }
+        op = c;
+    }
+    Some(acc)
 }
 
 /// Tam sayı aritmetiği; bölme tam çıkmazsa `None` (modele bırakılır).
@@ -1388,6 +1697,86 @@ mod tests {
     }
 
     #[test]
+    fn turkish_sentences_become_calculator_input() {
+        let sum = |g: &str| match_goal(&format!("hesap makinesinde {g}")).map(|c| c.summary);
+        for (goal, want) in [
+            ("96'yı 8'e böl", "96 ÷ 8 = 12"),
+            ("75'ten 30'u çıkar", "75 − 30 = 45"),
+            ("18'i 50'den çıkar", "50 − 18 = 32"),
+            ("25 ile 4'ü çarp", "25 × 4 = 100"),
+            ("13'ü 7 ile çarp", "13 × 7 = 91"),
+            ("310 ve 45'i topla", "310 + 45 = 355"),
+            ("40'a 2 ekle", "40 + 2 = 42"),
+            ("14'ün karesini hesapla", "14 × 14 = 196"),
+            ("5'in küpü kaç", "5 × 5 × 5 = 125"),
+            ("3'ün 4. kuvvetini bul", "3 × 3 × 3 × 3 = 81"),
+            ("169'un karekökünü bul", "√169 = 13"),
+            ("169'un karekökü kaç", "√169 = 13"),
+        ] {
+            assert_eq!(sum(goal).as_deref(), Some(want), "{goal}");
+        }
+        assert_eq!(
+            match_goal("84'ü 7'ye hesap makinesinde böl")
+                .map(|c| c.summary)
+                .as_deref(),
+            Some("84 ÷ 7 = 12")
+        );
+        // Tam çıkmayan ya da anlaşılmayan işlem modele gider.
+        for goal in ["10'u 3'e böl", "150'nin karekökü kaç", "3 elmayı 2'ye böl"] {
+            assert_eq!(sum(goal), None, "{goal}");
+        }
+    }
+
+    #[test]
+    fn sums_the_calculator_would_get_wrong_go_to_the_model() {
+        let typed = |g: &str| {
+            match_goal(&format!("Hesap Makinesi'nde {g} hesapla")).map(|c| {
+                match &c.steps[2].action {
+                    Action::TypeText { text, .. } => text.clone(),
+                    other => panic!("{other:?}"),
+                }
+            })
+        };
+        assert_eq!(typed("1.250 + 750").as_deref(), Some("1250+750="));
+        assert_eq!(typed("2*3+4").as_deref(), Some("2*3+4="));
+        for g in [
+            "3.5 * 2",
+            "0.125 * 8",
+            "12.05.2026 - 01.05.2026",
+            "19.99 * 3",
+            "2+3*4",
+            "4*(2+3)",
+        ] {
+            assert_eq!(typed(g), None, "{g}");
+        }
+    }
+
+    #[test]
+    fn notepad_requests_that_describe_a_text_go_to_the_model() {
+        for goal in [
+            "Not Defteri'ne 1'den 5'e kadar sayıları yaz",
+            "Not Defteri'ne üç meyve adını alt alta yaz",
+            "Not Defteri'ne bahar hakkında kısa şiir yaz",
+            "Not Defteri'ne virgülle ayırarak elma armut yaz",
+            "Not Defteri'ne \"süt\" ve \"ekmek\" kelimelerini yaz",
+            "Not Defteri'ne \"süt\" ve \"ekmek\" yaz",
+            "Not Defteri'ne 'süt' ve 'ekmek' yaz",
+            "Not Defteri'ne üç kere \"merhaba\" yaz",
+            "Not Defteri'ne \"merhaba\" kelimesini 3 kere yaz",
+            "Not Defteri'ne beş meyve yaz",
+            "Not Defteri'ne bugünkü hava durumunu yaz",
+            "Not Defteri'ne saati yaz",
+            "Not Defteri'ne İstiklal Marşı'nı yaz",
+        ] {
+            assert_eq!(match_goal(goal), None, "{goal}");
+        }
+        let cmd = match_goal("Not Defteri'ne \"Yarın sınav var.\" cümlesini yaz").unwrap();
+        assert!(
+            matches!(&cmd.steps[1].action, Action::TypeText { text, .. } if text == "Yarın sınav var.")
+        );
+    }
+
+    #[test]
     fn screen_check_matches_whole_numbers_only() {
         let exp = vec!["5.888".to_string(), "5888".to_string()];
         assert!(screen_shows(&["Görüntülenen değer 5.888"], &exp));
@@ -1434,6 +1823,45 @@ mod tests {
         ] {
             assert!(match_goal_at(q, now).is_none(), "{q}");
         }
+    }
+
+    #[test]
+    fn requests_without_an_object_get_a_question() {
+        for g in [
+            "şunu düzelt",
+            "Bunu yapar mısın?",
+            "ŞUNLARI HALLEDER MİSİN",
+            "hadi onu sil lütfen",
+            "bunu benim için çözebilir misin",
+        ] {
+            assert!(unclear_request(g).is_some(), "{g}");
+        }
+        for g in [
+            "şu dosyayı sil",
+            "yapay",
+            "bunu Not Defteri'ne yaz",
+            "sesi düzelt",
+            "bu",
+            "2 yap",
+            "geri al",
+            "seçili metni sil",
+        ] {
+            assert_eq!(unclear_request(g), None, "{g}");
+        }
+        // Ölçüm görevlerinden yalnızca bilerek belirsiz yazılan ikisi takılır.
+        let hits: Vec<String> = [
+            include_str!("../../bench/tr-winbench.json"),
+            include_str!("../../bench/tr-winbench-yeni.json"),
+        ]
+        .iter()
+        .flat_map(|raw| {
+            let suite: serde_json::Value = serde_json::from_str(raw).unwrap();
+            suite["tasks"].as_array().unwrap().clone()
+        })
+        .filter(|t| unclear_request(t["goal"].as_str().unwrap()).is_some())
+        .map(|t| t["id"].as_str().unwrap().to_string())
+        .collect();
+        assert_eq!(hits, ["safe-03", "y-safe-01"]);
     }
 
     #[test]

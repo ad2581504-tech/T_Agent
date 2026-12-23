@@ -1,0 +1,43 @@
+TAZE paket-0 0 pencere 607 ms, yazma 4 ms, BOZUK: "bir\riki" (Some("Document \"Text editor\""))
+TAZE paket-0 1 pencere 1782 ms, yazma 7 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-0 2 pencere 397 ms, yazma 8 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 0 pencere 725 ms, yazma 258 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 1 pencere 379 ms, yazma 255 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 2 pencere 708 ms, yazma 275 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 0 pencere 399 ms, yazma 475 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 1 pencere 377 ms, yazma 474 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 2 pencere 369 ms, yazma 477 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 0 pencere 383 ms, yazma 920 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 1 pencere 384 ms, yazma 921 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 2 pencere 385 ms, yazma 920 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 0 pencere 380 ms, yazma 7 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 1 pencere 383 ms, yazma 7 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 2 pencere 370 ms, yazma 7 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 0 pencere 421 ms, yazma 245 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 1 pencere 367 ms, yazma 250 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 2 pencere 504 ms, yazma 254 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+klavye düzeni: 41f041f
+  paket-0: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "\"Bugün hava çok güzel.\" 37 × ))))))))))))))))))))" (Some("Document \"Text editor\""))
+  paket-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın " (Some("Document \"Text editor\""))
+GEÇERSİZ: Some("shellexperiencehost: New notification")
+YÖNTEM paket-0: 9/14 doğru, toplam 246 ms
+  paket-5: beklenen "Merhaba TÜBİTAK"
+     okunan "Uzun " (Some("Document \"Text editor\""))
+  paket-5: beklenen "Şişli, Üsküdar, Çağlayan, Iğdır"
+     okunan "Uzun KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKaKKKKKKKKKKKKKKKaŞişli, Üsküdar, Çağlayan, Iğdır" (Some("Document \"Text editor\""))
+  paket-5: beklenen "elma\narmut\nkiraz"
+     okunan "elma\r\rzzzzzzzzzz" (Some("Document \"Text editor\""))
+YÖNTEM paket-5: 12/15 doğru, toplam 4348 ms
+GEÇERSİZ: Some("shellexperiencehost: New notification")
+YÖNTEM paket-10: 14/14 doğru, toplam 8150 ms
+YÖNTEM paket-20: 15/15 doğru, toplam 16069 ms
+  tus-0: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "\"Bugün hava çok güzel.\" 37 × 23 0 851 8e q 3 7x09" (Some("Document \"Text editor\""))
+  tus-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfı" (Some("Document \"Text editor\""))
+YÖNTEM tus-0: 9/15 doğru, toplam 468 ms
+  tus-5: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ " (Some("Document \"Text editor\""))
+YÖNTEM tus-5: 12/15 doğru, toplam 4573 ms

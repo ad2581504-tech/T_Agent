@@ -17,6 +17,20 @@ pub struct AppTarget {
     pub target: String,
 }
 
+impl AppTarget {
+    /// Açılınca ön plana gelen sürecin adı (küçük harf, uzantısız). `calc.exe`
+    /// gibi başlatıcılar başka bir süreç açar. Bilinmiyorsa `None`.
+    pub fn process(&self) -> Option<&str> {
+        match self.target.as_str() {
+            "calc.exe" => Some("calculatorapp"),
+            "control.exe" => Some("explorer"),
+            t if t.starts_with("ms-settings:") => Some("systemsettings"),
+            t if t.starts_with("shell:") => Some("explorer"),
+            t => t.strip_suffix(".exe"),
+        }
+    }
+}
+
 /// (anahtar, gösterim adı, hedef, takma adlar)
 const APPS: &[(&str, &str, &str, &[&str])] = &[
     (
@@ -196,7 +210,9 @@ const APPS: &[(&str, &str, &str, &[&str])] = &[
 ];
 
 fn normalize(s: &str) -> String {
+    // 'İ' küçülünce iki karaktere ("i̇") ayrılır; "İndirilenler" tanınmazdı.
     s.trim()
+        .replace('İ', "i")
         .to_lowercase()
         .split_whitespace()
         .collect::<Vec<_>>()
@@ -251,6 +267,15 @@ mod tests {
         assert_eq!(resolve("Hesap Makinesi").unwrap().key, "calculator");
         assert_eq!(resolve("hesap makinesi").unwrap().target, "calc.exe");
         assert_eq!(resolve("Ayarlar").unwrap().target, "ms-settings:");
+        for (name, process) in [
+            ("hesap makinesi", Some("calculatorapp")),
+            ("not defteri", Some("notepad")),
+            ("settings:display", Some("systemsettings")),
+            ("downloads", Some("explorer")),
+            ("camera", None),
+        ] {
+            assert_eq!(resolve(name).unwrap().process(), process, "{name}");
+        }
     }
 
     #[test]

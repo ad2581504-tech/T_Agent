@@ -1,0 +1,42 @@
+ODAK YOK paket-0 0: fg=Some("notepad")
+TAZE paket-0 1 pencere 881 ms, yazma 2 ms, BOZUK: "Bugün" (Some("Document \"Text editor\""))
+TAZE paket-0 2 pencere 487 ms, yazma 3 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 0 pencere 765 ms, yazma 342 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 1 pencere 440 ms, yazma 265 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-5 2 pencere 436 ms, yazma 252 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 0 pencere 429 ms, yazma 474 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 1 pencere 428 ms, yazma 480 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-10 2 pencere 424 ms, yazma 476 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 0 pencere 429 ms, yazma 924 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 1 pencere 443 ms, yazma 937 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE paket-20 2 pencere 535 ms, yazma 925 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 0 pencere 543 ms, yazma 10 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 1 pencere 422 ms, yazma 25 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-0 2 pencere 430 ms, yazma 13 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 0 pencere 425 ms, yazma 256 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 1 pencere 465 ms, yazma 255 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+TAZE tus-5 2 pencere 423 ms, yazma 250 ms, doğru: "Bugün hava güzel; çay, süt ve ekmek alınacak." (Some("Document \"Text editor\""))
+klavye düzeni: 41f041f
+  paket-0: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "\"Bugün hava çok güzel.\" 37 × " (Some("Document \"Text editor\""))
+  paket-0: beklenen "elma\narmut\nkiraz"
+     okunan "\"Bugün hava çok güzel.\" 37 × " (Some("Document \"Text editor\""))
+  paket-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "\"Bugün hava çok güzel.\" 37 × \r\rzzzzzzzzzzzzzzzzzzzzazzzzzzzzzzzzzzaUzun bir metin: öğrenciler bilgisayar başında çalışıyor ve" (Some("Document \"Text editor\""))
+YÖNTEM paket-0: 10/15 doğru, toplam 261 ms
+GEÇERSİZ: Some("shellexperiencehost: New notification")
+YÖNTEM paket-5: 14/14 doğru, toplam 3624 ms
+YÖNTEM paket-10: 15/15 doğru, toplam 8824 ms
+GEÇERSİZ: Some("shellexperiencehost: New notification")
+YÖNTEM paket-20: 14/14 doğru, toplam 12955 ms
+  tus-0: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ " (Some("Document \"Text editor\""))
+  tus-0: beklenen "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tabloya yazıyor. Sınıfın yarısı ödevini bitirdi; diğerleri yarın İzmir'e gidecek."
+     okunan "Uzun bir metin: öğrenciler bilgisayar başında çalışıyor ve sonuçları tablo" (Some("Document \"Text editor\""))
+YÖNTEM tus-0: 9/15 doğru, toplam 467 ms
+  tus-5: beklenen "Merhaba TÜBİTAK"
+     okunan "Windows Subsystem for Linux must be updated to the latest version to proceed. You can update by running 'wsl.exe --update'.                                                                                                                     \r\nFor more information please visit https://aka.ms/wslinstall                                                             \r\n                                                                                                                        \r\nPress any key to install Windows Subsystem for Linux.                                                                   \r\nPress ESC or CTRL-C to cancel.                                                                                          \r\nThis prompt will time out in 60 seconds.                                                                                \r\n                                                                                                                        " (Some("Document \"Text Area\""))
+GEÇERSİZ: Some("shellexperiencehost: New notification")
+  tus-5: beklenen "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @ # {x})"
+     okunan "\"Bugün hava çok güzel.\" 37 × 23 = 851 (€ @  {x)" (Some("Document \"Text editor\""))
+YÖNTEM tus-5: 10/14 doğru, toplam 4506 ms
