@@ -1,0 +1,125 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "q-01",
+      "runs": 1,
+      "success": 1,
+      "median_s": 0.8091899,
+      "min_s": 0.8091899,
+      "max_s": 0.8091899,
+      "stages_median_ms": {
+        "action": 806.5666
+      }
+    },
+    {
+      "task_id": "q-02",
+      "runs": 1,
+      "success": 1,
+      "median_s": 3.5219019,
+      "min_s": 3.5219019,
+      "max_s": 3.5219019,
+      "stages_median_ms": {
+        "action": 3520.4114999999997
+      }
+    },
+    {
+      "task_id": "q-03",
+      "runs": 1,
+      "success": 1,
+      "median_s": 0.5892101,
+      "min_s": 0.5892101,
+      "max_s": 0.5892101,
+      "stages_median_ms": {
+        "action": 588.1544
+      }
+    },
+    {
+      "task_id": "q-04",
+      "runs": 1,
+      "success": 1,
+      "median_s": 1.2690141,
+      "min_s": 1.2690141,
+      "max_s": 1.2690141,
+      "stages_median_ms": {
+        "action": 1259.4352
+      }
+    },
+    {
+      "task_id": "q-05",
+      "runs": 1,
+      "success": 1,
+      "median_s": 0.9538307,
+      "min_s": 0.9538307,
+      "max_s": 0.9538307,
+      "stages_median_ms": {
+        "action": 952.6473
+      }
+    },
+    {
+      "task_id": "q-06",
+      "runs": 1,
+      "success": 1,
+      "median_s": 1.0307296,
+      "min_s": 1.0307296,
+      "max_s": 1.0307296,
+      "stages_median_ms": {
+        "action": 1024.1505
+      }
+    },
+    {
+      "task_id": "q-07",
+      "runs": 1,
+      "success": 1,
+      "median_s": 0.1315172,
+      "min_s": 0.1315172,
+      "max_s": 0.1315172,
+      "stages_median_ms": {
+        "action": 129.6925
+      }
+    },
+    {
+      "task_id": "q-08",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.7992691,
+      "min_s": 0.7992691,
+      "max_s": 0.7992691,
+      "stages_median_ms": {
+        "action": 795.5358
+      }
+    },
+    {
+      "task_id": "q-09",
+      "runs": 1,
+      "success": 1,
+      "median_s": 5.191861,
+      "min_s": 5.191861,
+      "max_s": 5.191861,
+      "stages_median_ms": {
+        "action": 3753.8574,
+        "capture": 1.2084000000000001,
+        "parse": 1011.5663999999999
+      }
+    },
+    {
+      "task_id": "q-10",
+      "runs": 1,
+      "success": 1,
+      "median_s": 2.9120143,
+      "min_s": 2.9120143,
+      "max_s": 2.9120143,
+      "stages_median_ms": {
+        "action": 2910.9141
+      }
+    }
+  ],
+  "total_median_s": 17.2085379,
+  "success": 9,
+  "runs": 10,
+  "stages_total_ms": {
+    "action": 15741.3653,
+    "capture": 1.2084000000000001,
+    "parse": 1011.5663999999999
+  }
+}
