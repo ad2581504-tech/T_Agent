@@ -465,7 +465,7 @@ async fn main() {
         .into_iter()
         .find(|e| {
             e.app.eq_ignore_ascii_case("explorer")
-                && e.bbox.y > 1000.0
+                && e.class_name.contains("Taskbar")
                 && (e.caption.contains("Notepad") || e.caption.contains("Not Defteri"))
         });
     println!(
@@ -485,6 +485,10 @@ async fn main() {
             uia::foreground_process_name().as_deref() == Some("notepad")
         );
     } else {
+        let all = parser.parse(&frame).map(|r| r.elements).unwrap_or_default();
+        for e in all.iter().filter(|e| e.caption.contains("Notepad")) {
+            println!("   {} {:?} {} {:?}", e.app, e.caption, e.class_name, e.bbox);
+        }
         check!("görev çubuğu simgesi listede", false);
     }
     // 13) Kurulu uygulama yalnızca kullanıcının sözüyle ve hedefi uygunsa açılır.
