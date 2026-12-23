@@ -550,6 +550,7 @@ class AgentRuntime(
     private suspend fun verify(goal: String, claim: String, history: List<String>, cfg: RuntimeConfig): Verdict {
         val plain = device.observe(includeScreenshot = false) ?: return Verdict(false, "", "Ekran okunamadı.")
         val obs = if (needsScreenshot(plain, cfg)) device.observe(includeScreenshot = true) ?: plain else plain
+        log("  son kontrol: ekran okundu")
         val raw = ask(
             cfg.verifierModel.ifBlank { cfg.plannerModel },
             listOf(

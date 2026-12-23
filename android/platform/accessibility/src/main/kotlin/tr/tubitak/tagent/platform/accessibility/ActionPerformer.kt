@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import tr.tubitak.tagent.core.agent.ActionOutcome
 import tr.tubitak.tagent.core.model.Action
 import tr.tubitak.tagent.core.model.ScrollDirection
@@ -157,7 +158,8 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         // Ada, dokunulacak noktanın üstünde olabilir: hareket sürerken dokunmalar altındaki uygulamaya geçer.
         val overlay = (service as? TAgentAccessibilityService)?.overlay
         overlay?.setTouchable(false)
-        val ok = try { suspendCancellableCoroutine { cont ->
+        // Sistem sonucu hiç bildirmezse görev sonsuza dek beklemesin.
+        val ok = try { withTimeoutOrNull(durationMs + 5_000) { suspendCancellableCoroutine { cont ->
             val sent = service.dispatchGesture(
                 gesture,
                 object : AccessibilityService.GestureResultCallback() {
@@ -172,7 +174,7 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
                 null,
             )
             if (!sent && cont.isActive) cont.resume(false)
-        } } finally {
+        } } ?: false } finally {
             overlay?.setTouchable(true)
         }
         return if (ok) ActionOutcome(true) else ActionOutcome(false, "Dokunma hareketi uygulanamadı.")

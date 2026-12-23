@@ -165,7 +165,8 @@ def run(name, goal, check, expect, typed, limit, service=True):
         time.sleep(3)
     where = front()
     subprocess.run(f"adb exec-out screencap -p > {OUT}/{name}.png", shell=True)
-    ok = bool(check(where))
+    # Süresi dolan görev, ekran doğru görünse de başarılı sayılmaz: kullanıcı sonucu hiç görmez.
+    ok = bool(check(where)) and seconds < limit
     if not ok:
         print(f"{name}: ekranda " + " | ".join(n["text"] for n in nodes() if n["text"])[:600])
     log = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt")
