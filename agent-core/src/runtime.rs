@@ -1836,14 +1836,18 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             let _ = p.list_models().await;
         });
         let fresh_session = session.is_empty();
-        // Aynı görev daha önce başarıyla yapıldıysa önce kayıtlı yol denenir.
-        if fresh_session && note.is_empty() {
-            if let Some(summary) = self.replay_macro(goal).await? {
-                return Ok(summary);
-            }
-        }
+        // Aynı görev daha önce başarıyla yapıldıysa önce kayıtlı yol denenir;
+        // sonucunu aşağıdaki döngü son kontrol gibi ekranda sınar.
+        let replay = if fresh_session && note.is_empty() {
+            self.replay_macro(goal).await?
+        } else {
+            Replay::None
+        };
+        let replayed = replay == Replay::Done;
         let mut recorded: Vec<crate::macro_cache::MacroStep> = Vec::new();
-        let mut recordable = fresh_session && note.is_empty();
+        // Yarım ya da tutmayan yoldan sonra kalan adımlar tek başına yol değildir.
+        let mut recordable = fresh_session && note.is_empty() && replay == Replay::None;
+        let mut record_start = None;
         let mut pending = if session.is_empty() {
             session.start(goal);
             note
@@ -1862,10 +1866,14 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let mut trouble = false;
         let mut opened_url = false;
         // "Bitti" iddiası güncel ekran görüntüsüyle bir kez sınandı mı?
-        let mut confirmed = false;
+        let mut confirmed = replayed;
         // Yalnızca sonuç doğrulaması; onay, risk ve yazma denetimleri sürer.
         let verify = self.settings().verify_completion;
-        let mut look = false;
+        let mut look = replayed;
+        if replayed {
+            self.audit_verify("asked", "kayıtlı yoldan sonra");
+            pending = format!("Bu görevin önceki adımları yeniden uygulandı. {CONFIRM_NOTE}");
+        }
         let mut repeats = RepeatGuard::default();
         // Eylemsiz geçen art arda turlar (görüntü isteme, boş yanıt).
         let mut idle = 0u32;
@@ -1928,6 +1936,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     || idle >= 2
                     || std::mem::take(&mut stuck);
                 let app = self.executor.foreground_app().unwrap_or_default();
+                record_start.get_or_insert_with(|| start_app(&app));
                 // Görüntü politikası: her turda değil, yalnızca gerekince.
                 let window = (app.clone(), obs.window_title().to_string());
                 let shot = shot_policy(ShotInputs {
@@ -2377,28 +2386,43 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
         if let Ok(mut slot) = self.dive_session.lock() {
             *slot = session;
         }
-        if result.is_ok() && recordable && !recorded.is_empty() {
-            if let Ok(mut m) = self.macros.lock() {
-                m.put(goal, recorded, chrono::Utc::now().timestamp());
+        if let Ok(mut m) = self.macros.lock() {
+            if replayed && (result.is_err() || step_counter > 0) {
+                m.remove(goal);
+            } else if result.is_ok() && recordable && !recorded.is_empty() {
+                let start = record_start.unwrap_or_default();
+                m.put(goal, &start, recorded, chrono::Utc::now().timestamp());
             }
         }
         result
     }
 
     /// Kayıtlı makroyu modelsiz uygular. Bir adımın öğesi ekranda yoksa ya
-    /// da adım başarısızsa makro silinir ve `None` döner (görev modelle sürer).
-    async fn replay_macro(&self, goal: &str) -> Result<Option<String>> {
+    /// da adım başarısızsa makro silinir ve görev modelle sürer.
+    async fn replay_macro(&self, goal: &str) -> Result<Replay> {
         use crate::macro_cache::MacroStep;
-        let now = chrono::Utc::now().timestamp();
-        let Some(steps) = self.macros.lock().ok().and_then(|m| m.get(goal, now)) else {
-            return Ok(None);
-        };
+        if !self.macros.lock().is_ok_and(|m| m.has(goal)) {
+            return Ok(Replay::None);
+        }
         let mut approved = HashSet::new();
+        let mut obs = self.observe_with(&mut approved, true).await?;
+        let start = start_app(&self.executor.foreground_app().unwrap_or_default());
+        let now = chrono::Utc::now().timestamp();
+        let found = self
+            .macros
+            .lock()
+            .ok()
+            .and_then(|m| m.get(goal, &start, now));
+        let Some(steps) = found else {
+            return Ok(Replay::None);
+        };
         for (i, ms) in steps.iter().enumerate() {
             if self.kill.is_active() {
                 return Err(AgentError::Killed);
             }
-            let obs = self.observe_with(&mut approved, true).await?;
+            if i > 0 {
+                obs = self.observe_with(&mut approved, true).await?;
+            }
             let action = match ms {
                 MacroStep::Key { keys } => Some(Action::PressKeys { keys: keys.clone() }),
                 MacroStep::Open { app } => Some(Action::OpenApp { app: app.clone() }),
@@ -2444,7 +2468,7 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                 if let Ok(mut m) = self.macros.lock() {
                     m.remove(goal);
                 }
-                return Ok(None);
+                return Ok(Replay::Broken);
             };
             let mut step = PlanStep {
                 id: i as u32 + 1,
@@ -2455,19 +2479,16 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
             };
             match self.execute_step(&mut step, &obs).await? {
                 StepResult::Ok(_) => self.wait_until_stable(STABLE_MAX).await,
-                StepResult::Done(summary) => return Ok(Some(summary)),
-                StepResult::Failed(_) => {
+                // Saklanan adımların hiçbiri görevi kendiliğinden bitirmez.
+                StepResult::Done(_) | StepResult::Failed(_) => {
                     if let Ok(mut m) = self.macros.lock() {
                         m.remove(goal);
                     }
-                    return Ok(None);
+                    return Ok(Replay::Broken);
                 }
             }
         }
-        Ok(Some(format!(
-            "Kayıtlı yoldan yapıldı ({} adım, yapay zekâya sorulmadı).",
-            steps.len()
-        )))
+        Ok(Replay::Done)
     }
 
     /// DeskDive hedefini görüntü pikseline çevirir. Etiket önce ekrandaki
@@ -3130,6 +3151,27 @@ fn action_key(action: &Action) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// Kayıtlı yolun başlangıç koşulu: öndeki uygulama. T-Agent'ın kendi penceresi
+/// kullanıcının ekranı hakkında bir şey söylemez, bilinmiyor sayılır.
+fn start_app(app: &str) -> String {
+    let own = std::env::current_exe()
+        .ok()
+        .and_then(|p| Some(p.file_stem()?.to_string_lossy().to_lowercase()));
+    if own.as_deref() == Some(app) {
+        String::new()
+    } else {
+        app.to_string()
+    }
+}
+
+/// Kayıtlı yolun sonucu: hiç kullanılmadı, yarıda kaldı, sonuna kadar yürüdü.
+#[derive(PartialEq)]
+enum Replay {
+    None,
+    Broken,
+    Done,
 }
 
 /// "Bitti" iddiasından sonra görüntüyle verilen son kontrol notu.
@@ -4473,21 +4515,68 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn successful_dive_is_replayed_from_the_macro_cache_without_the_model() {
+    async fn successful_dive_is_replayed_from_the_macro_cache_and_checked_once() {
         let (rt, provider, executor, _rx) = dive_runtime(vec![
             r#"{"a":[{"key":"ctrl+s"}],"end":true}"#,
             r#"{"a":[],"end":true}"#,
+            r#"{"a":[],"end":true,"msg":"Kaydedildi."}"#,
         ]);
         let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        *executor.foreground.lock().unwrap() = Some("notepad".into());
         rt.run_goal("kaydet".into()).await.unwrap();
         let again = rt.run_goal("Kaydet!".into()).await.unwrap();
-        assert!(again.starts_with("Kayıtlı yoldan"), "{again}");
-        assert_eq!(
-            provider.requests.lock().unwrap().len(),
-            2,
-            "ikinci kez model yok"
-        );
+        assert_eq!(again, "Kaydedildi.");
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 3, "ikinci kez yalnızca son kontrol");
+        assert_eq!(image_count(&requests[2]), 1);
+        assert!(requests[2]
+            .messages
+            .last()
+            .unwrap()
+            .text()
+            .contains("SON KONTROL"));
         assert_eq!(executor.actions.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn macro_is_skipped_when_another_app_is_in_front() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+n"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+            r#"{"a":[],"end":false,"ok":false,"msg":"Excel açık değil"}"#,
+        ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        *executor.foreground.lock().unwrap() = Some("excel".into());
+        rt.run_goal("yeni excel belgesi".into()).await.unwrap();
+        *executor.foreground.lock().unwrap() = Some("explorer".into());
+        assert!(rt.run_goal("yeni excel belgesi".into()).await.is_err());
+        assert_eq!(
+            executor.actions.lock().unwrap().len(),
+            1,
+            "ctrl+n basılmadı"
+        );
+        assert_eq!(provider.requests.lock().unwrap().len(), 3);
+    }
+
+    #[tokio::test]
+    async fn macro_with_a_wrong_result_is_dropped_and_the_task_goes_on() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"open":"notepad"},{"key":"ctrl+s"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+            // İkinci istek: kayıtlı yol yürür, son kontrol sonucu görmez.
+            r#"{"a":[{"key":"ctrl+n"}],"end":false}"#,
+            r#"{"a":[],"end":true,"msg":"Düzeldi"}"#,
+            // Üçüncü istek: yol silindiği için baştan modelle.
+            r#"{"a":[],"end":true,"msg":"Zaten açık"}"#,
+        ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        *executor.foreground.lock().unwrap() = Some("notepad".into());
+        rt.run_goal("aç".into()).await.unwrap();
+        assert_eq!(rt.run_goal("aç".into()).await.unwrap(), "Düzeldi");
+        let done = executor.actions.lock().unwrap().len();
+        assert_eq!(done, 5, "yol 2 adım, tekrar 2 adım, düzeltme 1 adım");
+        assert_eq!(rt.run_goal("aç".into()).await.unwrap(), "Zaten açık");
+        assert_eq!(executor.actions.lock().unwrap().len(), done);
     }
 
     #[tokio::test]
