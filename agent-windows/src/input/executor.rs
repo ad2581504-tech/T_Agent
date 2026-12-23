@@ -219,6 +219,7 @@ impl WindowsExecutor {
 
     /// Metni karakter karakter gönderir; satır sonu Enter, sekme Tab olur.
     async fn send_text(&self, text: &str, gap_ms: u64) -> Result<()> {
+        let mut responsive = true;
         for c in text.replace("\r\n", "\n").chars() {
             self.check_kill()?;
             match c {
@@ -233,6 +234,7 @@ impl WindowsExecutor {
             } else {
                 tokio::time::sleep(gap).await;
             }
+            responsive = responsive && front_is_ready();
         }
         Ok(())
     }
@@ -495,6 +497,26 @@ tuş gönderilmedi. Önce ekrana bak"
                     .into(),
             )
         }
+    }
+}
+
+/// Öndeki pencere elindeki tuşu işleyene dek bekler (en çok 600 ms). Meşgul
+/// uygulamada biriken Unicode tuşları bozuluyor: "zeytin" → "nnnnnn".
+fn front_is_ready() -> bool {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_NULL};
+    // SAFETY: WM_NULL'ın etkisi yoktur; kapanmış pencerede çağrı 0 döner.
+    unsafe {
+        SendMessageTimeoutW(
+            GetForegroundWindow(),
+            WM_NULL,
+            WPARAM(0),
+            LPARAM(0),
+            SMTO_ABORTIFHUNG,
+            600,
+            None,
+        )
+        .0 != 0
     }
 }
 

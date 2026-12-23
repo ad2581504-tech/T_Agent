@@ -327,11 +327,42 @@ async fn main() {
         );
     }
     // 8) Az önce yazılan metin ikinci kez yazılmaz, üçüncü istek geçer.
-    kill("Notepad.exe");
-    act!(Action::OpenPath {
-        path: format!("{dir}/deneme.txt")
-    });
-    tokio::time::sleep(Duration::from_millis(1200)).await;
+    // Yeni açılan belgede Enter'dan sonraki yazı: alan 50 ms'de bir örneklenir.
+    let mut clean = 0;
+    for i in 0..5 {
+        kill("Notepad.exe");
+        let path = format!("{dir}/liste{i}.txt");
+        act!(file(FileOp::NewFile {
+            path: path.clone(),
+            text: "yumurta\nsüt".into()
+        }));
+        act!(Action::OpenPath { path });
+        act!(keys("ctrl+end"));
+        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let sampler = std::thread::spawn({
+            let stop = stop.clone();
+            move || {
+                let (start, mut last) = (Instant::now(), None);
+                while !stop.load(std::sync::atomic::Ordering::SeqCst) {
+                    let now = uia::focused_info().and_then(|f| f.text);
+                    if now != last {
+                        println!("      +{} ms {now:?}", start.elapsed().as_millis());
+                        last = now;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+            }
+        });
+        let r = ex.execute(&text("\npeynir\nzeytin")).await;
+        stop.store(true, std::sync::atomic::Ordering::SeqCst);
+        let _ = sampler.join();
+        println!("   {r:?}");
+        clean += (note() == "yumurta\nsüt\npeynir\nzeytin") as u32;
+    }
+    println!("   temiz: {clean}/5");
+    check!("yeni açılan belgeye satırlar eklenir", clean == 5);
+    act!(keys("ctrl+a"));
+    act!(text("süt"));
     act!(keys("ctrl+end"));
     let first = act!(text("\npeynir\nzeytin"));
     act!(keys("ctrl+end"));
