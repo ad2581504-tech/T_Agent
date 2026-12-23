@@ -146,6 +146,15 @@ async fn main() {
     act!(text("7*7*7="));
     tokio::time::sleep(Duration::from_millis(400)).await;
     check!("7*7*7 = 343", has("CalculatorApp", "343"));
+    act!(keys("esc"));
+    act!(text("7450*1.2/6="));
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    check!(
+        "ondalık ayraç bölgeye uyar (7450*1.2/6)",
+        has("CalculatorApp", "Display is 1.490")
+            || has("CalculatorApp", "Display is 1,490")
+            || has("CalculatorApp", "Display is 1490")
+    );
 
     // 5) Çalıştır kutusu: önceki metin seçili gelir.
     for _ in 0..2 {
@@ -316,6 +325,47 @@ async fn main() {
             "bul/değiştir kaydedilir",
             saved.is_ok_and(|t| t.trim() == "Bahçede bir köpek var")
         );
+    }
+    // 8) Az önce yazılan metin ikinci kez yazılmaz, üçüncü istek geçer.
+    act!(keys("ctrl+end"));
+    let first = act!(text("\npeynir\nzeytin"));
+    let second = act!(text("\npeynir\nzeytin"));
+    check!(
+        "aynı metin hemen yinelenmez",
+        first && !second && note().matches("zeytin").count() == 1
+    );
+    let third = act!(text("\npeynir\nzeytin"));
+    check!(
+        "ısrar edilirse yazılır",
+        third && note().matches("zeytin").count() == 2
+    );
+    // 9) Başka pencerenin altındaki öğeye tıklamak penceresini öne alır.
+    act!(open("calculator"));
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    let frame = agent_core::types::CapturedFrame {
+        rgba: Vec::new(),
+        width: 1920,
+        height: 1080,
+        monitor: 0,
+        captured_at_ms: 0,
+    };
+    let all = parser.parse(&frame).map(|r| r.elements).unwrap_or_default();
+    let behind = all.iter().find(|e| {
+        e.app.eq_ignore_ascii_case("notepad") && e.role == agent_core::types::ElementRole::Document
+    });
+    println!(
+        "   önde: {:?}, arkadaki: {:?}",
+        uia::foreground_process_name(),
+        behind.map(|e| (&e.caption, e.bbox))
+    );
+    if let Some(e) = behind {
+        act!(click(e));
+        check!(
+            "arkadaki pencerenin öğesine tıklanır",
+            uia::foreground_process_name().as_deref() == Some("notepad")
+        );
+    } else {
+        check!("arkadaki pencerenin öğesi listede", false);
     }
     println!("SONUC: {failed} kontrol kaldı");
 }

@@ -2246,7 +2246,10 @@ tamam, geri alma",
                                 );
                             }
                             results.push(result);
-                            if is_keyboard && detail.contains(dive::TEXT_NOT_SEEN) {
+                            if is_keyboard
+                                && (detail.contains(dive::TEXT_NOT_SEEN)
+                                    || detail.contains(dive::TEXT_LEFTOVER))
+                            {
                                 all_ok = false;
                                 results.push(
                                     "NOT: kalan adımlar uygulanmadı; önce ekrana bak.".into(),

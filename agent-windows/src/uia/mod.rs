@@ -6,7 +6,7 @@
 //! yalnızca JSON yükü olarak planlayıcıya gider (prompt injection savunması).
 
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use agent_core::error::{AgentError, Result};
 use agent_core::redaction::mask_text;
@@ -28,6 +28,17 @@ const MAX_SIBLINGS: usize = 300;
 const MAX_TEXT: usize = 4_000;
 /// Metin dökümü için eleman başına üst sınır.
 const MAX_CAPTION: usize = 160;
+
+/// Son ağaç okumasındaki öğelerin üst düzey pencereleri (öğe kimliği → pencere,
+/// kutu): arkada kalan pencerenin öğesine tıklamadan önce pencere öne alınır.
+static ELEMENT_WINDOWS: Mutex<Option<HashMap<String, (isize, BBox)>>> = Mutex::new(None);
+
+/// `id` öğesinin penceresi; nokta öğenin içinde değilse (liste eskimiş) `None`.
+pub fn element_window(id: &str, x: f64, y: f64) -> Option<isize> {
+    let windows = ELEMENT_WINDOWS.lock().unwrap_or_else(|e| e.into_inner());
+    let (hwnd, b) = windows.as_ref()?.get(id)?;
+    (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h).then_some(*hwnd)
+}
 
 /// Fabrika.
 pub fn create() -> Arc<dyn ScreenParser> {
@@ -739,6 +750,7 @@ impl ScreenParser for UiAParser {
         let fg = foreground_window();
         let deadline = std::time::Instant::now() + PARSE_BUDGET;
         let mut starts: Vec<(UIElement, usize)> = Vec::new();
+        let mut element_windows = HashMap::new();
         if let Some(h) = fg {
             if let Ok(el) = automation.element_from_handle(Handle::from(h)) {
                 if el.get_process_id().unwrap_or(0) != own_pid {
@@ -750,11 +762,14 @@ impl ScreenParser for UiAParser {
 
         for (start, start_depth) in starts {
             let mut stack: Vec<(UIElement, usize)> = vec![(start, start_depth)];
+            // Yığın derinlik öncelikli: `top`, gezilen öğenin penceresidir.
+            let mut top = None;
             while let Some((el, depth)) = stack.pop() {
                 if elements.len() >= self.max_elements || std::time::Instant::now() > deadline {
                     break;
                 }
                 if depth == 1 {
+                    top = handle_of(&el);
                     // Üst düzey pencere: kendi uygulamamızı ve zaten gezilen
                     // ön plan penceresini (ikinci turda) atla.
                     if el.get_process_id().unwrap_or(0) == own_pid {
@@ -788,10 +803,14 @@ impl ScreenParser for UiAParser {
                     if !text.is_empty() {
                         texts.push(text);
                     }
+                    if let Some(h) = top {
+                        element_windows.insert(element.id.clone(), (h, element.bbox));
+                    }
                     elements.push(element);
                 }
             }
         }
+        *ELEMENT_WINDOWS.lock().unwrap_or_else(|e| e.into_inner()) = Some(element_windows);
 
         let mut text_dump = mask_text(&texts.join("\n"));
         if text_dump.chars().count() > MAX_TEXT {

@@ -41,6 +41,10 @@ pub const SYSTEM_V2: &str = include_str!("prompts/dive_v2.txt");
 /// aynı gruptaki adımlar (ör. enter) yanlış pencereye gidebilir.
 pub const TEXT_NOT_SEEN: &str = "metin birebir görülmedi";
 
+/// Yazı tek satırlık kutudaki eski metne eklendi (ör. saklanan arama);
+/// kalan adımlar yanlış metinle çalışırdı.
+pub const TEXT_LEFTOVER: &str = "kutuda önceden metin vardı";
+
 /// Modelin bir turdaki yanıtı.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DiveReply {

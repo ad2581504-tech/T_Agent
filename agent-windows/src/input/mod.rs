@@ -385,6 +385,39 @@ pub fn arrived_prefix(base: &str, after: &str, typed: &str) -> Option<usize> {
     (!ambiguous).then_some(i.len())
 }
 
+/// Aynı metin alanın sonunda zaten duruyor mu? Kısa metin bilerek
+/// yinelenebilir; satır başıyla başlayanda alanın son satır sonu sayılmaz.
+pub fn already_at_end(base: &str, text: &str) -> bool {
+    let (base, text) = (normalize_text(base), normalize_text(text));
+    let base = if text.starts_with('\n') {
+        base.trim_end()
+    } else {
+        &base
+    };
+    text.trim().chars().count() >= 5 && base.ends_with(text.trim_end_matches('\n'))
+}
+
+/// Hesap Makinesi'ne yazılacak metin: boşluk odaktaki düğmeye basar, yabancı
+/// ondalık ayraç ise yok sayılır (Türkçe Windows'ta "1.2" → 12 olur).
+/// shortcut: "1.125" binlik ayraç da olabilir, dokunulmaz; model yanlış
+/// okursa `prompts/dive_v2.txt`e ayraç kuralı eklenir.
+pub fn calculator_text(text: &str, decimal: char) -> String {
+    let c: Vec<char> = text.chars().filter(|c| *c != ' ').collect();
+    let digits = |r: &mut dyn Iterator<Item = &char>| r.take_while(|c| c.is_ascii_digit()).count();
+    (0..c.len())
+        .map(|i| {
+            let whole = digits(&mut c[..i].iter().rev());
+            let fraction = digits(&mut c[i + 1..].iter());
+            let zero = whole == 1 && c[i - 1] == '0';
+            if matches!(c[i], '.' | ',') && whole > 0 && fraction > 0 && (fraction != 3 || zero) {
+                decimal
+            } else {
+                c[i]
+            }
+        })
+        .collect()
+}
+
 /// Tamamlanan metin alana tam olarak bir kez mi girdi?
 pub fn typed_exactly(base: &str, after: &str, typed: &str) -> bool {
     let t = tight(normalize_text(typed).trim_end());
@@ -423,6 +456,31 @@ pub fn is_extended_key(code: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn calculator_gets_the_local_decimal_mark() {
+        assert_eq!(calculator_text("7450 * 1.2/6=", ','), "7450*1,2/6=");
+        assert_eq!(calculator_text("0.125*8=", ','), "0,125*8=");
+        assert_eq!(calculator_text("1.250,50+1=", ','), "1.250,50+1=");
+        assert_eq!(calculator_text("12.500/2=", ','), "12.500/2=");
+        assert_eq!(calculator_text("1,5*2=", '.'), "1.5*2=");
+        assert_eq!(calculator_text(".5+81@", ','), ".5+81@");
+    }
+
+    #[test]
+    fn repeated_text_is_noticed_only_at_the_end() {
+        assert!(already_at_end(
+            "süt\r\npeynir\r\nzeytin\r",
+            "\npeynir\nzeytin"
+        ));
+        assert!(!already_at_end(
+            "süt\npeynir\nzeytin\nbal",
+            "\npeynir\nzeytin"
+        ));
+        assert!(!already_at_end("Tamam olur\n", "Tamam olur"));
+        assert!(!already_at_end("haha", "ha"));
+        assert!(!already_at_end("", "merhaba"));
+    }
 
     #[test]
     fn media_keys() {

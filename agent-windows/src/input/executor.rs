@@ -26,12 +26,12 @@ use agent_core::redaction::mask_text;
 use agent_core::types::{Action, ActionOutcome, ElementRole, MouseButton, ScreenElement};
 
 use super::{
-    arrived_prefix, corrupted_len, is_extended_key, judge_typing, normalize_text, split_combo,
-    typed_exactly, vk, without_selection, TypeCheck,
+    already_at_end, arrived_prefix, calculator_text, corrupted_len, is_extended_key, judge_typing,
+    normalize_text, split_combo, typed_exactly, vk, without_selection, TypeCheck,
 };
 use crate::uia::{self, TextFocus};
 
-use windows::Win32::Foundation::POINT;
+use windows::Win32::Foundation::{HWND, POINT};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBDINPUT,
     KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSEEVENTF_HWHEEL,
@@ -89,6 +89,8 @@ pub struct WindowsExecutor {
     /// yüzen kutuya tıklayınca odak T-Agent'a geçer; klavye eylemi gelmeden
     /// önce odak bu pencereye geri verilir (tuşlar kutuya yazılmasın).
     last_external: Mutex<Option<isize>>,
+    /// Alanda görüldüğü doğrulanan son yazı (aynısını ikinci kez yazmamak için).
+    last_typed: Mutex<Option<String>>,
 }
 
 impl WindowsExecutor {
@@ -98,6 +100,7 @@ impl WindowsExecutor {
             overlay,
             last_click: Mutex::new(None),
             last_external: Mutex::new(None),
+            last_typed: Mutex::new(None),
         }
     }
 
@@ -494,6 +497,24 @@ tuş gönderilmedi. Önce ekrana bak"
     }
 }
 
+/// Hesap Makinesi'nin beklediği ondalık ayraç (kullanıcının bölge ayarı).
+fn decimal_mark() -> char {
+    use windows::Win32::Globalization::{GetLocaleInfoEx, LOCALE_SDECIMAL};
+    let mut buf = [0u16; 8];
+    // SAFETY: arabellek çağrı boyunca geçerli; ad verilmezse kullanıcı ayarı okunur.
+    let n = unsafe {
+        GetLocaleInfoEx(
+            windows::core::PCWSTR::null(),
+            LOCALE_SDECIMAL,
+            Some(&mut buf),
+        )
+    };
+    match buf[0] {
+        44 if n > 0 => ',',
+        _ => '.',
+    }
+}
+
 /// Yalnızca metin alanında anlamlı tuşlar mı? Menü ve sekme gezintisi
 /// (oklar, Tab, Enter, Home/End) bilerek dışarıda.
 fn edits_text(keys: &[String]) -> bool {
@@ -503,6 +524,60 @@ fn edits_text(keys: &[String]) -> bool {
             && matches!(k[..], [k] if k == vk::END || k == vk::HOME
                 || k == u16::from(b'A') || k == u16::from(b'V'))
     )
+}
+
+/// Noktada `window` yerine başka bir pencere mi duruyor?
+fn covered(window: isize, x: f64, y: f64) -> bool {
+    let target = HWND(window as *mut core::ffi::c_void);
+    unsafe {
+        let pid = |h| {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, Some(&mut pid));
+            pid
+        };
+        let point = POINT {
+            x: x.round() as i32,
+            y: y.round() as i32,
+        };
+        let front = GetAncestor(WindowFromPoint(point), GA_ROOT);
+        // Aynı sürecin öndeki penceresi çoğu kez menü ya da iletişim kutusudur;
+        // mağaza uygulamaları ile klasörler ise tek süreçte ayrı pencerelerdir.
+        let separate = matches!(
+            uia::window_class(front).as_str(),
+            "ApplicationFrameWindow" | "CabinetWClass"
+        );
+        // Kendi kutumuz tıklama anında geçirgendir.
+        !front.is_invalid()
+            && front != target
+            && pid(front) != std::process::id()
+            && (pid(front) != pid(target) || separate)
+    }
+}
+
+/// Tıklanacak öğe başka uygulamanın penceresi altındaysa penceresini öne alır;
+/// olmuyorsa hata döner (tıklama yanlış pencereye gitmesin). Dönen metin
+/// sonuca eklenir.
+async fn raise_covered(
+    id: Option<&str>,
+    x: f64,
+    y: f64,
+) -> std::result::Result<&'static str, String> {
+    let Some(window) = id.and_then(|id| uia::element_window(id, x, y)) else {
+        return Ok("");
+    };
+    if !covered(window, x, y) {
+        return Ok("");
+    }
+    uia::bring_to_front(HWND(window as *mut core::ffi::c_void));
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    if covered(window, x, y) {
+        return Err(
+            "öğe başka bir pencerenin altında ve penceresi öne alınamadı; tıklanmadı. \
+Önce o pencereye geç"
+                .into(),
+        );
+    }
+    Ok(" (arkadaki penceresi öne alındı)")
 }
 
 fn done(detail: impl Into<String>) -> ActionOutcome {
@@ -926,7 +1001,21 @@ impl ActionExecutor for WindowsExecutor {
                 self.animate_to(*x, *y).await?;
                 Ok(done(format!("imleç ({x:.0}, {y:.0}) konumuna taşındı")))
             }
-            Action::Click { x, y, button, .. } => {
+            Action::Click {
+                x,
+                y,
+                button,
+                element_id,
+            } => {
+                let raised = match raise_covered(element_id.as_deref(), *x, *y).await {
+                    Ok(note) => note,
+                    Err(detail) => {
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail,
+                        })
+                    }
+                };
                 self.animate_to(*x, *y).await?;
                 self.click(*button).await?;
                 self.set_last_click(matches!(button, MouseButton::Left).then_some((*x, *y)));
@@ -935,15 +1024,28 @@ impl ActionExecutor for WindowsExecutor {
                     MouseButton::Right => "sağ",
                     MouseButton::Middle => "orta",
                 };
-                Ok(done(format!("({x:.0}, {y:.0}) konumuna {label} tıklandı")))
+                Ok(done(format!(
+                    "({x:.0}, {y:.0}) konumuna {label} tıklandı{raised}"
+                )))
             }
-            Action::DoubleClick { x, y, .. } => {
+            Action::DoubleClick { x, y, element_id } => {
+                let raised = match raise_covered(element_id.as_deref(), *x, *y).await {
+                    Ok(note) => note,
+                    Err(detail) => {
+                        return Ok(ActionOutcome {
+                            success: false,
+                            detail,
+                        })
+                    }
+                };
                 self.animate_to(*x, *y).await?;
                 self.click(MouseButton::Left).await?;
                 tokio::time::sleep(Duration::from_millis(DOUBLE_GAP_MS)).await;
                 self.click(MouseButton::Left).await?;
                 self.set_last_click(Some((*x, *y)));
-                Ok(done(format!("({x:.0}, {y:.0}) konumuna çift tıklandı")))
+                Ok(done(format!(
+                    "({x:.0}, {y:.0}) konumuna çift tıklandı{raised}"
+                )))
             }
             Action::RightClick { x, y } => {
                 self.animate_to(*x, *y).await?;
@@ -977,10 +1079,9 @@ impl ActionExecutor for WindowsExecutor {
                         detail,
                     });
                 }
-                // Hesap Makinesi'nde boşluk, odaktaki düğmeye basar.
                 let compact: String;
                 let text = if uia::process_in_front("calculatorapp") {
-                    compact = text.replace(' ', "");
+                    compact = calculator_text(text, decimal_mark());
                     &compact
                 } else {
                     text
@@ -1005,10 +1106,6 @@ impl ActionExecutor for WindowsExecutor {
                     ));
                 }
 
-                let count = text.chars().count();
-                let front = uia::foreground_handle();
-                self.send_text(text, TYPE_GAP_MS).await?;
-
                 // --- yazma doğrulaması ---
                 let before = focus_before.as_ref();
                 let before_text = before.and_then(|f| f.text.as_deref());
@@ -1017,6 +1114,24 @@ impl ActionExecutor for WindowsExecutor {
                 let base = before_text
                     .and_then(|t| without_selection(t, before.and_then(|f| f.selected.as_deref())));
                 let base = base.as_deref();
+                // Model az önce yazdığını görmeyip yineleyebiliyor. Bir kez
+                // geri çevrilir; ikinci istek bilinçlidir, yazılır.
+                let last = self.last_typed.lock().ok().and_then(|mut l| l.take());
+                if last.as_deref() == Some(text.as_str())
+                    && base.is_some_and(|b| already_at_end(b, text))
+                {
+                    return Ok(ActionOutcome {
+                        success: false,
+                        detail: "bu metni az önce yazdın ve alanın sonunda duruyor; yeniden \
+yazılmadı. Yazma işi tamamsa kalan adımı yap ya da bitir; gerçekten ikinci kez gerekiyorsa yeniden gönder"
+                            .into(),
+                    });
+                }
+
+                let count = text.chars().count();
+                let front = uia::foreground_handle();
+                self.send_text(text, TYPE_GAP_MS).await?;
+
                 let (mut focus_after, mut check) = self.read_typed(before, base, text).await;
                 let label = focus_after
                     .as_ref()
@@ -1112,6 +1227,9 @@ hâline döndüğü doğrulanamadı. Alana bak; yalnızca eksik olanı yaz, var 
                 };
                 match check {
                     TypeCheck::Confirmed => {
+                        if let Ok(mut l) = self.last_typed.lock() {
+                            *l = Some(text.clone());
+                        }
                         // Arama kutusu eski aramayı saklıyorsa yazı ona eklenir
                         // ("kedikedi"); model bunu görmeden düğmeye basmasın.
                         let mixed = base.is_some_and(|b| !b.trim().is_empty())
@@ -1122,7 +1240,12 @@ hâline döndüğü doğrulanamadı. Alana bak; yalnızca eksik olanı yaz, var 
                                 .contains(['\n', '\r']);
                         let note = if mixed {
                             format!(
-                                "; alanda önceden metin vardı, şimdi şu yazıyor: \"{}\"",
+                                "; {}, şimdi şu yazıyor: \"{}\"",
+                                if label.starts_with("Edit") {
+                                    agent_core::dive::TEXT_LEFTOVER
+                                } else {
+                                    "alanda önceden metin vardı"
+                                },
                                 seen()
                             )
                         } else {
