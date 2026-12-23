@@ -34,7 +34,7 @@ GA: %95 Wilson güven aralığı. Aynı görevin iki tekrarı tam bağımsız ol
 Açık kolda son kontrol 83 kez yapıldı. 32 kez model "bitmedi" deyip işe devam etti, 5 kez de ekranda beklenen değişiklik görülmediği için
 bitiş kabul edilmedi. Kapalı kolda hiç kayıt yok, yani anahtar gerçekten çalıştı.
 
-Doğrulamanın yakalayabildiği hata türü ekranda açıkça görünenler: kapanmamış "Farklı kaydet" penceresi, -17,78 °C sonucu, eksik kopya.
+Yalnızca kapalı kolda görülen hatalardan bazıları ekranda açıkça görünüyordu: kapanmamış "Farklı kaydet" penceresi, -17,78 °C sonucu, eksik kopya.
 Yakalayamadığı iki örnek: açık-1 fs-03'te dosya listede durduğu hâlde "silindi" dedi; açık-2 y-np-04'te listeye uydurma bir satır yazdı.
 
 ## Karşı yöndeki bulgu
