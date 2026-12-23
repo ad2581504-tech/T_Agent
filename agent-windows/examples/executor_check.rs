@@ -329,7 +329,7 @@ async fn main() {
     // 8) Az önce yazılan metin ikinci kez yazılmaz, üçüncü istek geçer.
     // Yeni açılan belgede Enter'dan sonraki yazı: alan 50 ms'de bir örneklenir.
     let mut clean = 0;
-    for i in 0..5 {
+    for i in 0..12 {
         kill("Notepad.exe");
         let path = format!("{dir}/liste{i}.txt");
         act!(file(FileOp::NewFile {
@@ -359,8 +359,8 @@ async fn main() {
         println!("   {r:?}");
         clean += (note() == "yumurta\nsüt\npeynir\nzeytin") as u32;
     }
-    println!("   temiz: {clean}/5");
-    check!("yeni açılan belgeye satırlar eklenir", clean == 5);
+    println!("   temiz: {clean}/12");
+    check!("yeni açılan belgeye satırlar eklenir", clean == 12);
     act!(keys("ctrl+a"));
     act!(text("süt"));
     act!(keys("ctrl+end"));

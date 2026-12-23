@@ -371,6 +371,14 @@ fn plain(typed: &str) -> bool {
 /// açılan uygulama girdinin kalanını düşürebiliyor). Kalan kısım yazılabilir.
 pub fn arrived_prefix(base: &str, after: &str, typed: &str) -> Option<usize> {
     let t: Vec<char> = normalize_text(typed).chars().collect();
+    // Alana yalnızca satır sonu eklendiyse o, yazının başındaki Enter'dır:
+    // yeni açılan Not Defteri Enter'dan sonrasını düşürebiliyor.
+    let only_enter = t.len() > 1
+        && t[0] == '\n'
+        && normalize_text(after) == format!("{}\n", normalize_text(base));
+    if plain(typed) && only_enter {
+        return Some(1);
+    }
     if !plain(typed) || own_newline(base, after, typed) {
         return None;
     }
@@ -656,6 +664,8 @@ mod tests {
             Some(10)
         );
         assert_eq!(arrived_prefix("eski\r", "eski son\r", " sonu"), Some(4));
+        assert_eq!(arrived_prefix("süt", "süt\r", "\npeynir\nbal"), Some(1));
+        assert_eq!(arrived_prefix("süt", "süt\r", "peynir\nbal"), None);
         assert_eq!(arrived_prefix("aaa", "aaaa", "aab"), Some(1));
         assert_eq!(arrived_prefix("", "a\nb", "a\nb\nc"), Some(3));
         for (b, a, t) in [
