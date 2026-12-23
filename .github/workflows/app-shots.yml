@@ -12,7 +12,7 @@ permissions:
 env:
   TAG: windows-v0.12.1
   # Boş değilse MSI, yayından değil bu "Windows MSI" koşusundan alınır.
-  MSI_RUN: "51395552633"
+  MSI_RUN: "51403624751"
   SET: pc
   OUT_DIR: bench/results/uygulama-pc
 jobs:

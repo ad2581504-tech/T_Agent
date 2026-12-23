@@ -27,11 +27,15 @@ const DEMO = [
 ];
 // Öğrencinin bilgisayarında tutmayan görevlerin sanal makinedeki karşılığı.
 // Yalnızca hata ayıklama: sonuçları raporun oranlarına girmez.
-const PC = [1, 2, 3].flatMap((i) => [
-  [`opera-${i}`, 'Opera\'yı aç ve "gemini" diye arat'],
-  [`vscode-${i}`, 'VS Code\'u aç'],
-  [`firefox-${i}`, 'Firefox\'u aç'],
-]);
+// Opera önceki sekmeyi geri yüklediği için sorgular değişir; yinelenen sorgular
+// kayıtlı yolu da sınar.
+const PC = [
+  ...['gemini', 'kitap fuarı', 'gemini', 'kitap fuarı', 'uzay müzesi'].map((q, i) => [
+    `opera-${i + 1}`, `Opera\'yı aç ve "${q}" diye arat`,
+  ]),
+  ['vscode-1', 'VS Code\'u aç'],
+  ['vscode-2', 'VS Code\'u aç'],
+];
 const TASKS = process.env.SET === 'pc' ? PC : DEMO;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
