@@ -174,6 +174,14 @@ def site(host):
     return check
 
 
+def shows(*words):
+    """Ekranda bu yazıların hepsi var mı (büyük/küçük harf fark etmez)."""
+    def check(where):
+        text = " ".join(f"{n['text']}" for n in nodes()).lower()
+        return all(w in text for w in words)
+    return check
+
+
 def installed(pkg):
     return "package:" in sh(f"pm path {pkg}")
 
@@ -191,10 +199,10 @@ FAST = [
 # Klavyeyle yazıldığı için Türkçe harfsiz; hazır komutlara uymayan, ekranda gezinme isteyen işler.
 LIVE = [
     ("z-ekran", "Ayarlarda ekran zaman asimini 2 dakika yap", lambda w: "120000" in sh("settings get system screen_off_timeout")),
-    ("z-depolama", "Ayarlarda depolama sayfasina gir ve ne kadar yer dolu soyle", lambda w: "settings" in w),
-    ("z-kronometre", "Saat uygulamasinda kronometreyi baslat", lambda w: "clock" in w),
+    ("z-depolama", "Ayarlarda depolama sayfasina gir ve ne kadar yer dolu soyle", lambda w: "settings" in w and shows("gb")(w)),
+    ("z-kronometre", "Saat uygulamasinda kronometreyi baslat", lambda w: "stopwatch" in sh("dumpsys notification --noredact").lower() or "clock" in w and shows("lap")(w)),
     ("z-sehir", "Saat uygulamasinda dunya saatlerine Tokyo ekle", lambda w: "clock" in w and any("Tokyo" in n["text"] for n in nodes())),
-    ("z-uygulama", "Ayarlarda Chrome uygulamasinin bildirim sayfasini goster", lambda w: "settings" in w),
+    ("z-uygulama", "Ayarlarda Chrome uygulamasinin bildirim sayfasini goster", lambda w: "settings" in w and shows("chrome", "notifications")(w)),
 ]
 
 
@@ -211,6 +219,9 @@ def main():
                 print(f"::notice title=Atlandı::{name}: {needs} bu emülatörde yok")
                 continue
             sh("settings put system screen_off_timeout 600000")
+            if mode != "hazir":
+                # Önceki denemenin izi (açık kalan sayfa, eklenen şehir, çalışan kronometre) sonucu kolaylaştırmasın.
+                sh("am force-stop com.android.settings; pm clear com.google.android.deskclock")
             results.append(run(f"{name}-{i + 1}", goal, check, expect, typed=mode != "hazir", limit=60 if mode == "hazir" else 240))
     json.dump(results, open(f"{OUT}/sonuc.json", "w"), ensure_ascii=False, indent=1)
     lines = [f"{'OK ' if r['oldu'] else 'YOK'} {r['ad']} {r['sn']} sn · {r['onde']} · {' | '.join(r['ekranda'])[:300]}" for r in results]
