@@ -1,0 +1,172 @@
+    1677 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri açıldı
+         önde: Some("notepad"), odak: Some(("notepad", Edit, "Text Editor"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+    1036 ms Metin yaz: "Yarın saat 10'da ağaç dikimi var; çay, süt ve ekmek alınacak…" -> tamam 99 karakter yazıldı ve Edit "Text Editor" içinde görüldü
+GECTI ilk yazım birebir
+   alan: "Yarın saat 10'da ağaç dikimi var; çay, süt ve ekmek alınacak. Şişe İğne ÖÜĞ 1234567890 (test) @#%&*"
+     627 ms Uygulamayı aç: Not Defteri -> tamam Not Defteri açıldı
+         önde: Some("notepad"), odak: Some(("notepad", Edit, "Text Editor"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+   açılışta alan: ""
+     557 ms Metin yaz: "ikinci not
+ikinci satır
+üçüncü satır" -> tamam 36 karakter yazıldı ve Edit "Text Editor" içinde görüldü
+   alan: "ikinci not\nikinci satır\nüçüncü satır"
+GECTI geri yüklenen nota karışmaz
+      95 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     321 ms Metin yaz: "kelebek" -> tamam 7 karakter yazıldı ve Edit "Text Editor" içinde görüldü
+GECTI seçimin üzerine yazar
+     101 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     243 ms Metin yaz: "kelebek" -> tamam 7 karakter yazıldı ve Edit "Text Editor" içinde görüldü
+GECTI aynı metni üzerine yazmak hata sayılmaz
+      73 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+     365 ms Metin yaz: " uçtu, kelebek kondu" -> tamam 20 karakter yazıldı ve Edit "Text Editor" içinde görüldü
+GECTI sona ekler
+    5662 ms Uygulamayı aç: Hesap Makinesi -> tamam Hesap Makinesi açıldı
+         önde: Some("calculatorapp"), odak: Some(("CalculatorApp", Text, "Display is 0"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+   odak: Some(FocusInfo { label: "Text \"Display is 0\"", text: None, selected: None, id: [42, 328084, 4, 1], is_password: false })
+      81 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     243 ms Metin yaz: "96/8=" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 12") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+         önde: Some("calculatorapp"), odak: Some(("CalculatorApp", Text, "Display is 12"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI 96/8 = 12
+      71 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     241 ms Metin yaz: "6561@" -> tamam 5 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 81") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+         önde: Some("calculatorapp"), odak: Some(("CalculatorApp", Text, "Display is 81"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI karekök kısayolu @
+      91 ms Tuş kombinasyonu: esc -> tamam tuşlar: esc
+     244 ms Metin yaz: "7*7*7=" -> tamam 6 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 343") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+         önde: Some("calculatorapp"), odak: Some(("CalculatorApp", Text, "Display is 343"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI 7*7*7 = 343
+      93 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     259 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      72 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+      98 ms Tuş kombinasyonu: win+r -> tamam tuşlar: win+r
+     244 ms Metin yaz: "winver" -> tamam 6 karakter yazıldı ve Edit "Open:" içinde görüldü
+GECTI Çalıştır kutusuna yazar
+      88 ms Tuş kombinasyonu: enter -> tamam tuşlar: enter
+     238 ms Klasör oluştur: Alt -> tamam klasör oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9232\Alt
+       0 ms Metin dosyası oluştur: şiir.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9232\şiir.txt (7 karakter)
+       1 ms Yeniden adlandır: şiir → deneme -> tamam yeni ad: C:\Users\runneradmin\Documents\yurutucu-9232\deneme.txt
+       2 ms Kopyala: deneme.txt → Alt -> tamam deneme.txt kopyalandı: C:\Users\runneradmin\Documents\yurutucu-9232\Alt
+GECTI dosya aracı
+     666 ms Aç: Belgeler/yurutucu-9232 -> tamam C:\Users\runneradmin\Documents\yurutucu-9232 açıldı
+         önde: Some("explorer"), odak: Some(("explorer", Text, "Working on it..."))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI klasör yoldan açılır
+     221 ms Tuş kombinasyonu: down -> tamam tuşlar: down
+     110 ms Tuş kombinasyonu: home -> tamam tuşlar: home
+   odak: Some(ScreenElement { id: "odak", bbox: BBox { x: 0.0, y: 0.0, w: 0.0, h: 0.0 }, role: ListItem, caption: "Alt", confidence: 0.95, text: "", is_password: false, automation_id: "0", class_name: "UIItem", app: "explorer" })
+GECTI Gezgin'de odak liste öğesi
+      23 ms Metin yaz: "
+x" -> HATA odak metin alanında değil, "Alt" öğesinde; hiçbir şey yazılmadı. Önce yazılacak alana tıkla
+         önde: Some("explorer"), odak: Some(("explorer", ListItem, "Alt"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI liste öğesine Enter gönderilmez
+    4559 ms Uygulamayı aç: İndirilenler klasörü -> tamam İndirilenler klasörü açıldı
+         önde: Some("explorer"), odak: Some(("explorer", Text, "This folder is empty."))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "explorer: Downloads - File Explorer", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+   öndeki klasör: Some("explorer: Downloads - File Explorer")
+GECTI İndirilenler öne gelir
+   10710 ms Aç: Belgeler/yurutucu-9232/deneme.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-9232\deneme.txt açıldı; UYARI: penceresi henüz öne gelmedi
+         önde: Some("explorer"), odak: Some(("explorer", Text, "This folder is empty."))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "explorer: Downloads - File Explorer", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+   .txt=txtfilelegacy
+   Image Name                     PID Session Name        Session#    Mem Usage
+========================= ======== ================ =========== ============
+notepad.exe                   6044 Console                    2     27,568 K
+Notepad.exe                  12092 Console                    2     20,336 K
+Notepad.exe                  11448 Console                    2     90,964 K
+   +5 sn: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: deneme.txt - Notepad", "explorer: Downloads - File Explorer", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "notepad: *Untitled - Notepad", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+GECTI belge yoldan açılır
+     102 ms Tuş kombinasyonu: ctrl+end -> tamam tuşlar: ctrl+end
+    2432 ms Metin yaz: "
+üç" -> tamam 3 karakter yazıldı ve Document "Text editor" içinde görüldü (ilk yazım bozuk çıktı, silinip yavaş yazıldı)
+   alan: "bir\niki\nüç"
+GECTI açılan belgeye ekler
+       1 ms Metin dosyası oluştur: kedi0.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9232\kedi0.txt (20 karakter)
+     906 ms Aç: Belgeler/yurutucu-9232/kedi0.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-9232\kedi0.txt açıldı
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: kedi0.txt - Notepad", "explorer: Downloads - File Explorer", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+     102 ms Tuş kombinasyonu: ctrl+h -> tamam tuşlar: ctrl+h
+   önceki: "" / ""
+     594 ms (350, 138) konumuna sol tıkla -> tamam (350, 138) konumuna sol tıklandı
+     226 ms Metin yaz: "kedi" -> tamam 4 karakter yazıldı ve Edit "Find" içinde görüldü
+     612 ms (330, 178) konumuna sol tıkla -> tamam (330, 178) konumuna sol tıklandı
+      95 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     242 ms Metin yaz: "köpek" -> tamam 5 karakter yazıldı ve Edit "Replace" içinde görüldü
+     549 ms (602, 178) konumuna sol tıkla -> tamam (602, 178) konumuna sol tıklandı
+   +50: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   +700: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   odak: Some((Button, "Replace all"))
+      88 ms Tuş kombinasyonu: ctrl+s -> tamam tuşlar: ctrl+s
+   dosya: Ok("Bahçede bir köpek var")
+GECTI bul/değiştir kaydedilir
+       1 ms Metin dosyası oluştur: kedi1.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9232\kedi1.txt (20 karakter)
+     674 ms Aç: Belgeler/yurutucu-9232/kedi1.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-9232\kedi1.txt açıldı
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: kedi1.txt - Notepad", "explorer: Downloads - File Explorer", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+     281 ms Tuş kombinasyonu: ctrl+h -> tamam tuşlar: ctrl+h
+   önceki: "kedi" / "köpek"
+     549 ms (350, 138) konumuna sol tıkla -> tamam (350, 138) konumuna sol tıklandı
+   Ok(ActionOutcome { success: true, detail: "4 karakter yazıldı ve Edit \"Find\" içinde görüldü; alanda önceden metin vardı, şimdi şu yazıyor: \"kedikedi\"" })
+GECTI alandaki eski metin bildirilir
+     103 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     226 ms Metin yaz: "kedi" -> tamam 4 karakter yazıldı ve Edit "Find" içinde görüldü
+     499 ms (330, 178) konumuna sol tıkla -> tamam (330, 178) konumuna sol tıklandı
+      79 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     227 ms Metin yaz: "köpek" -> tamam 5 karakter yazıldı ve Edit "Replace" içinde görüldü
+     548 ms (602, 178) konumuna sol tıkla -> tamam (602, 178) konumuna sol tıklandı
+   +50: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   +700: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   odak: Some((Button, "Replace all"))
+      88 ms Tuş kombinasyonu: ctrl+s -> tamam tuşlar: ctrl+s
+   dosya: Ok("Bahçede bir köpek var")
+GECTI bul/değiştir kaydedilir
+       1 ms Metin dosyası oluştur: kedi2.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9232\kedi2.txt (20 karakter)
+     772 ms Aç: Belgeler/yurutucu-9232/kedi2.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-9232\kedi2.txt açıldı
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: kedi2.txt - Notepad", "explorer: Downloads - File Explorer", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+      92 ms Tuş kombinasyonu: ctrl+h -> tamam tuşlar: ctrl+h
+   önceki: "kedi" / "köpek"
+     543 ms (350, 138) konumuna sol tıkla -> tamam (350, 138) konumuna sol tıklandı
+   Ok(ActionOutcome { success: true, detail: "4 karakter yazıldı ve Edit \"Find\" içinde görüldü; alanda önceden metin vardı, şimdi şu yazıyor: \"kedikedi\"" })
+GECTI alandaki eski metin bildirilir
+      72 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     227 ms Metin yaz: "kedi" -> tamam 4 karakter yazıldı ve Edit "Find" içinde görüldü
+     486 ms (330, 178) konumuna sol tıkla -> tamam (330, 178) konumuna sol tıklandı
+      95 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     226 ms Metin yaz: "köpek" -> tamam 5 karakter yazıldı ve Edit "Replace" içinde görüldü
+     549 ms (602, 178) konumuna sol tıkla -> tamam (602, 178) konumuna sol tıklandı
+   +50: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   +700: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   odak: Some((Button, "Replace all"))
+      99 ms Tuş kombinasyonu: ctrl+s -> tamam tuşlar: ctrl+s
+   dosya: Ok("Bahçede bir köpek var")
+GECTI bul/değiştir kaydedilir
+       3 ms Metin dosyası oluştur: kedi3.txt -> tamam dosya oluşturuldu: C:\Users\runneradmin\Documents\yurutucu-9232\kedi3.txt (20 karakter)
+     642 ms Aç: Belgeler/yurutucu-9232/kedi3.txt -> tamam C:\Users\runneradmin\Documents\yurutucu-9232\kedi3.txt açıldı
+         önde: Some("notepad"), odak: Some(("Notepad", Document, "Text editor"))
+         pencereler: ["shellexperiencehost: New notification", "searchhost: Search", "startmenuexperiencehost: Start", "shellexperiencehost: Windows Shell Experience Host", "msedgewebview2: Search", "notepad: kedi3.txt - Notepad", "explorer: Downloads - File Explorer", "explorer: yurutucu-9232 - File Explorer", "calculatorapp: Calculator", "hosted-compute-agent: C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent", "explorer: Program Manager"]
+     101 ms Tuş kombinasyonu: ctrl+h -> tamam tuşlar: ctrl+h
+   önceki: "kedi" / "köpek"
+     549 ms (350, 138) konumuna sol tıkla -> tamam (350, 138) konumuna sol tıklandı
+   Ok(ActionOutcome { success: true, detail: "4 karakter yazıldı ve Edit \"Find\" içinde görüldü; alanda önceden metin vardı, şimdi şu yazıyor: \"kedikedi\"" })
+GECTI alandaki eski metin bildirilir
+      89 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     226 ms Metin yaz: "kedi" -> tamam 4 karakter yazıldı ve Edit "Find" içinde görüldü
+     471 ms (330, 178) konumuna sol tıkla -> tamam (330, 178) konumuna sol tıklandı
+      94 ms Tuş kombinasyonu: ctrl+a -> tamam tuşlar: ctrl+a
+     226 ms Metin yaz: "köpek" -> tamam 5 karakter yazıldı ve Edit "Replace" içinde görüldü
+     550 ms (602, 178) konumuna sol tıkla -> tamam (602, 178) konumuna sol tıklandı
+   +50: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   +700: ["köpek", "köpek", "kedi", "kedi", "Bahçede bir köpek var"]
+   odak: Some((Button, "Replace all"))
+     101 ms Tuş kombinasyonu: ctrl+s -> tamam tuşlar: ctrl+s
+   dosya: Ok("Bahçede bir köpek var")
+GECTI bul/değiştir kaydedilir
+SONUC: 0 kontrol kaldı
