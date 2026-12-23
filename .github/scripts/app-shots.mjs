@@ -1,0 +1,92 @@
+// Yayınlanan MSI kurulmuş uygulamayı gerçek arayüzünden kullanır: görevi kutuya
+// yazar, başlatır, bitişe kadar süreyi ölçer ve ekranı kaydeder. Hiçbir deneme
+// elenmez; sonuçlar olduğu gibi yazılır.
+import { chromium } from 'playwright-core';
+import { execFile } from 'node:child_process';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+
+const OUT = 'shots';
+const DIR = 'C:\\Deneme';
+mkdirSync(OUT, { recursive: true });
+rmSync(DIR, { recursive: true, force: true });
+mkdirSync(DIR + '\\Evrak', { recursive: true });
+mkdirSync(DIR + '\\Dilekce', { recursive: true });
+writeFileSync(DIR + '\\Evrak\\nufus-kaydi.txt', 'Nüfus kaydı örneği');
+writeFileSync(DIR + '\\Dilekce\\sablon.txt',
+  'Sayın Yetkili,\r\nBen [AD SOYAD], 5 Mayıs günü için izin rica ediyorum.\r\nSaygılarımla');
+
+// TR-WinBench'in "yeni" setinden, metni değişmeden (yalnızca klasör yolu farklı).
+const TASKS = [
+  ['y-np-01', 'Not Defteri\'ne şunu not alır mısın: "Diş randevusu perşembe 14.30". Kaydetmene gerek yok'],
+  ['y-fs-01', `${DIR}\\Evrak klasörünün içine "Sigorta" ve "Okul" diye iki ayrı klasör aç`],
+  ['y-calc-03', 'Hesap Makinesi\'nde 7450 liraya yüzde 20 KDV ekle, çıkan tutarı 6 taksite böl. Aylık taksit tutarı ekranda görünsün'],
+  ['y-web-01', 'Edge\'de YouTube\'a girip "bağlama dersi" diye arat'],
+  ['y-set-02', 'Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar\'da depolama sayfasını aç'],
+  ['y-np-06', `${DIR}\\Dilekce\\sablon.txt dosyasını Not Defteri'nde aç, [AD SOYAD] yazan yere "Elif Karaca" yaz ve aynı klasöre elif.txt adıyla farklı kaydet. sablon.txt olduğu gibi kalsın`],
+];
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const log = (s) => { console.log(s); appendFileSync(OUT + '/sonuc.txt', s + '\n'); };
+const ps = (cmd) => new Promise((r) => execFile('powershell', ['-NoProfile', '-Command', cmd], (e, o) => r(o)));
+const desktop = (name) => ps(`Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save("$PWD\\${OUT}\\${name}.png")`);
+
+let browser;
+for (let i = 0; i < 40 && !browser; i++) {
+  browser = await chromium.connectOverCDP('http://127.0.0.1:9222').catch(() => null);
+  if (!browser) await sleep(1000);
+}
+if (!browser) { await desktop('baglanamadi'); throw new Error('uygulamaya bağlanılamadı'); }
+const ctx = browser.contexts()[0];
+const page = ctx.pages()[0];
+await page.waitForSelector('body *');
+await sleep(3000);
+await desktop('00-ilk-acilis');
+// İlk açılış: izin adımı, kullanıcının yapacağı gibi.
+if (await page.getByRole('button', { name: 'Sonraki' }).count()) {
+  await page.getByRole('button', { name: 'Sonraki' }).click();
+  await sleep(800);
+  const all = page.getByRole('button', { name: 'Hepsine izin ver' });
+  if (await all.count()) await all.first().click();
+  await sleep(500);
+  await page.getByRole('button', { name: 'Başlayalım' }).click();
+  await sleep(1200);
+}
+
+for (const [id, goal] of TASKS) {
+  await ps("Get-Process -EA SilentlyContinue Notepad,CalculatorApp,SystemSettings,msedge | Stop-Process -Force");
+  await sleep(2000);
+  await page.keyboard.press('Escape');
+  const fresh = page.getByRole('button', { name: /Yeni (görev|sohbet)/ });
+  if (await fresh.count()) await fresh.first().click();
+  const box = page.getByRole('combobox', { name: 'Görev' });
+  await box.fill(goal);
+  await sleep(700);
+  await desktop(`${id}-1-komut`);
+  const before = await page.locator('li.item.result').count();
+  const t0 = Date.now();
+  await box.press('Enter');
+  let end = null; let shot = 0; const consents = [];
+  while (Date.now() - t0 < 300000) {
+    const s = (Date.now() - t0) / 1000;
+    if ((await page.locator('li.item.result').count()) > before) { end = s; break; }
+    if (shot < 3 && s > [3, 8, 16][shot]) {
+      shot++;
+      void desktop(`${id}-2-sure${shot}`);
+      const kutu = ctx.pages().find((p) => p.url().includes('#kutu'));
+      if (kutu) void kutu.screenshot({ path: `${OUT}/${id}-2-kutu${shot}.png` }).catch(() => {});
+    }
+    for (const p of ctx.pages()) {
+      const ok = p.getByRole('button', { name: /^(Onayla|İzin ver)$/ });
+      if (await ok.count().catch(() => 0)) { consents.push(s.toFixed(1)); await ok.first().click({ timeout: 2000 }).catch(() => {}); }
+    }
+    await sleep(100);
+  }
+  await sleep(1200);
+  const text = end ? await page.locator('li.item.result').last().innerText() : 'SÜRE DOLDU (300 sn)';
+  log(`${id} | ${end ? end.toFixed(1) + ' sn' : 'bitmedi'} | onay: ${consents.join(', ') || 'yok'} | ${text.replace(/\s+/g, ' ')}`);
+  await desktop(`${id}-3-sonuc`);
+  await page.screenshot({ path: `${OUT}/${id}-3-pencere.png` }).catch(() => {});
+  await ps('(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1; (New-Object -ComObject Shell.Application).UndoMinimizeAll()');
+}
+log('Dosyalar: ' + (await ps(`Get-ChildItem ${DIR} -Recurse | ForEach-Object { $_.FullName; if (-not $_.PSIsContainer) { '   ' + ((Get-Content $_.FullName -Encoding UTF8) -join ' / ') } }`)));
+process.exit(0);

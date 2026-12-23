@@ -1,0 +1,51 @@
+name: Yayınlanan uygulamadan ekran görüntüsü
+
+# Yayınlanmış MSI'yı Türkçe Windows 11'e kurar, uygulamayı kendi arayüzünden
+# kullanır; süreleri ve ekran görüntülerini dala yazar.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ ".github/scripts/app-shots.mjs", ".github/workflows/app-shots.yml" ]
+permissions:
+  contents: write
+env:
+  TAG: windows-v0.12.1
+jobs:
+  shots:
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yayınlanan MSI'yı kur
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download $env:TAG -p "*.msi" -D msi
+          $m = (Get-ChildItem msi/*.msi)[0].FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$m`" /quiet /norestart /l*v msi.log" -Wait -PassThru
+          "msiexec çıkış kodu: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content msi.log -Tail 40; exit 1 }
+          npm install --no-save --prefix .github/scripts playwright-core@1
+      - name: Türkçe masaüstünü hazırla
+        shell: powershell
+        timeout-minutes: 25
+        run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log -Tail 5
+      - name: Uygulamayı kullan
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $exe = Get-ChildItem "$env:ProgramFiles","${env:ProgramFiles(x86)}","$env:LOCALAPPDATA\Programs" -Recurse -Filter *.exe -EA SilentlyContinue | Where-Object FullName -match 'Kullan' | Select-Object -First 1
+          "uygulama: $($exe.FullName) $($exe.VersionInfo.FileVersion)"
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9222"
+          Start-Process $exe.FullName
+          node .github/scripts/app-shots.mjs
+      - name: Dala yaz
+        if: always()
+        shell: bash
+        run: |
+          d="bench/results/uygulama-0121/${{ github.run_number }}"
+          mkdir -p "$d"; cp shots/* "$d/" || exit 0
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add -f "$d"; git commit -m "Uygulama ekran görüntüleri ${{ github.run_number }} [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
