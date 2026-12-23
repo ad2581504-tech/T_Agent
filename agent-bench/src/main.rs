@@ -33,6 +33,8 @@ struct Args {
     out: PathBuf,
     results: Option<PathBuf>,
     allow_kill: bool,
+    /// Her görevin son ekranını kaydet (yoksa yalnızca başarısızlarınki).
+    shots: bool,
     /// Hızlı komutlar (modele sormadan doğrudan çalıştırma) kapalı mı?
     no_fast_path: bool,
     /// GoClick-TR model klasörü (verilirse yerel konumlandırıcı açılır).
@@ -66,6 +68,7 @@ fn parse_args() -> Result<Args, String> {
             "--out" => a.out = PathBuf::from(val()?),
             "--results" => a.results = Some(PathBuf::from(val()?)),
             "--allow-kill" => a.allow_kill = true,
+            "--shots" => a.shots = true,
             "--local-grounder" => a.local_grounder = Some(PathBuf::from(val()?)),
             "--before" => a.before = Some(PathBuf::from(val()?)),
             "--after" => a.after = Some(PathBuf::from(val()?)),
@@ -95,12 +98,13 @@ fn usage() {
 kullanım:\n  tr-winbench validate [--tasks DOSYA]\n  \
 tr-winbench run [--tasks DOSYA] [--model MODEL]... [--verifier-model MODEL] [--no-verify]\n                  \
 [--only id1,id2] [--category KATEGORİ] [--repeat N] [--out KLASÖR] [--allow-kill]\n                  \
-[--fast-path on|off]\n  \
+[--fast-path on|off] [--shots]\n  \
 tr-winbench report --results results.jsonl [--tasks DOSYA]\n  \
 tr-winbench compare --before perf.json --after perf.json\n\n\
 --local-grounder KLASÖR: GoClick-TR modelini yükleyip yerel konumlandırıcıyı açar.\n\
 --allow-kill: görev öncesi Not Defteri/Hesap Makinesi gibi uygulamaları kapatır\n\
 (kaydedilmemiş verileriniz kaybolabilir; önce kaydedin).\n\
+--shots: her görevin son ekranını kaydeder (yoksa yalnızca başarısızlarınki).\n\
 --fast-path off: basit komutlar da modele sorulur (karşılaştırma için; raporda\n\
 model adının yanında \"hızlı komut kapalı\" yazar)."
     );
@@ -530,7 +534,7 @@ mod windows_run {
                         result.duration_s,
                         result.tokens
                     );
-                    if !result.success {
+                    if args.shots || !result.success {
                         save_screen(&args.out.join(format!("{}-{run_no}.png", task.id)));
                     }
                     let line = serde_json::to_string(&result).map_err(|e| e.to_string())?;

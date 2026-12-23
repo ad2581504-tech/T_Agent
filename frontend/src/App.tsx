@@ -1169,12 +1169,6 @@ export default function App() {
                 onChange={(_, d) => void saveSettings({ ...settings, fast_path: d.checked })}
                 label="Basit komutları yapay zekâya sormadan hemen yap (ör. “Not Defteri'ni aç”, “sesi kıs”)"
               />
-              <Switch
-                className="switch"
-                checked={settings.verify_completion}
-                onChange={(_, d) => void saveSettings({ ...settings, verify_completion: d.checked })}
-                label="Bitti demeden önce sonucu ekranda kontrol et (önerilen)"
-              />
             </section>
           )}
 
@@ -1196,17 +1190,6 @@ export default function App() {
                 checked={settings.thinking}
                 onChange={(_, d) => void saveSettings({ ...settings, thinking: d.checked })}
                 label="Düşünme modu: daha isabetli, daha yavaş"
-              />
-              <Switch
-                className="switch"
-                checked={settings.verify_completion}
-                onChange={(_, d) =>
-                  void saveSettings({
-                    ...settings,
-                    verify_completion: d.checked,
-                  })
-                }
-                label="Bitti demeden önce sonucu ekranda doğrula (önerilen)"
               />
               <Switch
                 className="switch"
