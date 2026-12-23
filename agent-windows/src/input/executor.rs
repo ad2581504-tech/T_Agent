@@ -466,7 +466,10 @@ fn ensure_foreground_at(x: i32, y: i32) -> Option<String> {
             Some("tıklanan pencere ön planda değildi, ön plana alındı".into())
         } else {
             tracing::warn!("tıklanan pencere ön plana alınamadı");
-            Some("UYARI: tıklanan pencere ön planda değil ve ön plana alınamadı".into())
+            Some(format!(
+                "UYARI: {} ve ön plana alınamadı",
+                agent_core::dive::WINDOW_NOT_FRONT
+            ))
         }
     }
 }
@@ -1090,8 +1093,9 @@ uygulamalara da yazılamaz){extra}"
                         ),
                     }),
                     TypeCheck::Different => Ok(done(format!(
-                        "{count} karakter gönderildi; UYARI: {label} içinde metin birebir \
-görülmedi, alanın sonunda şu var: \"{}\"{extra}",
+                        "{count} karakter gönderildi; UYARI: {label} içinde {}, alanın sonunda \
+şu var: \"{}\"{extra}",
+                        agent_core::dive::TEXT_NOT_SEEN,
                         seen()
                     ))),
                     TypeCheck::Unknown => Ok(done(format!(

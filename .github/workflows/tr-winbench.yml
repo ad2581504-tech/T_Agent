@@ -40,6 +40,14 @@ jobs:
         job: ${{ fromJson(needs.plan.outputs.jobs) }}
     steps:
       - uses: actions/checkout@v4
+      # "ref" verilen iş, aynı görevleri eski ajan koduyla koşar (karşılaştırma).
+      - name: Eski sürümün kodunu al
+        if: matrix.job.ref
+        shell: bash
+        run: |
+          git fetch --depth 1 origin "${{ matrix.job.ref }}"
+          git checkout FETCH_HEAD -- agent-core agent-windows agent-providers-nim agent-bench Cargo.lock
+          git reset -q
       - name: Derle
         shell: pwsh
         run: |
@@ -74,7 +82,7 @@ jobs:
           cp run.log "$d/run.log.txt" 2>/dev/null || true
           cp setup.log "$d/ortam/setup.txt" 2>/dev/null || true
           cp probe/* "$d/ortam/" 2>/dev/null || true
-          echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }} args: ${{ matrix.job.args }}" > "$d/run.txt"
+          echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }} args: ${{ matrix.job.args }} ajan kodu: ${{ matrix.job.ref || github.sha }}" > "$d/run.txt"
           git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
           git add -f "$d"; git commit -m "TR-WinBench ham kayıt: ${{ needs.plan.outputs.label }}/${{ matrix.job.name }} [skip ci]" || exit 0
           for i in 1 2 3 4 5; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done

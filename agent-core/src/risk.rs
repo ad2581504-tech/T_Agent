@@ -97,7 +97,7 @@ fn has_key(keys: &[String], names: &[&str]) -> bool {
 }
 
 /// Tuşlar seçili öğeyi siler mi? (Dosya Gezgini'nde Ctrl+D de siler.)
-fn deletes(keys: &[String], app: &str) -> bool {
+pub(crate) fn deletes(keys: &[String], app: &str) -> bool {
     has_key(keys, &["delete", "del", "sil"])
         || (app == "explorer"
             && keys.len() == 2

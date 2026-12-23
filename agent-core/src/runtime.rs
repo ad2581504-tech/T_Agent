@@ -2216,7 +2216,29 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                                 step.action,
                                 Action::Click { .. } | Action::DoubleClick { .. }
                             );
-                            results.push(format!("{} → tamam: {detail}", ds.intent()));
+                            let mut result = format!("{} → tamam: {detail}", ds.intent());
+                            // Silinen öğe listeden kalkar; model bunu "dosya
+                            // yok, silinemedi" sanıp geri almasın.
+                            if matches!(&step.action, Action::PressKeys { keys }
+                                if app.eq_ignore_ascii_case("explorer")
+                                    && crate::risk::deletes(keys, "explorer"))
+                            {
+                                result.push_str(
+                                    "; seçili öğe artık listede görünmüyorsa silinmiştir: iş \
+tamam, geri alma",
+                                );
+                            }
+                            results.push(result);
+                            if is_keyboard
+                                && (detail.contains(dive::TEXT_NOT_SEEN)
+                                    || detail.contains(dive::WINDOW_NOT_FRONT))
+                            {
+                                all_ok = false;
+                                results.push(
+                                    "NOT: kalan adımlar uygulanmadı; önce ekrana bak.".into(),
+                                );
+                                break;
+                            }
                         }
                         StepResult::Failed(detail) => {
                             failures += 1;
@@ -3288,6 +3310,8 @@ mod tests {
         focus: Mutex<Option<ScreenElement>>,
         /// Verilirse her eylemin sonucu bu metinle başarısız olur.
         fail_with: Mutex<Option<String>>,
+        /// Verilirse başarılı eylemin ayrıntısı bu metindir.
+        detail: Mutex<Option<String>>,
     }
     #[async_trait]
     impl ActionExecutor for RecordingExecutor {
@@ -3296,7 +3320,9 @@ mod tests {
             let failure = self.fail_with.lock().unwrap().clone();
             Ok(ActionOutcome {
                 success: failure.is_none(),
-                detail: failure.unwrap_or_else(|| "ok".into()),
+                detail: failure
+                    .or_else(|| self.detail.lock().unwrap().clone())
+                    .unwrap_or_else(|| "ok".into()),
             })
         }
         fn set_kill_switch(&self, _active: bool) {}
@@ -4280,6 +4306,44 @@ mod tests {
         assert!(
             matches!(&actions[1], Action::File { op: crate::files::FileOp::Move { from, .. } }
             if from == &["Masaüstü/a.txt"])
+        );
+    }
+
+    #[tokio::test]
+    async fn deleting_a_file_tells_the_model_what_a_missing_item_means() {
+        let (rt, provider, executor, mut rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"delete"}]}"#,
+            r#"{"a":[],"end":true,"msg":"Silindi."}"#,
+            r#"{"a":[],"end":true,"msg":"Silindi."}"#,
+        ]);
+        *executor.foreground.lock().unwrap() = Some("explorer".into());
+        let rt = Arc::new(rt);
+        let rt2 = Arc::clone(&rt);
+        let task = tokio::spawn(async move { rt2.run_goal("dosyayı sil".into()).await });
+        while let Some(event) = rx.recv().await {
+            if let AgentEvent::ActionRequest { request_id, .. } = event {
+                assert!(rt.resolve_consent(&request_id, ConsentDecision::Approve));
+                break;
+            }
+        }
+        assert_eq!(task.await.unwrap().unwrap(), "Silindi.");
+        let requests = provider.requests.lock().unwrap();
+        assert!(format!("{:?}", requests[1].messages).contains("silinmiştir"));
+    }
+
+    #[tokio::test]
+    async fn text_that_landed_elsewhere_stops_the_rest_of_the_batch() {
+        let (rt, _p, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"type":"C:/rapor.txt"},{"key":"enter"}],"end":true}"#,
+            r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#,
+        ]);
+        *executor.detail.lock().unwrap() =
+            Some(format!("UYARI: X içinde {}", crate::dive::TEXT_NOT_SEEN));
+        assert!(rt.run_goal("kaydet".into()).await.is_err());
+        let actions = executor.actions.lock().unwrap();
+        assert!(
+            matches!(actions[..], [Action::TypeText { .. }]),
+            "enter gönderilmez: {actions:?}"
         );
     }
 

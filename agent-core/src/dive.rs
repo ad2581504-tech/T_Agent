@@ -35,6 +35,11 @@ pub const MAX_EXCHANGES: usize = 3;
 /// önek önbelleği her turda kullanır. Ölçüm betiği de aynı dosyayı okur.
 pub const SYSTEM_V2: &str = include_str!("prompts/dive_v2.txt");
 
+/// Yürütücünün "yazı beklenen yere gitmemiş olabilir" uyarıları. Bunlardan
+/// sonra aynı gruptaki adımlar (ör. enter) yanlış pencereye gidebilir.
+pub const TEXT_NOT_SEEN: &str = "metin birebir görülmedi";
+pub const WINDOW_NOT_FRONT: &str = "tıklanan pencere ön planda değil";
+
 /// Modelin bir turdaki yanıtı.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DiveReply {
