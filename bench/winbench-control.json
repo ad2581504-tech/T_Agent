@@ -1,13 +1,32 @@
 {
-    "label": "aday-0122b",
-    "jobs": [
-        {
-            "name": "tam-1",
-            "args": "--shots"
-        },
-        {
-            "name": "yeni-1",
-            "args": "--tasks bench/tr-winbench-yeni.json --shots"
-        }
-    ]
+  "label": "yan-yana",
+  "jobs": [
+    {
+      "name": "eski-1",
+      "args": "--tasks bench/tr-winbench-yeni.json",
+      "ref": "8ab39bfb7a8a90c82a2b9a5c5d8efa9b4cbfafab"
+    },
+    {
+      "name": "dal-1",
+      "args": "--tasks bench/tr-winbench-yeni.json"
+    },
+    {
+      "name": "eski-2",
+      "args": "--tasks bench/tr-winbench-yeni.json",
+      "ref": "8ab39bfb7a8a90c82a2b9a5c5d8efa9b4cbfafab"
+    },
+    {
+      "name": "dal-2",
+      "args": "--tasks bench/tr-winbench-yeni.json"
+    },
+    {
+      "name": "eski-3",
+      "args": "--tasks bench/tr-winbench-yeni.json",
+      "ref": "8ab39bfb7a8a90c82a2b9a5c5d8efa9b4cbfafab"
+    },
+    {
+      "name": "dal-3",
+      "args": "--tasks bench/tr-winbench-yeni.json"
+    }
+  ]
 }
