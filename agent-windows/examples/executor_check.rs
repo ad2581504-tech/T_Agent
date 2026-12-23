@@ -267,6 +267,41 @@ async fn main() {
             .filter(|t| t.contains("Bahçede") || t == "kedi" || t.contains("köpek"))
             .collect::<Vec<_>>()
     };
+    // Silmeden önceki ad denetimi buna dayanır: tıklanan satırın listedeki adı
+    // ile odaktaki öğenin adı aynı okunmalı.
+    act!(Action::OpenPath { path: dir.clone() });
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    let screen = agent_core::types::CapturedFrame {
+        rgba: Vec::new(),
+        width: 1920,
+        height: 1080,
+        monitor: 0,
+        captured_at_ms: 0,
+    };
+    let rows = parser
+        .parse(&screen)
+        .map(|r| r.elements)
+        .unwrap_or_default();
+    let row = rows.iter().find(|e| {
+        e.app.eq_ignore_ascii_case("explorer")
+            && e.role == agent_core::types::ElementRole::ListItem
+            && e.caption.starts_with("deneme")
+    });
+    if let Some(e) = row {
+        act!(click(e));
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let selected = ex.focused().map(|f| f.caption);
+        println!("   tıklanan {:?}, seçili {selected:?}", e.caption);
+        check!(
+            "Gezgin'de tıklanan ad seçili ad",
+            selected.as_ref() == Some(&e.caption)
+        );
+    } else {
+        for e in rows.iter().filter(|e| e.caption.contains("deneme")) {
+            println!("   {} {:?} {:?}", e.app, e.role, e.caption);
+        }
+        check!("Gezgin satırı listede", false);
+    }
     for i in 0..4 {
         kill("Notepad.exe");
         let path = format!("{dir}/kedi{i}.txt");

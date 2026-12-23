@@ -105,6 +105,11 @@ pub(crate) fn deletes(keys: &[String], app: &str) -> bool {
             && has_key(keys, &["ctrl", "control", "kontrol"]))
 }
 
+/// Panodakini yapıştırır mı (Ctrl+V)?
+pub(crate) fn pastes(keys: &[String]) -> bool {
+    has_key(keys, &["v"]) && has_key(keys, &["ctrl", "control", "kontrol"])
+}
+
 fn presses(keys: &[String]) -> bool {
     has_key(
         keys,

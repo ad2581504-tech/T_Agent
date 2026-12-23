@@ -2209,9 +2209,21 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 let mut last_was_click = false;
                 let mut all_ok = !steps.is_empty() && results.is_empty();
                 let mut unread = false;
-                for (ds, step, ok) in steps.iter_mut() {
+                // Silme ve taşıma listeyi kaydırır: aynı yanıttaki sonraki tık
+                // eski konuma, yani başka bir dosyaya giderdi.
+                let mut list_moved = false;
+                let mut clicked: Option<String> = None;
+                let last_step = steps
+                    .iter()
+                    .rposition(|(_, s, _)| !matches!(s.action, Action::Wait { .. }));
+                for (i, (ds, step, ok)) in steps.iter_mut().enumerate() {
                     if self.kill.is_active() {
                         break 'run Err(AgentError::Killed);
+                    }
+                    if list_moved && action_point(&step.action).is_some() {
+                        all_ok = false;
+                        results.push(LIST_MOVED_NOTE.into());
+                        break;
                     }
                     // Okunamayan alana yazılan metin görülmeden gönderilmez.
                     // Hesap Makinesi'nde Enter yalnızca "=" demektir.
@@ -2248,6 +2260,17 @@ tam yazıldıysa yalnızca enter'a bas, eksikse düzelt."
                     if is_keyboard && last_was_click {
                         self.pause(self.config.focus_settle).await;
                     }
+                    if let Some(want) = &clicked {
+                        if let Some(selected) = self.wrong_delete(&step.action, want) {
+                            all_ok = false;
+                            look = true;
+                            results.push(format!(
+                                "NOT: silinmedi; tıkladığın öğe \"{want}\", seçili görünen \
+\"{selected}\". Ekrana bak: doğru öğe seçiliyse yalnızca delete'e bas, değilse önce onu seç."
+                            ));
+                            break;
+                        }
+                    }
                     let outcome = self.execute_step(step, &obs).await;
                     match outcome? {
                         StepResult::Ok(detail) => {
@@ -2268,6 +2291,9 @@ tam yazıldıysa yalnızca enter'a bas, eksikse düzelt."
                                 step.action,
                                 Action::Click { .. } | Action::DoubleClick { .. }
                             );
+                            if last_was_click {
+                                clicked = Some(clicked_name(&step.action, &obs));
+                            }
                             let mut result = format!("{} → tamam: {detail}", ds.intent());
                             // Silinen öğe listeden kalkar; model bunu "dosya
                             // yok, silinemedi" sanıp geri almasın.
@@ -2282,6 +2308,31 @@ tamam, geri alma",
                                 );
                             }
                             results.push(result);
+                            let explorer = app.eq_ignore_ascii_case("explorer");
+                            list_moved |= match &step.action {
+                                Action::File { .. } => true,
+                                Action::PressKeys { keys } => {
+                                    explorer && keys.iter().any(|k| k.eq_ignore_ascii_case("enter"))
+                                }
+                                _ => false,
+                            };
+                            // Yapıştırma "değiştirilsin mi" diye sorabilir;
+                            // ardından gelen Enter dosyanın üzerine yazardı.
+                            let look_first = match &step.action {
+                                Action::PressKeys { keys } => {
+                                    step.risk == RiskLevel::High
+                                        || (explorer && crate::risk::pastes(keys))
+                                }
+                                Action::Click { .. } | Action::DoubleClick { .. } => {
+                                    step.risk == RiskLevel::High
+                                }
+                                _ => false,
+                            };
+                            if look_first && last_step.is_some_and(|n| i < n) {
+                                all_ok = false;
+                                results.push(LIST_MOVED_NOTE.into());
+                                break;
+                            }
                             unread = detail.contains(dive::TEXT_UNREAD);
                             if is_keyboard
                                 && (detail.contains(dive::TEXT_NOT_SEEN)
@@ -2588,6 +2639,24 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                 ))
             }
         }
+    }
+
+    /// Silme tuşu, az önce tıklanan `want` yerine başka bir öğeyi mi silecek?
+    /// Öyleyse seçili öğenin adı ("" = okunamadı).
+    fn wrong_delete(&self, action: &Action, want: &str) -> Option<String> {
+        let Action::PressKeys { keys } = action else {
+            return None;
+        };
+        let focused = self.executor.focused();
+        let app = focused.as_ref().map(|f| f.app.to_lowercase());
+        // Metin alanında ve Hesap Makinesi'nde silme tuşu öğe silmez.
+        if !crate::risk::deletes(keys, &app.unwrap_or_default())
+            || self.risk.classify(action, focused.as_ref()).level != RiskLevel::High
+        {
+            return None;
+        }
+        let selected = focused.map(|f| f.caption).unwrap_or_default();
+        (selected.trim().is_empty() || selected.trim() != want.trim()).then_some(selected)
     }
 
     /// Doğrulamanın ne sıklıkta araya girdiği ölçülebilsin (yalnızca denetim kaydı).
@@ -3081,6 +3150,10 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
     }
 }
 
+/// Listeyi değiştiren eylemden sonra yanıtın kalanı bırakıldığında.
+const LIST_MOVED_NOTE: &str = "NOT: kalan adımlar uygulanmadı; ekran değişti ve öğeler kaymış \
+olabilir. Yeni listedeki numaralarla sürdür.";
+
 /// Art arda en fazla eylemsiz tur; aşılırsa görev dürüstçe başarısız biter.
 const MAX_IDLE_TURNS: u32 = 4;
 /// Aynı adımların kaçıncı tekrarında uyarılıp güçlü modele geçilir / durulur.
@@ -3131,6 +3204,19 @@ impl RepeatGuard {
         *n += 1;
         *n
     }
+}
+
+/// Tıklanan öğenin ekran listesindeki adı; konumla tıklandıysa boş.
+fn clicked_name(action: &Action, obs: &TurnObservation) -> String {
+    let (Action::Click { element_id, .. } | Action::DoubleClick { element_id, .. }) = action else {
+        return String::new();
+    };
+    obs.parsed
+        .elements
+        .iter()
+        .find(|e| Some(&e.id) == element_id.as_ref())
+        .map(|e| e.caption.clone())
+        .unwrap_or_default()
 }
 
 /// Eylemin ekran üzerindeki hedef noktası (fare eylemleri).
@@ -4435,6 +4521,92 @@ mod tests {
         assert_eq!(task.await.unwrap().unwrap(), "Silindi.");
         let requests = provider.requests.lock().unwrap();
         assert!(format!("{:?}", requests[1].messages).contains("silinmiştir"));
+    }
+
+    /// Verilen yanıtı koşar; her onayı kabul eder. Yapılan eylemleri ve ikinci
+    /// isteğin metnini döndürür.
+    async fn run_in_explorer(batch: &str, selected: &str) -> (Vec<Action>, String) {
+        let (rt, provider, executor, mut rx) = dive_runtime(vec![
+            batch,
+            r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#,
+        ]);
+        *executor.foreground.lock().unwrap() = Some("explorer".into());
+        *executor.focus.lock().unwrap() = Some(ScreenElement {
+            id: "odak".into(),
+            bbox: BBox::new(0.0, 0.0, 0.0, 0.0),
+            role: ElementRole::ListItem,
+            caption: selected.into(),
+            confidence: 0.9,
+            text: String::new(),
+            is_password: false,
+            automation_id: String::new(),
+            class_name: String::new(),
+            app: "explorer".into(),
+        });
+        let rt = Arc::new(rt);
+        let rt2 = Arc::clone(&rt);
+        let task = tokio::spawn(async move { rt2.run_goal("dosyaları düzenle".into()).await });
+        while !task.is_finished() {
+            if let Ok(Some(AgentEvent::ActionRequest { request_id, .. })) =
+                tokio::time::timeout(Duration::from_millis(20), rx.recv()).await
+            {
+                rt.resolve_consent(&request_id, ConsentDecision::Approve);
+            }
+        }
+        let mut actions = executor.actions.lock().unwrap().clone();
+        actions.retain(|a| !matches!(a, Action::MoveMouse { .. }));
+        let second = provider.requests.lock().unwrap()[1]
+            .messages
+            .last()
+            .unwrap()
+            .text();
+        (actions, second)
+    }
+
+    #[tokio::test]
+    async fn a_delete_ends_the_batch_because_the_list_moves() {
+        let (actions, next) = run_in_explorer(
+            r#"{"a":[{"click":1},{"key":"delete"},{"wait":1},{"click":1},{"key":"delete"}],"end":true}"#,
+            "Arama",
+        )
+        .await;
+        assert!(
+            matches!(
+                actions[..],
+                [Action::Click { .. }, Action::PressKeys { .. }]
+            ),
+            "ikinci dosyaya dokunulmaz: {actions:?}"
+        );
+        assert!(next.contains("kalan adımlar uygulanmadı"), "{next}");
+    }
+
+    #[tokio::test]
+    async fn delete_is_not_pressed_when_another_item_is_selected() {
+        for selected in ["yeni belge.txt", ""] {
+            let (actions, next) = run_in_explorer(
+                r#"{"a":[{"click":1},{"key":"delete"}],"end":true}"#,
+                selected,
+            )
+            .await;
+            assert!(matches!(actions[..], [Action::Click { .. }]), "{actions:?}");
+            assert!(next.contains("silinmedi"), "{next}");
+        }
+    }
+
+    #[tokio::test]
+    async fn clicks_after_a_rename_or_paste_wait_for_a_new_look() {
+        for (batch, kept) in [
+            (
+                r#"{"a":[{"key":"f2"},{"type":"b"},{"key":"enter"},{"click":1},{"key":"f2"}]}"#,
+                3,
+            ),
+            (r#"{"a":[{"mkdir":"Belgeler/a"},{"click":1}]}"#, 1),
+            (r#"{"a":[{"key":"ctrl+v"},{"key":"enter"}]}"#, 1),
+        ] {
+            let (actions, next) = run_in_explorer(batch, "Arama").await;
+            assert_eq!(actions.len(), kept, "{actions:?}");
+            assert!(next.contains("kalan adımlar uygulanmadı"), "{next}");
+        }
     }
 
     #[tokio::test]
