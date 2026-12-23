@@ -56,7 +56,7 @@ class FastPathTest {
     fun `alarms parse hour minute and part of day`() {
         assertThat(action("Saat 7'ye alarm kur")).isEqualTo(FastAction.SetAlarm(7, 0))
         assertThat(action("alarmı sabah 7'ye kur")).isEqualTo(FastAction.SetAlarm(7, 0))
-        assertThat(action("yarın 6:45'e alarm kur")).isEqualTo(FastAction.SetAlarm(6, 45))
+        assertThat(action("yarın 6:45'e alarm kur")).isEqualTo(FastAction.SetAlarm(6, 45, tomorrow = true))
         assertThat(action("07.30 alarm kur")).isEqualTo(FastAction.SetAlarm(7, 30))
         assertThat(action("akşam 9 buçuğa alarm kur")).isEqualTo(FastAction.SetAlarm(21, 30))
         assertThat(action("öğleden sonra 3'e alarm ayarla")).isEqualTo(FastAction.SetAlarm(15, 0))
@@ -150,6 +150,20 @@ class FastPathTest {
         assertThat(action("akşam ezanı ne zaman")).isEqualTo(FastAction.WebSearch("namaz vakitleri"))
         assertThat(action("namaz vakitlerini göster")).isEqualTo(FastAction.WebSearch("namaz vakitleri"))
         assertThat(action("hava durumu yarın")).isEqualTo(FastAction.WebSearch("yarın hava durumu"))
+    }
+
+    @Test
+    fun `the word diye before the search verb is not searched`() {
+        assertThat(action("Google'da hava durumu diye ara")).isEqualTo(FastAction.WebSearch("hava durumu"))
+        assertThat(action("internette kahve tarifi diye arat")).isEqualTo(FastAction.WebSearch("kahve tarifi"))
+        assertThat(action("Google'da 'kahve tarifi' diye ara")).isEqualTo(FastAction.WebSearch("kahve tarifi"))
+        assertThat(action("Chrome'da kahve tarifi diye ara")).isEqualTo(FastAction.WebSearch("kahve tarifi", inChrome = true))
+        assertThat(action("Kadıköy nöbetçi eczane diye ara")).isEqualTo(FastAction.WebSearch("kadıköy nöbetçi eczane"))
+        assertThat(action("YouTube'da Neşet Ertaş diye ara")).isEqualTo(FastAction.YouTube("Neşet Ertaş"))
+        assertThat(action("YouTube'da 'Neşet Ertaş' diye ara")).isEqualTo(FastAction.YouTube("Neşet Ertaş"))
+        assertThat(action("Haritada Kadıköy diye ara")).isEqualTo(FastAction.ShowMap("Kadıköy"))
+        // Cümle ortasındaki "diye" aranan sözün parçasıdır.
+        assertThat(action("Google'da ne diye bağırdı ara")).isEqualTo(FastAction.WebSearch("ne diye bağırdı"))
     }
 
     @Test

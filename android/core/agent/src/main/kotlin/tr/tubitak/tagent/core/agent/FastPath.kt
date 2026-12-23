@@ -37,7 +37,16 @@ object FastPath {
         /** Wi-Fi'yi aç/kapat: Android 10+ uygulamaların Wi-Fi'yi değiştirmesine izin vermez; hızlı panel açılır. */
         data class Wifi(val on: Boolean) : FastAction
         /** Alarm kur. [label] alarmın adı ("İlaç zamanı"), [daily] her gün tekrarlansın mı. */
-        data class SetAlarm(val hour: Int, val minute: Int, val label: String? = null, val daily: Boolean = false) : FastAction
+        data class SetAlarm(
+            val hour: Int,
+            val minute: Int,
+            val label: String? = null,
+            val daily: Boolean = false,
+            /** Saat uygulamasının düzenleme ekranını göster (sessiz kurma işe yaramadıysa). */
+            val showUi: Boolean = false,
+            /** "Yarın" dendi: telefon gün seçemez, saat bugün hâlâ ilerideyse alarm bugün çalardı. */
+            val tomorrow: Boolean = false,
+        ) : FastAction
         data class SetTimer(val seconds: Int) : FastAction
 
         /** Numarayı tuşla; aramayı kullanıcı yeşil düğmeyle kendisi başlatır. */
@@ -67,8 +76,8 @@ object FastPath {
         /** Yeni not: not uygulaması verilen yazıyla açılır ("Not Defteri'ne 'süt al' yaz", "not al: ilaç saat 9"). */
         data class NewNote(val text: String) : FastAction
 
-        /** İnternette ara ("Google'da hava durumu ara", "hava nasıl"). */
-        data class WebSearch(val query: String) : FastAction
+        /** İnternette ara ("Google'da hava durumu ara", "hava nasıl"). [inChrome]: kullanıcı Chrome'u adıyla istedi. */
+        data class WebSearch(val query: String, val inChrome: Boolean = false) : FastAction
 
         /** Telefonun genel düğmeleri (bildirimler, hızlı ayarlar, ekranı kilitle); yardımcı hizmet gerekir. */
         data class Global(val kind: GlobalKind) : FastAction
@@ -95,6 +104,15 @@ object FastPath {
         /** Telefonun kendisinin hesaplayıp söylediği yanıt (ör. "125 × 48 = 6.000"). İnternet gerekmez, doğrulanmıştır. */
         data class Say(val text: String) : FastAction
 
+        /**
+         * "Hesap makinesinde 125x8 yap": tuşlara hesap makinesinde basılır. [keys] "125×8" biçimindedir;
+         * [text] telefonun kendi hesabı ("125 × 8 = 1.000"), [result] sade sonuç ("1000").
+         */
+        data class Calculate(val keys: String, val text: String, val result: String) : FastAction
+
+        /** Telefonun Android sürümü ve modeli (sistemden okunur, doğrulanmış). */
+        data object DeviceVersion : FastAction
+
         /** Yazıyı başka dile çevir (çeviri sitesi açılır). */
         data class Translate(val text: String, val language: String, val languageTr: String) : FastAction
 
@@ -102,11 +120,14 @@ object FastPath {
         data class Media(val kind: MediaKind) : FastAction
         enum class MediaKind { Play, Pause, Next, Previous }
 
-        /** Bir web sitesini tarayıcıda aç (yalnızca https). */
-        data class OpenUrl(val url: String) : FastAction
+        /** Bir web sitesini tarayıcıda aç (yalnızca https). [inChrome]: kullanıcı Chrome'u adıyla istedi. */
+        data class OpenUrl(val url: String, val inChrome: Boolean = false) : FastAction
 
-        /** Takvim uygulamasını etkinlik bilgisiyle aç; kaydı kullanıcı yapar. */
+        /** Takvim uygulamasını etkinlik bilgisiyle aç. Kaydetme onayla yapılır (bkz. [SaveFlow]). */
         data class CalendarEvent(val title: String, val dayOffset: Int, val hour: Int?, val minute: Int) : FastAction
+
+        /** [app] takvimini o günde aç (kaydedilen etkinliği görmek için). */
+        data class ShowCalendarDay(val dayOffset: Int, val hour: Int?, val minute: Int, val app: String) : FastAction
 
         /** Rehberi yeni kişi bilgileriyle aç; kaydı kullanıcı yapar. */
         data class AddContact(val name: String, val phone: String) : FastAction
@@ -137,7 +158,12 @@ object FastPath {
         val intentTr: String,
         /** Başarıda gösterilecek özet. Boşsa uygulayıcının yanıtı özet olur (ör. "Pil yüzde 87."). */
         val summaryTr: String,
-    )
+    ) {
+        /** Komut bir ekran açmakla bitmiyor, başka uygulamada birkaç adım sürüyor mu? */
+        val worksInOtherApp: Boolean
+            get() = action is FastAction.SendMessage || action is FastAction.SetAlarm || action is FastAction.CalendarEvent ||
+                action is FastAction.NewNote || action is FastAction.Calculate
+    }
 
     private class SimpleCommand(
         val id: String,
@@ -174,7 +200,7 @@ object FastPath {
         SimpleCommand(
             "volume:mute", listOf("ses", "sessize"),
             listOf("kapat", "kapatır", "kapatabilir", "sustur", "al"),
-            FastAction.Volume(VolumeChange.Mute), "Sesi kapat / aç", "Ses kapatıldı (tekrar söylerseniz açılır).",
+            FastAction.Volume(VolumeChange.Mute), "Sesi kapat", "Ses kapatıldı. Açmak için \"sesi aç\" deyin.",
         ),
         SimpleCommand("wifi:on", WIFI, ON_VERBS, FastAction.Wifi(true), "Wi-Fi'yi aç", "Wi-Fi paneli açıldı."),
         SimpleCommand("wifi:off", WIFI, OFF_VERBS, FastAction.Wifi(false), "Wi-Fi'yi kapat", "Wi-Fi paneli açıldı."),
@@ -344,6 +370,7 @@ object FastPath {
     private fun resolveOpen(obj: String): FastCommand? {
         if (':' in obj || '.' in obj || '/' in obj) return null
         val candidates = stripSuffix(obj)
+        if (candidates.isEmpty()) return null // "chrome'da x sitesini": kesme işareti adın sonunda değil
         val known = candidates.firstNotNullOfOrNull { AppAllowlist.resolve(it) }
         if (known != null) {
             if (known.isSettingsPage && candidates.none { it.endsWith("ayarları") && AppAllowlist.resolve(it) == known }) return null
@@ -399,7 +426,14 @@ object FastPath {
      */
     internal val QUOTED = Regex("(?:^|\\s)[$Q](.+)[$Q]\\p{L}{0,4}(?=\\s|$|[.!?])")
 
-    private val NOTE_TARGET = Regex("^(?:google )?(?:not defter|notlar|not|nota|notum|notlarım|keep|ajanda)\\p{L}*$")
+    private val NOTE_TARGET = Regex("^(?:google )?(?:not defter|notlar|not|nota|notum|notlarım|notes|keep|ajanda)\\p{L}*$")
+    /** Tek başına not uygulamasını anlatan yönelmeler ("not" tek başına "not ortalaması" da olabilir). */
+    internal val NOTE_PLACE = Regex("^(?:notlara|notlarıma|notlarda|notlarımda|notes\\p{L}{0,3}|keep\\p{L}{0,3})$")
+    private val APP_WORD = Regex("^(?:uygulama|program)\\p{L}*$")
+    private val AND_SAVE = Regex("(?<=\\s(?:yaz|ekle|al))[,\\s]+(?:ve\\s+|sonra\\s+|ardından\\s+)*kaydet\\p{L}*$")
+    private val OTHER_WORK = setOf(
+        "aç", "açıp", "gir", "girip", "git", "gidip", "bak", "bakıp", "tıkla", "bas", "yaz", "yazıp", "gönder", "sil", "kapat", "kaydet", "paylaş",
+    )
     private val WRITE_VERBS = setOf("yaz", "yazar", "yazın", "yazabilir", "yazsana", "ekle", "ekler", "kaydet", "kaydeder", "not")
     private val NOTE_VERBS = setOf("al", "alır", "alabilir", "alın", "et", "eder", "yaz", "düş", "tut")
     private val SEARCH_TARGET = Regex("^(?:google|internet|web|tarayıcı|chrome)\\p{L}*$")
@@ -412,7 +446,8 @@ object FastPath {
      * Yazının kendisi olduğu gibi (büyük/küçük harf korunarak) kullanılır.
      */
     private fun parseText(goal: String): FastCommand? {
-        val raw = goal.trim().trimEnd('.', '!', '?', ' ')
+        // "… yaz ve kaydet": kaydetmek zaten not almanın parçasıdır.
+        val raw = goal.trim().trimEnd('.', '!', '?', ' ').replace(AND_SAVE, "")
         if (raw.isEmpty() || raw.length > MAX_TEXT + 60) return null
         val words = normalize(raw).split(' ').filter { it.isNotEmpty() && it !in FILLER }.toMutableList()
         while (words.isNotEmpty() && words.last() in QUESTION) words.removeAt(words.lastIndex)
@@ -423,12 +458,12 @@ object FastPath {
         }
 
         // Yaşlı kullanıcıların sık sorduğu bilgiler: internette aranır.
-        if (words.size in 1..5 && words.none { it in setOf("ve", "sonra") } && raw.none { it in Q }) {
+        if (words.size in 1..5 && words.none { w -> w in setOf("ve", "sonra") || listOf("uyandır", "hatırlat", "alarm", "çalar").any { w.startsWith(it) } } && raw.none { it in Q }) {
             val eczane = words.any { it.startsWith("eczane") } && words.any { it.startsWith("nöbetçi") }
             val namaz = words.any { w -> listOf("namaz", "ezan", "iftar", "sahur", "imsak").any { w.startsWith(it) } }
             if (eczane) {
                 // Şehir/ilçe adı söylendiyse korunur: "Kadıköy nöbetçi eczane nerede" → "kadıköy nöbetçi eczane".
-                val q = words.filterNot { it in setOf("nerede", "hangisi", "hangi", "göster", "bul", "ara", "listele", "açık", "en", "yakın") }
+                val q = words.filterNot { it in setOf("nerede", "hangisi", "hangi", "göster", "bul", "ara", "diye", "listele", "açık", "en", "yakın") }
                     .joinToString(" ").replace(Regex("eczane\\p{L}*"), "eczane").replace(Regex("nöbetçi\\p{L}*"), "nöbetçi")
                 return FastCommand("search", FastAction.WebSearch(q), "İnternette \"$q\" ara", "Nöbetçi eczaneler için arama açıldı.")
             }
@@ -444,9 +479,12 @@ object FastPath {
         } else {
             return parseUnquoted(raw, words)
         }
-        if (text.isEmpty() || text.length > MAX_TEXT || rest.isEmpty() || rest.size > 5) return null
+        if (text.isEmpty() || text.length > MAX_TEXT || rest.isEmpty() || rest.size > 7) return null
         val verb = rest.last()
-        val targets = rest.dropLast(1).filter { it !in setOf("diye", "olarak", "yeni", "bir") }
+        val opensNotes = NOTE_TARGET.matches(rest.first().replace("'", ""))
+        val targets = rest.dropLast(1).filter {
+            it !in setOf("diye", "olarak", "yeni", "bir") && !APP_WORD.matches(it) && !(opensNotes && it in setOf("aç", "açıp", "ve", "içine"))
+        }
         val noteTarget = targets.isNotEmpty() && targets.joinToString(" ").replace("'", "").let { t ->
             NOTE_TARGET.matches(t) || t.split(' ').all { NOTE_TARGET.matches(it) || it == "defteri" || it.startsWith("defter") }
         }
@@ -479,18 +517,34 @@ object FastPath {
                 return text.takeIf { it.isNotBlank() && it.length <= MAX_TEXT }?.let { note(it) }
             }
         }
+        // "notlara çay, şeker, tuz yaz", "Notes uygulamasına süt yaz", "not defterine ekmek ekle"
+        if (NOTE_PLACE.matches(lower[0].replace("'", "")) || (lower[0] == "not" && lower[1].startsWith("defter"))) {
+            var from = if (lower[1].startsWith("defter")) 2 else 1
+            if (from < lower.size && APP_WORD.matches(lower[from])) from++
+            val body = lower.subList(from.coerceAtMost(lower.size), lower.size - 1)
+            // Metnin içinde başka bir iş varsa ("notlara gir ve süt yaz") emin olunamaz.
+            if (lower.last() in WRITE_VERBS - "not" && body.isNotEmpty() && body.none { it in OTHER_WORK }) {
+                val text = tokens.subList(from, tokens.size - 1).joinToString(" ").trim(' ', ':')
+                return text.takeIf { it.isNotBlank() && it.length <= MAX_TEXT }?.let { note(it) }
+            }
+        }
         // "ekmek al diye not al"
         val diye = lower.indexOf("diye")
         if (diye > 0 && lower.size - diye in 3..3 && lower[diye + 1] == "not" && lower.last() in NOTE_VERBS) {
             return note(tokens.take(diye).joinToString(" ")).takeIf { tokens.take(diye).joinToString(" ").length <= MAX_TEXT }
         }
         // "Google'da hava durumu ara", "internette kahve tarifi ara"
-        if (lower.size <= 12 && SEARCH_TARGET.matches(lower[0].replace("'", "")) && lower.last() in SEARCH_VERBS) {
-            val text = tokens.subList(1, tokens.size - 1).joinToString(" ")
+        if (lower.size <= 12 && SEARCH_TARGET.matches(lower[0].replace("'", "")) && lower.last() in SEARCH_VERBS &&
+            lower.none { it in OTHER_WORK } // "… sitesini aç ve … bul" birden fazla iştir
+        ) {
+            val text = tokens.subList(1, tokens.size - 1).withoutDiye().joinToString(" ")
             return text.takeIf { it.isNotBlank() && words.size >= 3 }?.let { search(it) }
         }
         return null
     }
+
+    /** "hava durumu diye ara": sondaki "diye" aranan söz değildir. */
+    internal fun List<String>.withoutDiye() = if (size > 1 && normalize(last()) == "diye") dropLast(1) else this
 
     private fun note(text: String) = FastCommand("note", FastAction.NewNote(text), "Not al: $text", "Not uygulaması yazınızla açıldı.")
 
@@ -523,8 +577,9 @@ object FastPath {
         if (h > 23 || minute > 59) return null
         val evening = "akşam" in words || ("öğleden" in words && "sonra" in words) || ("gece" in words && h in 6..11)
         if (evening && h < 12) h += 12
+        else if (h == 12 && ("gece" in words || "akşam" in words)) h = 0
         val time = "%02d:%02d".format(h, minute)
-        return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute), "$time için alarm kur", "Alarm $time için kuruldu.")
+        return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute, tomorrow = "yarın" in words), "$time için alarm kur", "Alarm $time için kuruldu.")
     }
 
     private val UNITS = mapOf("saniye" to 1, "dakika" to 60, "dk" to 60, "saat" to 3600)
@@ -553,7 +608,7 @@ object FastPath {
         return FastCommand("timer:$seconds", FastAction.SetTimer(seconds), "$label zamanlayıcı kur", "$label zamanlayıcı başlatıldı.")
     }
 
-    internal fun describeDuration(seconds: Int): String = buildList {
+    fun describeDuration(seconds: Int): String = buildList {
         if (seconds >= 3600) add("${seconds / 3600} saat")
         if (seconds % 3600 >= 60) add("${seconds % 3600 / 60} dakika")
         if (seconds % 60 > 0) add("${seconds % 60} saniye")

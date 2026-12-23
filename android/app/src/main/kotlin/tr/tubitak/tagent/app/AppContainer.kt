@@ -67,15 +67,21 @@ class AppContainer(context: Context) {
     )
 
     // Tüm kurulumlar aynı EVREN adresini ve derlemede gömülü anahtarı kullanır; ayar yoktur.
-    // Ana model meşgulse 20 sn sonra yedek modele geçilir.
+    // Ana model 7 sn'de yanıt vermezse yedek model de sorulur, ilk gelen yanıt kullanılır.
     private val evrenKey: String? = BuildConfig.EVREN_API_KEY.ifBlank { null }
     // EVREN: NIM'e özgü alanlar (top_p, chat_template_kwargs) gönderilmez; yanıt JSON nesnesi istenir.
-    private val evrenModel = NimChatModel(
+    // Her model kendi istemcisini (bağlantısını) kullanır: ölü bir bağlantı ikisini birden bekletmesin.
+    private fun evrenModel(retryBudgetMs: Long) = NimChatModel(
         apiKey = { evrenKey },
-        retryBudgetMs = 20_000,
+        retryBudgetMs = retryBudgetMs,
         providerName = "EVREN",
         nimExtensions = false,
         jsonMode = true,
+    )
+    private val evrenRoutes = listOf(
+        // Meşgulse bir kez dener, sonra hemen yedeğe geçilir; yedek daha sabırlıdır.
+        ModelRoute("EVREN", evrenModel(3_000), NimChatModel.EVREN_MODEL, evrenKey != null),
+        ModelRoute("EVREN yedek", evrenModel(30_000), NimChatModel.EVREN_BACKUP_MODEL, evrenKey != null),
     )
     private val appScope = CoroutineScope(
         SupervisorJob() + Dispatchers.Main.immediate +
@@ -91,15 +97,16 @@ class AppContainer(context: Context) {
 
     private val runtime = AgentRuntime(
         device = AccessibilityDevice,
-        model = ProviderRouter {
-            listOf(
-                ModelRoute("EVREN", evrenModel, NimChatModel.EVREN_MODEL, evrenKey != null),
-                ModelRoute("EVREN yedek", evrenModel, NimChatModel.EVREN_BACKUP_MODEL, evrenKey != null),
-            )
-        },
+        model = ProviderRouter(log = { taskLog.add(it) }) { evrenRoutes },
         opener = { name -> fast.openByName(name) },
         config = {
             val s = settings.settings.first()
+            // Kurulumdaki söz: bilgilendirme kabul edilmeden ekran bilgisi yapay zekâya gitmez.
+            if (!s.disclosureAccepted) {
+                throw tr.tubitak.tagent.core.agent.ModelException(
+                    "Yapay zekâ görevleri için önce bilgilendirmeyi kabul etmeniz gerekiyor: Ayarlar > \"${appContext.getString(R.string.settings_rerun_onboarding)}\".",
+                )
+            }
             RuntimeConfig(plannerModel = NimChatModel.EVREN_MODEL, verifierModel = "", privacy = s.privacyMode)
         },
         ownPackage = appContext.packageName,
@@ -117,13 +124,19 @@ class AppContainer(context: Context) {
                 device = AccessibilityDevice,
                 log = { taskLog.add(it) },
             ),
+            saves = tr.tubitak.tagent.core.agent.SaveFlow(
+                executor = fast,
+                device = AccessibilityDevice,
+                nextAlarmIs = fast::nextAlarmIs,
+                log = { taskLog.add(it) },
+            ),
         ),
         appScope,
         // Yapay zekâ görevi sürerken ön plan hizmeti: telefon T-Agent'ı arka planda dondurmasın.
         onStarted = { goal ->
             val fastCmd = tr.tubitak.tagent.core.agent.FastPath.match(goal)
-            // Mesaj akışı da başka uygulamada sürer: telefon T-Agent'ı dondurmasın.
-            if (fastCmd == null || fastCmd.action is tr.tubitak.tagent.core.agent.FastPath.FastAction.SendMessage) {
+            // Mesaj, takvim, not ve hesap makinesi akışları da başka uygulamada sürer: telefon T-Agent'ı dondurmasın.
+            if (fastCmd == null || fastCmd.worksInOtherApp) {
                 tr.tubitak.tagent.app.agent.AgentTaskService.start(appContext)
             }
         },

@@ -96,6 +96,18 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
         main.postDelayed(removeView, 220)
     }
 
+    /** Ada penceresi dokunmaları alsın mı; ada yoksa bir şey yapmaz. Pencere yöneticisi uygulayana kadar bekler. */
+    internal suspend fun setTouchable(on: Boolean) {
+        val changed = kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.Main) {
+            val view = root ?: return@withContext false
+            val params = view.layoutParams as? WindowManager.LayoutParams ?: return@withContext false
+            val flag = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            params.flags = if (on) params.flags and flag.inv() else params.flags or flag
+            runCatching { wm.updateViewLayout(view, params) }.isSuccess
+        }
+        if (changed && !on) kotlinx.coroutines.delay(50)
+    }
+
     private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), service.resources.displayMetrics).toInt()
 
     @android.annotation.SuppressLint("DiscouragedApi", "InternalInsetResource") // Pencere servisten açılır, WindowInsets yok.

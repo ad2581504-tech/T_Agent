@@ -71,7 +71,9 @@ class OverlayBridge(
                             overlay.show(OverlayState(status, c?.id, c?.questionTr, c?.detailTr, mode = mode, startedAtMs = startedAt, steps = steps))
                         }
                         s.result != null -> {
-                            overlay.show(OverlayState("${s.state.labelTr}. ${s.result.summaryTr}", finished = true, mode = IslandMode.Done))
+                            // Sonuç ekranda doğrulanmadıysa "Tamamlandı" denmez (uygulamadaki kartla aynı).
+                            val title = if (s.state == AgentState.Done && !s.result.verified) "Yapıldı" else s.state.labelTr
+                            overlay.show(OverlayState("$title. ${s.result.summaryTr}", finished = true, mode = IslandMode.Done))
                             delay(30_000)
                             overlay.hide()
                         }

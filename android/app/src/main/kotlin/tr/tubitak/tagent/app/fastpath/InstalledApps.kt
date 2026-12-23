@@ -31,7 +31,10 @@ class InstalledApps(context: Context, private val clock: () -> Long = System::cu
         }
     }
 
-    private fun bestOf(names: List<String>): App? = names
+    /** Önce söylenen ad; yoksa İngilizce karşılığı ("hava durumu" → "Weather"). */
+    private fun bestOf(names: List<String>): App? = match(names) ?: match(names.flatMap(AppNameMatcher::englishNames))
+
+    private fun match(names: List<String>): App? = names
         .mapNotNull { AppNameMatcher.best(it, cache) }
         .maxByOrNull { it.score }
         ?.candidate?.value

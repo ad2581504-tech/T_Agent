@@ -41,6 +41,12 @@
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.google.android.youtube" />
         <package android:name="com.android.chrome" />
+        <package android:name="com.miui.notes" />
+        <package android:name="com.samsung.android.app.notes" />
+        <package android:name="com.coloros.note" />
+        <package android:name="com.oneplus.note" />
+        <package android:name="com.huawei.notepad" />
+        <package android:name="com.google.android.keep" />
         <!-- "Not al": yazıyı paylaşım ile not uygulamasına göndermek için. -->
         <intent>
             <action android:name="android.intent.action.SEND" />
@@ -92,6 +98,13 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Sınama komutları (adb am start): DUMP izni adb'de vardır, başka uygulamalarda yoktur. -->
+        <activity-alias
+            android:name=".CommandGate"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:targetActivity=".MainActivity" />
 
         <service
             android:name=".agent.AgentTaskService"

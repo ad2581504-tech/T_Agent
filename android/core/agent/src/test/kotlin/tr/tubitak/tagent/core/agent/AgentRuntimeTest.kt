@@ -13,6 +13,9 @@ import tr.tubitak.tagent.core.model.RiskLevel
 
 class AgentRuntimeTest {
 
+    /** Tek adımlı yanıt. */
+    private fun decision(raw: String) = AgentRuntime.parseDecision(raw)?.let { (msg, actions) -> msg to actions.single() }
+
     private class FakeDevice(var obs: ScreenObservation, var ready: Boolean = true, val own: String? = null) : DeviceController {
         override val ownPackageName get() = own
         val performed = mutableListOf<Action>()
@@ -91,6 +94,17 @@ class AgentRuntimeTest {
     }
 
     @Test
+    fun `coming back to a screen tells the model what it already tried there`() = runTest {
+        val menu = chat.copy(elements = listOf(UiElement(1, "Metin", "Ayarlar")))
+        val device = FakeDevice(chat)
+        device.onPerform = { device.obs = if (it is Action.Back) chat else menu }
+        val model = ScriptedModel("""{"a":[{"tap":1}]}""", """{"a":[{"back":1}]}""", """{"a":[],"fail":"yok"}""")
+        val rt = runtime(device, model)
+        rt.start("x").collect { e -> if (e is AgentEvent.ConsentRequested) rt.resolveConsent(e.request.id, ConsentDecision.Approve) }
+        assertThat(model.prompts.map { "zaten yaptın" in it.last().text }).containsExactly(false, false, true).inOrder()
+    }
+
+    @Test
     fun `denied app consent stops without acting`() = runTest {
         val device = FakeDevice(chat)
         val rt = runtime(device, ScriptedModel("""{"thought":"","action":{"type":"tap","element_id":"1"}}"""))
@@ -136,28 +150,28 @@ class AgentRuntimeTest {
     @Test
     fun `concatenated and think-wrapped json is still parsed`() {
         val raw = """<think>hmm {x}</think>{"thought":"a"}{"thought":"Geri","action":{"type":"back"}}"""
-        assertThat(AgentRuntime.parseDecision(raw)).isEqualTo("Geri" to Action.Back)
-        assertThat(AgentRuntime.parseDecision("""{"type":"tap","element_id":5}""")?.second).isEqualTo(Action.Tap(elementId = "5"))
-        assertThat(AgentRuntime.parseDecision("tamam")).isNull()
+        assertThat(decision(raw)).isEqualTo("Geri" to Action.Back)
+        assertThat(decision("""{"type":"tap","element_id":5}""")?.second).isEqualTo(Action.Tap(elementId = "5"))
+        assertThat(decision("tamam")).isNull()
     }
 
     @Test
     fun `short schema is parsed`() {
-        assertThat(AgentRuntime.parseDecision("""{"a":[{"tap":7}],"msg":"Dokunuyorum"}"""))
+        assertThat(decision("""{"a":[{"tap":7}],"msg":"Dokunuyorum"}"""))
             .isEqualTo("Dokunuyorum" to Action.Tap(elementId = "7"))
-        assertThat(AgentRuntime.parseDecision("""{"a":[{"type":"Geliyorum","in":12}]}""")?.second)
+        assertThat(decision("""{"a":[{"type":"Geliyorum","in":12}]}""")?.second)
             .isEqualTo(Action.TypeText("Geliyorum", "12"))
-        assertThat(AgentRuntime.parseDecision("""{"a":[{"scroll":"right","at":3}]}""")?.second)
+        assertThat(decision("""{"a":[{"scroll":"right","at":3}]}""")?.second)
             .isEqualTo(Action.Scroll(tr.tubitak.tagent.core.model.ScrollDirection.Right, "3"))
-        assertThat(AgentRuntime.parseDecision("""{"a":[{"tap":{"x":540,"y":1200},"target":"Gönder"}]}""")?.second)
+        assertThat(decision("""{"a":[{"tap":{"x":540,"y":1200},"target":"Gönder"}]}""")?.second)
             .isEqualTo(Action.Tap(x = 540.0, y = 1200.0, target = "Gönder"))
-        assertThat(AgentRuntime.parseDecision("""{"a":[{"open":"WhatsApp"}]}""")?.second).isEqualTo(Action.OpenApp("WhatsApp"))
-        assertThat(AgentRuntime.parseDecision("""{"a":[{"back":1}]}""")?.second).isEqualTo(Action.Back)
-        assertThat(AgentRuntime.parseDecision("""{"a":[],"end":true,"msg":"Gönderildi."}""")?.second)
+        assertThat(decision("""{"a":[{"open":"WhatsApp"}]}""")?.second).isEqualTo(Action.OpenApp("WhatsApp"))
+        assertThat(decision("""{"a":[{"back":1}]}""")?.second).isEqualTo(Action.Back)
+        assertThat(decision("""{"a":[],"end":true,"msg":"Gönderildi."}""")?.second)
             .isEqualTo(Action.Done("Gönderildi."))
-        assertThat(AgentRuntime.parseDecision("""{"a":[],"fail":"Kişi yok"}""")?.second).isEqualTo(Action.Fail("Kişi yok"))
-        assertThat(AgentRuntime.parseDecision("""{"tap":4}""")?.second).isEqualTo(Action.Tap(elementId = "4"))
-        assertThat(AgentRuntime.parseDecision("""{"a":[]}""")).isNull()
+        assertThat(decision("""{"a":[],"fail":"Kişi yok"}""")?.second).isEqualTo(Action.Fail("Kişi yok"))
+        assertThat(decision("""{"tap":4}""")?.second).isEqualTo(Action.Tap(elementId = "4"))
+        assertThat(decision("""{"a":[]}""")).isNull()
     }
 
     @Test
@@ -204,6 +218,9 @@ class AgentRuntimeTest {
         assertThat(Risk.classify(Action.Tap("2"), search, "com.google.android.dialer")).isEqualTo(RiskLevel.High)
         assertThat(Risk.classify(Action.Tap("3"), UiElement(3, "Düğme", "Sesli arama"), "com.whatsapp")).isEqualTo(RiskLevel.High)
         assertThat(Risk.classify(Action.TypeText("a", "1"), null, null)).isEqualTo(RiskLevel.Medium)
+        val icon = UiElement(4, "Düğme", "", clickable = true, viewId = "com.x:id/btn_delete")
+        assertThat(Risk.classify(Action.Tap("4"), icon, "com.x")).isEqualTo(RiskLevel.High)
+        assertThat(Prompts.describeScreen(chat.copy(elements = listOf(icon)), true)).contains("(simge: btn_delete)")
     }
 
     @Test
@@ -215,6 +232,7 @@ class AgentRuntimeTest {
         assertThat(NimChatModel.parseContent("""{"choices":[{"message":{"content":"tamam"}}]}""")).isEqualTo("tamam")
         assertThat(NimChatModel.errorFor(401, "").messageTr).contains("anahtar")
         assertThat(NimChatModel.errorFor(503, "").retryable).isTrue()
+        assertThat(NimChatModel.errorFor(429, """{"code":"fair_share_limit_exceeded"}""").messageTr).doesNotContain("günlük")
     }
 
     @Test
@@ -287,5 +305,252 @@ class AgentRuntimeTest {
         rt.start("x").collect { e -> if (e is AgentEvent.ConsentRequested) rt.resolveConsent(e.request.id, ConsentDecision.Approve) }
         assertThat(asked).containsExactly("kedi fotoğrafı")
         assertThat(device.performed.first()).isEqualTo(Action.Tap(x = 540.0, y = 600.0, target = "kedi fotoğrafı"))
+    }
+
+    // ---- Birden çok adım, döngü, sahte "bitti" ----
+
+    private fun keypad(display: String) = ScreenObservation(
+        "com.pin", "Kasa", listOf(UiElement(1, "Metin", display)) + (1..3).map { UiElement(it + 1, "Düğme", "$it", clickable = true, left = it * 100) }, 1080, 2400,
+    )
+
+    private suspend fun AgentRuntime.runApproving(goal: String): List<AgentEvent> {
+        val events = mutableListOf<AgentEvent>()
+        start(goal).collect { e ->
+            events += e
+            if (e is AgentEvent.ConsentRequested) resolveConsent(e.request.id, ConsentDecision.Approve)
+        }
+        return events
+    }
+
+    @Test
+    fun `several steps in one answer are done without asking the model again`() = runTest {
+        val device = FakeDevice(keypad(""))
+        device.onPerform = { a -> // Ekran değişti: başa bir öğe eklendi, numaralar kaydı.
+            val shown = device.obs.elements.first { it.role == "Metin" }.text + device.obs.elements.first { it.id == (a as Action.Tap).elementId?.toInt() }.text
+            device.obs = keypad(shown).let { k -> k.copy(elements = k.elements.map { it.copy(id = it.id + shown.length) }) }
+        }
+        val model = ScriptedModel("""{"a":[{"tap":4},{"tap":2},{"tap":2},{"tap":99},{"tap":3}],"msg":"Şifreyi giriyorum"}""")
+        runtime(device, model).runApproving("kasa şifresini gir")
+        assertThat(device.obs.elements.first().text).isEqualTo("311")
+        assertThat(model.prompts).hasSize(2)
+        assertThat(model.prompts.last().last().text).contains("\"3\" öğesine dokunuyorum → yapıldı")
+    }
+
+    @Test
+    fun `queued step is dropped when its target is gone and send still asks`() = runTest {
+        val device = FakeDevice(chat)
+        device.onPerform = { device.obs = chat.copy(elements = chat.elements.filter { it.id != 2 }) }
+        val model = ScriptedModel("""{"a":[{"type":"Geliyorum","in":1},{"tap":2}]}""")
+        runtime(device, model).runApproving("x")
+        assertThat(device.performed).containsExactly(Action.TypeText("Geliyorum", "1"))
+
+        val still = FakeDevice(chat)
+        val events = runtime(still, ScriptedModel("""{"a":[{"type":"Geliyorum","in":1},{"tap":2}]}""")).runApproving("x")
+        assertThat(still.performed).containsExactly(Action.TypeText("Geliyorum", "1"), Action.Tap("2")).inOrder()
+        assertThat(events.filterIsInstance<AgentEvent.ConsentRequested>().map { it.request.risk }).containsExactly(RiskLevel.Medium, RiskLevel.High).inOrder()
+    }
+
+    @Test
+    fun `open-close loop is noticed even when other screens come in between`() = runTest {
+        val list = keypad("liste")
+        val note = keypad("not")
+        val device = FakeDevice(list)
+        device.onPerform = { device.obs = if (device.obs === list) note else list }
+        val model = ScriptedModel(*Array(24) { if (it % 2 == 0) """{"a":[{"tap":2}]}""" else """{"a":[{"back":1}]}""" })
+        val events = runtime(device, model).runApproving("notu kaydet")
+        assertThat(events.filterIsInstance<AgentEvent.Finished>().single().result.summaryTr).contains("tekrar tekrar")
+        assertThat(device.performed.size).isAtMost(6)
+    }
+
+    @Test
+    fun `done without typing is refused once in a writing task`() = runTest {
+        val device = FakeDevice(chat)
+        val model = ScriptedModel(
+            """{"a":[],"end":true,"msg":"Yazıldı"}""",
+            """{"a":[{"type":"süt","in":1}]}""",
+            """{"a":[],"end":true,"msg":"Yazıldı"}""",
+            """{"verified":true,"evidence":"süt"}""",
+        )
+        val events = runtime(device, model).runApproving("nota süt yaz")
+        assertThat(device.performed).containsExactly(Action.TypeText("süt", "1"))
+        assertThat(events.filterIsInstance<AgentEvent.Finished>().single().state).isEqualTo(AgentState.Done)
+        assertThat(AgentRuntime.asksToWrite("üzerinde süt yazan notu aç")).isFalse()
+        assertThat(AgentRuntime.asksToWrite("Aziz'e merhaba yazar mısın?")).isTrue()
+    }
+
+    @Test
+    fun `screen that settles early does not wait the full time`() = runTest {
+        val device = FakeDevice(chat)
+        device.onPerform = { device.obs = keypad("yeni") }
+        val model = ScriptedModel("""{"a":[{"tap":1}]}""")
+        val rt = AgentRuntime(device, model, { FastOutcome(true) }, { RuntimeConfig("p", "v") }, settleMs = 900, clock = { testScheduler.currentTime })
+        rt.runApproving("x")
+        assertThat(testScheduler.currentTime).isEqualTo(400)
+
+        val still = FakeDevice(chat)
+        AgentRuntime(still, ScriptedModel("""{"a":[{"tap":1}]}"""), { FastOutcome(true) }, { RuntimeConfig("p", "v") }, settleMs = 900, clock = { 0L }).runApproving("x")
+        assertThat(testScheduler.currentTime).isEqualTo(1_400)
+    }
+
+    @Test
+    fun `coordinate tap on send asks like the button itself`() = runTest {
+        val device = FakeDevice(chat)
+        val rt = runtime(device, ScriptedModel("""{"a":[{"tap":{"x":1000,"y":2250},"target":"Gönder düğmesi"}]}"""))
+        val events = rt.runApproving("gönder")
+        assertThat(events.filterIsInstance<AgentEvent.ConsentRequested>().map { it.request.risk }).containsExactly(RiskLevel.Medium, RiskLevel.High).inOrder()
+        assertThat(Risk.classify(Action.Tap(x = 1.0, y = 1.0), null, "com.x")).isEqualTo(RiskLevel.High)
+        val send = UiElement(1, "Düğme", "", hint = "Send", clickable = true, right = 100, bottom = 100)
+        val nameless = FakeDevice(chat.copy(elements = listOf(send)))
+        val asked = runtime(nameless, ScriptedModel("""{"a":[{"tap":{"x":50,"y":50},"target":"sağ alttaki simge"}]}""")).runApproving("x")
+        assertThat(asked.filterIsInstance<AgentEvent.ConsentRequested>()).hasSize(2)
+    }
+
+    @Test
+    fun `nothing is tapped when another app came to the front`() = runTest {
+        val bank = chat.copy(packageName = "com.ziraat.ziraatmobil", appLabel = "Ziraat")
+        // Model düşünürken banka öne geldi.
+        val device = FakeDevice(chat)
+        val scripted = ScriptedModel("""{"a":[{"tap":3}]}""")
+        val rt = runtime(device, { m, messages, max -> scripted.complete(m, messages, max).also { device.obs = bank } })
+        rt.runApproving("x")
+        assertThat(device.performed).isEmpty()
+        // Onay beklenirken banka öne geldi.
+        val other = FakeDevice(chat)
+        val rt2 = runtime(other, ScriptedModel("""{"a":[{"tap":3}]}"""))
+        rt2.start("x").collect { e ->
+            if (e is AgentEvent.ConsentRequested) {
+                other.obs = bank
+                rt2.resolveConsent(e.request.id, ConsentDecision.Approve)
+            }
+        }
+        assertThat(other.performed).isEmpty()
+    }
+
+    @Test
+    fun `element that moved is found again before the tap`() = runTest {
+        val device = FakeDevice(chat)
+        val moved = chat.copy(elements = listOf(UiElement(1, "Düğme", "Sil", clickable = true)) + chat.elements.map { it.copy(id = it.id + 1) })
+        val scripted = ScriptedModel("""{"a":[{"tap":3}]}""")
+        runtime(device, { m, messages, max -> scripted.complete(m, messages, max).also { device.obs = moved } }).runApproving("x")
+        assertThat(device.performed).containsExactly(Action.Tap(elementId = "4"))
+    }
+
+    @Test
+    fun `unknown front app is never touched`() = runTest {
+        val device = FakeDevice(chat.copy(packageName = null))
+        val tap = """{"a":[{"tap":3}]}"""
+        val events = runtime(device, ScriptedModel(tap, tap, tap, tap)).runApproving("x")
+        assertThat(device.performed).isEmpty()
+        assertThat(events.filterIsInstance<AgentEvent.Finished>().single().result.summaryTr).contains("okuyamadım")
+    }
+
+    @Test
+    fun `stop ends a slow model call at once`() = runTest {
+        val rt = runtime(FakeDevice(chat), { _, _, _ -> kotlinx.coroutines.delay(40_000); "" })
+        launch { kotlinx.coroutines.delay(1_000); rt.stop("test") }
+        val end = rt.start("x").toList().filterIsInstance<AgentEvent.Finished>().single()
+        assertThat(end.state).isEqualTo(AgentState.Stopped)
+        assertThat(testScheduler.currentTime).isAtMost(1_200)
+    }
+
+    @Test
+    fun `app can be opened again after going home`() = runTest {
+        val home = chat.copy(packageName = "com.miui.home", appLabel = "Ana ekran")
+        val device = FakeDevice(home)
+        device.onPerform = { if (it is Action.Home) device.obs = home }
+        val opened = mutableListOf<String>()
+        val open = """{"a":[{"open":"WhatsApp"}]}"""
+        val model = ScriptedModel(open, open, """{"a":[{"home":1}]}""", open)
+        AgentRuntime(device, model, { opened += it; device.obs = chat; FastOutcome(true) }, { RuntimeConfig("p", "v") }, settleMs = 0, clock = { 0L }).runApproving("x")
+        assertThat(opened).hasSize(2)
+    }
+
+    @Test
+    fun `denied send clears only the text we typed`() = runTest {
+        val device = FakeDevice(chat)
+        device.onPerform = { a ->
+            if (a is Action.TypeText) device.obs = chat.copy(elements = chat.elements.map { if (it.editable) it.copy(text = a.text) else it })
+        }
+        suspend fun run(before: () -> Unit) {
+            val rt = runtime(device, ScriptedModel("""{"a":[{"type":"selam","in":1}]}""", """{"a":[{"tap":2}]}"""))
+            rt.start("Ali'ye selam yaz").collect { e ->
+                if (e is AgentEvent.ConsentRequested) {
+                    val high = e.request.risk == RiskLevel.High
+                    if (high) before()
+                    rt.resolveConsent(e.request.id, if (high) ConsentDecision.Deny else ConsentDecision.Approve)
+                }
+            }
+        }
+        run {}
+        assertThat(device.performed.last()).isEqualTo(Action.TypeText("", "1"))
+        device.performed.clear()
+        run { device.obs = chat.copy(elements = listOf(UiElement(1, "Yazı alanı", "kendi yazım", editable = true))) }
+        assertThat(device.performed).containsExactly(Action.TypeText("selam", "1"))
+    }
+
+    @Test
+    fun `fail false is not a failure and risk words ignore dotless i`() {
+        assertThat(decision("""{"a":[{"tap":7}],"fail":false}""")?.second).isEqualTo(Action.Tap(elementId = "7"))
+        assertThat(decision("""{"a":[],"end":true,"fail":"","msg":"oldu"}""")?.second).isEqualTo(Action.Done("oldu"))
+        for (label in listOf("UNINSTALL", "CONFIRM", "Voice call", "Görüntülü ara", "KALDIR", "Çıkış yap")) {
+            assertThat(Risk.classify(Action.Tap(elementId = "1"), UiElement(1, "Düğme", label), "com.whatsapp")).isEqualTo(RiskLevel.High)
+        }
+    }
+
+    @Test
+    fun `long screens keep the buttons and own app is not described as loading`() {
+        val texts = List(90) { UiElement(it + 1, "Metin", "yazı ${it + 1}") }
+        val s = chat.copy(elements = texts + UiElement(99, "Düğme", "Kaydet", clickable = true))
+        assertThat(Prompts.describeScreen(s, privacy = true)).contains("Kaydet")
+        val own = chat.copy(packageName = "tr.tubitak.tagent", elements = emptyList())
+        assertThat(Prompts.describeScreen(own, privacy = true, ownPackage = "tr.tubitak.tagent")).contains("open ile aç")
+    }
+
+    @Test
+    fun `keyboard enter searches freely but asks where it could send`() {
+        val go = decision("""{"a":[{"type":"kahve","in":1,"enter":1}]}""")!!.second
+        assertThat(go).isEqualTo(Action.TypeText("kahve", "1", submit = true))
+        fun field(hint: String, id: String? = null) = UiElement(1, "Yazı alanı", "", hint = hint, editable = true, viewId = id)
+        assertThat(Risk.classify(go, field("YouTube'da arayın"), "x")).isEqualTo(RiskLevel.Medium)
+        assertThat(Risk.classify(go, field("", "com.android.chrome:id/url_bar"), "x")).isEqualTo(RiskLevel.Medium)
+        assertThat(Risk.classify(go, field("Mesaj"), "com.whatsapp")).isEqualTo(RiskLevel.High)
+        assertThat(Risk.classify(go, field("Araç plakası"), "x")).isEqualTo(RiskLevel.High)
+        assertThat(Risk.classify(go, null, "x")).isEqualTo(RiskLevel.High)
+    }
+
+    @Test
+    fun `approved send is not done in another chat or with another text`() = runTest {
+        fun chatOf(name: String, draft: String) = chat.copy(elements = listOf(
+            UiElement(1, "Metin", name, top = 100, bottom = 200),
+            UiElement(2, "Yazı alanı", draft, editable = true, top = 2200, bottom = 2300),
+            UiElement(3, "Düğme", "Gönder", clickable = true, top = 2200, bottom = 2300),
+        ))
+        for ((reply, after, done) in listOf(
+            Triple("""{"a":[{"tap":3}]}""", chatOf("Mehmet", "Merhaba"), false),
+            Triple("""{"a":[{"tap":3}]}""", chatOf("Ayşe", "Borcunu öde"), false),
+            Triple("""{"a":[{"type":"Selam","in":2,"enter":1}]}""", chatOf("Mehmet", "Merhaba"), false),
+            Triple("""{"a":[{"tap":3}]}""", chatOf("Ayşe", "Merhaba"), true),
+        )) {
+            val device = FakeDevice(chatOf("Ayşe", "Merhaba"))
+            val rt = runtime(device, ScriptedModel(reply))
+            val asked = mutableListOf<String>()
+            rt.start("x").collect { e ->
+                if (e is AgentEvent.ConsentRequested) {
+                    asked += e.request.detailTr
+                    if (e.request.risk == RiskLevel.High) device.obs = after
+                    rt.resolveConsent(e.request.id, ConsentDecision.Approve)
+                }
+            }
+            assertThat(device.performed.isNotEmpty()).isEqualTo(done)
+            assertThat(asked.last()).contains("Ayşe")
+        }
+    }
+
+    @Test
+    fun `nested twins with the same bounds are one target`() = runTest {
+        val twin = UiElement(1, "Düğme", "Ayarlar", clickable = true, top = 300, right = 1080, bottom = 450)
+        val device = FakeDevice(chat.copy(elements = listOf(twin, twin.copy(id = 2))))
+        runtime(device, ScriptedModel("""{"a":[{"tap":1}]}""")).runApproving("x")
+        assertThat(device.performed).hasSize(1)
     }
 }

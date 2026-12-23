@@ -64,8 +64,18 @@ class MessageFlow(
     private suspend fun FlowCollector<AgentEvent>.runInner(cmd: FastAction.SendMessage, killSwitch: KillSwitch) {
         val started = clock()
         var step = 0
+        var sendTapped = false
+        val checkStop = {
+            if (killSwitch.isActive) {
+                throw Stop(
+                    AgentState.Stopped,
+                    if (sendTapped) "Görevi siz durdurdunuz. Gönder'e basılmıştı; mesaj gitmiş olabilir, ekrandan kontrol edin."
+                    else "Görevi siz durdurdunuz. Hiçbir şey gönderilmedi.",
+                )
+            }
+        }
         suspend fun FlowCollector<AgentEvent>.begin(label: String, risk: RiskLevel = RiskLevel.Low) {
-            if (killSwitch.isActive) throw Stop(AgentState.Stopped, "Görevi siz durdurdunuz. Hiçbir şey gönderilmedi.")
+            checkStop()
             step++
             emit(AgentEvent.StepStarted(StepInfo(step, Action.SystemCommand("message", label), label, risk)))
         }
@@ -95,16 +105,28 @@ class MessageFlow(
             begin("${cmd.app.labelTr} sohbetini mesaj yazılı hâlde aç")
             val opened = port.openChat(cmd.app, contact.number, cmd.text)
             if (!opened.success) throw Stop(AgentState.Failed, opened.detailTr ?: "${cmd.app.labelTr} açılamadı.")
-            var screen = waitFor(8_000) { s -> s.isOther() && SendButtonFinder.composeField(s.elements, cmd.text)?.let { MessageText.contains(it.text, cmd.text) } == true }
+            // WhatsApp metni her zaman kendisi yazar, yalnızca geç açılabilir: başka bir yere yazmamak için beklenir.
+            var screen = waitFor(if (cmd.app == MessageApp.WhatsApp) 12_000 else 8_000, checkStop) { s -> s.isOther() && composeHasText(s, cmd.text) }
             if (screen == null) {
-                // Bazı mesaj uygulamaları metni alana koymaz: alanı bulup biz yazarız.
-                val now = waitFor(3_000) { s -> s.isOther() && s.elements.any { it.editable } }
-                    ?: throw Stop(AgentState.Failed, notOpenedReason(cmd.app))
+                if (cmd.app == MessageApp.WhatsApp) throw Stop(AgentState.Failed, notOpenedReason(cmd.app))
+                // Bazı mesaj uygulamaları metni alana koymaz: doğru kişinin sohbeti açıksa alanı bulup biz yazarız.
+                val now = waitFor(3_000, checkStop) { s -> s.isOther() && s.elements.any { it.editable } && isChatWith(s, contact) }
+                    ?: throw Stop(
+                        AgentState.Failed,
+                        // Google Mesajlar yazı alanını yardımcı hizmetlerden gizliyor: metni göremeden Gönder'e basılmaz.
+                        if (lastSeen?.let { it.isOther() && isChatWith(it, contact) } == true) {
+                            "${contact.name} ile sohbeti açtım ama bu mesaj uygulaması yazı alanını bana göstermiyor. Göndermedim; mesajı kontrol edip Gönder'e kendiniz basın."
+                        } else {
+                            notOpenedReason(cmd.app)
+                        },
+                    )
                 val field = SendButtonFinder.composeField(now.elements, cmd.text) ?: throw Stop(AgentState.Failed, notOpenedReason(cmd.app))
+                checkStop()
                 device.perform(Action.TypeText(cmd.text, field.id.toString()))
-                screen = waitFor(3_000) { s -> SendButtonFinder.composeField(s.elements, cmd.text)?.let { MessageText.contains(it.text, cmd.text) } == true }
+                screen = waitFor(3_000, checkStop) { s -> s.packageName == now.packageName && composeHasText(s, cmd.text) }
                     ?: throw Stop(AgentState.Failed, "Mesajı yazı alanına yazamadım. Hiçbir şey gönderilmedi.")
             }
+            val chat = screen.packageName
             val before = bubbles(screen, cmd.text)
             log("mesaj: sohbet açıldı, metin alanda (${screen.packageName})")
             ok()
@@ -120,19 +142,25 @@ class MessageFlow(
 
             // 4) Gönder
             begin("Gönder düğmesine bas", RiskLevel.High)
-            val current = waitFor(3_000) { s -> s.isOther() && SendButtonFinder.find(s.elements) != null }
-                ?: throw Stop(AgentState.Failed, "Gönder düğmesini bulamadım. Mesaj yazılı duruyor; Gönder'e kendiniz basabilirsiniz.")
-            val button = SendButtonFinder.find(current.elements)!!
-            log("mesaj: gönder düğmesi ${button.viewId ?: button.text.ifEmpty { button.hint.orEmpty() }}")
-            val tapped = device.perform(Action.Tap(elementId = button.id.toString()))
-            if (!tapped.success) throw Stop(AgentState.Failed, "Gönder düğmesine basamadım. Mesaj yazılı duruyor; Gönder'e kendiniz basabilirsiniz.")
+            // Onay sürerken başka uygulama öne gelmiş ya da metin değişmiş olabilir: onaylanan ekran yeniden görülmeden basılmaz.
+            suspend fun pressSend(): Boolean {
+                val now = waitFor(6_000, checkStop) { s -> s.packageName == chat && composeHasText(s, cmd.text) && SendButtonFinder.find(s.elements) != null }
+                    ?: throw Stop(AgentState.Failed, "Mesajın yazılı olduğu sohbeti ya da Gönder düğmesini ekranda bulamadım. Göndermedim; sohbeti açıp Gönder'e kendiniz basabilirsiniz.")
+                val button = SendButtonFinder.find(now.elements)!!
+                log("mesaj: gönder düğmesi ${button.viewId ?: button.text.ifEmpty { button.hint.orEmpty() }}")
+                checkStop()
+                return device.perform(Action.Tap(elementId = button.id.toString())).success
+            }
+            // Ekran tam o anda yenilendiyse dokunma geri çevrilir; bir kez daha bulunup denenir.
+            sendTapped = pressSend() || pressSend()
+            if (!sendTapped) throw Stop(AgentState.Failed, "Gönder düğmesine basamadım. Mesaj yazılı duruyor; Gönder'e kendiniz basabilirsiniz.")
             ok()
 
             // 5) Kontrol
             begin("Mesajın gittiğini kontrol et")
-            val after = waitFor(5_000) { s -> !composeHasText(s, cmd.text) && bubbles(s, cmd.text) > before }
+            val after = waitFor(5_000, checkStop) { s -> s.packageName == chat && !composeHasText(s, cmd.text) && bubbles(s, cmd.text) > before }
             val verified = after != null
-            val cleared = verified || waitFor(1_000) { s -> !composeHasText(s, cmd.text) } != null
+            val cleared = verified || waitFor(1_000, checkStop) { s -> s.packageName == chat && !composeHasText(s, cmd.text) } != null
             if (!cleared) throw Stop(AgentState.Failed, "Mesaj hâlâ yazı alanında duruyor; gönderilmemiş olabilir. Ekrana bakıp Gönder'e kendiniz basın.")
             log("mesaj: gönderildi (doğrulandı=$verified)")
             ok()
@@ -152,7 +180,7 @@ class MessageFlow(
                 ),
             )
         } catch (s: Stop) {
-            log("mesaj: durdu (${s.state.name}): ${s.reason} | son ekran: ${describe(lastSeen)}")
+            log("mesaj: durdu (${s.state.name}): ${logSafe(s.reason)} | son ekran: ${describe(lastSeen)}")
             if (step > 0) emit(AgentEvent.StepFinished(step, if (s.state == AgentState.Stopped) StepStatus.Skipped else StepStatus.Failed))
             emit(AgentEvent.StateChanged(s.state))
             emit(AgentEvent.Finished(s.state, TaskResult(false, s.reason, null, step, clock() - started, needsPermission = s.needsPermission)))
@@ -163,6 +191,16 @@ class MessageFlow(
 
     private fun composeHasText(s: ScreenObservation, text: String) = s.elements.any { it.editable && MessageText.contains(it.text, text) }
 
+    /** Açık sohbet bu kişinin mi: başlıkta adı ya da numarasının son 7 hanesi görünüyor. */
+    private fun isChatWith(s: ScreenObservation, contact: ContactLookup.Found): Boolean {
+        val tail = contact.number.filter(Char::isDigit).takeLast(7)
+        return s.elements.any { e ->
+            !e.editable && listOf(e.text, e.hint.orEmpty()).any { t ->
+                MessageText.contains(t, contact.name) || tail.length == 7 && tail in t.filter(Char::isDigit)
+            }
+        }
+    }
+
     /** Sohbetteki (yazı alanı dışındaki) metni içeren öğe sayısı. */
     private fun bubbles(s: ScreenObservation, text: String) = s.elements.count { !it.editable && MessageText.contains(it.text, text) }
 
@@ -171,9 +209,10 @@ class MessageFlow(
         MessageApp.Sms -> "Mesajlar uygulamasında sohbet açılmadı. Hiçbir şey gönderilmedi."
     }
 
-    private suspend fun waitFor(timeoutMs: Long, ok: (ScreenObservation) -> Boolean): ScreenObservation? {
+    private suspend fun waitFor(timeoutMs: Long, checkStop: () -> Unit, ok: (ScreenObservation) -> Boolean): ScreenObservation? {
         val until = clock() + timeoutMs
         while (true) {
+            checkStop()
             val s = device.observeDeep()
             lastSeen = s
             if (s != null && ok(s)) return s
@@ -196,7 +235,7 @@ class MessageFlow(
             pending.remove(id)
         }
         emit(AgentEvent.ConsentResolved(id, decision))
-        emit(AgentEvent.StateChanged(AgentState.Acting))
+        if (decision == ConsentDecision.Approve) emit(AgentEvent.StateChanged(AgentState.Acting))
         return decision
     }
 

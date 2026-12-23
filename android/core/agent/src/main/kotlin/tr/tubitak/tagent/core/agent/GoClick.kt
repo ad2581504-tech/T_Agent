@@ -97,10 +97,12 @@ class ByteLevelBpe(tokenizerJson: String) {
         const val BOS = 0
         const val EOS = 2
 
-        /** GPT-2 ön belirteçleme deseni; `\s` Rust'taki gibi Unicode boşlukları da kapsar. */
+        /** Rust'taki `\s` (Unicode boşlukları). Açıkça yazılır: UNICODE_CHARACTER_CLASS Android'de güvenilir değil. */
+        private const val WS = "\\t-\\r\\x85\\p{Z}"
+
+        /** GPT-2 ön belirteçleme deseni. */
         private val PRE: Pattern = Pattern.compile(
-            "'s|'t|'re|'ve|'m|'ll|'d| ?\\p{L}+| ?\\p{N}+| ?[^\\s\\p{L}\\p{N}]+|\\s+(?!\\S)|\\s+",
-            Pattern.UNICODE_CHARACTER_CLASS,
+            "'s|'t|'re|'ve|'m|'ll|'d| ?\\p{L}+| ?\\p{N}+| ?[^$WS\\p{L}\\p{N}]+|[$WS]+(?![^$WS])|[$WS]+",
         )
 
         /** GPT-2 `bytes_to_unicode`: her bayt görünür bir karaktere eşlenir. */

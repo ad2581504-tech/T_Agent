@@ -14,10 +14,15 @@ object Redaction {
     private class Rule(val kind: String, val regex: Regex, val replacement: String)
 
     private val UNICODE = setOf(RegexOption.IGNORE_CASE)
+    private const val WORD = """[\p{L}\p{N}_]"""
 
     private fun re(pattern: String, ignoreCase: Boolean = false): Regex =
-        // (?U): \b ve \w Unicode'a göre çalışsın (Rust regex ile aynı davranış).
-        Regex("(?U)$pattern", if (ignoreCase) UNICODE else emptySet())
+        // Desenler \b yazar; burada Unicode harfleri de sayan (Rust regex ile aynı) sınırlara çevrilir. (?U) kullanılmaz:
+        // Android'in regex motoru (ICU) onu tanımaz, bu nesneye ilk dokunan görev hatayla takılırdı.
+        Regex(
+            (if (pattern.startsWith("\\b")) "(?<!$WORD)" + pattern.drop(2) else pattern).replace("\\b", "(?!$WORD)"),
+            if (ignoreCase) UNICODE else emptySet(),
+        )
 
     private val rules: List<Rule> = listOf(
         Rule("api_key", re("""\bnvapi-[A-Za-z0-9_-]{8,}\b""", ignoreCase = true), "[MASKELİ:API_ANAHTARI]"),

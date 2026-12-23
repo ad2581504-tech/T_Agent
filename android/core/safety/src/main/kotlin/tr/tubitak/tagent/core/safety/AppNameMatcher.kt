@@ -25,6 +25,38 @@ object AppNameMatcher {
             .maxWithOrNull(compareBy<Match<T>> { it.score }.thenBy { -it.candidate.label.length })
     }
 
+    /** Telefonun dili İngilizceyse Türkçe söylenen sistem uygulamasının ekrandaki adları. */
+    fun englishNames(query: String): List<String> = ENGLISH[key(query)].orEmpty()
+
+    private val ENGLISH: Map<String, List<String>> by lazy {
+        mapOf(
+            "hava durumu" to listOf("Weather"),
+            "dosyalar" to listOf("Files", "My Files", "File Manager"),
+            "dosya yöneticisi" to listOf("File Manager", "Files", "My Files"),
+            "ses kaydedici" to listOf("Recorder", "Voice Recorder", "Sound Recorder"),
+            "ekran kaydedici" to listOf("Screen Recorder"),
+            "güvenlik" to listOf("Security"),
+            "temalar" to listOf("Themes"),
+            "pusula" to listOf("Compass"),
+            "indirilenler" to listOf("Downloads"),
+            "çeviri" to listOf("Translate", "Google Translate"),
+            "fotoğraflar" to listOf("Photos", "Gallery"),
+            "galeri" to listOf("Gallery", "Photos"),
+            "müzik" to listOf("Music", "Mi Music"),
+            "haritalar" to listOf("Maps", "Google Maps"),
+            "takvim" to listOf("Calendar"),
+            "saat" to listOf("Clock"),
+            "hesap makinesi" to listOf("Calculator"),
+            "rehber" to listOf("Contacts"),
+            "mesajlar" to listOf("Messages", "Messaging"),
+            "ayarlar" to listOf("Settings"),
+            "notlar" to listOf("Notes", "Keep Notes"),
+            "sağlık" to listOf("Health", "Samsung Health", "Mi Fitness"),
+            "yapılacaklar" to listOf("Tasks", "To Do"),
+            "radyo" to listOf("FM Radio", "Radio"),
+        ).mapKeys { key(it.key) }
+    }
+
     /** 0..1 arası benzerlik. Sorgu ve ad önceden [key] ile sadeleştirilmiş olmalı. */
     internal fun score(q: String, label: String): Double {
         if (label.isEmpty()) return 0.0

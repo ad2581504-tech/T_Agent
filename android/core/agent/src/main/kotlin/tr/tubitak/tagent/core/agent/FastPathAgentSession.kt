@@ -1,7 +1,9 @@
 package tr.tubitak.tagent.core.agent
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
 import tr.tubitak.tagent.core.model.Action
 import tr.tubitak.tagent.core.model.AgentEvent
@@ -20,6 +22,8 @@ data class FastOutcome(
     val detailTr: String? = null,
     /** Eksik izin (ör. `"contacts"`): arayüz "izin ver" düğmesi gösterir. */
     val needsPermission: String? = null,
+    /** Komutun "yapıldı" özeti yerine söylenecek söz (iş kullanıcıya kaldıysa ya da sonuç özetten farklıysa). */
+    val sayTr: String? = null,
 )
 
 /** Hazır komutları telefonda uygulayan taraf (Android karşılığı `:app` modülünde). */
@@ -42,6 +46,8 @@ class FastPathAgentSession(
     private val killSwitch: KillSwitch = KillSwitch(),
     /** Mesaj gönderme akışı; yoksa mesaj görevleri yapay zekâya gider. */
     private val messages: MessageFlow? = null,
+    /** Alarm, takvim, not ve hesap makinesi akışı; yoksa yalnızca ilgili ekran açılır. */
+    private val saves: SaveFlow? = null,
 ) : AgentSession {
 
     override fun start(goal: String): Flow<AgentEvent> {
@@ -51,6 +57,21 @@ class FastPathAgentSession(
             if (messages == null) return fallback.start(goal)
             killSwitch.reset()
             return messages.run(action, killSwitch)
+        }
+        if (saves?.handles(action) == true) {
+            killSwitch.reset()
+            return saves.run(command, killSwitch, handOff = { done ->
+                // Adım numaraları kaldığı yerden sürsün: ekrandaki liste numaraya göre güncellenir.
+                emitAll(
+                    fallback.start(goal).map { e ->
+                        when (e) {
+                            is AgentEvent.StepStarted -> e.copy(step = e.step.copy(index = e.step.index + done))
+                            is AgentEvent.StepFinished -> e.copy(index = e.index + done)
+                            else -> e
+                        }
+                    },
+                )
+            })
         }
         return run(command)
     }
@@ -89,6 +110,7 @@ class FastPathAgentSession(
         val answer = command.summaryTr.isEmpty()
         val summary = when {
             answer -> outcome.detailTr.orEmpty()
+            outcome.sayTr != null -> outcome.sayTr
             outcome.verified || outcome.detailTr == null -> command.summaryTr
             else -> "${command.summaryTr} ${outcome.detailTr}"
         }
@@ -110,9 +132,10 @@ class FastPathAgentSession(
     override fun stop(source: String) {
         killSwitch.trigger(source)
         messages?.stop()
+        saves?.stop()
         fallback.stop(source)
     }
 
     override fun resolveConsent(id: String, decision: ConsentDecision): Boolean =
-        messages?.resolveConsent(id, decision) == true || fallback.resolveConsent(id, decision)
+        messages?.resolveConsent(id, decision) == true || saves?.resolveConsent(id, decision) == true || fallback.resolveConsent(id, decision)
 }

@@ -39,9 +39,11 @@ internal object MessageParser {
 
     /** Kişi olmayan yönelme biçimleri ("Not Defteri'ne", "Google'a"). */
     private val NOT_PERSON = setOf(
-        "defteri", "defter", "not", "notlar", "keep", "google", "chrome", "internet", "whatsapp", "telegram", "instagram",
+        "defteri", "defter", "not", "notlar", "notlarım", "notes", "keep", "takvim", "google", "chrome", "internet", "whatsapp", "telegram", "instagram",
         "facebook", "youtube", "ekran", "kutu", "mesajlar", "rehber", "gruba", "grup", "eczane", "hastane", "polis", "ambulans",
     )
+
+    private val NOT_NAME = setOf("yarın", "bugün", "akşam", "sabah", "gece", "sonra", "ve", "defterine", "takvime", "saat")
 
     private val PERSON_NOUNS = setOf("kişiye", "kişisine", "kisiye", "kisisine")
     private val NAME_LABELS = setOf("adlı", "adli", "isimli", "adındaki", "adindaki", "ismindeki")
@@ -150,7 +152,11 @@ internal object MessageParser {
         if (recipientIdx < 0) return null
         var recipientStart = if (namedStart >= 0) namedStart else recipientIdx
         // "Ayşe teyzeye" → "Ayşe teyze"
-        if (relation && recipientIdx > 0 && tokens[recipientIdx - 1].first().isUpperCase() && norm[recipientIdx - 1] !in SEND_VERBS) {
+        // Cümle başındaki büyük harf ad değildir: "WhatsApp'tan anneme", "Lütfen anneme", "Notlara doktora git yaz".
+        if (relation && recipientIdx > 0 && tokens[recipientIdx - 1].first().isUpperCase() && norm[recipientIdx - 1].let { p ->
+                p !in SEND_VERBS && p !in MESSAGE_WORDS && p !in FastPath.FILLER && p !in NOT_NAME && !WHATSAPP.matches(p) && !SMS_APP.matches(p) && !FastPath.NOTE_PLACE.matches(p)
+            }
+        ) {
             display = tokens[recipientIdx - 1] + " " + display
             recipientStart = recipientIdx - 1
         }

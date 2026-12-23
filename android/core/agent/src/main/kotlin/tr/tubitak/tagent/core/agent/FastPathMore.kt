@@ -2,6 +2,7 @@ package tr.tubitak.tagent.core.agent
 
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
 import tr.tubitak.tagent.core.agent.FastPath.FastCommand
+import tr.tubitak.tagent.core.agent.FastPath.withoutDiye
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
@@ -23,10 +24,10 @@ internal object FastPathMore {
         val words = FastPath.normalize(raw).split(' ').filter { it.isNotEmpty() && it !in FastPath.FILLER }.toMutableList()
         while (words.isNotEmpty() && words.last() in FastPath.QUESTION) words.removeAt(words.lastIndex)
         if (words.isEmpty()) return null
+        calculate(raw)?.let { return it }
         // "ve", "sonra" birden fazla iş demektir: modele gider.
         if ("ve" in words || ("sonra" in words && "öğleden" !in words)) return null
         return emergency(words)
-            ?: calculate(words)
             ?: timeIntent(words)
             ?: youtube(raw, words)
             ?: navigate(raw, words)
@@ -57,11 +58,34 @@ internal object FastPathMore {
         "artı" to '+', "+" to '+', "eksi" to '-', "-" to '-', "çarpı" to '*', "x" to '*', "*" to '*', "kere" to '*', "kez" to '*',
         "bölü" to '/', "/" to '/', "÷" to '/',
     )
-    private val CALC_TAIL = setOf("kaç", "eder", "ediyor", "yapar", "yapıyor", "nedir", "ne", "hesapla", "hesaplar", "=", "sonuç", "sonucu")
+    private val CALC_TAIL = setOf(
+        "kaç", "eder", "ediyor", "yapar", "yapıyor", "nedir", "ne", "hesapla", "hesaplar", "sonuç", "sonucu",
+        "sonucunu", "işlemini", "işlemi", "hesabını", "yap", "bul", "söyle", "çöz",
+    )
+    private val CALC_APP = Regex("^hesap\\s*makine(?:si)?(?:nde|nden|yle|ni|\\s+ile)?\\s+(?:(?:aç|açıp|açar)\\s+)?(?:ve\\s+|sonra\\s+)?")
 
-    /** "125 çarpı 48", "15 artı 27 kaç eder", "250'nin yüzde 18'i", "yüzde 18'i 250". Sonuç telefonda hesaplanır. */
-    private fun calculate(words: List<String>): FastCommand? {
-        val w = words.dropWhile { it == "hesapla" || it == "hesap" }.dropLastWhile { it in CALC_TAIL }
+    /** İşaretleri sözcüğe çevirir: "125x8", "125 * 8", "12,5+3" → "125 çarpı 8" … */
+    private fun spellOperators(raw: String): String = raw
+        .replace(Regex("(?<=\\d),(?=\\d)"), ".")
+        .replace(Regex("(?<=\\d)\\s*[xX×*]\\s*(?=\\d)"), " çarpı ")
+        .replace(Regex("(?<=\\d)\\s*[/÷]\\s*(?=\\d)"), " bölü ")
+        .replace(Regex("(?<=\\d)\\s*\\+\\s*(?=\\d)"), " artı ")
+        .replace(Regex("(?<=\\d)\\s*[-−–]\\s*(?=\\d)"), " eksi ")
+        .replace('=', ' ')
+
+    /**
+     * "125 çarpı 48", "125x8", "15 artı 27 kaç eder", "250'nin yüzde 18'i". Sonuç telefonda hesaplanır.
+     * "Hesap makinesinde 125x8 yap" denirse aynı işlem hesap makinesinin tuşlarıyla da yapılır.
+     */
+    private fun calculate(raw: String): FastCommand? {
+        if (Regex("\\d:\\d|(?:^|\\D)0\\d").containsMatchIn(raw)) return null // saat ya da telefon numarası
+        val norm = FastPath.normalize(spellOperators(raw))
+        val inCalculator = CALC_APP.containsMatchIn(norm)
+        val w = norm.replace(CALC_APP, "").split(' ')
+            .filter { it.isNotEmpty() && it !in FastPath.FILLER && it !in FastPath.QUESTION }
+            .dropWhile { it == "hesapla" || it == "hesap" }.dropLastWhile { it in CALC_TAIL }
+        // "555-1234", "22-12-2026": telefon numarası ya da tarih, çıkarma değil.
+        if (!inCalculator && Regex("(?<!\\d)(?:\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4}|\\d{3}-\\d{4})(?!\\d)").containsMatchIn(raw)) return null
         if (w.isEmpty() || w.size > 9) return null
         percent(w)?.let { return it }
         if (w.size < 3 || w.size % 2 == 0) return null
@@ -91,8 +115,16 @@ internal object FastPathMore {
             append(fmt(nums[0]))
             ops.forEachIndexed { k, op -> append(' ').append(SYMBOL[op]).append(' ').append(fmt(nums[k + 1])) }
         }
-        return say("$expr = ${fmt(result)}", "calc")
+        val text = "$expr = ${fmt(result)}"
+        if (!inCalculator) return say(text, "calc")
+        val keys = buildString {
+            append(plain(nums[0]))
+            ops.forEachIndexed { k, op -> append(SYMBOL[op]).append(plain(nums[k + 1])) }
+        }
+        return FastCommand("calc:app", FastAction.Calculate(keys, text, plain(result)), "Hesap makinesinde $expr işlemini yap", "$text.")
     }
+
+    private fun plain(v: BigDecimal): String = v.stripTrailingZeros().toPlainString()
 
     private val SYMBOL = mapOf('+' to "+", '-' to "−", '*' to "×", '/' to "÷")
 
@@ -113,7 +145,7 @@ internal object FastPathMore {
         val t = token.substringBefore('\'')
         val cleaned = when {
             Regex("^\\d{1,3}([.:]\\d{3})+$").matches(t) -> t.replace(".", "").replace(":", "")
-            else -> t.replace(',', '.')
+            else -> t.replace(',', '.').replace(':', '.') // normalize() "2.5"i "2:5" yapar
         }
         if (!Regex("^-?\\d+(\\.\\d+)?$").matches(cleaned)) return numberWord(token)?.let { BigDecimal(it) }
         return cleaned.toBigDecimalOrNull()
@@ -131,6 +163,9 @@ internal object FastPathMore {
     private val REMIND_VERBS = setOf("hatırlat", "hatırlatır", "hatırlatsana", "hatırlatın", "hatırlatabilir", "hatırlatıver")
     private val WAKE_VERBS = setOf("uyandır", "uyandırır", "uyandırsana", "uyandırın", "uyandırabilir")
     private val ALARM_VERBS = setOf("kur", "kurun", "kurar", "kurabilir", "kursana", "ayarla", "ayarlar", "ayarlayabilir", "koy", "koyar", "ekle", "ekler")
+    private val NOT_CLOCK = setOf("dk", "saate", "saatte", "saatlik", "günde", "ay", "ayın", "aya", "ayda", "gelecek", "önümüzdeki", "öbür", "ertesi")
+    private val NOT_CLOCK_START = listOf("dakika", "saniye", "hafta")
+    private val PART_WORDS = setOf("saat", "sabah", "akşam", "gece", "öğle", "öğlen", "sonra")
     private val TIME_MARKERS = setOf(
         "saat", "sabah", "akşam", "öğle", "öğlen", "öğleden", "sonra", "gece", "yarın", "bugün", "her", "gün", "günü", "hergün",
         "buçuk", "buçukta", "buçuğa", "de", "da", "te", "ta", "beni", "bana", "alarm", "alarmı", "alarmını", "için", "olarak", "diye",
@@ -146,13 +181,17 @@ internal object FastPathMore {
         val alarm = words.any { w -> w.startsWith("alarm") || w == "çalar" } && words.any { it in ALARM_VERBS }
         if (!remind && !wake && !alarm) return null
         if (words.size > 10) return null
+        // Alarm gün, tarih ve süre bilmez: "cuma günü", "haftaya", "10 dakikaya", "8 saatte bir" yanlış saate kurulurdu.
+        if (words.any { w -> CalendarParser.isWeekday(w) || w in NOT_CLOCK || NOT_CLOCK_START.any(w::startsWith) }) return null
         val tokens = joinNumberWords(words.filter { it !in FastPath.QUESTION })
         var hour: Int? = null
         var minute = 0
         val label = mutableListOf<String>()
-        for (w in tokens) {
+        for ((i, w) in tokens.withIndex()) {
             val m = FastPath.TIME.matchEntire(w)
             val nw = numberWord(w)
+            // "Yarın 2 ilacımı hatırlat": eksiz ve saat sözcüksüz sayı saat değildir.
+            if (remind && hour == null && (w.all(Char::isDigit) || w in UNITS_WORDS) && tokens.getOrNull(i - 1) !in PART_WORDS && tokens.getOrNull(i + 1)?.startsWith("buçu") != true) return null
             when {
                 m != null -> {
                     if (hour != null) return null
@@ -169,7 +208,11 @@ internal object FastPathMore {
         if (h > 23 || minute > 59 || label.size > 4) return null
         val evening = "akşam" in tokens || ("öğleden" in tokens && "sonra" in tokens) || ("gece" in tokens && h in 6..11)
         if (evening && h < 12) h += 12
+        if (h == 12 && ("gece" in tokens || "akşam" in tokens)) h = 0
         if (("öğle" in tokens || "öğlen" in tokens) && h in 1..5) h += 12
+        // "Saat 3'te ilacımı hatırlat" gündüz söylenir (takvimdeki kuralla aynı); uyandırma ve alarm sabaha kurulur.
+        if (remind && !wake && h in 1..5 && label.none { it.startsWith("namaz") || it.startsWith("sahur") } && tokens.none { it in PART_WORDS - "saat" }) h += 12
+        val tomorrow = "yarın" in tokens
         val daily = "hergün" in tokens || ("her" in tokens && tokens.any { it == "gün" || it == "sabah" || it == "akşam" || it == "gece" })
         val name = when {
             label.any { it.startsWith("ilac") || it.startsWith("ilaç") || it.startsWith("hap") } -> "İlaç zamanı"
@@ -179,13 +222,13 @@ internal object FastPathMore {
         if (!remind && !wake && label.isNotEmpty() && name != "İlaç zamanı") return null // "alarm kur" cümlesinde anlamadığımız sözcük var
         val time = "%02d:%02d".format(h, minute)
         if (name == null && !daily) {
-            return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute), "$time için alarm kur", "Alarm $time için kuruldu.")
+            return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute, tomorrow = tomorrow), "$time için alarm kur", "Alarm $time için kuruldu.")
         }
         val repeat = if (daily) "Her gün " else ""
         val what = name?.let { " \"$it\" alarmı" } ?: " alarm"
         return FastCommand(
             "alarm:$time",
-            FastAction.SetAlarm(h, minute, name, daily),
+            FastAction.SetAlarm(h, minute, name, daily, tomorrow = tomorrow),
             "$repeat$time için$what kur".replaceFirstChar { it.titlecase(T) },
             "$repeat$time için$what kuruldu.".replaceFirstChar { it.titlecase(T) },
         )
@@ -196,6 +239,8 @@ internal object FastPathMore {
         "sekiz" to 8, "dokuz" to 9, "on" to 10, "yirmi" to 20,
     )
     private val NUMBER_SUFFIXES = listOf("'ye", "'ya", "'e", "'a", "'de", "'da", "'te", "'ta", "ye", "ya", "de", "da", "te", "ta", "e", "a", "")
+
+    internal fun isBareNumber(word: String) = word.all(Char::isDigit) || word in UNITS_WORDS
 
     /** "yedi", "yediye", "sekizde", "dörde", "on bir" → sayı (yalnızca 0-23). */
     internal fun numberWord(word: String): Int? {
@@ -245,7 +290,7 @@ internal object FastPathMore {
         tokens[tokens.lastIndex] = tokens.last().trimEnd('.', '!', '?')
         val first = FastPath.normalize(tokens.first()).replace("'", "")
         val query: String = when {
-            first.startsWith("youtube") || first.startsWith("yutup") || first.startsWith("youtup") -> tokens.subList(1, tokens.size - 1).joinToString(" ")
+            first.startsWith("youtube") || first.startsWith("yutup") || first.startsWith("youtup") -> tokens.subList(1, tokens.size - 1).withoutDiye().joinToString(" ")
             words.size >= 3 && words[words.size - 2].replace("'", "").let { it.startsWith("youtube") } -> tokens.subList(0, tokens.size - 2).joinToString(" ")
             verb in setOf("dinle", "dinlet", "izle", "izlet") -> tokens.subList(0, tokens.size - 1).joinToString(" ")
             verb in setOf("aç", "çal", "çalar", "çalsana", "açsana", "oynat", "koy") && words.dropLast(1).any { MEDIA_WORDS.matches(it) } &&
@@ -277,7 +322,7 @@ internal object FastPathMore {
         if (tokens.size != words.size) return null // dolgu sözcükleri varsa ham metinle hizalanamaz
         // "Haritada X göster/bul/aç"
         if (words.first().startsWith("harita") && words.size >= 3 && words.last() in setOf("göster", "bul", "aç", "ara")) {
-            val q = tokens.subList(1, tokens.size - 1).joinToString(" ")
+            val q = tokens.subList(1, tokens.size - 1).withoutDiye().joinToString(" ")
             return FastCommand("map:search", FastAction.ShowMap(q), "Haritada \"$q\" göster", "Haritada \"$q\" açıldı.")
         }
         for (phrase in GO_PHRASES) {
@@ -318,7 +363,7 @@ internal object FastPathMore {
             has("sterlin") && asking -> s("sterlin kuru", "Sterlin kuru için arama açıldı.")
             has("döviz") && asking -> s("döviz kurları", "Döviz kurları için arama açıldı.")
             has("altın") && asking -> s(if (has("çeyrek")) "çeyrek altın fiyatı" else "gram altın fiyatı", "Altın fiyatları için arama açıldı.")
-            (has("haber") && words.size <= 3 && words.none { it == "ver" }) || (has("son") && has("dakika")) -> s("son dakika haberleri", "Son dakika haberleri açıldı.")
+            (has("haber") && words.size <= 3 && words.none { it == "ver" }) || words.zipWithNext().any { (a, b) -> a == "son" && b.startsWith("dakika") } -> s("son dakika haberleri", "Son dakika haberleri açıldı.")
             has("deprem") && asking -> s("son depremler", "Son depremler için arama açıldı.")
             has("maç") && (has("sonuç") || has("skor")) -> s("maç sonuçları", "Maç sonuçları için arama açıldı.")
             has("radyo") && words.size <= 3 -> s("canlı radyo dinle", "Canlı radyo için arama açıldı.")

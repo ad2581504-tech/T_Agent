@@ -48,6 +48,13 @@ class RedactionTest {
     }
 
     @Test
+    fun `turkish letters count as part of the word`() {
+        assertThat(Redaction.mask("Şifre=gizli123")).isEqualTo("Şifre=[MASKELİ]")
+        assertThat(Redaction.mask("şTR330006100519786457841323")).contains("TR330006100519786457841323")
+        assertThat(Redaction.mask("TR330006100519786457841323ş")).contains("TR330006100519786457841323")
+    }
+
+    @Test
     fun `luhn check`() {
         assertThat(Redaction.luhnCheck("4111111111111111")).isTrue()
         assertThat(Redaction.luhnCheck("4111111111111112")).isFalse()

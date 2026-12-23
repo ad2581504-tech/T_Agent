@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import tr.tubitak.tagent.core.agent.ScreenObservation
 import tr.tubitak.tagent.core.agent.UiElement
 import java.io.ByteArrayOutputStream
@@ -39,7 +40,12 @@ internal class ScreenReader(private val service: AccessibilityService) {
         lastNodes = nodes
         lastElements = elements.associateBy { it.id }
         val label = pkg?.let { appLabel(it) }
-        val shot = if (includeScreenshot && !own && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) screenshot() else null
+        val shot = if (includeScreenshot && !own && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Sistem bazen hiç yanıt vermiyor: görev sonsuza dek beklemesin, görüntüsüz sürsün.
+            withTimeoutOrNull(SCREENSHOT_MS) { screenshot() }
+        } else {
+            null
+        }
         return ScreenObservation(
             packageName = pkg,
             appLabel = if (own) "T-Agent (kendi ekranım; görevi başka uygulamada yapın)" else label,
@@ -125,7 +131,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
                 role = role(node),
                 text = if (node.isPassword) "••••" else label,
                 hint = (hint?.takeIf { it.isNotEmpty() } ?: desc.takeIf { it.isNotEmpty() && it != label }),
-                clickable = node.isClickable || node.isLongClickable,
+                clickable = (node.isClickable || node.isLongClickable) && node.isEnabled,
                 editable = node.isEditable,
                 scrollable = node.isScrollable,
                 checked = if (node.isCheckable) node.isChecked else null,
@@ -160,6 +166,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
         val cls = node.className?.toString().orEmpty()
         return when {
             node.isEditable || cls.endsWith("EditText") -> "Yazı alanı"
+            node.extras.getCharSequence("AccessibilityNodeInfo.roleDescription").toString().lowercase() in TAB_ROLES -> "Sekme"
             cls.endsWith("Switch") || cls.endsWith("ToggleButton") -> "Anahtar"
             cls.endsWith("CheckBox") -> "Onay kutusu"
             cls.endsWith("RadioButton") -> "Seçenek"
@@ -209,7 +216,9 @@ internal class ScreenReader(private val service: AccessibilityService) {
     }
 
     private companion object {
-        const val MAX_NODES = 250
+        const val MAX_NODES = 400
+        const val SCREENSHOT_MS = 5_000L
+        val TAB_ROLES = setOf("tab", "sekme")
         const val DEEP_NODES = 1500
     }
 }

@@ -141,6 +141,7 @@ class MessagingTest {
         var screen: List<UiElement> = listOf(UiElement(1, "Metin", "T-Agent"))
         var pkg = "tr.tubitak.tagent"
         var sendWorks = true
+        var onTap: () -> Unit = {}
         val performed = mutableListOf<Action>()
         override val isReady = true
         override val ownPackageName = "tr.tubitak.tagent"
@@ -155,6 +156,7 @@ class MessagingTest {
         override suspend fun observe(includeScreenshot: Boolean) = ScreenObservation(pkg, "WhatsApp", screen, 1080, 2400)
         override suspend fun perform(action: Action): ActionOutcome {
             performed += action
+            if (action is Action.Tap) onTap()
             if (action is Action.Tap && action.elementId == "2" && sendWorks) {
                 screen = screen.filter { !it.editable && it.id != 2 } + listOf(
                     UiElement(11, "Metin", text),
@@ -247,5 +249,75 @@ class MessagingTest {
         val done = events.last() as AgentEvent.Finished
         assertThat(done.state).isEqualTo(AgentState.Failed)
         assertThat(done.result.summaryTr).contains("yazı alanında")
+    }
+
+    @Test
+    fun `a chat that hides its text field is reported and nothing is pressed`() = runTest {
+        // Google Mesajlar (Android 16): sohbet açık, Gönder görünüyor ama yazı alanı ekran okuyucuya verilmiyor.
+        val phone = FakePhone(cmd.text)
+        val port = FakePort().apply {
+            onOpen = {
+                phone.pkg = "com.google.android.apps.messaging"
+                phone.screen = listOf(UiElement(1, "Metin", "Aziz"), UiElement(2, "Düğme", "", hint = "Send SMS", clickable = true))
+            }
+        }
+        val done = MessageFlow(port, phone, clock = { testScheduler.currentTime }, pollMs = 10).run(cmd.copy(app = MessageApp.Sms), KillSwitch()).toList().last() as AgentEvent.Finished
+        assertThat(done.state).isEqualTo(AgentState.Failed)
+        assertThat(done.result.summaryTr).contains("bana göstermiyor")
+        assertThat(phone.performed).isEmpty()
+    }
+
+    /** Onay anında [onAsk], sonra onay. */
+    private suspend fun MessageFlow.approve(c: FastAction.SendMessage, kill: KillSwitch = KillSwitch(), onAsk: () -> Unit = {}): AgentEvent.Finished {
+        val events = mutableListOf<AgentEvent>()
+        run(c, kill).collect { e ->
+            events += e
+            if (e is AgentEvent.ConsentRequested) {
+                onAsk()
+                resolveConsent(e.request.id, ConsentDecision.Approve)
+            }
+        }
+        return events.last() as AgentEvent.Finished
+    }
+
+    @Test
+    fun `stop after approval sends nothing, stop after the tap says it may be sent`() = runTest {
+        val phone = FakePhone(cmd.text)
+        val port = FakePort().apply { onOpen = { phone.openChat() } }
+        val kill = KillSwitch()
+        val end = MessageFlow(port, phone, clock = { testScheduler.currentTime }, pollMs = 10).approve(cmd, kill) { kill.trigger("test") }
+        assertThat(phone.performed).isEmpty()
+        assertThat(end.result.summaryTr).contains("Hiçbir şey gönderilmedi")
+
+        val phone2 = FakePhone(cmd.text).apply { onTap = { kill.trigger("test") } }
+        kill.reset()
+        val late = MessageFlow(FakePort().apply { onOpen = { phone2.openChat() } }, phone2, clock = { testScheduler.currentTime }, pollMs = 10).approve(cmd, kill)
+        assertThat(late.result.summaryTr).contains("gitmiş olabilir")
+    }
+
+    @Test
+    fun `send is pressed only in the approved chat with the approved text`() = runTest {
+        for (change in listOf<(FakePhone) -> Unit>({ it.pkg = "com.baska.uygulama" }, { p -> p.screen = p.screen.map { if (it.editable) it.copy(text = "başka") else it } })) {
+            val phone = FakePhone(cmd.text)
+            val port = FakePort().apply { onOpen = { phone.openChat() } }
+            val end = MessageFlow(port, phone, clock = { testScheduler.currentTime }, pollMs = 10).approve(cmd) { change(phone) }
+            assertThat(phone.performed).isEmpty()
+            assertThat(end.state).isEqualTo(AgentState.Failed)
+        }
+    }
+
+    @Test
+    fun `text is typed only into the right person's sms chat`() = runTest {
+        val sms = cmd.copy(app = MessageApp.Sms)
+        fun phoneWith(title: String) = FakePhone(cmd.text).apply {
+            pkg = "com.android.mms"
+            screen = listOf(UiElement(5, "Metin", title), UiElement(1, "Yazı alanı", "", editable = true))
+        }
+        val wrong = phoneWith("Ali")
+        MessageFlow(FakePort(), wrong, clock = { testScheduler.currentTime }, pollMs = 10).approve(sms)
+        assertThat(wrong.performed).isEmpty()
+        val right = phoneWith("0532 123 45 67")
+        MessageFlow(FakePort(), right, clock = { testScheduler.currentTime }, pollMs = 10).approve(sms)
+        assertThat(right.performed).containsExactly(Action.TypeText(cmd.text, "1"))
     }
 }
