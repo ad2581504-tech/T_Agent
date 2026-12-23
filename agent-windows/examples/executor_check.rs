@@ -234,30 +234,24 @@ async fn main() {
     check!("belge yoldan açılır", ok && note() == "bir\niki");
     act!(keys("ctrl+end"));
     let ok = act!(text("\nüç"));
+    println!("   alan: {:?}", note());
     check!("açılan belgeye ekler", ok && note() == "bir\niki\nüç");
     // 7) Not Defteri'nde bul/değiştir: tıklamalar ve ctrl+s işliyor mu?
     let parser = agent_windows::create_parser().unwrap();
-    let find = |name: &[&str]| {
-        let frame = agent_core::types::CapturedFrame {
-            rgba: Vec::new(),
-            width: 1920,
-            height: 1080,
-            monitor: 0,
-            captured_at_ms: 0,
-        };
-        let r = parser.parse(&frame).ok()?;
-        r.elements
-            .into_iter()
-            .filter(|e| e.app.eq_ignore_ascii_case("notepad"))
-            .find(|e| name.iter().any(|n| e.caption.eq_ignore_ascii_case(n)))
-    };
     let click = |e: &agent_core::types::ScreenElement| Action::Click {
         x: e.bbox.x + e.bbox.w / 2.0,
         y: e.bbox.y + e.bbox.h / 2.0,
         button: agent_core::types::MouseButton::Left,
         element_id: Some(e.id.clone()),
     };
-    for i in 0..4 {
+    let doc = || {
+        uia::process_texts("Notepad")
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|t| t.contains("Bahçede") || t == "kedi" || t.contains("köpek"))
+            .collect::<Vec<_>>()
+    };
+    for i in 0..6 {
         kill("Notepad.exe");
         let path = format!("{dir}/kedi{i}.txt");
         act!(file(FileOp::NewFile {
@@ -266,31 +260,46 @@ async fn main() {
         }));
         act!(Action::OpenPath { path });
         act!(keys("ctrl+h"));
-        tokio::time::sleep(Duration::from_millis(600)).await;
-        for (field, value) in [("Find", "kedi"), ("Replace", "köpek")] {
-            match find(&[field]) {
-                Some(e) => {
-                    println!("   {field}: {:?} {:?}", e.role, e.bbox);
-                    act!(click(&e));
-                    act!(text(value));
-                }
-                None => println!("   {field} bulunamadı"),
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        let frame = agent_core::types::CapturedFrame {
+            rgba: Vec::new(),
+            width: 1920,
+            height: 1080,
+            monitor: 0,
+            captured_at_ms: 0,
+        };
+        let bar = parser.parse(&frame).map(|r| r.elements).unwrap_or_default();
+        if i == 0 {
+            for e in bar.iter().filter(|e| e.app.eq_ignore_ascii_case("notepad")) {
+                println!(
+                    "     {:?} {:?} {:?} {:?}",
+                    e.role, e.caption, e.text, e.bbox
+                );
             }
         }
-        for round in 0..3 {
-            let Some(e) = find(&["Replace all"]) else {
-                println!("   Replace all bulunamadı");
-                break;
-            };
-            println!("   {round}: {e:?}");
-            act!(click(&e));
-            tokio::time::sleep(Duration::from_millis(700)).await;
-            println!(
-                "   kedi: {}, köpek: {}",
-                has("Notepad", "bir kedi"),
-                has("Notepad", "bir köpek")
-            );
+        // Testteki sıra: alan, yazı, alan, yazı, düğme; aralarda bekleme yok.
+        let at = |name: &str| bar.iter().find(|e| e.caption.eq_ignore_ascii_case(name));
+        let (Some(f), Some(r), Some(all)) = (at("Find"), at("Replace"), at("Replace all")) else {
+            check!("bul/değiştir çubuğu", false);
+            continue;
+        };
+        println!("   önceki: {:?} / {:?}", f.text, r.text);
+        act!(click(f));
+        if i % 2 == 1 {
+            act!(keys("ctrl+a"));
         }
+        act!(text("kedi"));
+        act!(click(r));
+        if i % 2 == 1 {
+            act!(keys("ctrl+a"));
+        }
+        act!(text("köpek"));
+        act!(click(all));
+        for ms in [50, 400, 1200] {
+            tokio::time::sleep(Duration::from_millis(ms)).await;
+            println!("   +{ms}: {:?}", doc());
+        }
+        println!("   odak: {:?}", ex.focused().map(|f| (f.role, f.caption)));
         act!(keys("ctrl+s"));
         tokio::time::sleep(Duration::from_millis(700)).await;
         let home = std::env::var("USERPROFILE").unwrap_or_default();
@@ -299,6 +308,12 @@ async fn main() {
             &dir["Belgeler/".len()..]
         ));
         println!("   dosya: {saved:?}");
+        if !saved.as_ref().is_ok_and(|t| t.contains("köpek")) {
+            // Hangi yol işliyor: ikinci tıklama mı, UIA Invoke mu?
+            act!(click(all));
+            tokio::time::sleep(Duration::from_millis(700)).await;
+            println!("   ikinci tıklama: {:?}", doc());
+        }
         check!(
             "bul/değiştir kaydedilir",
             saved.is_ok_and(|t| t.trim() == "Bahçede bir köpek var")
