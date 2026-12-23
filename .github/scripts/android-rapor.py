@@ -73,7 +73,9 @@ def typed(text):
     time.sleep(3)
     g.tap(lambda n: n["cls"].endswith("EditText"))
     for _ in range(3):
-        sh("input text " + q(text.replace(" ", "%s")))
+        for word in re.findall(r"\S+\s*", text):  # tek seferde gönderilen uzun yazının sonu yavaş emülatörde kayboluyor
+            sh("input text " + q(word.replace(" ", "%s")))
+            time.sleep(0.7)
         time.sleep(1)
         seen = g.nodes()
         if any(n["text"] == text for n in seen):
@@ -170,7 +172,7 @@ def timer():
     sh("input keyevent KEYCODE_HOME")
     time.sleep(3)
     raw = sh("dumpsys alarm | grep -i 'deskclock.*timer' | head -3; dumpsys notification --noredact | grep 'NotificationRecord.*deskclock'")
-    return front == CLOCK and "imer" in raw, " ".join(raw.split())[:300]
+    return front == CLOCK and "timer" in raw.lower(), " ".join(raw.split())[:300]
 
 
 def says(*words):
@@ -194,11 +196,15 @@ def sms():
 
 def calendar():
     raw = sh("content query --uri content://com.android.calendar/events --projection title:dtstart")
+    if raw.count("Row:") <= calendar.before:  # eski denemenin etkinliği yenisi sayılmasın
+        return False, "yeni etkinlik yok"
+    calendar.before = raw.count("Row:")
     m = re.search(r"title=doktor randevusu, dtstart=(\d+)", raw, re.I)
     at = datetime.datetime.fromtimestamp(int(m[1]) / 1000, TR) if m else None
     return bool(at and at.weekday() == 4 and (at.hour, at.minute) == (15, 0)), f"{raw.strip()[:120]} -> {at}"
 
 
+calendar.before = 0
 YENI = {
     "02-alarm": {"gorev": "Yarın sabah 7'ye alarm kur", "denetim": alarm, "kanit": "am start -a android.intent.action.SHOW_ALARMS"},
     "03-zamanlayici": {"gorev": "5 dakikalık zamanlayıcı kur", "denetim": timer, "kanit": "am start -a android.intent.action.SHOW_TIMERS"},
@@ -212,8 +218,7 @@ YENI = {
 ESKI = {
     "01-hesap-ac": {"gorev": "Hesap makinesini aç", "denetim": app_open("com.android.calculator2"), "once": "pm clear com.android.calculator2"},
     "06-carpma": {"gorev": "Hesap makinesinde 125x8 işlemini yap", "denetim": screen("1,000"), "once": "pm clear com.android.calculator2"},
-    "10-takvim": {"gorev": "Takvime cuma günü saat 15'e doktor randevusu ekle", "denetim": calendar,
-                  "once": "content delete --uri 'content://com.android.calendar/events?caller_is_syncadapter=true&account_name=yerel&account_type=LOCAL'"},
+    "10-takvim": {"gorev": "Takvime cuma günü saat 15'e doktor randevusu ekle", "denetim": calendar},
 }
 
 
@@ -239,7 +244,7 @@ def main():
     open("olc.sh", "w").write(WATCH)
     subprocess.run(["adb", "push", "olc.sh", "/data/local/tmp/olc.sh"], check=True)
     only = os.environ.get("SADECE", "").split()
-    tasks = {k: {**v, "izle": bool(only)} for k, v in tasks.items() if not only or k in only}
+    tasks = {k: {**v, "izle": k == "08-not"} for k, v in tasks.items() if not only or k in only}
     results = []
     for i in range(1, n + 1):
         for name, t in tasks.items():
