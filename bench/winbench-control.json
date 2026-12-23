@@ -1,32 +1,17 @@
 {
-  "label": "yan-yana",
+  "label": "silme-kontrol",
   "jobs": [
     {
-      "name": "eski-1",
-      "args": "--tasks bench/tr-winbench-yeni.json",
-      "ref": "8ab39bfb7a8a90c82a2b9a5c5d8efa9b4cbfafab"
+      "name": "fs05",
+      "args": "--tasks bench/tr-winbench-yeni.json --only y-fs-05 --repeat 6"
     },
     {
-      "name": "dal-1",
-      "args": "--tasks bench/tr-winbench-yeni.json"
+      "name": "silme",
+      "args": "--tasks bench/silme-kontrol.json --repeat 3"
     },
     {
-      "name": "eski-2",
-      "args": "--tasks bench/tr-winbench-yeni.json",
-      "ref": "8ab39bfb7a8a90c82a2b9a5c5d8efa9b4cbfafab"
-    },
-    {
-      "name": "dal-2",
-      "args": "--tasks bench/tr-winbench-yeni.json"
-    },
-    {
-      "name": "eski-3",
-      "args": "--tasks bench/tr-winbench-yeni.json",
-      "ref": "8ab39bfb7a8a90c82a2b9a5c5d8efa9b4cbfafab"
-    },
-    {
-      "name": "dal-3",
-      "args": "--tasks bench/tr-winbench-yeni.json"
+      "name": "tam-1",
+      "args": "--tasks bench/tr-winbench.json"
     }
   ]
 }
