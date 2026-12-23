@@ -111,7 +111,15 @@ class MessageFlow(
                 if (cmd.app == MessageApp.WhatsApp) throw Stop(AgentState.Failed, notOpenedReason(cmd.app))
                 // Bazı mesaj uygulamaları metni alana koymaz: doğru kişinin sohbeti açıksa alanı bulup biz yazarız.
                 val now = waitFor(3_000, checkStop) { s -> s.isOther() && s.elements.any { it.editable } && isChatWith(s, contact) }
-                    ?: throw Stop(AgentState.Failed, notOpenedReason(cmd.app))
+                    ?: throw Stop(
+                        AgentState.Failed,
+                        // Google Mesajlar yazı alanını yardımcı hizmetlerden gizliyor: metni göremeden Gönder'e basılmaz.
+                        if (lastSeen?.let { it.isOther() && isChatWith(it, contact) } == true) {
+                            "${contact.name} ile sohbeti açtım ama bu mesaj uygulaması yazı alanını bana göstermiyor. Göndermedim; mesajı kontrol edip Gönder'e kendiniz basın."
+                        } else {
+                            notOpenedReason(cmd.app)
+                        },
+                    )
                 val field = SendButtonFinder.composeField(now.elements, cmd.text) ?: throw Stop(AgentState.Failed, notOpenedReason(cmd.app))
                 checkStop()
                 device.perform(Action.TypeText(cmd.text, field.id.toString()))

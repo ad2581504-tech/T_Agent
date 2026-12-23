@@ -251,6 +251,22 @@ class MessagingTest {
         assertThat(done.result.summaryTr).contains("yazı alanında")
     }
 
+    @Test
+    fun `a chat that hides its text field is reported and nothing is pressed`() = runTest {
+        // Google Mesajlar (Android 16): sohbet açık, Gönder görünüyor ama yazı alanı ekran okuyucuya verilmiyor.
+        val phone = FakePhone(cmd.text)
+        val port = FakePort().apply {
+            onOpen = {
+                phone.pkg = "com.google.android.apps.messaging"
+                phone.screen = listOf(UiElement(1, "Metin", "Aziz"), UiElement(2, "Düğme", "", hint = "Send SMS", clickable = true))
+            }
+        }
+        val done = MessageFlow(port, phone, clock = { testScheduler.currentTime }, pollMs = 10).run(cmd.copy(app = MessageApp.Sms), KillSwitch()).toList().last() as AgentEvent.Finished
+        assertThat(done.state).isEqualTo(AgentState.Failed)
+        assertThat(done.result.summaryTr).contains("bana göstermiyor")
+        assertThat(phone.performed).isEmpty()
+    }
+
     /** Onay anında [onAsk], sonra onay. */
     private suspend fun MessageFlow.approve(c: FastAction.SendMessage, kill: KillSwitch = KillSwitch(), onAsk: () -> Unit = {}): AgentEvent.Finished {
         val events = mutableListOf<AgentEvent>()

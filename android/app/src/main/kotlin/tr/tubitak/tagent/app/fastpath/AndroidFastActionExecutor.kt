@@ -317,14 +317,16 @@ class AndroidFastActionExecutor(
      * Not uygulamasını yazıyla açar (paylaş Intent'i). Bilinen not uygulamalarından biri kuruluysa
      * doğrudan o açılır; yoksa telefon hangi uygulamayla açılacağını sorar. Yazı panoya da kopyalanır.
      */
-    private fun newNote(text: String): FastOutcome {
+    private suspend fun newNote(text: String): FastOutcome {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         runCatching {
             context.getSystemService(android.content.ClipboardManager::class.java)
                 ?.setPrimaryClip(android.content.ClipData.newPlainText("T-Agent not", text))
         }
         val pm = context.packageManager
-        val pkg = NOTE_APPS.firstOrNull { p -> pm.queryIntentActivities(Intent(send).setPackage(p), 0).isNotEmpty() }
+        fun takesText(p: String) = pm.queryIntentActivities(Intent(send).setPackage(p), 0).isNotEmpty()
+        // Bilinen not uygulamalarından biri yoksa adı "Notlar" / "Notes" olan uygulama.
+        val pkg = NOTE_APPS.firstOrNull(::takesText) ?: installed.find(listOf("Notlar"))?.packageName?.takeIf(::takesText)
         val outcome = if (pkg != null) {
             launch(Intent(send).setPackage(pkg), missing = "Not uygulaması açılamadı.")
         } else {
@@ -476,7 +478,17 @@ class AndroidFastActionExecutor(
     }
 
     private fun launch(intent: Intent, missing: String, note: String? = null): FastOutcome = try {
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Android, yalnızca ek bilgisi (başlık, arama sözü) farklı olan ikinci isteği eskisiyle aynı sayar ve açık kalan
+        // ekranı öne getirir: art arda eklenen ikinci takvim etkinliğinin ekranı hiç açılmıyordu. Her istek ayrı sayılsın.
+        if (intent.extras != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                intent.identifier = java.util.UUID.randomUUID().toString()
+            } else {
+                intent.addFlags(Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+            }
+        }
+        context.startActivity(intent)
         FastOutcome(true, verified = false, detailTr = note)
     } catch (_: ActivityNotFoundException) {
         FastOutcome(false, detailTr = missing)

@@ -78,7 +78,8 @@ def typed(text):
         seen = g.nodes()
         if any(n["text"] == text for n in seen):
             break
-        sh("input keycombination 113 29; input keyevent 67")  # yarım yazıldıysa sil (Ctrl+A, sil)
+        sh("input keyevent KEYCODE_MOVE_END; input keyevent " + "67 " * 60)  # yarım yazıldıysa sil
+        time.sleep(1)
     else:
         raise SystemExit("görev yazılamadı: " + " | ".join(n["text"] for n in seen))
     go = next(n for n in seen if n["text"] == "Başlat")
@@ -113,7 +114,11 @@ def once(name, t, consent_shot=False):
         shot(name)
         proc.wait(limit + 60)
         return None
-    proc.wait(limit + 60)
+    n = 0
+    while proc.poll() is None:
+        time.sleep(1)
+        if t.get("izle") and (n := n + 1) % 6 == 0:
+            shot(f"{name}-ara{n:03d}")
     sec, finished, shown = times()
     time.sleep(t.get("bekle", 3))
     where = g.front()
@@ -126,11 +131,13 @@ def once(name, t, consent_shot=False):
     shot(f"{name}-tagent")
     # T-Agent'ın sonuç kutusu kapandıktan sonra aynı ekran: üstü örtülmeden kanıt.
     sh(t.get("kanit", "input keyevent KEYCODE_BACK"))
-    time.sleep(5)
+    time.sleep(2)
+    sh(f"kill -9 $(pidof {PKG})")  # sonuç kutusu uygulamayla birlikte kapanır
+    time.sleep(3)
     shot(f"{name}-kanit")
     own = re.search(r"· (\d+) saniye", " ".join(says))
     res = {"ad": name, "uygulamadaki_sn": int(own[1]) if own else None, "gorev": t.get("yaz") or t["gorev"], "oldu": bool(ok and finished), "sn": sec, "kanit": proof, "onde": where,
-           "tagent": says, "ekrana_gelen": shown[-3:], "gunluk": log[-1500:]}
+           "tagent": says, "ekrana_gelen": shown[-3:], "gunluk": log[-4000:]}
     print(json.dumps(res, ensure_ascii=False, indent=1), flush=True)
     return res
 
@@ -158,11 +165,11 @@ def alarm():
 
 
 def timer():
-    # Saat uygulaması temizlenmişti ve önden çekildi: bildirimi varsa süren zamanlayıcınındır.
+    # Saat uygulaması temizlenmişti: kurulu bitiş saati ya da bildirimi varsa süren zamanlayıcınındır.
     front = g.front()
     sh("input keyevent KEYCODE_HOME")
     time.sleep(3)
-    raw = sh("dumpsys notification --noredact | grep 'NotificationRecord.*deskclock'")
+    raw = sh("dumpsys alarm | grep -i 'deskclock.*timer' | head -3; dumpsys notification --noredact | grep 'NotificationRecord.*deskclock'")
     return front == CLOCK and "imer" in raw, " ".join(raw.split())[:300]
 
 
@@ -206,7 +213,7 @@ ESKI = {
     "01-hesap-ac": {"gorev": "Hesap makinesini aç", "denetim": app_open("com.android.calculator2"), "once": "pm clear com.android.calculator2"},
     "06-carpma": {"gorev": "Hesap makinesinde 125x8 işlemini yap", "denetim": screen("1,000"), "once": "pm clear com.android.calculator2"},
     "10-takvim": {"gorev": "Takvime cuma günü saat 15'e doktor randevusu ekle", "denetim": calendar,
-                  "once": "content delete --uri content://com.android.calendar/events"},
+                  "once": "content delete --uri 'content://com.android.calendar/events?caller_is_syncadapter=true&account_name=yerel&account_type=LOCAL'"},
 }
 
 
@@ -219,7 +226,7 @@ def main():
     # Buradaki ekran kartı ayarıyla (swangle) Chrome sayfayı çizebiliyor: setup'ın kapattığı hızlandırma açılır.
     sh("echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line")
     # Kullanılan bir telefonda konum sorusu çoktan yanıtlanmıştır: ilk açılış penceresi hava durumunu örtmesin.
-    sh("for p in FINE COARSE; do pm revoke com.google.android.googlequicksearchbox android.permission.ACCESS_${p}_LOCATION; done")
+    sh("for p in FINE COARSE; do P=\"com.google.android.googlequicksearchbox android.permission.ACCESS_${p}_LOCATION\"; pm revoke $P; pm set-permission-flags $P user-set user-fixed; done")
     sh("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS; settings put system screen_off_timeout 1800000")
     sh("pm grant %s android.permission.READ_CONTACTS" % PKG)
     if "Aziz" not in sh("content query --uri content://com.android.contacts/contacts --projection display_name"):
@@ -231,6 +238,8 @@ def main():
     print("rehber:", sh("content query --uri content://com.android.contacts/data/phones --projection display_name:data1"))
     open("olc.sh", "w").write(WATCH)
     subprocess.run(["adb", "push", "olc.sh", "/data/local/tmp/olc.sh"], check=True)
+    only = os.environ.get("SADECE", "").split()
+    tasks = {k: {**v, "izle": bool(only)} for k, v in tasks.items() if not only or k in only}
     results = []
     for i in range(1, n + 1):
         for name, t in tasks.items():
@@ -240,7 +249,7 @@ def main():
     for name in ("05-sms", "08-not", "06-carpma", "10-takvim"):
         if name in tasks:
             once(f"{name}-onay", tasks[name], consent_shot=True)
-    if tasks is YENI:
+    if sys.argv[1] == "yeni" and not only:
         once("05-whatsapp-yok", {"gorev": 'WhatsApp\'tan Aziz adlı kişiye "bu bir test mesajıdır" yaz', "denetim": lambda: (False, "WhatsApp yüklü değil")})
     lines = [f"{'OK ' if r['oldu'] else 'YOK'} {r['ad']} {r['sn']} sn · {r['onde']} · {r['kanit'][:120]} · {' | '.join(r['tagent'])[:200]}" for r in results]
     print("::notice title=Rapor ölçümü::" + "\n".join(lines).replace("%", "%25").replace("\n", "%0A"))
