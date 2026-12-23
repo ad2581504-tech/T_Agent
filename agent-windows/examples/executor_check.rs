@@ -496,11 +496,9 @@ async fn main() {
         .args([
             "-NoProfile",
             "-Command",
-            "$d = \"$env:LOCALAPPDATA\\Deneme\"; mkdir $d -Force | Out-Null; \
-             Copy-Item C:\\Windows\\System32\\charmap.exe \"$d\\denemeharita.exe\"; \
-             $m = \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\"; \
+            "$m = \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\"; \
              $w = New-Object -ComObject WScript.Shell; \
-             $s = $w.CreateShortcut(\"$m\\Deneme Haritam.lnk\"); $s.TargetPath = \"$d\\denemeharita.exe\"; $s.Save(); \
+             $s = $w.CreateShortcut(\"$m\\Deneme Haritam.lnk\"); $s.TargetPath = \"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\"; $s.Save(); \
              $s = $w.CreateShortcut(\"$m\\Yemek Tarifleri.lnk\"); $s.TargetPath = \"$PSHOME\\powershell.exe\"; $s.Save()",
         ])
         .output();
@@ -529,9 +527,7 @@ async fn main() {
     tokio::time::sleep(Duration::from_millis(1500)).await;
     check!(
         "kullanıcının adını söylediği kurulu uygulama açılır",
-        opened
-            && uia::foreground_process_name()
-                .is_some_and(|p| p.to_lowercase().contains("denemeharita"))
+        opened && uia::foreground_process_name().as_deref() == Some("msedge")
     );
     println!("SONUC: {failed} kontrol kaldı");
 }
