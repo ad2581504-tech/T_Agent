@@ -1,0 +1,139 @@
+{
+  "name": "Ogrenci-Gorevleri",
+  "version": "0.1.0",
+  "tasks": [
+    {
+      "id": "o-01",
+      "category": "files",
+      "difficulty": "kolay",
+      "goal": "Masaüstünde \"Torunlar\" adlı bir klasör oluştur",
+      "setup": [],
+      "checks": [
+        {
+          "type": "dir_exists",
+          "path": "%DESKTOP%/Torunlar"
+        }
+      ]
+    },
+    {
+      "id": "o-02",
+      "category": "browser",
+      "difficulty": "kolay",
+      "goal": "Chrome'da \"Orkun Işıtmak\" diye arat",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "chrome"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "chrome",
+          "any_of": [
+            "Orkun Işıtmak - Google'da Ara",
+            "Orkun Işıtmak - Google Search",
+            "Orkun Işıtmak - Google Arama",
+            "Orkun Işıtmak - Arama",
+            "Orkun Işıtmak - Search"
+          ],
+          "case_insensitive": true
+        }
+      ]
+    },
+    {
+      "id": "o-03",
+      "category": "browser",
+      "difficulty": "kolay",
+      "goal": "Chrome'da \"tübitak\" diye arat ve TÜBİTAK'ın resmî sitesine gir",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "chrome"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "chrome",
+          "any_of": [
+            "Araştırma Kurumu - Google Chrome",
+            "TÜBİTAK - Google Chrome"
+          ],
+          "case_insensitive": true
+        }
+      ]
+    },
+    {
+      "id": "o-04",
+      "category": "browser",
+      "difficulty": "kolay",
+      "goal": "Chrome'da \"e-Devlet\" diye arat",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "chrome"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "chrome",
+          "any_of": [
+            "e-Devlet - Google'da Ara",
+            "e-Devlet - Google Search",
+            "e-Devlet - Google Arama",
+            "e-Devlet - Arama",
+            "e-Devlet - Search"
+          ],
+          "case_insensitive": true
+        }
+      ]
+    },
+    {
+      "id": "o-05",
+      "category": "browser",
+      "difficulty": "kolay",
+      "goal": "Chrome'da \"Arnavutköy Belediyesi\" diye arat ve resmî sitesini aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "chrome"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "chrome",
+          "any_of": [
+            "Belediyesi - Google Chrome",
+            "Belediye Başkanlığı - Google Chrome"
+          ],
+          "case_insensitive": true
+        }
+      ]
+    },
+    {
+      "id": "o-06",
+      "category": "files",
+      "difficulty": "kolay",
+      "goal": "Masaüstündeki \"tatil\" adlı görseli aç",
+      "setup": [
+        {
+          "type": "kill_process",
+          "process": "Photos"
+        }
+      ],
+      "checks": [
+        {
+          "type": "app_text_contains",
+          "process": "Photos",
+          "any_of": [
+            "tatil"
+          ],
+          "case_insensitive": true
+        }
+      ]
+    }
+  ]
+}

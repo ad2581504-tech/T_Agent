@@ -1,24 +1,19 @@
 {
-  "label": "h2",
+  "label": "ogrenci",
   "jobs": [
     {
-      "name": "acik-1",
-      "args": "--tasks bench/tr-winbench-h2.json --shots",
+      "name": "tur-1",
+      "args": "--tasks bench/ogrenci-gorevleri.json --shots",
       "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
     },
     {
-      "name": "kapali-1",
-      "args": "--tasks bench/tr-winbench-h2.json --shots --no-verify",
+      "name": "tur-2",
+      "args": "--tasks bench/ogrenci-gorevleri.json --shots",
       "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
     },
     {
-      "name": "kapali-2",
-      "args": "--tasks bench/tr-winbench-h2.json --shots --no-verify",
-      "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
-    },
-    {
-      "name": "acik-2",
-      "args": "--tasks bench/tr-winbench-h2.json --shots",
+      "name": "tur-3",
+      "args": "--tasks bench/ogrenci-gorevleri.json --shots",
       "ref": "c96f6d21958c115f803ad4991dd849d8a0260db5"
     }
   ]

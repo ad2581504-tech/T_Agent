@@ -57,6 +57,19 @@ jobs:
         shell: powershell
         timeout-minutes: 25
         run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log
+      # Öğrencinin görevleri: masaüstünde bir görsel ve ilk açılışı geçilmiş Chrome.
+      - name: Öğrenci görevlerinin hazırlığı
+        if: contains(matrix.job.args, 'ogrenci-gorevleri')
+        shell: powershell
+        run: |
+          Copy-Item (Get-ChildItem C:\Windows\Web\Wallpaper -Recurse -Filter *.jpg | Select-Object -First 1).FullName "$env:USERPROFILE\Desktop\tatil.jpg"
+          $k = "HKLM:\SOFTWARE\Policies\Google\Chrome"; New-Item $k -Force | Out-Null
+          Set-ItemProperty $k BrowserSignin 0 -Type DWord
+          Set-ItemProperty $k DefaultBrowserSettingEnabled 0 -Type DWord
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Google\Chrome\User Data" | Out-Null
+          New-Item -ItemType File -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
+          New-Item -ItemType Directory -Force probe | Out-Null
+          Get-StartApps | Sort-Object Name | Select-Object -ExpandProperty Name | Out-File probe/uygulamalar.txt -Encoding utf8
       - name: Ortam kaydı
         shell: powershell
         continue-on-error: true
