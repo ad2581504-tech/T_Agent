@@ -1,0 +1,66 @@
+name: Android rapor ölçümü
+
+# Telefon deneme listesindeki görevleri emülatörde yapar; süre, sonuç ve ekran görüntülerini taslak sürüme koyar.
+# Yalnızca commit iletisinde [rapor-yokla] ya da [rapor-olcum] geçince çalışır.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ ".github/workflows/android-rapor.yml", ".github/scripts/android-rapor.py" ]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  # Hangi emülatörde hangi uygulama var, Chrome sayfayı çizebiliyor mu?
+  yokla:
+    if: contains(github.event.head_commit.message, '[rapor-yokla]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { ad: g36-swift, api: 36, target: google_apis, gpu: swiftshader_indirect, ek: "-feature -Vulkan", bayrak: "" }
+          - { ad: g36-vulkan, api: 36, target: google_apis, gpu: swiftshader_indirect, ek: "", bayrak: "" }
+          - { ad: g36-swangle, api: 36, target: google_apis, gpu: swangle_indirect, ek: "", bayrak: "" }
+          - { ad: g36-yazilim, api: 36, target: google_apis, gpu: swiftshader_indirect, ek: "-feature -Vulkan", bayrak: "--disable-gpu --disable-features=Vulkan" }
+          - { ad: g34, api: 34, target: google_apis, gpu: swiftshader_indirect, ek: "-feature -Vulkan", bayrak: "" }
+          - { ad: a34, api: 34, target: default, gpu: swiftshader_indirect, ek: "", bayrak: "" }
+          - { ad: a30, api: 30, target: default, gpu: swiftshader_indirect, ek: "", bayrak: "" }
+    steps:
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Yokla
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: ${{ matrix.target }}
+          disable-animations: true
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none ${{ matrix.ek }}
+          script: |
+            echo "UYGULAMALAR ${{ matrix.ad }}: $(adb shell pm list packages | sed 's/package://' | grep -iE 'calc|calendar|note|keep|messag|mms|clock|chrome|browser|weather|quicksearch' | tr -d '\r' | tr '\n' ' ')"
+            adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check ${{ matrix.bayrak }}' > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome" || true
+            adb shell "am start -a android.intent.action.VIEW -d https://tubitak.gov.tr/tr" || true
+            sleep 45
+            adb exec-out screencap -p > ${{ matrix.ad }}.png
+            echo "ONDE ${{ matrix.ad }}: $(adb shell dumpsys activity activities | grep -m1 -iE 'topResumedActivity|mResumedActivity')"
+            adb logcat -d | grep -E "FATAL|Fatal signal|CRASH" | head -5 || true
+      - name: Görüntüyü taslak sürüme koy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view onizleme-android-rapor -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create onizleme-android-rapor -R "$GITHUB_REPOSITORY" --draft --title "Android rapor görüntüleri (taslak)" --notes "Emülatör ekran görüntüleri" || true
+          sleep $((RANDOM % 15))
+          gh release upload onizleme-android-rapor -R "$GITHUB_REPOSITORY" --clobber ${{ matrix.ad }}.png
+      - name: Fossify Notes sürümü var mı
+        if: matrix.ad == 'a30'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release view -R FossifyOrg/Notes --json tagName,assets --jq '.tagName, (.assets[]|.name+" "+(.digest//""))'
