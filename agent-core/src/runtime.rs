@@ -1841,6 +1841,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             session.start(goal);
             note
         } else {
+            session.forget_notes();
             format!("YENİ İSTEK: {goal}\n{note}")
         };
 
@@ -2018,7 +2019,11 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         text: reply.say.clone(),
                     });
                 }
-                session.remember(&reply.note);
+                // Not her turda modele döner: ekran metni gibi maskelenir,
+                // talimat taşıyorsa hiç saklanmaz.
+                if !self.guard.scan_text(&reply.note).blocked {
+                    session.remember(&crate::redaction::mask_text(&reply.note));
+                }
                 look = reply.look;
                 // Kısa şemada "bitti" demeyen eylemsiz yanıt iş yapmaz; görev
                 // bitmiş sayılmaz, döngüde de bırakılmaz.
@@ -2226,7 +2231,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                             // Silinen öğe listeden kalkar; model bunu "dosya
                             // yok, silinemedi" sanıp geri almasın.
                             if matches!(&step.action, Action::PressKeys { keys }
-                                if app.eq_ignore_ascii_case("explorer")
+                                if step.risk == RiskLevel::High
+                                    && app.eq_ignore_ascii_case("explorer")
                                     && crate::risk::deletes(keys, "explorer"))
                             {
                                 result.push_str(
@@ -2235,10 +2241,7 @@ tamam, geri alma",
                                 );
                             }
                             results.push(result);
-                            if is_keyboard
-                                && (detail.contains(dive::TEXT_NOT_SEEN)
-                                    || detail.contains(dive::WINDOW_NOT_FRONT))
-                            {
+                            if is_keyboard && detail.contains(dive::TEXT_NOT_SEEN) {
                                 all_ok = false;
                                 results.push(
                                     "NOT: kalan adımlar uygulanmadı; önce ekrana bak.".into(),

@@ -40,8 +40,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetAncestor, GetCursorPos, GetForegroundWindow, SetCursorPos, SetForegroundWindow,
-    WindowFromPoint, GA_ROOT,
+    GetAncestor, GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId, SetCursorPos,
+    SetForegroundWindow, WindowFromPoint, GA_ROOT,
 };
 
 #[cfg(feature = "uwp-injector")]
@@ -449,27 +449,47 @@ impl Drop for ClickThrough {
 }
 
 /// Tıklanan noktadaki üst düzey pencere ön planda değilse ön plana alır.
-/// Döndürdüğü metin geçmişe yazılır (boşsa sorun yok).
-fn ensure_foreground_at(x: i32, y: i32) -> Option<String> {
+/// Dönen metin geçmişe yazılır (boşsa sorun yok). Öne başka bir uygulama
+/// geçtiyse ve pencere geri alınamıyorsa `Err`: tuşlar oraya giderdi.
+fn ensure_foreground_at(x: i32, y: i32) -> std::result::Result<Option<String>, String> {
     unsafe {
         let target = WindowFromPoint(POINT { x, y });
         if target.is_invalid() {
-            return None;
+            return Ok(None);
         }
         let root = GetAncestor(target, GA_ROOT);
         let fg = GetForegroundWindow();
-        if root.is_invalid() || root == fg {
-            return None;
+        // Görev çubuğundan açılan uygulama öndedir; çubuğa yazılmaz.
+        if root.is_invalid()
+            || root == fg
+            || matches!(
+                uia::window_class(root).as_str(),
+                "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
+            )
+        {
+            return Ok(None);
         }
         if uia::bring_to_front(root) {
             tracing::debug!("yazma öncesi tıklanan pencere ön plana alındı");
-            Some("tıklanan pencere ön planda değildi, ön plana alındı".into())
+            Ok(Some(
+                "tıklanan pencere ön planda değildi, ön plana alındı".into(),
+            ))
         } else {
             tracing::warn!("tıklanan pencere ön plana alınamadı");
-            Some(format!(
-                "UYARI: {} ve ön plana alınamadı",
-                agent_core::dive::WINDOW_NOT_FRONT
-            ))
+            let pid = |h| {
+                let mut pid = 0u32;
+                GetWindowThreadProcessId(h, Some(&mut pid));
+                pid
+            };
+            // Tıklama aynı uygulamanın iletişim kutusunu açmış olabilir.
+            if pid(root) == pid(fg) {
+                return Ok(None);
+            }
+            Err(
+                "öne başka bir pencere geçti ve tıklanan pencere geri alınamadı; hiçbir \
+tuş gönderilmedi. Önce ekrana bak"
+                    .into(),
+            )
         }
     }
 }
@@ -936,9 +956,18 @@ impl ActionExecutor for WindowsExecutor {
                 // Tıklamanın hemen ardından yazılıyorsa, tıklanan pencere ön
                 // planda olmalı (aksi halde tuşlar başka pencereye gider).
                 if let Some((cx, cy)) = self.take_last_click() {
-                    if let Some(n) = ensure_foreground_at(cx, cy) {
-                        notes.push(n);
-                        tokio::time::sleep(Duration::from_millis(120)).await;
+                    match ensure_foreground_at(cx, cy) {
+                        Ok(None) => {}
+                        Ok(Some(n)) => {
+                            notes.push(n);
+                            tokio::time::sleep(Duration::from_millis(120)).await;
+                        }
+                        Err(detail) => {
+                            return Ok(ActionOutcome {
+                                success: false,
+                                detail,
+                            })
+                        }
                     }
                 }
 
@@ -977,6 +1006,7 @@ impl ActionExecutor for WindowsExecutor {
                 }
 
                 let count = text.chars().count();
+                let front = uia::foreground_handle();
                 self.send_text(text, TYPE_GAP_MS).await?;
 
                 // --- yazma doğrulaması ---
@@ -1039,6 +1069,14 @@ hâline döndüğü doğrulanamadı. Alana bak; yalnızca eksik olanı yaz, var 
                             ),
                         });
                     }
+                }
+                // Yazarken öne başka pencere geçtiyse metin oraya gitmiş olabilir.
+                if check == TypeCheck::Unknown
+                    && !text.contains(['\t', '\n'])
+                    && uia::foreground_handle() != front
+                {
+                    notes.push("yazarken öne başka bir pencere geçti".into());
+                    check = TypeCheck::Different;
                 }
                 let seen = || {
                     // Önce maskelenir: ortadan kesilen kart numarası tanınmazdı.
@@ -1130,7 +1168,12 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
                         .iter()
                         .all(|k| matches!(super::key_to_vk(k), Some(vk::LWIN)));
                     if !only_win {
-                        let _ = ensure_foreground_at(cx, cy);
+                        if let Err(detail) = ensure_foreground_at(cx, cy) {
+                            return Ok(ActionOutcome {
+                                success: false,
+                                detail,
+                            });
+                        }
                     }
                 }
                 // Düzenleme tuşları (imleç, seçim, yapıştırma) metin alanına gitmeli.

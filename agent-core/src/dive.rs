@@ -37,10 +37,9 @@ pub const MAX_MEMO: usize = 5;
 /// önek önbelleği her turda kullanır. Ölçüm betiği de aynı dosyayı okur.
 pub const SYSTEM_V2: &str = include_str!("prompts/dive_v2.txt");
 
-/// Yürütücünün "yazı beklenen yere gitmemiş olabilir" uyarıları. Bunlardan
-/// sonra aynı gruptaki adımlar (ör. enter) yanlış pencereye gidebilir.
+/// Yürütücünün "yazı beklenen yere gitmemiş olabilir" uyarısı. Bundan sonra
+/// aynı gruptaki adımlar (ör. enter) yanlış pencereye gidebilir.
 pub const TEXT_NOT_SEEN: &str = "metin birebir görülmedi";
-pub const WINDOW_NOT_FRONT: &str = "tıklanan pencere ön planda değil";
 
 /// Modelin bir turdaki yanıtı.
 #[derive(Debug, Clone, PartialEq)]
@@ -257,7 +256,7 @@ pub fn parse_reply(raw: &str) -> Result<DiveReply, String> {
     if let Some(obj) = objects.iter().find(|o| {
         // Tanınmayan her anahtar bir eylem olabilir; bitti sayılmaz.
         o.as_object().is_some_and(|m| {
-            (m.contains_key("end") || m.contains_key("ok"))
+            ["end", "ok", "note"].iter().any(|k| m.contains_key(*k))
                 && m.keys()
                     .all(|k| matches!(k.as_str(), "end" | "ok" | "msg" | "look" | "note"))
         })
@@ -407,12 +406,25 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         Some(Value::Null) | None => Vec::new(),
         Some(other) => vec![other],
     };
+    let scalar = |v: &Value| -> String {
+        let text = match v {
+            Value::String(s) => s.trim().to_string(),
+            Value::Null => String::new(),
+            other => other.to_string(),
+        };
+        text.chars().take(200).collect()
+    };
     let mut look = truthy(obj.get("look"));
+    let mut note = obj.get("note").map(scalar).unwrap_or_default();
     let mut calls = Vec::new();
     for item in items {
         let o = item.as_object().ok_or("a: eylem nesne değil")?;
         if o.contains_key("look") {
             look = true;
+            continue;
+        }
+        if let (1, Some(v)) = (o.len(), o.get("note")) {
+            note = scalar(v);
             continue;
         }
         let (name, arg) = o
@@ -483,11 +495,14 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
     // (kalanını model bir sonraki turda ekranı görerek verir).
     let truncated = calls.len() > SHORT_MAX_CALLS;
     calls.truncate(SHORT_MAX_CALLS);
-    let short = |key: &str| -> String {
-        let text = obj.get(key).and_then(Value::as_str).unwrap_or_default();
-        text.trim().chars().take(200).collect()
-    };
-    let say = short("msg");
+    let say: String = obj
+        .get("msg")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .trim()
+        .chars()
+        .take(200)
+        .collect();
     Ok(DiveReply {
         // Açıkça "ok":true denmişse "güncelleme yüklenemedi" bir yanıttır.
         failed: match obj.get("ok") {
@@ -498,7 +513,7 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
         calls,
         end: truthy(obj.get("end")) && !truncated,
         look,
-        note: short("note"),
+        note,
     })
 }
 
@@ -808,21 +823,34 @@ fn expand(name: &str, args: &Value) -> Result<Vec<DiveStep>, String> {
 }
 
 /// Metin gibi yazılmak istenen kısayol: {"type":"ctrl+a"}. Belgeye "ctrl+a"
-/// yazılmasın diye tuşa çevrilir; görevde aynen geçiyorsa gerçekten metindir.
+/// yazılmasın diye tuşa çevrilir. Yalnızca zararsız düzenleme tuşları; görev
+/// kısayollardan söz ediyorsa gerçekten metindir.
 pub fn shortcut_in_text(text: &str, goal: &str) -> Option<Vec<String>> {
-    let t = text.trim().to_lowercase();
-    if fold(goal).contains(&fold(&t)) {
-        return None;
-    }
-    let parts: Vec<String> = t.split('+').map(|p| p.trim().to_string()).collect();
-    let (last, held) = parts.split_last()?;
-    let combo = !held.is_empty()
-        && held
-            .iter()
-            .all(|p| matches!(p.as_str(), "ctrl" | "alt" | "shift" | "win"))
-        && !last.is_empty()
-        && last.chars().all(|c| c.is_ascii_alphanumeric());
-    (combo || t == "esc").then_some(parts)
+    const SAFE: [&str; 10] = [
+        "esc",
+        "ctrl+a",
+        "ctrl+c",
+        "ctrl+v",
+        "ctrl+s",
+        "ctrl+f",
+        "ctrl+h",
+        "ctrl+l",
+        "ctrl+end",
+        "ctrl+home",
+    ];
+    let chord: String = text
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .concat();
+    let goal = fold(goal);
+    let about_keys = goal.contains("ctrl")
+        || goal.contains("kisayol")
+        || goal
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| w == "esc" || w.starts_with("tuş"));
+    (!about_keys && SAFE.contains(&chord.as_str()))
+        .then(|| chord.split('+').map(String::from).collect())
 }
 
 /// Türkçe büyük/küçük harf ve noktalı/noktasız i farkını yok sayan biçim.
@@ -919,6 +947,11 @@ impl DiveSession {
             None => ChatMessage::user(text),
         });
         out
+    }
+
+    /// Yeni istekte eski görevin notları (sayılar) güncel sanılmasın.
+    pub fn forget_notes(&mut self) {
+        self.memo.clear();
     }
 
     /// Modelin notunu görev boyunca saklar (en son [`MAX_MEMO`] tanesi).
@@ -1215,11 +1248,20 @@ mod tests {
         for i in 0..8 {
             s.record(&format!("SONUÇ {i}"), "{}");
         }
-        let last = s.request("SONUÇ", "EKRAN", None).pop().unwrap().text();
-        assert!(
-            last.starts_with("NOTLARIN: sayılar 1000 ve 234\n"),
-            "{last}"
-        );
+        let last = |s: &DiveSession| s.request("SONUÇ", "EKRAN", None).pop().unwrap().text();
+        assert!(last(&s).starts_with("NOTLARIN: sayılar 1000 ve 234\n"));
+        s.forget_notes();
+        assert!(!last(&s).contains("NOTLARIN"));
+        // Küçük modelin farklı yazımları yanıtı bozmaz, notu da kaybettirmez.
+        for (raw, note, calls) in [
+            (r#"{"a":[{"click":5},{"note":"12 ve 30"}]}"#, "12 ve 30", 1),
+            (r#"{"note":1250}"#, "1250", 0),
+            (r#"{"note":"x","look":1}"#, "x", 0),
+            (r#"{"click":5,"note":"12"}"#, "12", 1),
+        ] {
+            let r = parse_reply(raw).unwrap();
+            assert_eq!((r.note.as_str(), r.calls.len()), (note, calls), "{raw}");
+        }
         assert!(
             !parse_reply(r#"{"note":"x","end":true,"msg":"Bitti"}"#)
                 .unwrap()
@@ -1231,12 +1273,14 @@ mod tests {
     fn shortcut_written_as_text_becomes_a_key() {
         let keys = |t: &str| shortcut_in_text(t, "dosyayı kopyala").map(|k| k.join("+"));
         assert_eq!(keys("ctrl+a").as_deref(), Some("ctrl+a"));
-        assert_eq!(keys("Ctrl + Shift + S").as_deref(), Some("ctrl+shift+s"));
+        assert_eq!(keys("Ctrl + End").as_deref(), Some("ctrl+end"));
         assert_eq!(keys("esc").as_deref(), Some("esc"));
-        for t in ["a+b", "12+3", "ctrl+", "ctrl", "ctrl+c kopyalar", "", "+"] {
+        for t in ["a+b", "Alt+F4", "Win+11", "ctrl+d", "ctrl+c kopyalar", ""] {
             assert_eq!(keys(t), None, "{t}");
         }
-        assert_eq!(shortcut_in_text("ctrl+c", "nota \"Ctrl+C\" yaz"), None);
+        for goal in ["nota ctrl + c yaz", "Kopyalama kısayolunu yaz", "ESC yaz"] {
+            assert_eq!(shortcut_in_text("Ctrl+C", goal), None, "{goal}");
+        }
     }
 
     #[test]

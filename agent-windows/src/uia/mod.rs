@@ -624,7 +624,7 @@ pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
     }
 }
 
-fn window_class(hwnd: windows::Win32::Foundation::HWND) -> String {
+pub fn window_class(hwnd: windows::Win32::Foundation::HWND) -> String {
     let mut buf = [0u16; 64];
     // SAFETY: arabellek çağrı boyunca geçerli.
     let n = unsafe { windows::Win32::UI::WindowsAndMessaging::GetClassNameW(hwnd, &mut buf) };

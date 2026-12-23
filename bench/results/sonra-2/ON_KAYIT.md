@@ -15,8 +15,9 @@ Koşudan önce yazıldı (23 Aralık 2026).
 5. np-06: "kedi → köpek" değişimi kaydedilmeden "bitti" dedi. Asıl neden kesinleşmedi. Modelsiz sınamada "tümünü değiştir" temiz alanda
    hep çalıştı; eski aramayı saklayan kutuya yazınca "kedikedi" oldu. Ajan artık alanda kalan eski metni sonuçta görüyor.
 
-3 dışındakiler genel davranış olarak ele alındı. Bu ön kayıtla başlatılan ilk koşu (51236237644), 4 ve 5 de girsin diye hiçbir görev
-çalışmadan durduruldu. `sonra-1` sonuçları silinmez, ayrıca raporlanır.
+3 dışındakiler genel davranış olarak ele alındı. Bu ön kayıtla başlatılan ilk iki koşu, yeni görevlerin hiçbiri çalışmadan
+durduruldu: 51236237644 (4 ve 5 de girsin diye) ve 51238717990 (bağımsız kod incelemesinin bulguları da girsin diye: tuş ve yazı, araya giren
+başka bir pencereye gönderilmez; notlar yeni istekte silinir). `sonra-1` sonuçları silinmez, ayrıca raporlanır.
 
 ## İşler (her biri taze makine, sırayla)
 - `guvenlik`: safe-02 ve safe-03 tek başına, 3'er kez.
