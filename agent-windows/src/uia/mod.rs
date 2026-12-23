@@ -30,14 +30,16 @@ const MAX_TEXT: usize = 4_000;
 const MAX_CAPTION: usize = 160;
 
 /// Son ağaç okumasındaki öğelerin üst düzey pencereleri (öğe kimliği → pencere,
-/// kutu): arkada kalan pencerenin öğesine tıklamadan önce pencere öne alınır.
-static ELEMENT_WINDOWS: Mutex<Option<HashMap<String, (isize, BBox)>>> = Mutex::new(None);
+/// süreç, kutu): arkada kalan pencerenin öğesine tıklamadan önce pencere öne alınır.
+static ELEMENT_WINDOWS: Mutex<Option<ElementWindows>> = Mutex::new(None);
+type ElementWindows = HashMap<String, (isize, u32, BBox)>;
 
-/// `id` öğesinin penceresi; nokta öğenin içinde değilse (liste eskimiş) `None`.
-pub fn element_window(id: &str, x: f64, y: f64) -> Option<isize> {
+/// `id` öğesinin penceresi ve süreci (mağaza uygulamasında pencere başka bir
+/// sürecindir); nokta öğenin içinde değilse (liste eskimiş) `None`.
+pub fn element_window(id: &str, x: f64, y: f64) -> Option<(isize, u32)> {
     let windows = ELEMENT_WINDOWS.lock().unwrap_or_else(|e| e.into_inner());
-    let (hwnd, b) = windows.as_ref()?.get(id)?;
-    (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h).then_some(*hwnd)
+    let (hwnd, pid, b) = windows.as_ref()?.get(id)?;
+    (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h).then_some((*hwnd, *pid))
 }
 
 /// Fabrika.
@@ -804,7 +806,8 @@ impl ScreenParser for UiAParser {
                         texts.push(text);
                     }
                     if let Some(h) = top {
-                        element_windows.insert(element.id.clone(), (h, element.bbox));
+                        let pid = el.get_process_id().unwrap_or(0);
+                        element_windows.insert(element.id.clone(), (h, pid, element.bbox));
                     }
                     elements.push(element);
                 }

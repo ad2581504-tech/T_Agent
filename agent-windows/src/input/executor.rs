@@ -40,8 +40,8 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetAncestor, GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId, SetCursorPos,
-    SetForegroundWindow, WindowFromPoint, GA_ROOT,
+    GetAncestor, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowThreadProcessId,
+    SetCursorPos, SetForegroundWindow, WindowFromPoint, GA_ROOT, GWL_STYLE, WS_CAPTION,
 };
 
 #[cfg(feature = "uwp-injector")]
@@ -550,7 +550,7 @@ fn edits_text(keys: &[String]) -> bool {
 }
 
 /// Noktada `window` yerine başka bir pencere mi duruyor?
-fn covered(window: isize, x: f64, y: f64) -> bool {
+fn covered(window: isize, app: u32, x: f64, y: f64) -> bool {
     let target = HWND(window as *mut core::ffi::c_void);
     unsafe {
         let pid = |h| {
@@ -569,11 +569,15 @@ fn covered(window: isize, x: f64, y: f64) -> bool {
             uia::window_class(front).as_str(),
             "ApplicationFrameWindow" | "CabinetWClass"
         );
+        // Başlık çubuğu olmayan pencere açılır liste, menü ya da ipucudur ve
+        // çoğu kez öğenin kendisini taşır; öne alma onu kapatırdı.
+        let captioned = GetWindowLongPtrW(front, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0;
         // Kendi kutumuz tıklama anında geçirgendir.
         !front.is_invalid()
             && front != target
+            && captioned
             && pid(front) != std::process::id()
-            && (pid(front) != pid(target) || separate)
+            && (separate || ![pid(target), app].contains(&pid(front)))
     }
 }
 
@@ -585,15 +589,15 @@ async fn raise_covered(
     x: f64,
     y: f64,
 ) -> std::result::Result<&'static str, String> {
-    let Some(window) = id.and_then(|id| uia::element_window(id, x, y)) else {
+    let Some((window, app)) = id.and_then(|id| uia::element_window(id, x, y)) else {
         return Ok("");
     };
-    if !covered(window, x, y) {
+    if !covered(window, app, x, y) {
         return Ok("");
     }
     uia::bring_to_front(HWND(window as *mut core::ffi::c_void));
     tokio::time::sleep(Duration::from_millis(150)).await;
-    if covered(window, x, y) {
+    if covered(window, app, x, y) {
         return Err(
             "öğe başka bir pencerenin altında ve penceresi öne alınamadı; tıklanmadı. \
 Önce o pencereye geç"

@@ -404,5 +404,31 @@ async fn main() {
     } else {
         check!("arkadaki pencerenin öğesi listede", false);
     }
+    // 10) Mağaza uygulamasında açılır liste ayrı pencerededir; öğesine tıklanabilmeli.
+    kill("CalculatorApp.exe");
+    act!(open("calculator"));
+    let find = |id: &str| {
+        let all = parser.parse(&frame).map(|r| r.elements).unwrap_or_default();
+        let found = all.into_iter().find(|e| {
+            e.app.eq_ignore_ascii_case("calculatorapp")
+                && (e.automation_id == id || e.caption == id)
+        });
+        println!("   {id}: {found:?}");
+        found
+    };
+    let mut ok = true;
+    for id in ["TogglePaneButton", "Temperature", "Units1", "Fahrenheit"] {
+        tokio::time::sleep(Duration::from_millis(1200)).await;
+        ok &= match find(id) {
+            Some(e) => act!(click(&e)),
+            None => false,
+        };
+    }
+    tokio::time::sleep(Duration::from_millis(1000)).await;
+    let unit = find("Units1");
+    check!(
+        "açılır listeden seçilir",
+        ok && unit.is_some_and(|e| format!("{} {}", e.caption, e.text).contains("Fahrenheit"))
+    );
     println!("SONUC: {failed} kontrol kaldı");
 }
