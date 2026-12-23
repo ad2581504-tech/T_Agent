@@ -83,7 +83,8 @@ def typed(text):
         sh("input keyevent KEYCODE_MOVE_END; input keyevent " + "67 " * 60)  # yarım yazıldıysa sil
         time.sleep(1)
     else:
-        raise SystemExit("görev yazılamadı: " + " | ".join(n["text"] for n in seen))
+        print("::error::görev yazılamadı: " + " | ".join(n["text"] for n in seen))
+        sys.exit(1)
     go = next(n for n in seen if n["text"] == "Başlat")
     for _ in range(20):
         time.sleep(1)
