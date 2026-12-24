@@ -294,6 +294,7 @@ async fn main() {
         println!("   tıklanan {:?}, seçili {selected:?}", e.caption);
         // Silme denetimi gerçek dosyayı (uzantısıyla) görmeli.
         let t = std::time::Instant::now();
+        println!("   {:?}", agent_windows::explorer::read_selection());
         let files = ex.selected_files();
         let item = files
             .as_ref()
@@ -331,7 +332,7 @@ async fn main() {
         println!(
             "   masaüstü: önde {:?}, seçili {:?}",
             uia::foreground_process_name(),
-            ex.selected_files()
+            agent_windows::explorer::read_selection()
         );
         act!(keys("win+d"));
         tokio::time::sleep(Duration::from_millis(1000)).await;

@@ -3,7 +3,7 @@ name: Silme denetimi sorusu
 on:
   push:
     branches: [ "claude/**" ]
-    paths: [ "agent-bench/examples/delete_probe.rs", ".github/workflows/silme-denetimi.yml" ]
+    paths: [ "agent-bench/examples/delete_probe.rs", "agent-core/src/delete_check.rs", ".github/workflows/silme-denetimi.yml" ]
 permissions:
   contents: write
 jobs:
