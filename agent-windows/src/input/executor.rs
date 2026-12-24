@@ -867,19 +867,14 @@ impl ActionExecutor for WindowsExecutor {
     }
 
     fn focused(&self) -> Option<ScreenElement> {
-        // Tuş basılırken odak T-Agent'tan geri alınacak; risk denetimi de
-        // o pencerenin öğesini görmeli. Alınamadıysa odak bilinmiyor sayılır.
-        if self.keep_focus_off_self(true) {
-            std::thread::sleep(Duration::from_millis(80));
-            if self.keep_focus_off_self(false) {
-                return None;
-            }
-        }
-        uia::focused_element()
+        self.focus_target().then(uia::focused_element).flatten()
     }
 
     fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
-        crate::explorer::selected_files()
+        // Kullanıcı onay verince öne T-Agent geçmiş olabilir.
+        self.focus_target()
+            .then(crate::explorer::selected_files)
+            .flatten()
     }
 
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
@@ -1512,6 +1507,16 @@ içeriği okunamadığı için {}, ekrandan kontrol et{extra}",
 }
 
 impl WindowsExecutor {
+    /// Tuş basılırken odak T-Agent'tan geri alınacak; risk ve silme denetimi
+    /// de o pencereyi görmeli. Odak alınamadıysa `false`.
+    fn focus_target(&self) -> bool {
+        if !self.keep_focus_off_self(true) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(80));
+        !self.keep_focus_off_self(false)
+    }
+
     /// Ön plandaki pencere T-Agent'ın kendisiyse (ana pencere ya da yüzen
     /// kutu) ve klavye eylemi geliyorsa odağı ajanın son çalıştığı pencereye
     /// geri verir; değilse o pencereyi hatırlar. Öndeki pencere T-Agent
