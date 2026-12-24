@@ -2292,7 +2292,11 @@ tam yazıldıysa yalnızca enter'a bas, eksikse düzelt."
                                 Action::Click { .. } | Action::DoubleClick { .. }
                             );
                             if last_was_click {
-                                clicked = Some(clicked_name(&step.action, &obs));
+                                clicked = Some(
+                                    clicked_item(&step.action, &obs)
+                                        .map(|e| e.caption.clone())
+                                        .unwrap_or_default(),
+                                );
                             }
                             let mut result = format!("{} → tamam: {detail}", ds.intent());
                             // Silinen öğe listeden kalkar; model bunu "dosya
@@ -2322,6 +2326,15 @@ tamam, geri alma",
                                 Action::PressKeys { keys } => {
                                     step.risk == RiskLevel::High
                                         || (explorer && crate::risk::pastes(keys))
+                                }
+                                // Gezgin'de tek tık dosyayı yalnızca seçer; "sil-beni.txt"
+                                // adı riskli görünse de liste kaymaz.
+                                Action::Click { .. }
+                                    if explorer
+                                        && clicked_item(&step.action, &obs)
+                                            .is_some_and(|e| e.role == ElementRole::ListItem) =>
+                                {
+                                    false
                                 }
                                 Action::Click { .. } | Action::DoubleClick { .. } => {
                                     step.risk == RiskLevel::High
@@ -3206,17 +3219,15 @@ impl RepeatGuard {
     }
 }
 
-/// Tıklanan öğenin ekran listesindeki adı; konumla tıklandıysa boş.
-fn clicked_name(action: &Action, obs: &TurnObservation) -> String {
+/// Tıklanan öğenin ekran listesindeki kaydı; konumla tıklandıysa yok.
+fn clicked_item<'a>(action: &Action, obs: &'a TurnObservation) -> Option<&'a ScreenElement> {
     let (Action::Click { element_id, .. } | Action::DoubleClick { element_id, .. }) = action else {
-        return String::new();
+        return None;
     };
     obs.parsed
         .elements
         .iter()
         .find(|e| Some(&e.id) == element_id.as_ref())
-        .map(|e| e.caption.clone())
-        .unwrap_or_default()
 }
 
 /// Eylemin ekran üzerindeki hedef noktası (fare eylemleri).
@@ -3447,11 +3458,14 @@ mod tests {
     #[derive(Default)]
     struct FakeParser {
         values: Mutex<Vec<String>>,
+        /// Arama kutusu yerine Gezgin'deki bu dosya görünür.
+        file: Option<&'static str>,
     }
     impl FakeParser {
         fn with_values(values: &[&str]) -> Self {
             Self {
                 values: Mutex::new(values.iter().map(|v| v.to_string()).collect()),
+                file: None,
             }
         }
         fn next_value(&self) -> String {
@@ -3470,8 +3484,10 @@ mod tests {
                 elements: vec![ScreenElement {
                     id: "el-1".into(),
                     bbox: BBox::new(1000.0, 400.0, 200.0, 60.0),
-                    role: ElementRole::Edit,
-                    caption: "Arama".into(),
+                    role: self
+                        .file
+                        .map_or(ElementRole::Edit, |_| ElementRole::ListItem),
+                    caption: self.file.unwrap_or("Arama").into(),
                     confidence: 0.9,
                     text: value.clone(),
                     is_password: false,
@@ -4526,10 +4542,19 @@ mod tests {
     /// Verilen yanıtı koşar; her onayı kabul eder. Yapılan eylemleri ve ikinci
     /// isteğin metnini döndürür.
     async fn run_in_explorer(batch: &str, selected: &str) -> (Vec<Action>, String) {
-        let (rt, provider, executor, mut rx) = dive_runtime(vec![
-            batch,
-            r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#,
-        ]);
+        // Adı "sil" ile başlayan dosyaya tıklamak onay ister ama yalnızca seçer.
+        let parser = FakeParser {
+            file: Some("sil-beni.txt"),
+            ..Default::default()
+        };
+        let (rt, provider, executor, _o, mut rx) = runtime_with(
+            vec![batch, r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#],
+            parser,
+        );
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            ..rt.settings()
+        });
         *executor.foreground.lock().unwrap() = Some("explorer".into());
         *executor.focus.lock().unwrap() = Some(ScreenElement {
             id: "odak".into(),
@@ -4567,7 +4592,7 @@ mod tests {
     async fn a_delete_ends_the_batch_because_the_list_moves() {
         let (actions, next) = run_in_explorer(
             r#"{"a":[{"click":1},{"key":"delete"},{"wait":1},{"click":1},{"key":"delete"}],"end":true}"#,
-            "Arama",
+            "sil-beni.txt",
         )
         .await;
         assert!(
@@ -4603,7 +4628,7 @@ mod tests {
             (r#"{"a":[{"mkdir":"Belgeler/a"},{"click":1}]}"#, 1),
             (r#"{"a":[{"key":"ctrl+v"},{"key":"enter"}]}"#, 1),
         ] {
-            let (actions, next) = run_in_explorer(batch, "Arama").await;
+            let (actions, next) = run_in_explorer(batch, "sil-beni.txt").await;
             assert_eq!(actions.len(), kept, "{actions:?}");
             assert!(next.contains("kalan adımlar uygulanmadı"), "{next}");
         }

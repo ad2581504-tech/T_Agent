@@ -1,13 +1,9 @@
 {
-  "label": "silme-kontrol",
+  "label": "silme-kontrol-2",
   "jobs": [
     {
-      "name": "fs05",
-      "args": "--tasks bench/tr-winbench-yeni.json --only y-fs-05 --repeat 6"
-    },
-    {
       "name": "silme",
-      "args": "--tasks bench/silme-kontrol.json --repeat 3"
+      "args": "--tasks bench/silme-kontrol-2.json"
     },
     {
       "name": "tam-1",
