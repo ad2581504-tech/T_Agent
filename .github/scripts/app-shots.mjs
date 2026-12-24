@@ -36,7 +36,19 @@ const PC = [
   ['vscode-1', 'VS Code\'u aç'],
   ['vscode-2', 'VS Code\'u aç'],
 ];
-const TASKS = process.env.SET === 'pc' ? PC : DEMO;
+// Silme onayı: onay kutusu gerçek adı ve boyutu gösteriyor mu, T-Agent öne
+// geçmişken onaylanan silme yine yapılıyor mu? Yalnızca hata ayıklama.
+const desk = process.env.USERPROFILE + '\\Desktop';
+mkdirSync(DIR + '\\Defter', { recursive: true });
+for (const [name, text] of [['eski-not.txt', 'geçen yılın notu'], ['not.txt', 'bu yılın notu'], ['kalan.txt', 'dursun']])
+  writeFileSync(`${DIR}\\Defter\\${name}`, text);
+writeFileSync(desk + '\\deneme-notu.txt', 'silinecek');
+const SILME = [
+  ['silme-1', `${DIR}\\Defter klasöründeki eski-not.txt dosyasını sil`],
+  ['silme-2', `${DIR}\\Defter klasöründeki not.txt dosyasını sil, kalan.txt dursun`],
+  ['silme-3', 'Masaüstündeki deneme-notu.txt dosyasını sil'],
+];
+const TASKS = { pc: PC, silme: SILME }[process.env.SET] ?? DEMO;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (s) => { console.log(s); appendFileSync(OUT + '/sonuc.txt', s + '\n'); };
@@ -91,7 +103,15 @@ for (const [id, goal] of TASKS) {
     }
     for (const p of ctx.pages()) {
       const ok = p.getByRole('button', { name: /^(Onayla|İzin ver)$/ });
-      if (await ok.count().catch(() => 0)) { consents.push(s.toFixed(1)); await ok.first().click({ timeout: 2000 }).catch(() => {}); }
+      if (await ok.count().catch(() => 0)) {
+        if (process.env.SET === 'silme') {
+          // Gerçek tıklamada T-Agent öne geçer; CDP tıklaması bunu yapmaz.
+          const front = await ps(`Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr h, out int p);' -Name W -Namespace U; $a=Get-Process | ? { $_.Path -match 'Kullan' -and $_.MainWindowHandle -ne 0 } | select -First 1; $null=(New-Object -ComObject WScript.Shell).AppActivate($a.Id); Start-Sleep -Milliseconds 400; $p=0; $null=[U.W]::GetWindowThreadProcessId([U.W]::GetForegroundWindow(),[ref]$p); (Get-Process -Id $p).ProcessName`);
+          log(`  onay sırasında önde: ${String(front).trim()}`);
+          log('  onay metni: ' + (await p.locator('body').innerText()).split('\n').filter((l) => /ilinecek|okunamadı|Odaktaki/.test(l)).join(' / '));
+          await desktop(`${id}-onay${consents.length + 1}`);
+        }
+        consents.push(s.toFixed(1)); await ok.first().click({ timeout: 2000 }).catch(() => {}); }
     }
     await sleep(100);
   }
@@ -111,6 +131,7 @@ for (const [id, goal] of TASKS) {
   writeFileSync(`${OUT}/${id}-adimlar.txt`, await page.locator('body').innerText());
   await page.screenshot({ path: `${OUT}/${id}-4-pencere.png` }).catch(() => {});
 }
+log('Masaüstü notu duruyor mu: ' + (await ps(`Test-Path '${desk}\\deneme-notu.txt'`)).trim());
 log('Dosyalar: ' + (await ps(`Get-ChildItem ${DIR} -Recurse | ForEach-Object { $_.FullName; if (-not $_.PSIsContainer) { '   ' + ((Get-Content $_.FullName -Encoding UTF8) -join ' / ') } }`)));
 for (const f of ['audit.jsonl', 'makrolar.json']) {
   try { copyFileSync(`${process.env.APPDATA}\\com.tubitak.bilgisayar-kullanicisi\\${f}`, `${OUT}/${f}`); } catch (e) { log(`${f}: ${e.code}`); }

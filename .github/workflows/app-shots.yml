@@ -12,9 +12,9 @@ permissions:
 env:
   TAG: windows-v0.12.1
   # Boş değilse MSI, yayından değil bu "Windows MSI" koşusundan alınır.
-  MSI_RUN: "51403624751"
-  SET: pc
-  OUT_DIR: bench/results/uygulama-pc
+  MSI_RUN: "51504597584"
+  SET: silme
+  OUT_DIR: bench/results/uygulama-silme
 jobs:
   shots:
     runs-on: windows-11-arm
