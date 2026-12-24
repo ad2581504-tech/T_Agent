@@ -324,18 +324,6 @@ async fn main() {
         println!("   hepsi {all:?}, yeni sekmede {other_tab:?}");
         check!("çoklu seçim okunur", all == Some(2));
         check!("arka sekmenin seçimi sayılmaz", other_tab != Some(2));
-        // Masaüstü: en az bir simge seçilip okunur.
-        act!(keys("win+d"));
-        tokio::time::sleep(Duration::from_millis(1200)).await;
-        act!(keys("ctrl+a"));
-        tokio::time::sleep(Duration::from_millis(400)).await;
-        println!(
-            "   masaüstü: önde {:?}, seçili {:?}",
-            uia::foreground_process_name(),
-            agent_windows::explorer::read_selection()
-        );
-        act!(keys("win+d"));
-        tokio::time::sleep(Duration::from_millis(1000)).await;
     } else {
         for e in rows.iter().filter(|e| e.caption.contains("deneme")) {
             println!("   {} {:?} {:?}", e.app, e.role, e.caption);
