@@ -292,10 +292,49 @@ async fn main() {
         tokio::time::sleep(Duration::from_millis(250)).await;
         let selected = ex.focused().map(|f| f.caption);
         println!("   tıklanan {:?}, seçili {selected:?}", e.caption);
+        // Silme denetimi gerçek dosyayı (uzantısıyla) görmeli.
+        let t = std::time::Instant::now();
+        let files = ex.selected_files();
+        let item = files
+            .as_ref()
+            .filter(|f| f.len() == 1)
+            .and_then(|f| agent_core::delete_check::Item::read(&f[0]));
+        println!(
+            "   {} ms seçili dosya {files:?} {item:?}",
+            t.elapsed().as_millis()
+        );
+        check!(
+            "seçili dosyanın gerçek adı ve boyutu okunur",
+            item.is_some_and(|i| i.name == "deneme.txt" && i.bytes > 0)
+        );
         check!(
             "Gezgin'de tıklanan ad seçili ad",
             selected.as_ref() == Some(&e.caption)
         );
+        // İki öğe birden, sonra ikinci sekme: öndeki sekmenin seçimi okunmalı.
+        act!(keys("ctrl+a"));
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let all = ex.selected_files().map(|f| f.len());
+        act!(keys("ctrl+t"));
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        let other_tab = ex.selected_files().map(|f| f.len());
+        act!(keys("ctrl+w"));
+        tokio::time::sleep(Duration::from_millis(800)).await;
+        println!("   hepsi {all:?}, yeni sekmede {other_tab:?}");
+        check!("çoklu seçim okunur", all == Some(2));
+        check!("arka sekmenin seçimi sayılmaz", other_tab != Some(2));
+        // Masaüstü: en az bir simge seçilip okunur.
+        act!(keys("win+d"));
+        tokio::time::sleep(Duration::from_millis(1200)).await;
+        act!(keys("ctrl+a"));
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        println!(
+            "   masaüstü: önde {:?}, seçili {:?}",
+            uia::foreground_process_name(),
+            ex.selected_files()
+        );
+        act!(keys("win+d"));
+        tokio::time::sleep(Duration::from_millis(1000)).await;
     } else {
         for e in rows.iter().filter(|e| e.caption.contains("deneme")) {
             println!("   {} {:?} {:?}", e.app, e.role, e.caption);

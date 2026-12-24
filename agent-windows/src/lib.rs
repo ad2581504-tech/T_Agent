@@ -4,6 +4,7 @@
 //! |---------|--------|
 //! | capture | DXGI Desktop Duplication (birincil) + GDI BitBlt (yedek) |
 //! | uia     | UI Automation eleman ağacı → `ScreenParser` |
+//! | explorer | Dosya Gezgini'nde seçili öğelerin gerçek yolları (silme denetimi) |
 //! | input   | UWP `InputInjector` + `SendInput` yedeği → `ActionExecutor` |
 //! | overlay | Yapay zekâ imleci: `WS_EX_LAYERED` pencere + tiny-skia 125 Hz render → `OverlayRenderer` |
 //! | secrets | `keyring` → Windows Credential Manager (DPAPI) |
@@ -25,6 +26,8 @@ pub mod input;
 pub mod overlay;
 pub mod secrets;
 
+#[cfg(windows)]
+pub mod explorer;
 #[cfg(windows)]
 pub mod uia;
 

@@ -878,6 +878,10 @@ impl ActionExecutor for WindowsExecutor {
         uia::focused_element()
     }
 
+    fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
+        crate::explorer::selected_files()
+    }
+
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
         self.check_kill()?;
         self.keep_focus_off_self(matches!(

@@ -37,4 +37,10 @@ pub trait ActionExecutor: Send + Sync {
     fn focused(&self) -> Option<ScreenElement> {
         None
     }
+
+    /// Dosya Gezgini'nde seçili öğelerin gerçek yolları; silmeden önce sorulur.
+    /// Okunamıyorsa `None`.
+    fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
+        None
+    }
 }

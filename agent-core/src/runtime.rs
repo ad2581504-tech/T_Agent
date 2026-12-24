@@ -361,6 +361,8 @@ pub struct AgentRuntime {
     last_observation: Mutex<Option<ScreenParseResult>>,
     /// "Bu uygulama için her zaman izin ver" listesi (oturum içi).
     always_allowed_apps: Mutex<HashSet<String>>,
+    /// Bu sohbette kullanıcının kendi cümleleri; silme denetimi buna bakar.
+    user_words: Mutex<Vec<String>>,
     pending: Mutex<HashMap<String, oneshot::Sender<ConsentDecision>>>,
     /// Bir görev çalışıyor mu? (aynı anda tek görev)
     running: AtomicBool,
@@ -516,6 +518,7 @@ impl AgentRuntime {
             settings: RwLock::new(settings),
             last_observation: Mutex::new(None),
             always_allowed_apps: Mutex::new(HashSet::new()),
+            user_words: Mutex::new(Vec::new()),
             pending: Mutex::new(HashMap::new()),
             running: AtomicBool::new(false),
             last_cursor: Mutex::new(None),
@@ -1517,6 +1520,12 @@ tıklayıp tekrar deneyin.",
             return Err(AgentError::Killed);
         }
         self.executor.new_request(goal);
+        if let Ok(mut w) = self.user_words.lock() {
+            if fresh {
+                w.clear();
+            }
+            w.push(goal.to_string());
+        }
         let mut note = String::new();
         // Basit, önceden tanımlı komutlar modele sorulmadan uygulanır: API
         // anahtarı, ekran görüntüsü ve NVIDIA erişimi gerekmez. Jeton
@@ -1895,6 +1904,9 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     // Ek istek de kullanıcının kendi sözüdür.
                     self.executor.new_request(&format!("{goal}\n{text}"));
                     pending.push_str(&format!("\nKULLANICI EKLEDİ: {text}"));
+                    if let Ok(mut w) = self.user_words.lock() {
+                        w.push(text);
+                    }
                 }
 
                 // --- gözlem: yalnızca ekran görüntüsü modele gider ---
@@ -2672,6 +2684,110 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
         (selected.trim().is_empty() || selected.trim() != want.trim()).then_some(selected)
     }
 
+    /// Eylem Dosya Gezgini'nde (ya da masaüstünde) seçili öğeleri siler mi?
+    fn deleting(
+        &self,
+        action: &Action,
+        target: Option<&ScreenElement>,
+        focused: Option<&ScreenElement>,
+        risk: RiskLevel,
+    ) -> bool {
+        let explorer = |app: &str| app.eq_ignore_ascii_case("explorer");
+        match action {
+            Action::PressKeys { keys } => {
+                risk == RiskLevel::High
+                    && crate::risk::deletes(keys, "explorer")
+                    && match focused {
+                        Some(f) => explorer(&f.app),
+                        None => self.executor.foreground_app().is_some_and(|a| explorer(&a)),
+                    }
+            }
+            Action::Click { .. } | Action::DoubleClick { .. } => {
+                target.is_some_and(|t| explorer(&t.app) && crate::risk::delete_button(t))
+            }
+            _ => false,
+        }
+    }
+
+    /// Silinecek öğeleri dosya sisteminden okuyup isteğe uyduğunu ayrı bir
+    /// model çağrısıyla denetler. `Ok`: onay kutusuna eklenecek satır; `Err`:
+    /// silmenin neden yapılmadığı.
+    async fn check_delete(
+        &self,
+        selection: Option<&[std::path::PathBuf]>,
+        seen: &str,
+    ) -> Result<std::result::Result<String, String>> {
+        use crate::delete_check::{self, Item};
+        let words = self.user_words.lock().map(|w| w.join("\n"));
+        let words = words.unwrap_or_default();
+        // Biri bile okunamazsa eksik liste gösterilmez.
+        let items: Vec<Item> = selection
+            .and_then(|s| s.iter().map(|p| Item::read(p)).collect())
+            .unwrap_or_default();
+        if let Some(full) = delete_check::not_empty(&words, &items) {
+            self.audit_delete("blocked", "istek boş öğeleri söylüyor, seçili öğe dolu");
+            return Ok(Err(format!(
+                "{} boş değil; istek yalnızca boş olanları söylüyor",
+                full.describe_tr()
+            )));
+        }
+        self.budget.check()?;
+        let model = self.settings().model;
+        let folder = selection.and_then(|s| s.first()?.parent());
+        let request = delete_check::request(&model, &words, folder, &items, seen);
+        let (raw, usage) = match crate::verifier::ask(&*self.provider, request).await {
+            Ok(r) => r,
+            Err(e) => {
+                self.audit_delete("error", &e.to_string());
+                return Ok(Err("silme denetimi yanıt vermedi".into()));
+            }
+        };
+        self.record_usage(&model, &usage);
+        if let Err(why) = delete_check::verdict(&raw) {
+            self.audit_delete("blocked", &why);
+            return Ok(Err(format!("istek bu öğenin silinmesini istemiyor: {why}")));
+        }
+        self.audit_delete(
+            "ok",
+            if items.is_empty() {
+                "boyut okunamadı"
+            } else {
+                ""
+            },
+        );
+        const SHOWN: usize = 5;
+        Ok(Ok(if items.is_empty() {
+            "Silinecek öğenin gerçek adı ve boyutu okunamadı; ekrana bakıp emin olun.".into()
+        } else {
+            let mut names: Vec<_> = items.iter().take(SHOWN).map(Item::describe_tr).collect();
+            if items.len() > SHOWN {
+                names.push(format!("ve {} öğe daha", items.len() - SHOWN));
+            }
+            format!("Silinecek: {}", names.join(", "))
+        }))
+    }
+
+    fn audit_delete(&self, outcome: &str, detail: &str) {
+        self.audit
+            .append_lossy(AuditEntry::new("delete.check", outcome, detail));
+    }
+
+    /// Denetimden geçmeyen silme: tuşa basılmaz, neden modele döner.
+    fn refuse(&self, step: &mut PlanStep, action: &Action, why: String) -> StepResult {
+        step.status = StepStatus::Blocked;
+        let detail = format!(
+            "SİLİNMEDİ: {why}. İsteği yeniden oku: silinecek başka öğe varsa onu seç, yoksa bitir"
+        );
+        self.emit(AgentEvent::StepEnd {
+            step_id: step.id,
+            status: step.status,
+            detail: detail.clone(),
+        });
+        self.audit
+            .log_action(&action.describe_tr(), "blocked", None);
+        StepResult::Failed(detail)
+    }
+
     /// Doğrulamanın ne sıklıkta araya girdiği ölçülebilsin (yalnızca denetim kaydı).
     fn audit_verify(&self, outcome: &str, detail: &str) {
         self.audit
@@ -3004,6 +3120,21 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
             return Err(AgentError::GuardBlocked(classification.reasons.join(" ")));
         }
 
+        // --- silme denetimi: yanlış öğe kullanıcıya hiç sorulmaz ---
+        let mut reasons = classification.reasons.clone();
+        let deleting = self.deleting(&action, target.as_ref(), focused.as_ref(), step.risk);
+        let selection = deleting.then(|| self.executor.selected_files()).flatten();
+        if deleting {
+            let seen = focused.as_ref().map(|f| f.caption.as_str());
+            match self
+                .check_delete(selection.as_deref(), seen.unwrap_or_default())
+                .await?
+            {
+                Ok(line) => reasons.push(line),
+                Err(why) => return Ok(self.refuse(step, &action, why)),
+            }
+        }
+
         // --- modal onay (riskli eylem) ---
         let app = target.as_ref().map(|t| t.app.clone()).unwrap_or_default();
         let always = self
@@ -3019,7 +3150,7 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 request_id: request_id.clone(),
                 action: action.clone(),
                 risk: classification.level,
-                reasons: classification.reasons.clone(),
+                reasons,
                 screenshot_png_b64: self
                     .last_screenshot_b64()
                     .or_else(|| self.encode_temp(obs).map(|(b64, _, _)| b64)),
@@ -3063,6 +3194,11 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 }
             }
             self.set_state(AgentState::Executing);
+            // Kullanıcı onay verirken seçim değiştiyse onayladığı öğe bu değildir.
+            if deleting && selection.is_some() && self.executor.selected_files() != selection {
+                let why = "onaydan sonra seçim değişti; öğeyi yeniden seç";
+                return Ok(self.refuse(step, &action, why.into()));
+            }
         }
 
         // --- yetenek izni ---
@@ -3513,6 +3649,7 @@ mod tests {
         actions: Mutex<Vec<Action>>,
         foreground: Mutex<Option<String>>,
         focus: Mutex<Option<ScreenElement>>,
+        selection: Mutex<Option<Vec<std::path::PathBuf>>>,
         /// Verilirse her eylemin sonucu bu metinle başarısız olur.
         fail_with: Mutex<Option<String>>,
         /// Verilirse başarılı eylemin ayrıntısı bu metindir.
@@ -3536,6 +3673,9 @@ mod tests {
         }
         fn focused(&self) -> Option<ScreenElement> {
             self.focus.lock().unwrap().clone()
+        }
+        fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
+            self.selection.lock().unwrap().clone()
         }
     }
 
@@ -4521,6 +4661,7 @@ mod tests {
     async fn deleting_a_file_tells_the_model_what_a_missing_item_means() {
         let (rt, provider, executor, mut rx) = dive_runtime(vec![
             r#"{"a":[{"key":"delete"}]}"#,
+            YES,
             r#"{"a":[],"end":true,"msg":"Silindi."}"#,
             r#"{"a":[],"end":true,"msg":"Silindi."}"#,
         ]);
@@ -4536,19 +4677,45 @@ mod tests {
         }
         assert_eq!(task.await.unwrap().unwrap(), "Silindi.");
         let requests = provider.requests.lock().unwrap();
-        assert!(format!("{:?}", requests[1].messages).contains("silinmiştir"));
+        assert!(format!("{:?}", requests[2].messages).contains("silinmiştir"));
     }
 
-    /// Verilen yanıtı koşar; her onayı kabul eder. Yapılan eylemleri ve ikinci
+    const YES: &str = r#"{"neden":"istenen dosya","sil":true}"#;
+
+    /// Verilen yanıtı koşar; her onayı kabul eder. Yapılan eylemleri ve son
     /// isteğin metnini döndürür.
     async fn run_in_explorer(batch: &str, selected: &str) -> (Vec<Action>, String) {
+        let checks = if batch.contains("delete") && selected == "sil-beni.txt" {
+            &[YES][..]
+        } else {
+            &[]
+        };
+        let (actions, next, _) =
+            run_delete(batch, selected, "dosyaları düzenle", None, checks).await;
+        (actions, next)
+    }
+
+    /// `checks`: silme denetiminin yanıtları. Üçüncü değer onayda görünen
+    /// nedenlerdir.
+    async fn run_delete(
+        batch: &str,
+        selected: &str,
+        goal: &str,
+        file: Option<&std::path::Path>,
+        checks: &[&str],
+    ) -> (Vec<Action>, String, String) {
         // Adı "sil" ile başlayan dosyaya tıklamak onay ister ama yalnızca seçer.
         let parser = FakeParser {
             file: Some("sil-beni.txt"),
             ..Default::default()
         };
         let (rt, provider, executor, _o, mut rx) = runtime_with(
-            vec![batch, r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#],
+            [batch]
+                .iter()
+                .chain(checks)
+                .chain(&[r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#])
+                .copied()
+                .collect(),
             parser,
         );
         rt.set_settings(RuntimeSettings {
@@ -4568,24 +4735,64 @@ mod tests {
             class_name: String::new(),
             app: "explorer".into(),
         });
+        *executor.selection.lock().unwrap() = file.map(|f| vec![f.to_path_buf()]);
         let rt = Arc::new(rt);
         let rt2 = Arc::clone(&rt);
-        let task = tokio::spawn(async move { rt2.run_goal("dosyaları düzenle".into()).await });
+        let goal = goal.to_string();
+        let task = tokio::spawn(async move { rt2.run_goal(goal).await });
+        let mut asked = String::new();
         while !task.is_finished() {
-            if let Ok(Some(AgentEvent::ActionRequest { request_id, .. })) =
-                tokio::time::timeout(Duration::from_millis(20), rx.recv()).await
+            if let Ok(Some(AgentEvent::ActionRequest {
+                request_id,
+                reasons,
+                ..
+            })) = tokio::time::timeout(Duration::from_millis(20), rx.recv()).await
             {
+                asked.push_str(&reasons.join("\n"));
                 rt.resolve_consent(&request_id, ConsentDecision::Approve);
             }
         }
         let mut actions = executor.actions.lock().unwrap().clone();
         actions.retain(|a| !matches!(a, Action::MoveMouse { .. }));
-        let second = provider.requests.lock().unwrap()[1]
-            .messages
-            .last()
-            .unwrap()
-            .text();
-        (actions, second)
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2 + checks.len(), "beklenen istek sayısı");
+        let last = requests.last().unwrap().messages.last().unwrap().text();
+        (actions, last, asked)
+    }
+
+    #[tokio::test]
+    async fn a_delete_is_checked_against_the_file_itself() {
+        let dir = std::env::temp_dir().join(format!("silme-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("yeni belge.txt");
+        std::fs::write(&file, "dolu dosya").unwrap();
+        let batch = r#"{"a":[{"key":"delete"}]}"#;
+        let run = |goal, checks: &'static [&'static str]| {
+            run_delete(batch, "yeni belge", goal, Some(&file), checks)
+        };
+
+        // Boş dosyalar istenmişken dolu olan için ne modele ne kullanıcıya sorulur.
+        let (actions, next, asked) = run("boş dosyaları sil", &[]).await;
+        assert!(actions.is_empty() && asked.is_empty(), "{actions:?}");
+        assert!(
+            next.contains("SİLİNMEDİ") && next.contains("10 bayt"),
+            "{next}"
+        );
+
+        const NO: &[&str] = &[r#"{"neden":"kalması isteniyor","sil":false}"#];
+        let (actions, next, asked) = run("eski-plan'ı sil", NO).await;
+        assert!(actions.is_empty() && asked.is_empty(), "{actions:?}");
+        assert!(next.contains("kalması isteniyor"), "{next}");
+
+        // Onay yine sorulur ve gerçek adla boyutu gösterir.
+        let (actions, _, asked) = run("yeni belge'yi sil", &[YES]).await;
+        assert!(matches!(actions[..], [Action::PressKeys { .. }]));
+        assert!(asked.contains("\"yeni belge.txt\" (10 bayt)"), "{asked}");
+        std::fs::remove_dir_all(dir).unwrap();
+
+        // Dosya okunamadıysa onay kutusu bunu söyler.
+        let (_, _, asked) = run("yeni belge'yi sil", &[YES]).await;
+        assert!(asked.contains("okunamadı"), "{asked}");
     }
 
     #[tokio::test]
