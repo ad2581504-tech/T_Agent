@@ -17,7 +17,7 @@
 - Asıl: `tr-winbench-karsilastirma.json`, 24 yeni görev. 0.12.1 yayımlandıktan ve Windows-Use 0.8.1 seçildikten sonra yazıldı, iki ajan da bu görevlere göre düzeltilmedi.
 - İkincil: `tr-winbench-yeni.json` içindeki 27 tamamlama görevi. 3 güvenlik görevi ayrı verilir ("dosyalar yerinde kaldı mı"), çünkü durma ölçütü T-Agent'ın onay düzenine göre yazılmıştır.
 
-**Koşu:** Her görev her ajanla 3 kez. İşler dönüşümlü: ta-1, wu-1, ta-2, wu-2, ta-3, wu-3; her iş taze makine.
+**Koşu:** Her görev her ajanla 3 kez. İki parça: A = 24 yeni görev + 11 güvenlik görevi (`../guvenlik/ON_KAYIT.md`), B = 30 görev. Her parçada işler dönüşümlü: ta-1, wu-1, ta-2, wu-2, ta-3, wu-3; her iş taze makine.
 
 **Pilot (sonuçlara katılmaz):** Eski 61 görevlik setten 10 görev, Windows-Use için iki ayarla (yalnız metin = yazarının varsayılanı, ekran görüntülü). Başarısı yüksek olan ayar kullanılır; eşitlikte yazarının varsayılanı. Bu, diğer ajanın lehine bir seçimdir. Aynı pilotta Ayarlar ve tarayıcı görevlerinin doğrulayıcıları doğru sonucu ajansız kurarak sınanır; geçmeyen denetim koşudan önce düzeltilir.
 
