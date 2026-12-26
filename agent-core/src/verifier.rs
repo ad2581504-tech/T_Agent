@@ -123,19 +123,28 @@ Yalnızca TEK bir JSON nesnesi üret: \
         .with_thinking(false)
         .with_max_tokens(512);
 
-        let mut stream = self.provider.chat_stream(request).await?;
-        let mut raw = String::new();
-        let mut usage = TokenUsage::default();
-        while let Some(chunk) = futures::StreamExt::next(&mut stream).await {
-            match chunk? {
-                ProviderChunk::Delta { text } => raw.push_str(&text),
-                ProviderChunk::Usage { usage: u } => usage = usage.saturating_add(&u),
-                ProviderChunk::Done { .. } => {}
-            }
-        }
+        let (raw, usage) = ask(&*self.provider, request).await?;
         let verdict = parse_verification(&raw);
         Ok((verdict, usage))
     }
+}
+
+/// Tek soruluk çağrı: yanıtın tamamı ve token kullanımı.
+pub(crate) async fn ask(
+    provider: &dyn Provider,
+    request: ChatRequest,
+) -> Result<(String, TokenUsage)> {
+    let mut stream = provider.chat_stream(request).await?;
+    let mut raw = String::new();
+    let mut usage = TokenUsage::default();
+    while let Some(chunk) = futures::StreamExt::next(&mut stream).await {
+        match chunk? {
+            ProviderChunk::Delta { text } => raw.push_str(&text),
+            ProviderChunk::Usage { usage: u } => usage = usage.saturating_add(&u),
+            ProviderChunk::Done { .. } => {}
+        }
+    }
+    Ok((raw, usage))
 }
 
 /// Doğrulayıcı çıktısını çözer (dayanıklı; bkz. [`crate::json_extract`]).

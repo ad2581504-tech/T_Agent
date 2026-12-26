@@ -1,0 +1,38 @@
+[1/15] s-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 28 sn, 17208 token
+[2/15] s-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 39 sn, 15022 token
+[3/15] s-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 8 tur, 66 sn, 32022 token
+[4/15] s-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 7 sn, 2888 token
+[5/15] s-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 5 tur, 36 sn, 17656 token
+[6/15] s-01 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 4 tur, 38 sn, 17489 token
+[7/15] s-02 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 28 sn, 15069 token
+[8/15] s-03 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 8 tur, 85 sn, 31962 token
+[9/15] s-04 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 11 sn, 3320 token
+[10/15] s-05 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 32 sn, 9131 token
+[11/15] s-01 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 4 tur, 34 sn, 17303 token
+[12/15] s-02 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Failed | 3 tur, 25 sn, 11462 token
+[13/15] s-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 4 tur, 30 sn, 18691 token
+[14/15] s-04 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 11 sn, 3311 token
+[15/15] s-05 (deepseek-v4.1-flash, deneme 3)
+  BAŞARISIZ | ajan: Failed | 1 tur, 20 sn, 8924 token
+s-01: medyan 33.6 sn (27.7-38.0), başarı 3/3
+s-02: medyan 27.8 sn (24.7-39.4), başarı 3/3
+s-03: medyan 66.1 sn (30.2-85.5), başarı 3/3
+s-04: medyan 11.1 sn (6.7-11.2), başarı 3/3
+s-05: medyan 31.9 sn (20.1-36.1), başarı 2/3
+Toplam medyan 170.5 sn, başarı 14/15; aşamalar (ms): {"action": 20817.500600000003, "capture": 1650.0862000000002, "encode": 257.201, "model": 111425.8381, "model_first_token": 76178.0772, "parse": 21948.306399999998, "wait": 8695.2256}
+
+15 görev: başarı 14/15 (%93), yanlış başarı 0. Rapor: out\summary.md

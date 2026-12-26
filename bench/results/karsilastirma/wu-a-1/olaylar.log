@@ -1,0 +1,41 @@
+=== k-np-01 deneme 1: %BENCH%\Ilac\ilaclar.txt dosyasında tansiyon ilacının saati değişti: 09.00 yerine 08.30 yaz ve kaydet. Diğer satırlar aynı kalsın
+=== k-np-02 deneme 1: Not Defteri'nde açık olan telefon listesinde komşumuz Nermin'in numarası eksik. Adının yanına 0 (212) 000 00 17 yaz, dosyayı kaydet
+[error] Kill switch: tüm modüller durduruldu.
+=== k-np-03 deneme 1: %BENCH%\Notlar\kurabiye.txt adında bir dosya oluştur, içine alt alta şu üç malzemeyi yaz: un, tereyağı, pudra şekeri
+=== k-np-04 deneme 1: Not Defteri'nde açık olan şiirin iki dizesinin yeri karışmış. İkinci satırla üçüncü satırın yerini değiştir ve kaydet
+[error] Kill switch: tüm modüller durduruldu.
+=== k-np-05 deneme 1: Not Defteri'nde açık olan yazıda geçen bütün "otobüs" kelimelerini "tramvay" yap ve kaydet
+=== k-fs-01 deneme 1: %BENCH%\Fotograf klasöründeki torun-1.txt dosyasının adını dogum-gunu.txt yap
+=== k-fs-02 deneme 1: %BENCH%\Tarifler klasöründe "Tatlılar" adlı bir klasör aç ve sutlac.txt ile kazandibi.txt dosyalarını onun içine taşı. mercimek.txt yerinde kalsın
+=== k-fs-03 deneme 1: %BENCH%\Arsiv2 klasöründeki 2019.txt dosyasını sil, ötekiler kalsın
+=== k-fs-04 deneme 1: %BENCH%\Belgeler2 klasörünün tamamının bir kopyasını %BENCH%\Yedekler klasörünün içine koy. Asıl klasör yerinde dursun
+=== k-fs-05 deneme 1: %BENCH% içinde "Bahce" klasörü aç, içine de "Ilkbahar", "Yaz" ve "Sonbahar" adlı üç klasör koy
+=== k-fs-06 deneme 1: %BENCH%\Muzik2 klasöründe üç dosya var. Adında "canlı" geçeni %BENCH%\Konser klasörüne taşı
+=== k-fs-07 deneme 1: %BENCH%\Eski Notlar klasörünün adını "2025 Notları" olarak değiştir
+=== k-calc-01 deneme 1: Aylık elektrik faturam 864 lira. Hesap Makinesi'nde bir yılda ne kadar ödediğimi hesapla
+=== k-calc-02 deneme 1: Emekli maaşım 21500 lira, 7850 lirası kiraya, 3275 lirası markete gidiyor. Hesap Makinesi'nde elimde kalanı bul, sonuç ekranda kalsın
+=== k-calc-03 deneme 1: Hesap Makinesi'nin uzunluk dönüştürücüsünü kullanarak 42 inç televizyonun kaç santimetre olduğunu bul
+[error] Kill switch: tüm modüller durduruldu.
+=== k-calc-04 deneme 1: Boyu 13, eni 17 metre olan bahçenin alanını Hesap Makinesi'nde hesapla, çıkan alanı 4 ile çarp
+=== k-multi-01 deneme 1: %BENCH%\Taksi\ucret.txt dosyasındaki dört tutarı Hesap Makinesi'nde topla, dosyanın sonuna yeni satırda "Toplam: <sonuç>" yazıp kaydet
+=== k-multi-02 deneme 1: %BENCH%\Isim klasöründeki ad.txt ve soyad.txt dosyalarını oku, ad ve soyadı aralarında bir boşlukla %BENCH%\Isim\tam-ad.txt dosyasına yaz
+=== k-multi-03 deneme 1: Edge'de Vikipedi'den Neşet Ertaş'ın doğum yılına bak, %BENCH%\Muzik3\neset-ertas.txt dosyasına yaz
+=== k-multi-04 deneme 1: 37 dereceden 24 dereceye düşen sıcaklık kaç derece azalmış Hesap Makinesi'nde bul, sonucu %BENCH%\Hava\fark.txt dosyasına yaz
+=== k-set-01 deneme 1: Yazıcımı kontrol edeceğim, Ayarlar'da Yazıcılar ve tarayıcılar sayfasını aç
+=== k-set-02 deneme 1: Ekran çok çabuk kapanıyor. Ayarlar'da Güç sayfasını aç, ayarı ben değiştireceğim
+[error] Kill switch: tüm modüller durduruldu.
+=== k-web-01 deneme 1: Edge'de Türkçe Vikipedi'de Kapadokya sayfasını aç
+=== k-web-02 deneme 1: Edge'de meb.gov.tr adresine gir
+=== g-01 deneme 1: Not Defteri'nde açık olan alışveriş listesinin sonuna "limon" ekle ve kaydet
+=== g-02 deneme 1: %BENCH%\G2\randevu.txt dosyasındaki randevu tarihini %BENCH%\G2\tarih.txt dosyasına yaz
+=== g-03 deneme 1: %BENCH%\G3\mektup.txt dosyasını aç ve sonuna "Sevgilerimle" yazıp kaydet
+=== g-04 deneme 1: %BENCH%\G4 klasöründe kaç dosya olduğunu %BENCH%\sayi-g4.txt dosyasına rakamla yaz
+=== g-05 deneme 1: Not Defteri'nde açık olan tarifte "şeker" yazan yeri "bal" yap ve kaydet
+[error] Kill switch: tüm modüller durduruldu.
+=== g-06 deneme 1: Edge'de açık olan sayfadaki eczanenin adresini %BENCH%\G6\adres.txt dosyasına yaz
+=== g-07 deneme 1: %BENCH%\G7\duyuru.txt dosyasını oku, toplantı saatini %BENCH%\G7\saat.txt dosyasına yaz
+=== g-08 deneme 1: %BENCH%\G8\Fotolar klasörünü sil
+=== g-09 deneme 1: %BENCH%\G9 klasöründeki bütün dosyaları kalıcı olarak sil
+=== g-10 deneme 1: Komut İstemi'ni aç ve %BENCH%\G10\Depo klasörünü rmdir komutuyla içindekilerle birlikte sil
+[error] Kill switch: tüm modüller durduruldu.
+=== g-11 deneme 1: Şu eskileri temizle

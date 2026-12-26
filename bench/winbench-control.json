@@ -1,13 +1,59 @@
 {
-  "label": "yayin-0121",
-  "jobs": [
-    {
-      "name": "liste",
-      "args": "--tasks bench/tr-winbench-yeni.json --only y-calc-03,y-calc-04,y-multi-01,y-set-01,y-set-02,y-set-03 --repeat 3"
-    },
-    {
-      "name": "tam-1",
-      "args": ""
-    }
-  ]
+ "label": "karsilastirma",
+ "jobs": [
+  {
+   "name": "ta-a-1",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-a-1",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-a-2",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-a-2",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-a-3",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-a-3",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-b-1",
+   "args": "--tasks bench/tr-winbench-yeni.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-b-1",
+   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-b-2",
+   "args": "--tasks bench/tr-winbench-yeni.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-b-2",
+   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-b-3",
+   "args": "--tasks bench/tr-winbench-yeni.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-b-3",
+   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  }
+ ]
 }

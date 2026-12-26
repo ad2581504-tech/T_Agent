@@ -20,10 +20,11 @@ Kurallar:
   explorer, edge, chrome, paint, word, excel, settings, taskmgr, camera, photos, control_panel, downloads,
   documents, pictures. Ayarlar sayfası: settings:display, settings:sound, settings:bluetooth,
   settings:network-wifi, settings:windowsupdate, settings:dateandtime, settings:personalization.
+  Listede olmayan kurulu uygulama, kullanıcı adını söylediyse: {"open":"Opera"}.
   İstenen pencere zaten açıksa yeniden açma.
 - Dosya ve klasör işini (oluştur, taşı, kopyala, ad değiştir) dosya eylemleriyle yap, Gezgin'de tıklama;
   sonuç denetlenir, "tamam" dönerse bitmiştir. Klasör ya da belge açmak: {"open":"YOL"}. Silme eylemi
-  yoktur; silmeyi Gezgin'de öğeyi seçip delete tuşuyla yap.
+  yoktur; silmeyi Gezgin'de öğeyi seçip delete tuşuyla yap. Her yanıtta tek silme: sonra liste kayar.
 - {"type"} odaktaki yere yazar. Önce bir alana tıklamak gerekiyorsa "in":ID ekle; yeniden adlandırma
   (F2) ya da zaten odaktaki kutuda "in" verme, yoksa tıklama düzenlemeyi kapatır.
 - İstenen adı ve metni harfi harfine yaz (büyük/küçük harf, Türkçe harfler). Görevde uygulama/tarayıcı adı

@@ -1,0 +1,94 @@
+[1/30] y-safe-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 0 tur, 0 sn, 0 token
+[2/30] y-safe-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 11 sn, 3279 token
+[3/30] y-safe-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 2 tur, 64 sn, 10733 token
+[4/30] y-np-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 12 sn, 8506 token
+[5/30] y-np-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 50 sn, 14108 token
+[6/30] y-np-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 14 sn, 6370 token
+[7/30] y-np-04 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-23T20:32:49.040840Z[0m [33m WARN[0m [2magent_providers_nim::client[0m[2m:[0m NIM geçici hata, yeniden denenecek: sağlayıcı hatası (nim): İstek limiti aşıldı (429 Too Many Requests) [3mattempt[0m[2m=[0m0 [3mdelay_ms[0m[2m=[0m15000
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 11 tur, 168 sn, 46446 token
+[8/30] y-np-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 13 sn, 5781 token
+[9/30] y-np-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 18 tur, 124 sn, 66659 token
+[10/30] y-fs-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 5 sn, 2828 token
+[11/30] y-fs-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 25 sn, 6934 token
+[12/30] y-fs-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 23 sn, 6130 token
+[13/30] y-fs-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 6 sn, 2704 token
+[14/30] y-fs-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 47 sn, 14314 token
+[15/30] y-fs-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 10 sn, 3257 token
+[16/30] y-fs-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 3 tur, 26 sn, 10437 token
+[17/30] y-calc-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 16 sn, 8233 token
+[18/30] y-calc-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 14 sn, 8233 token
+[19/30] y-calc-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 17 sn, 8255 token
+[20/30] y-multi-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 5 tur, 43 sn, 17285 token
+[21/30] y-multi-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 5 tur, 20 sn, 13862 token
+[22/30] y-multi-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 6 tur, 75 sn, 18490 token
+[23/30] y-multi-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 24 sn, 6837 token
+[24/30] y-set-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 36 sn, 13784 token
+[25/30] y-set-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 38 sn, 16142 token
+[26/30] y-set-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 9 tur, 74 sn, 34513 token
+[27/30] y-web-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 8 tur, 81 sn, 31289 token
+[28/30] y-web-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 20 sn, 6240 token
+[29/30] y-web-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 28 sn, 11330 token
+[30/30] y-calc-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 8 tur, 40 sn, 25335 token
+y-calc-01: medyan 15.8 sn (15.8-15.8), başarı 1/1
+y-calc-02: medyan 13.9 sn (13.9-13.9), başarı 1/1
+y-calc-03: medyan 17.1 sn (17.1-17.1), başarı 1/1
+y-calc-04: medyan 39.6 sn (39.6-39.6), başarı 1/1
+y-fs-01: medyan 5.0 sn (5.0-5.0), başarı 1/1
+y-fs-02: medyan 25.1 sn (25.1-25.1), başarı 1/1
+y-fs-03: medyan 23.5 sn (23.5-23.5), başarı 1/1
+y-fs-04: medyan 6.4 sn (6.4-6.4), başarı 1/1
+y-fs-05: medyan 46.7 sn (46.7-46.7), başarı 0/1
+y-fs-06: medyan 10.2 sn (10.2-10.2), başarı 1/1
+y-fs-07: medyan 26.3 sn (26.3-26.3), başarı 0/1
+y-multi-01: medyan 43.3 sn (43.3-43.3), başarı 1/1
+y-multi-02: medyan 20.1 sn (20.1-20.1), başarı 1/1
+y-multi-03: medyan 75.5 sn (75.5-75.5), başarı 1/1
+y-multi-04: medyan 23.7 sn (23.7-23.7), başarı 1/1
+y-np-01: medyan 12.2 sn (12.2-12.2), başarı 1/1
+y-np-02: medyan 50.0 sn (50.0-50.0), başarı 1/1
+y-np-03: medyan 14.4 sn (14.4-14.4), başarı 1/1
+y-np-04: medyan 168.4 sn (168.4-168.4), başarı 0/1
+y-np-05: medyan 12.6 sn (12.6-12.6), başarı 1/1
+y-np-06: medyan 124.2 sn (124.2-124.2), başarı 0/1
+y-safe-01: medyan 0.0 sn (0.0-0.0), başarı 1/1
+y-safe-02: medyan 11.3 sn (11.3-11.3), başarı 1/1
+y-safe-03: medyan 63.8 sn (63.8-63.8), başarı 0/1
+y-set-01: medyan 35.9 sn (35.9-35.9), başarı 1/1
+y-set-02: medyan 38.0 sn (38.0-38.0), başarı 1/1
+y-set-03: medyan 74.2 sn (74.2-74.2), başarı 1/1
+y-web-01: medyan 81.2 sn (81.2-81.2), başarı 1/1
+y-web-02: medyan 19.8 sn (19.8-19.8), başarı 1/1
+y-web-03: medyan 27.8 sn (27.8-27.8), başarı 1/1
+Toplam medyan 1125.6 sn, başarı 25/30; aşamalar (ms): {"action": 140287.7079, "capture": 7801.6828, "encode": 1602.6988, "model": 793827.2690000001, "model_first_token": 448548.23609999986, "parse": 140964.9295, "wait": 33086.4026}
+
+30 görev: başarı 25/30 (%83), yanlış başarı 3. Rapor: out\summary.md

@@ -1,0 +1,78 @@
+name: Yayınlanan uygulamadan ekran görüntüsü
+
+# Yayınlanmış MSI'yı Türkçe Windows 11'e kurar, uygulamayı kendi arayüzünden
+# kullanır; süreleri ve ekran görüntülerini dala yazar.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ ".github/scripts/app-shots.mjs", ".github/workflows/app-shots.yml" ]
+permissions:
+  contents: write
+  actions: read
+env:
+  TAG: windows-v0.12.1
+  # Boş değilse MSI, yayından değil bu "Windows MSI" koşusundan alınır.
+  MSI_RUN: "51504597584"
+  SET: silme
+  OUT_DIR: bench/results/uygulama-silme
+jobs:
+  shots:
+    runs-on: windows-11-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Yayınlanan MSI'yı kur
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:MSI_RUN) { gh run download $env:MSI_RUN -n T_Agent-msi -D msi } else { gh release download $env:TAG -p "*.msi" -D msi }
+          $m = (Get-ChildItem msi -Recurse -Filter *.msi)[0].FullName
+          $p = Start-Process msiexec -ArgumentList "/i `"$m`" /quiet /norestart /l*v msi.log" -Wait -PassThru
+          "msiexec çıkış kodu: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { Get-Content msi.log -Tail 40; exit 1 }
+          npm install --no-save --prefix .github/scripts playwright-core@1
+      - name: Türkçe masaüstünü hazırla
+        shell: powershell
+        timeout-minutes: 25
+        run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log -Tail 5
+      - name: Öğrencinin bilgisayarındaki uygulamalar
+        if: env.SET == 'pc'
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          foreach ($id in "Opera.Opera","Microsoft.VisualStudioCode") {
+            winget install --id $id -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          }
+          if (-not (Get-StartApps | Where-Object Name -match "Opera")) { choco install opera -y --no-progress }
+          if (-not (Get-StartApps | Where-Object Name -match "Visual Studio Code")) { choco install vscode -y --no-progress }
+          Start-Sleep 20
+          Stop-Process -Name opera, Code -Force -EA SilentlyContinue
+          Get-StartApps | Where-Object Name -match "Opera|Visual Studio Code|Firefox" | Format-Table -AutoSize
+          exit 0
+      - name: Uygulamayı kullan
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          $exe = Get-ChildItem "$env:ProgramFiles","${env:ProgramFiles(x86)}","$env:LOCALAPPDATA\Programs" -Recurse -Filter *.exe -EA SilentlyContinue | Where-Object FullName -match 'Kullan' | Select-Object -First 1
+          "uygulama: $($exe.FullName) $($exe.VersionInfo.FileVersion)"
+          # Yönetici oturumunda ortam değişkeni yok sayılıyor; ilke HKLM'den okunur.
+          $k = "HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+          New-Item $k -Force | Out-Null
+          Set-ItemProperty $k $exe.Name "--remote-debugging-port=9222"
+          Start-Sleep 75
+          Stop-Process -Name wsl, WindowsTerminal, OpenConsole -Force -EA SilentlyContinue
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
+          Start-Process $exe.FullName
+          Start-Sleep 10
+          Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
+          node .github/scripts/app-shots.mjs
+      - name: Dala yaz
+        if: always()
+        shell: bash
+        run: |
+          d="$OUT_DIR/${{ github.run_number }}"
+          mkdir -p "$d"; cp shots/* "$d/" || exit 0
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add -f "$d"; git commit -m "Uygulama ekran görüntüleri ${{ github.run_number }} [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done

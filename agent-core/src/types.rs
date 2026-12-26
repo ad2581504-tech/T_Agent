@@ -370,7 +370,7 @@ impl Action {
             Action::Wait { ms } => format!("{ms} ms bekle"),
             Action::OpenApp { app } => match crate::apps::resolve(app) {
                 Some(t) => format!("Uygulamayı aç: {}", t.label),
-                None => format!("Uygulamayı aç: {app} (izin listesinde yok)"),
+                None => format!("Uygulamayı aç: {app}"),
             },
             Action::OpenUrl { url, .. } => format!("Adresi aç: {url}"),
             Action::File { op } => op.describe_tr(),

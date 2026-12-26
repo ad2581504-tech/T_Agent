@@ -1,0 +1,59 @@
+=== o-01 deneme 1: Masaüstünde "Torunlar" adlı bir klasör oluştur
+model: gemma-4-31b (3286 token)
+ajan: Torunlar klasörü oluşturuldu.
+adım: Klasör oluştur: Torunlar
+  Done: klasör oluşturuldu: C:\Users\runneradmin\Desktop\Torunlar
+=== o-02 deneme 1: Chrome'da "Orkun Işıtmak" diye arat
+adım: www.google.com adresini aç
+  Done: https://www.google.com/search?q=orkun+%C4%B1%C5%9F%C4%B1tmak+diye açıldı
+=== o-03 deneme 1: Chrome'da "tübitak" diye arat ve TÜBİTAK'ın resmî sitesine gir
+model: deepseek-v4.1-flash (2590 token)
+ajan: Chrome açılıyor
+adım: Çift tıkla: #6
+  Done: (38, 348) konumuna çift tıklandı
+model: deepseek-v4.1-flash (2695 token)
+ajan: Tübitak aranıyor
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "tübitak"
+  Done: 7 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3133 token)
+ajan: TÜBİTAK sitesine giriliyor
+adım: Tıkla: (0.12, 0.36)
+  Done: (231, 389) konumuna sol tıklandı
+adım: Bekle: 2000 ms
+  Done: 2000 ms bekledi
+model: gemma-4-31b (3645 token)
+ajan: TÜBİTAK resmi sitesine başarıyla girildi.
+=== o-04 deneme 1: Chrome'da "e-Devlet" diye arat
+adım: www.google.com adresini aç
+  Done: https://www.google.com/search?q=e-devlet+diye açıldı
+=== o-05 deneme 1: Chrome'da "Arnavutköy Belediyesi" diye arat ve resmî sitesini aç
+model: deepseek-v4.1-flash (2623 token)
+adım: Uygulamayı aç: chrome
+  Done: Google Chrome açıldı
+model: deepseek-v4.1-flash (2729 token)
+adım: Tıkla: #18
+  Done: (469, 74) konumuna sol tıklandı
+adım: Yaz: "Arnavutköy Belediyesi"
+  Done: 21 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (2995 token)
+adım: Tıkla: (0.12, 0.30)
+  Done: (231, 325) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2765 token)
+adım: Tıkla: #94
+  Done: (174, 31) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2979 token)
+ajan: Arnavutköy Belediyesi resmî sitesi açıldı
+=== o-06 deneme 1: Masaüstündeki "tatil" adlı görseli aç
+model: gemma-4-31b (3302 token)
+adım: Aç: Masaüstü/tatil.jpg
+  Done: C:\Users\runneradmin\Desktop\tatil.jpg açıldı
+model: gemma-4-31b (3296 token)
+ajan: Tatil görseli başarıyla açıldı.

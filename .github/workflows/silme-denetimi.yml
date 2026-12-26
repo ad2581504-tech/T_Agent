@@ -1,0 +1,26 @@
+name: Silme denetimi sorusu
+# Silmeden önceki denetim sorusunu örnek isteklerle EVREN modellerine sorar.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "agent-bench/examples/delete_probe.rs", "agent-core/src/delete_check.rs", ".github/workflows/silme-denetimi.yml" ]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - shell: bash
+        env:
+          EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+        run: |
+          mkdir -p bench/results/silme-denetimi
+          out="bench/results/silme-denetimi/${{ github.run_number }}.txt"
+          cargo run -q --release -p agent-bench --example delete_probe > "$out" 2> hata.txt || tail -30 hata.txt >> "$out"
+          if grep -qF "$EVREN_API_KEY" "$out"; then rm -f "$out"; echo "anahtar sızıntısı"; exit 1; fi
+          cat "$out"
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add -f "$out"; git commit -m "Silme denetimi soru denemesi [skip ci]"
+          for i in 1 2 3; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

@@ -158,6 +158,11 @@ pub fn search_url(goal: &str) -> Option<String> {
         _ if had_browser && (verb == "ara" || verb == "arat") => (SEARCH[0].1, &words[..]),
         _ => return None,
     };
+    // "tübitak diye arat": "diye" sorgunun parçası değil.
+    let query_words = match query_words {
+        [rest @ .., "diye"] => rest,
+        all => all,
+    };
     if query_words.is_empty() || query_words.len() > 8 {
         return None;
     }
@@ -277,6 +282,11 @@ mod tests {
             search_url("Chrome'da hava durumu ara").as_deref(),
             Some("https://www.google.com/search?q=hava+durumu")
         );
+        assert_eq!(
+            search_url("Chrome'da \"hava durumu\" diye arat").as_deref(),
+            Some("https://www.google.com/search?q=hava+durumu")
+        );
+        assert_eq!(search_url("Chrome'da diye ara"), None);
         assert_eq!(search_url("not defterini aç"), None);
         assert_eq!(search_url("Aziz'i ara"), None);
         assert_eq!(search_url("hava durumu ara"), None);

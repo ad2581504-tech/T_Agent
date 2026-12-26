@@ -45,6 +45,10 @@ pub const TEXT_NOT_SEEN: &str = "metin birebir görülmedi";
 /// kalan adımlar yanlış metinle çalışırdı.
 pub const TEXT_LEFTOVER: &str = "kutuda önceden metin vardı";
 
+/// Alanın içeriği okunamadı. Yazı yarım kalmış olabilir ("gemini" → "ge");
+/// Enter'dan önce ekrana bakılır.
+pub const TEXT_UNREAD: &str = "ulaştığı doğrulanamadı";
+
 /// Modelin bir turdaki yanıtı.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DiveReply {

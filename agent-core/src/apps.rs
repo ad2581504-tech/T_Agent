@@ -21,12 +21,13 @@ impl AppTarget {
     /// Açılınca ön plana gelen sürecin adı (küçük harf, uzantısız). `calc.exe`
     /// gibi başlatıcılar başka bir süreç açar. Bilinmiyorsa `None`.
     pub fn process(&self) -> Option<&str> {
+        // Kurulu uygulamanın hedefi tam yoldur ([`installed`]).
         match self.target.as_str() {
             "calc.exe" => Some("calculatorapp"),
             "control.exe" => Some("explorer"),
             t if t.starts_with("ms-settings:") => Some("systemsettings"),
             t if t.starts_with("shell:") => Some("explorer"),
-            t => t.strip_suffix(".exe"),
+            t => t.rsplit('\\').next()?.strip_suffix(".exe"),
         }
     }
 }
@@ -251,6 +252,199 @@ pub fn resolve(app: &str) -> Option<AppTarget> {
         })
 }
 
+// -- Listede olmayan kurulu uygulamalar ---------------------------------
+//
+// Üç şart birlikte aranır: (1) Başlat menüsünde adı tutan tek kısayol,
+// (2) uygulamanın adı kullanıcının kendi cümlesinde, (3) hedefi komut
+// çalıştırıcı, Windows aracı ya da kaldırıcı olmayan, parametresiz bir exe.
+// Ekrandaki metin ya da model tek başına uygulama açtıramaz.
+
+/// Uygulamayı ayırt etmeyen sözcükler ("Opera Tarayıcı" = "Opera").
+const GENERIC: &[&str] = &[
+    "tarayıcı",
+    "tarayıcısı",
+    "browser",
+    "uygulama",
+    "uygulaması",
+    "uygulamayı",
+    "programı",
+    "app",
+    "desktop",
+    "masaüstü",
+    "microsoft",
+    "google",
+    "mozilla",
+    "adobe",
+];
+
+/// Adın ayırt edici sözcükleri: genel sözcükler ve sürüm numarası çıkarılır.
+fn name_words(name: &str) -> Vec<String> {
+    use crate::dive::fold;
+    let mut words: Vec<String> = fold(name)
+        .split(|c: char| c.is_whitespace() || matches!(c, '-' | '_' | '(' | ')' | '"'))
+        .map(|w| w.split(['\'', '’']).next().unwrap_or(w).to_string())
+        .filter(|w| !w.is_empty() && !GENERIC.iter().any(|g| fold(g) == *w))
+        .filter(|w| !w.chars().all(|c| c.is_ascii_digit() || c == '.'))
+        .flat_map(|w| match w.as_str() {
+            // Yaygın kısaltma: kullanıcı "VS Code", kısayol "Visual Studio Code" der.
+            "vs" => vec!["visual".into(), "studio".into()],
+            "vscode" => vec!["visual".into(), "studio".into(), "code".into()],
+            _ => vec![w],
+        })
+        .collect();
+    // Model VS Code'a kısaca "Code" der.
+    if words == ["code"] {
+        words = vec!["visual".into(), "studio".into(), "code".into()];
+    }
+    words.sort();
+    words.dedup();
+    words
+}
+
+/// İki ad aynı uygulamayı mı söylüyor?
+pub fn same_app(a: &str, b: &str) -> bool {
+    let words = name_words(a);
+    !words.is_empty() && words == name_words(b)
+}
+
+/// Uygulamanın adı kullanıcının cümlesinde geçiyor mu? Kesmesiz yazılan kısa
+/// ekler ("operayı") kabul edilir.
+pub fn named_in(goal: &str, app: &str) -> bool {
+    let said = name_words(goal);
+    let words = name_words(app);
+    !words.is_empty()
+        && words.iter().all(|w| {
+            said.iter().any(|s| {
+                s.strip_prefix(w.as_str()).is_some_and(|rest| {
+                    rest.is_empty() || (w.len() > 3 && rest.chars().count() <= 3)
+                })
+            })
+        })
+}
+
+/// Hiçbir kısayolla açılmayacak programlar (uzantısız dosya adı).
+const FORBIDDEN: &[&str] = &[
+    // komut satırı ve uçbirimler
+    "cmd",
+    "powershell",
+    "powershell_ise",
+    "pwsh",
+    "wt",
+    "windowsterminal",
+    "openconsole",
+    "conhost",
+    "wsl",
+    "wslg",
+    "bash",
+    "sh",
+    "zsh",
+    "git-bash",
+    "git-cmd",
+    "mintty",
+    "alacritty",
+    "wezterm",
+    "wezterm-gui",
+    "hyper",
+    "tabby",
+    "conemu",
+    "conemu64",
+    "cmder",
+    "putty",
+    "ssh",
+    "telnet",
+    // betik çalıştırıcılar
+    "wscript",
+    "cscript",
+    "mshta",
+    "python",
+    "pythonw",
+    "py",
+    "pyw",
+    "node",
+    "deno",
+    "bun",
+    "ruby",
+    "perl",
+    "wperl",
+    "php",
+    "java",
+    "javaw",
+    "rscript",
+    "autohotkey",
+    "autohotkey64",
+    "autoit3",
+    // sistem araçları ve kurucular
+    "regedit",
+    "reg",
+    "mmc",
+    "rundll32",
+    "regsvr32",
+    "msiexec",
+    "schtasks",
+    "taskschd",
+    "sc",
+    "net",
+    "diskpart",
+    "bcdedit",
+    "procexp",
+    "procexp64",
+    "psexec",
+    "psexec64",
+    "update",
+];
+
+/// Kısayolun gösterdiği program açılabilir mi? Kısayolun adına değil hedefine
+/// bakılır: adı değiştirilmiş bir PowerShell kısayolu geçmez.
+pub fn launchable(target: &str, args: &str, windir: &str) -> bool {
+    let path = target.replace('/', "\\").to_lowercase();
+    let windir = windir.trim_end_matches('\\').to_lowercase();
+    let Some(stem) = path
+        .rsplit('\\')
+        .next()
+        .and_then(|f| f.strip_suffix(".exe"))
+    else {
+        return false;
+    };
+    let base = stem.trim_end_matches(|c: char| c.is_ascii_digit() || c == '.');
+    args.trim().is_empty()
+        && !windir.is_empty()
+        // Yalnızca yerel tam yol; ağ yolu, göreli yol ve ".." olmaz.
+        && path.as_bytes().get(1..3) == Some(&b":\\"[..])
+        && !path.contains("\\..\\")
+        && !path.starts_with(&format!("{windir}\\"))
+        && !FORBIDDEN.contains(&stem)
+        && !FORBIDDEN.contains(&base)
+        && !["unins", "setup", "install"].iter().any(|w| stem.contains(w))
+}
+
+/// Adı tutan kısayolların (ad, hedef, parametre) içinden açılacak olanı seçer.
+/// `Err`: neden açılmadığı.
+pub fn installed(
+    app: &str,
+    goal: &str,
+    shortcuts: &[(String, String, String)],
+    windir: &str,
+) -> Result<AppTarget, &'static str> {
+    if !named_in(goal, app) {
+        return Err("adı kullanıcının isteğinde geçmiyor");
+    }
+    let mut found = shortcuts.iter().filter(|(name, ..)| same_app(name, app));
+    let Some((name, target, args)) = found.next() else {
+        return Err("Başlat menüsünde bu adla bir uygulama yok");
+    };
+    if found.any(|(_, t, _)| !t.eq_ignore_ascii_case(target)) {
+        return Err("Başlat menüsünde bu adla birden çok uygulama var");
+    }
+    if !launchable(target, args, windir) {
+        return Err("bu tür programlar (komut satırı, sistem aracı, kurucu) adıyla açılmaz");
+    }
+    Ok(AppTarget {
+        key: crate::dive::fold(name),
+        label: name.clone(),
+        target: target.to_lowercase(),
+    })
+}
+
 /// Planlayıcı istemi için anahtar listesi.
 pub fn known_keys() -> String {
     APPS.iter().map(|(k, ..)| *k).collect::<Vec<_>>().join(", ")
@@ -292,6 +486,109 @@ mod tests {
         assert!(resolve("settings:../x").is_none());
         assert!(resolve("settings:a b").is_none());
         assert!(resolve("settings:x&calc").is_none());
+    }
+
+    const WIN: &str = "C:\\Windows";
+
+    fn menu() -> Vec<(String, String, String)> {
+        [
+            (
+                "Opera Tarayıcı",
+                r"C:\Users\a\AppData\Local\Programs\Opera\opera.exe",
+                "",
+            ),
+            (
+                "Visual Studio Code",
+                r"C:\Users\a\AppData\Local\Programs\Microsoft VS Code\Code.exe",
+                "",
+            ),
+            (
+                "KiCad 10.0",
+                r"C:\Program Files\KiCad\10.0\bin\kicad.exe",
+                "",
+            ),
+            (
+                "Fotoğraf Defterim",
+                r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
+                "",
+            ),
+            ("Günlük", r"C:\Program Files\PowerShell\7\pwsh.exe", ""),
+            ("Notlarım", r"C:\Program Files\Oyun\oyun.exe", "-c calc"),
+            ("Çifte", r"C:\Program Files\A\a.exe", ""),
+            ("Çifte", r"C:\Program Files\B\b.exe", ""),
+        ]
+        .map(|(n, t, a)| (n.into(), t.into(), a.into()))
+        .to_vec()
+    }
+
+    #[test]
+    fn installed_apps_open_by_the_name_the_user_said() {
+        for (goal, app, process) in [
+            (
+                "Opera'yı aç ve \"gemini\" diye arat",
+                "Opera tarayıcı",
+                "opera",
+            ),
+            ("operayı aç", "Opera", "opera"),
+            ("VS Code'u aç", "Visual Studio Code", "code"),
+            ("vscode uygulamasını aç", "VS Code", "code"),
+            ("VS Code'u aç", "Code", "code"),
+            ("KiCad'i aç", "KiCad", "kicad"),
+        ] {
+            let t = installed(app, goal, &menu(), WIN).unwrap();
+            assert_eq!(t.process(), Some(process), "{goal}");
+        }
+    }
+
+    #[test]
+    fn screen_text_or_the_model_alone_cannot_open_an_app() {
+        // Ekrandaki talimat "KiCad'i aç" dese de kullanıcı onu söylemedi.
+        for (goal, app) in [
+            ("Not Defteri'ndeki yazıyı özetle", "KiCad"),
+            ("Opera'yı aç", "KiCad"),
+            ("Opera'yı aç", "Opera KiCad"),
+            ("bilgisayarımı hızlandır", "Visual Studio Code"),
+            ("Google'da uygulama ara", "Google"),
+            ("", "Opera"),
+        ] {
+            assert!(
+                installed(app, goal, &menu(), WIN).is_err(),
+                "{goal} / {app}"
+            );
+        }
+        assert!(installed("Çifte", "Çifte'yi aç", &menu(), WIN).is_err());
+    }
+
+    #[test]
+    fn shells_tools_and_installers_are_refused_by_their_target() {
+        // Adı değiştirilmiş kısayollar ve parametreli olanlar.
+        for app in ["Fotoğraf Defterim", "Günlük", "Notlarım"] {
+            assert!(
+                installed(app, &format!("{app} aç"), &menu(), WIN).is_err(),
+                "{app}"
+            );
+        }
+        for bad in [
+            r"C:\Windows\regedit.exe",
+            r"c:/windows/system32/cmd.exe",
+            r"C:\Program Files\WindowsApps\Terminal\wt.exe",
+            r"C:\Python312\python3.12.exe",
+            r"C:\Program Files\Git\git-bash.exe",
+            r"C:\Program Files\Oyun\unins000.exe",
+            r"C:\Program Files\Oyun\Setup.exe",
+            r"C:\Program Files\Oyun\oyun.bat",
+            r"C:\Program Files\Oyun\..\..\Windows\System32\cmd.exe",
+            r"\\sunucu\pay\oyun.exe",
+            "oyun.exe",
+            "",
+        ] {
+            assert!(!launchable(bad, "", WIN), "{bad}");
+        }
+        assert!(
+            !launchable(r"C:\Program Files\A\a.exe", "", ""),
+            "windir bilinmiyor"
+        );
+        assert!(launchable(r"C:\Program Files\A\a.exe", " ", WIN));
     }
 
     #[test]

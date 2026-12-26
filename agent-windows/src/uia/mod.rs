@@ -617,9 +617,11 @@ pub fn window_list() -> Vec<String> {
 /// sürecin (biz) açtığı pencereyi çoğu zaman öne getirmez; o zaman yazı eski
 /// pencereye giderdi.
 pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE,
+        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, IsIconic,
+        SetForegroundWindow, ShowWindowAsync, SW_RESTORE,
     };
     unsafe {
         if IsIconic(hwnd).as_bool() {
@@ -633,8 +635,43 @@ pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
         };
         SendInput(&[nudge], std::mem::size_of::<INPUT>() as i32);
         let _ = SetForegroundWindow(hwnd);
+        if GetForegroundWindow() == hwnd {
+            return true;
+        }
+        // Ön plan kilidi reddettiyse öndeki pencerenin girdi kuyruğuna bağlanıp
+        // bir kez daha denenir.
+        let me = GetCurrentThreadId();
+        let other = GetWindowThreadProcessId(GetForegroundWindow(), None);
+        let attached = other != 0 && AttachThreadInput(me, other, true).as_bool();
+        let _ = BringWindowToTop(hwnd);
+        let _ = SetForegroundWindow(hwnd);
+        if attached {
+            let _ = AttachThreadInput(me, other, false);
+        }
         GetForegroundWindow() == hwnd
     }
+}
+
+/// Pencere simge durumuna indiyse geri açıp öne alır.
+pub fn restore_if_minimized(hwnd: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::IsIconic;
+    let hwnd = windows::Win32::Foundation::HWND(hwnd as *mut core::ffi::c_void);
+    // SAFETY: kapanmış pencere tutamacı için yalnızca `false` döner.
+    let minimized = unsafe { IsIconic(hwnd) }.as_bool();
+    if minimized {
+        bring_to_front(hwnd);
+    }
+    minimized
+}
+
+/// Masaüstünün kendisi mi (simgelerin durduğu pencere)?
+pub fn is_desktop(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    matches!(window_class(hwnd).as_str(), "Progman" | "WorkerW")
+}
+
+/// Pencerenin süreç adı; bilinmiyorsa "başka bir uygulama".
+pub fn process_of(hwnd: windows::Win32::Foundation::HWND) -> String {
+    window_process_name(hwnd.0 as isize).unwrap_or_else(|| "başka bir uygulama".into())
 }
 
 pub fn window_class(hwnd: windows::Win32::Foundation::HWND) -> String {

@@ -23,7 +23,8 @@ pub trait ActionExecutor: Send + Sync {
     fn notify_move(&self, _x: f64, _y: f64) {}
 
     /// Yeni istek başlıyor: önceki isteğin izi (ör. son yazılan metin) unutulur.
-    fn new_request(&self) {}
+    /// `goal`: kullanıcının kendi cümlesi; adıyla uygulama açma buna bakar.
+    fn new_request(&self, _goal: &str) {}
 
     /// Ön plandaki pencerenin süreç adı (küçük harf, uzantısız, ör.
     /// `notepad`, `calculatorapp`). Bilinmiyorsa `None`.
@@ -34,6 +35,12 @@ pub trait ActionExecutor: Send + Sync {
     /// Klavye odağındaki öğe. Tuşla silme ve odaktaki düğmeyi Enter/Boşluk ile
     /// basma da tıklama gibi risk denetiminden geçsin diye sorulur.
     fn focused(&self) -> Option<ScreenElement> {
+        None
+    }
+
+    /// Dosya Gezgini'nde seçili öğelerin gerçek yolları; silmeden önce sorulur.
+    /// Okunamıyorsa `None`.
+    fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
         None
     }
 }

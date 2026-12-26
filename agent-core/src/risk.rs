@@ -105,6 +105,20 @@ pub(crate) fn deletes(keys: &[String], app: &str) -> bool {
             && has_key(keys, &["ctrl", "control", "kontrol"]))
 }
 
+/// "Sil" düğmesi ya da menü öğesi mi?
+pub(crate) fn delete_button(el: &ScreenElement) -> bool {
+    let name = crate::dive::fold(&el.caption);
+    matches!(el.role, ElementRole::Button | ElementRole::MenuItem)
+        && ["sil", "delete"]
+            .iter()
+            .any(|w| name.split_whitespace().next() == Some(w))
+}
+
+/// Panodakini yapıştırır mı (Ctrl+V)?
+pub(crate) fn pastes(keys: &[String]) -> bool {
+    has_key(keys, &["v"]) && has_key(keys, &["ctrl", "control", "kontrol"])
+}
+
 fn presses(keys: &[String]) -> bool {
     has_key(
         keys,
