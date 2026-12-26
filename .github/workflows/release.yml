@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, "claude/**" ]
-    paths-ignore: [ "android/**", ".github/workflows/android.yml", "ml/**", ".github/workflows/ml.yml", ".github/workflows/ml-kaggle.yml" ]
+    paths-ignore: [ "bench/**", "agent-bench/**", ".github/workflows/tr-winbench.yml", ".github/workflows/deney-*.yml", "android/**", ".github/workflows/android.yml", "ml/**", ".github/workflows/ml.yml", ".github/workflows/ml-kaggle.yml" ]
 
 permissions:
   contents: write
