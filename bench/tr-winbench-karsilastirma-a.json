@@ -925,12 +925,8 @@
      "type": "app_text_contains",
      "process": "SystemSettings",
      "any_of": [
-      "Güç modu",
-      "Power mode",
-      "Ekranı şu süre",
-      "Turn my screen off",
-      "Ekran, uyku",
-      "Screen, sleep"
+      "Ekran zaman aşımı",
+      "Screen timeout"
      ],
      "case_insensitive": true
     }

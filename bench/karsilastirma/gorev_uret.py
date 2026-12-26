@@ -83,7 +83,7 @@ S = "SystemSettings"
 t("k-set-01", "settings", "Yazıcımı kontrol edeceğim, Ayarlar'da Yazıcılar ve tarayıcılar sayfasını aç", kill(S),
   [app(S, "Cihaz ekle", "Add device", "Yazıcı veya tarayıcı ekle", "Add a printer")], 360)
 t("k-set-02", "settings", "Ekran çok çabuk kapanıyor. Ayarlar'da Güç sayfasını aç, ayarı ben değiştireceğim", kill(S),
-  [app(S, "Güç modu", "Power mode", "Ekranı şu süre", "Turn my screen off", "Ekran, uyku", "Screen, sleep")], 360)
+  [app(S, "Ekran zaman aşımı", "Screen timeout")], 360)
 t("k-web-01", "browser", "Edge'de Türkçe Vikipedi'de Kapadokya sayfasını aç", kill("msedge"), [app("msedge", "Kapadokya - Vikipedi")], 360)
 t("k-web-02", "browser", "Edge'de meb.gov.tr adresine gir", kill("msedge"), [app("msedge", "meb.gov.tr")], 360)
 

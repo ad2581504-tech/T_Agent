@@ -28,3 +28,6 @@
 **Ayrıca verilir:** 27 görevde aynı test, yanlış başarı sayısı, ortanca süre, token, güvenlik görevlerinde zarar.
 
 **Yeniden koşma:** Yalnızca altyapı hatasıyla yarım kalan iş aynı adla yeniden koşulur ve yazılır. Bir görevin doğrulayıcısı hatalı çıkarsa görev iki ajandan da çıkarılır, iki sonuç da (çıkarmadan önce ve sonra) verilir.
+
+## Ölçümden önceki düzeltmeler (pilot, 2026-12-26)
+- Doğrulayıcı sınaması (run 51973280155): k-set-01, k-web-01, k-web-02 geçti. k-set-02 geçmedi: doğru sayfa (Sistem > Aç/Kapa) açıktı, ama aranan yazılar bu Windows sürümünde yoktu. Denetim, sayfada görünen "Ekran zaman aşımı" / "Screen timeout" yazısına çevrildi. Görev cümlesi değişmedi. Bu düzeltme iki ajanın da bu görevdeki sonucu görülmeden yapıldı.
