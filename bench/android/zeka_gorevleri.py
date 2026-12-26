@@ -110,7 +110,9 @@ def main():
         for ad, hedef, kur, denet, rakam in YENI + ESKI:
             if yalniz and ad not in yalniz:
                 continue
-            sh("settings put system screen_off_timeout 600000; am force-stop com.android.settings; am force-stop com.google.android.settings.intelligence; "
+            # Önceki görevin izi (büyük yazı, açık kalan izin sayfası) sonrakini etkilemesin.
+            sh("settings put system font_scale 1.0; am force-stop com.google.android.permissioncontroller; am force-stop com.google.android.documentsui; am force-stop com.google.android.contacts; "
+               "settings put system screen_off_timeout 600000; am force-stop com.android.settings; am force-stop com.google.android.settings.intelligence; "
                "pm clear com.google.android.deskclock; pm grant com.google.android.deskclock android.permission.POST_NOTIFICATIONS")
             hazir = kur()
             once = bool(denet("")) and not rakam  # kurulumdan sonra denetim zaten geçiyorsa görev ölçmez

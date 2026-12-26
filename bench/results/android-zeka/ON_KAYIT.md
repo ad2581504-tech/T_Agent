@@ -19,3 +19,11 @@ On iki görevin yalnızca dördü gerçekten başladı. Nedenler ölçüm betiğ
 Görev cümleleri ve denetimler aynı kaldı. Başlamayan ya da etkilenen dokuz görev ikinci bir pilotla sınanır, o da sonuçlara katılmaz.
 
 Pilot 2 (run 51976644199): dokuz görevin hepsi başladı, metinler doğru yazıldı. Alarm aslında kurulmuştu; sistem onu UTC saatiyle ("05:00") yazdığı için betik göremedi. Denetim aynı alarmı iki yazılışta da tanıyacak biçimde düzeltildi. Uygulama başarısız oldu diye görev çıkarılmadı ya da değiştirilmedi.
+
+## Birinci ölçümdeki düzen hatası ve ikinci ölçüm (2026-12-26, ikinci ölçümden önce yazıldı)
+Birinci ölçümün (run 51986134984, label `android-zeka`) kayıtları okununca görevlerin birbirini etkilediği görüldü:
+- `e-konum` görevinde açılan Chrome izin sayfası kapatılmıyordu; ondan sonra gelen `z-ekran`, `z-depolama` ve `z-uygulama` görevleri Ayarlar yerine bu sayfayla başladı.
+- `e-yazi` görevi yazı boyutunu en büyüğe getiriyor, sonraki bütün görevler bu boyutla çalışıyordu.
+Bu, uygulamanın değil ölçüm betiğinin hatasıdır. Betik artık her görevden önce yazı boyutunu sıfırlıyor ve izin sayfasını kapatıyor. Görevler, denetimler ve sürüm aynı.
+
+**Karar:** Aynı 17 görev × 3 tekrar yeniden ölçülür (label `android-zeka-2`). Ana sayı ikinci ölçümündür. Birinci ölçümün sayıları da, hangisi daha yüksek çıkarsa çıksın, raporda ya da Ek 8'de nedeniyle birlikte verilir. İkinci ölçümden sonra yeniden ölçüm yapılmaz (yalnızca altyapı hatasıyla yarım kalan iş hariç). Model servisine aynı anda tek ajan bağlansın diye Windows koşusu bitince başlar.
