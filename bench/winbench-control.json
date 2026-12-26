@@ -1,13 +1,17 @@
 {
-  "label": "silme-kontrol-3",
+  "label": "karsilastirma-pilot",
   "jobs": [
     {
-      "name": "silme",
-      "args": "--tasks bench/silme-kontrol-2.json"
+      "name": "dogrulayici",
+      "args": "--tasks bench/tr-winbench-karsilastirma.json --only k-set-01,k-set-02,k-web-01,k-web-02 --shots --model dogrulayici-sinamasi --agent-cmd \"python bench/karsilastirma/oracle.py\""
     },
     {
-      "name": "tam-1",
-      "args": "--tasks bench/tr-winbench.json"
+      "name": "wu-metin",
+      "args": "--only np-05,np-06,calc-01,calc-08,fs-01,fs-06,set-02,web-01,multi-03,np-01 --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+    },
+    {
+      "name": "wu-gorsel",
+      "args": "--only np-05,np-06,calc-01,calc-08,fs-01,fs-06,set-02,web-01,multi-03,np-01 --shots --model windows-use-0.8.1-gorsel --agent-cmd \"python bench/karsilastirma/wu_agent.py --vision\""
     }
   ]
 }
