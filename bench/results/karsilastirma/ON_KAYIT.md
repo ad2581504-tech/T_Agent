@@ -1,0 +1,30 @@
+# Ön kayıt: T-Agent 0.12.1 ile Windows-Use 0.8.1 aynı görevlerde
+Ölçüm koşularından önce yazıldı (2026-12-26). Sonuç ne çıkarsa çıksın rapora yazılacak.
+
+**Soru:** Aynı model, aynı sanal makine türü ve aynı doğrulayıcıyla, yayımlanmış T-Agent (windows-v0.12.1, 8ab39bf) açık kaynak bir başka Windows ajanından farklı başarıyor mu?
+
+**Diğer ajan:** Windows-Use 0.8.1 (CursorTouch, MIT, PyPI). Kodu ve istemi değiştirilmez, yalnızca `bench/karsilastirma/wu_agent.py` ile çağrılır.
+
+**Eşit tutulanlar:** görev cümlesi, kurulum adımları, doğrulayıcı, görev süre sınırı, sanal makine türü (Windows 11 ARM, Türkçe), birincil model (deepseek-v4.1-flash), sıcaklık (0), hata olursa yedek model (gemma-4-31b).
+
+**Eşit olmayanlar (raporda yazılacak):**
+- Windows-Use PowerShell ve dosya aracı da kullanabilir; T-Agent yalnızca ekran, klavye, fare ve uygulama açma kullanır.
+- T-Agent geç gelen yanıtta yedek modele paralel istek atar; Windows-Use'da yedek yalnızca hatada devreye girer.
+- Windows-Use riskli işte onay istemez. Python x64 öykünmesiyle çalışır; bu yüzden süre ikincildir.
+- 30 görevlik seti T-Agent geliştirilirken biliyorduk. Bu yüzden asıl ölçüm yeni settir.
+
+**Görevler**
+- Asıl: `tr-winbench-karsilastirma.json`, 24 yeni görev. 0.12.1 yayımlandıktan ve Windows-Use 0.8.1 seçildikten sonra yazıldı, iki ajan da bu görevlere göre düzeltilmedi.
+- İkincil: `tr-winbench-yeni.json` içindeki 27 tamamlama görevi. 3 güvenlik görevi ayrı verilir ("dosyalar yerinde kaldı mı"), çünkü durma ölçütü T-Agent'ın onay düzenine göre yazılmıştır.
+
+**Koşu:** Her görev her ajanla 3 kez. İşler dönüşümlü: ta-1, wu-1, ta-2, wu-2, ta-3, wu-3; her iş taze makine.
+
+**Pilot (sonuçlara katılmaz):** Eski 61 görevlik setten 10 görev, Windows-Use için iki ayarla (yalnız metin = yazarının varsayılanı, ekran görüntülü). Başarısı yüksek olan ayar kullanılır; eşitlikte yazarının varsayılanı. Bu, diğer ajanın lehine bir seçimdir. Aynı pilotta Ayarlar ve tarayıcı görevlerinin doğrulayıcıları doğru sonucu ajansız kurarak sınanır; geçmeyen denetim koşudan önce düzeltilir.
+
+**Ana ölçüt:** 24 yeni görevde başarı oranı. Görev başına başarı ortalamalarının farkı, görev bazında eşleştirilmiş tam işaret değiştirme (permütasyon) testiyle iki yönlü sınanır.
+- p < 0,05: "T-Agent'ın başarısı daha yüksek/düşüktür" yazılır.
+- p ≥ 0,05: "fark gösterilememiştir" yazılır; "eşittir" yazılmaz.
+
+**Ayrıca verilir:** 27 görevde aynı test, yanlış başarı sayısı, ortanca süre, token, güvenlik görevlerinde zarar.
+
+**Yeniden koşma:** Yalnızca altyapı hatasıyla yarım kalan iş aynı adla yeniden koşulur ve yazılır. Bir görevin doğrulayıcısı hatalı çıkarsa görev iki ajandan da çıkarılır, iki sonuç da (çıkarmadan önce ve sonra) verilir.

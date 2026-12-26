@@ -53,6 +53,17 @@ jobs:
         run: |
           rustup default stable
           cargo build --release -p agent-bench
+      # Karşılaştırma: aynı görevleri başka bir ajan yapar (sürüm sabit, kodu değiştirilmez).
+      - uses: actions/setup-python@v6
+        if: contains(matrix.job.args, 'agent-cmd')
+        with: { python-version: "3.12", architecture: x64 }
+      - name: Windows-Use kur
+        if: contains(matrix.job.args, 'wu_agent')
+        shell: pwsh
+        run: |
+          python -m pip install -q windows-use==0.8.1
+          python -m pip freeze > pip.txt
+          python -c "import windows_use"
       - name: Türkçe masaüstünü hazırla
         shell: powershell
         timeout-minutes: 25
@@ -93,6 +104,7 @@ jobs:
           mkdir -p "$d/ortam"
           cp -r out/* "$d/" 2>/dev/null || true
           cp run.log "$d/run.log.txt" 2>/dev/null || true
+          cp pip.txt "$d/ortam/" 2>/dev/null || true
           cp setup.log "$d/ortam/setup.txt" 2>/dev/null || true
           cp probe/* "$d/ortam/" 2>/dev/null || true
           echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }} args: ${{ matrix.job.args }} ajan kodu: ${{ matrix.job.ref || github.sha }}" > "$d/run.txt"

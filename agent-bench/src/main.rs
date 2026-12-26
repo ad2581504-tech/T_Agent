@@ -39,6 +39,8 @@ struct Args {
     no_fast_path: bool,
     /// GoClick-TR model klasörü (verilirse yerel konumlandırıcı açılır).
     local_grounder: Option<PathBuf>,
+    /// Görevi T-Agent yerine dış bir ajana yaptıran komut (karşılaştırma için).
+    agent_cmd: Option<String>,
     /// `compare` için iki perf.json.
     before: Option<PathBuf>,
     after: Option<PathBuf>,
@@ -70,6 +72,7 @@ fn parse_args() -> Result<Args, String> {
             "--allow-kill" => a.allow_kill = true,
             "--shots" => a.shots = true,
             "--local-grounder" => a.local_grounder = Some(PathBuf::from(val()?)),
+            "--agent-cmd" => a.agent_cmd = Some(val()?),
             "--before" => a.before = Some(PathBuf::from(val()?)),
             "--after" => a.after = Some(PathBuf::from(val()?)),
             "--fast-path" => {
@@ -101,6 +104,8 @@ tr-winbench run [--tasks DOSYA] [--model MODEL]... [--verifier-model MODEL] [--n
 [--fast-path on|off] [--shots]\n  \
 tr-winbench report --results results.jsonl [--tasks DOSYA]\n  \
 tr-winbench compare --before perf.json --after perf.json\n\n\
+--agent-cmd KOMUT: görevleri dış bir ajan yapar; kurulum ve doğrulama aynıdır.\n\
+Program sonuna hedef metni ve sonuç JSON'unun yolu eklenir.\n\
 --local-grounder KLASÖR: GoClick-TR modelini yükleyip yerel konumlandırıcıyı açar.\n\
 --allow-kill: görev öncesi Not Defteri/Hesap Makinesi gibi uygulamaları kapatır\n\
 (kaydedilmemiş verileriniz kaybolabilir; önce kaydedin).\n\
@@ -449,11 +454,20 @@ mod windows_run {
                         task.goal
                     );
                     let goal = ctx.expand(&task.goal);
+                    let ext_out = std::env::temp_dir().join("dis-ajan.json");
+                    let _ = std::fs::remove_file(&ext_out);
                     let started_at = chrono::Utc::now().to_rfc3339();
                     let t0 = Instant::now();
                     let mut handle = {
                         let rt = Arc::clone(&runtime);
-                        tokio::spawn(async move { rt.run_goal(goal).await })
+                        let cmd = args.agent_cmd.clone();
+                        let out = ext_out.clone();
+                        tokio::spawn(async move {
+                            match cmd {
+                                Some(c) => run_external(&c, &goal, &out).await,
+                                None => rt.run_goal(goal).await,
+                            }
+                        })
                     };
                     let mut runtime_stuck = false;
                     let (outcome, summary) = match tokio::time::timeout(
@@ -471,6 +485,10 @@ mod windows_run {
                             // "çalışıyor" bayrağını açık bırakır ve sonraki tüm görevler
                             // "zaten çalışan bir görev var" hatasıyla düşer.
                             runtime.trigger_kill("bench-timeout");
+                            if args.agent_cmd.is_some() {
+                                // Görev düşünce süreç de ölür (kill_on_drop).
+                                handle.abort();
+                            }
                             if tokio::time::timeout(Duration::from_secs(60), &mut handle)
                                 .await
                                 .is_err()
@@ -481,7 +499,7 @@ mod windows_run {
                             (AgentOutcome::Timeout, AgentError::Killed.to_string())
                         }
                     };
-                    let duration_s = t0.elapsed().as_secs_f64();
+                    let mut duration_s = t0.elapsed().as_secs_f64();
                     if runtime.kill_switch().is_active()
                         && !aborted.load(std::sync::atomic::Ordering::SeqCst)
                     {
@@ -495,7 +513,17 @@ mod windows_run {
                         .map(|c| run_check(c, &ctx, &UiaProbe))
                         .collect();
                     let (success, false_success) = judge(task.expect, outcome, &checks);
-                    let m = metrics.lock().unwrap().clone();
+                    let mut m = metrics.lock().unwrap().clone();
+                    if let Some(e) = std::fs::read_to_string(&ext_out)
+                        .ok()
+                        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+                    {
+                        // Dış ajanın kendi sayaçları; Python'un açılış süresi sayılmaz.
+                        m.turns = e["steps"].as_u64().unwrap_or(0) as u32;
+                        m.actions = e["actions"].as_u64().unwrap_or(0) as u32;
+                        m.tokens = e["tokens"].as_u64().unwrap_or(0);
+                        duration_s = e["duration_s"].as_f64().unwrap_or(duration_s);
+                    }
                     let result = TaskResult {
                         task_id: task.id.clone(),
                         category: task.category.clone(),
@@ -596,6 +624,36 @@ mod windows_run {
         // yazıldı, hemen çık.
         let _ = std::io::stdout().flush();
         std::process::exit(0);
+    }
+
+    /// Dış ajanı ayrı süreçte koşar; "bitti" derse Ok, demezse Err döner.
+    async fn run_external(
+        cmd: &str,
+        goal: &str,
+        out: &std::path::Path,
+    ) -> Result<String, AgentError> {
+        let mut parts = cmd.split_whitespace();
+        let status = tokio::process::Command::new(parts.next().unwrap_or_default())
+            .args(parts)
+            .arg(goal)
+            .arg(out)
+            .kill_on_drop(true)
+            .status()
+            .await
+            .map_err(|e| AgentError::Other(format!("dış ajan başlatılamadı: {e}")))?;
+        let v: serde_json::Value = std::fs::read_to_string(out)
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok())
+            .unwrap_or_default();
+        let text = v["content"].as_str().unwrap_or_default().to_string();
+        if v["done"].as_bool() == Some(true) {
+            Ok(text)
+        } else {
+            Err(AgentError::Other(format!(
+                "dış ajan bitirmedi ({status}): {}",
+                v["error"]
+            )))
+        }
     }
 
     /// Başarısız görevin son ekranı (neden incelemesi için); hata ölçümü bozmaz.
