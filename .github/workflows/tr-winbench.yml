@@ -61,7 +61,7 @@ jobs:
         if: contains(matrix.job.args, 'wu_agent')
         shell: pwsh
         run: |
-          python -m pip install -q windows-use==0.8.1
+          python -m pip install -q -r bench/karsilastirma/wu-gereksinimler.txt
           python -m pip freeze > pip.txt
           python -c "import windows_use"
       - name: Türkçe masaüstünü hazırla

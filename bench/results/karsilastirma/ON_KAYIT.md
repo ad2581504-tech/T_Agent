@@ -31,3 +31,4 @@
 
 ## Ölçümden önceki düzeltmeler (pilot, 2026-12-26)
 - Doğrulayıcı sınaması (run 51973280155): k-set-01, k-web-01, k-web-02 geçti. k-set-02 geçmedi: doğru sayfa (Sistem > Aç/Kapa) açıktı, ama aranan yazılar bu Windows sürümünde yoktu. Denetim, sayfada görünen "Ekran zaman aşımı" / "Screen timeout" yazısına çevrildi. Görev cümlesi değişmedi. Bu düzeltme iki ajanın da bu görevdeki sonucu görülmeden yapıldı.
+- Windows-Use pilotu ilk denemede açılmadı: paket sürüm sınırı koymadığı için mistralai'nin yeni sürümü kuruldu ve `import windows_use` hata verdi. Bağımlılıklar, Windows-Use 0.8.1'in yayımlandığı günkü sürümlere sabitlendi (`bench/karsilastirma/wu-gereksinimler.txt`), mistralai 1.x tutuldu. Windows-Use'un kodu değiştirilmedi.

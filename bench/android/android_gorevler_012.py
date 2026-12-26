@@ -70,7 +70,7 @@ def setup():
     subprocess.run(["adb", "root"], capture_output=True)
     time.sleep(4)
     subprocess.run(["adb", "wait-for-device"])
-    sh("setprop persist.sys.timezone Europe/Istanbul")
+    sh("setprop persist.sys.timezone Europe/Istanbul; cmd alarm set-timezone Europe/Istanbul")
     sh("wm size 720x1600; wm density 320")  # emülatörün 320x640 ekranı bugünkü telefonlardan çok küçük
     sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
     # Chrome'un ilk açılış ekranı ölçümü bozmasın; ekran kartı kullanımı emülatörü çökertiyor.

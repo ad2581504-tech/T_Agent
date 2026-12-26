@@ -17,3 +17,5 @@ On iki görevin yalnızca dördü gerçekten başladı. Nedenler ölçüm betiğ
 - Betik yalnızca ilk altı onayı yanıtlıyordu; e-saat24 daha çok onay istediği için süresi doldu. Artık ilk otuz onay "Evet" ile yanıtlanıyor.
 - 08:00 alarmı kurulamadı ya da okunamadı. Saat uygulaması önce açılıyor, alarm 30 sn'ye kadar bekleniyor.
 Görev cümleleri ve denetimler aynı kaldı. Başlamayan ya da etkilenen dokuz görev ikinci bir pilotla sınanır, o da sonuçlara katılmaz.
+
+Pilot 2 (run 51976644199): dokuz görevin hepsi başladı, metinler doğru yazıldı. Alarm aslında kurulmuştu; sistem onu UTC saatiyle ("05:00") yazdığı için betik göremedi. Denetim aynı alarmı iki yazılışta da tanıyacak biçimde düzeltildi. Uygulama başarısız oldu diye görev çıkarılmadı ya da değiştirilmedi.

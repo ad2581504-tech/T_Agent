@@ -36,7 +36,8 @@ def rehber():
 
 def alarm(h, m):
     t = sh("settings get system next_alarm_formatted; dumpsys alarm | grep -A4 -i 'next alarm clock'").replace("\u202f", " ")
-    return f"{h:02d}:{m:02d}" in t or f"{h}:{m:02d} AM" in t
+    # Sistem süreci saat dilimini değiştirmemişse aynı alarmı UTC (3 saat geri) yazar: 08:00 -> 05:00.
+    return any(f"{x:02d}:{m:02d}" in t or f"{x}:{m:02d} AM" in t for x in (h, h - 3))
 
 
 def alarm8():

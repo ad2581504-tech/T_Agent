@@ -2,10 +2,6 @@
   "label": "karsilastirma-pilot",
   "jobs": [
     {
-      "name": "dogrulayici",
-      "args": "--tasks bench/tr-winbench-karsilastirma.json --only k-set-01,k-set-02,k-web-01,k-web-02 --shots --model dogrulayici-sinamasi --agent-cmd \"python bench/karsilastirma/oracle.py\""
-    },
-    {
       "name": "wu-metin",
       "args": "--only np-05,np-06,calc-01,calc-08,fs-01,fs-06,set-02,web-01,multi-03,np-01 --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
     },
