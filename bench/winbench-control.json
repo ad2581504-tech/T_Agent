@@ -1,13 +1,59 @@
 {
-  "label": "karsilastirma-pilot",
-  "jobs": [
-    {
-      "name": "wu-metin",
-      "args": "--only np-05,np-06,calc-01,calc-08,fs-01,fs-06,set-02,web-01,multi-03,np-01 --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
-    },
-    {
-      "name": "wu-gorsel",
-      "args": "--only np-05,np-06,calc-01,calc-08,fs-01,fs-06,set-02,web-01,multi-03,np-01 --shots --model windows-use-0.8.1-gorsel --agent-cmd \"python bench/karsilastirma/wu_agent.py --vision\""
-    }
-  ]
+ "label": "karsilastirma",
+ "jobs": [
+  {
+   "name": "ta-a-1",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-a-1",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-a-2",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-a-2",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-a-3",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-a-3",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-b-1",
+   "args": "--tasks bench/tr-winbench-yeni.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-b-1",
+   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-b-2",
+   "args": "--tasks bench/tr-winbench-yeni.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-b-2",
+   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  },
+  {
+   "name": "ta-b-3",
+   "args": "--tasks bench/tr-winbench-yeni.json",
+   "ref": "windows-v0.12.1"
+  },
+  {
+   "name": "wu-b-3",
+   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+  }
+ ]
 }
