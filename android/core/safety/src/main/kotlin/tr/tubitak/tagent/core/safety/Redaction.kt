@@ -27,9 +27,9 @@ object Redaction {
             re("""\b(api[_-]?key|apikey|token|secret|password|parola|şifre)\s*[:=]\s*["']?[^\s"',;]{6,}""", ignoreCase = true),
             "$1=[MASKELİ]",
         ),
-        Rule("iban", re("""\bTR\d{24}\b"""), "[MASKELİ:IBAN]"),
+        Rule("iban", re("""\bTR\d{2}(?: ?\d{4}){5} ?\d{2}\b"""), "[MASKELİ:IBAN]"),
         Rule("email", re("""\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"""), "[MASKELİ:EPOSTA]"),
-        Rule("phone", re("""(?:(?:\+|00)90\s?)?5\d{2}[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b"""), "[MASKELİ:TELEFON]"),
+        Rule("phone", re("""(?:(?:\+|\b00)90[\s.-]?|\b0[\s.-]?|\b)\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b"""), "[MASKELİ:TELEFON]"),
         Rule("card", re("""\b(?:\d[ -]?){12,15}\d\b"""), "[MASKELİ:KART]"),
         Rule("tckn", re("""\b\d{11}\b"""), "[MASKELİ:TCKN]"),
     )
@@ -42,7 +42,7 @@ object Redaction {
         val sumEven = d[1] + d[3] + d[5] + d[7]
         val d9 = Math.floorMod(sumOdd * 7 - sumEven, 10)
         if (d9 != d[9]) return false
-        return d.take(10).sum() % 11 == d[10]
+        return d.take(10).sum() % 10 == d[10]
     }
 
     /** Luhn doğrulaması (kredi kartı). Boşluk ve tireler yok sayılır. */

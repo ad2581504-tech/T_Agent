@@ -2,6 +2,6 @@
 use std::io::BufRead;
 fn main() {
     for l in std::io::stdin().lock().lines() {
-        println!("{}", agent_core::redaction::mask(&l.unwrap()));
+        println!("{}", agent_core::redaction::mask_text(&l.unwrap()));
     }
 }

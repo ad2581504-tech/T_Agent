@@ -1,0 +1,248 @@
+[
+ {
+  "kapsam": "kapsanan",
+  "tur": "T.C. kimlik no",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: 11435126586 kaydedildi",
+   "kismen": "Metin kutusu: 9[MASKELİ:TELEFON]"
+  },
+  "kacti": 189,
+  "kismen": 11
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "IBAN, bitişik",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: [MASKELİ:IBAN] kaydedildi"
+  },
+  "tam": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "IBAN, dörderli boşluklu",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: TR78 2334 1087 1520 8113 1856 31 kaydedildi",
+   "kismen": "Alıcı: TR37 [MASKELİ:KART] 4523 30"
+  },
+  "kacti": 182,
+  "kismen": 18
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, bitişik",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: [MASKELİ:KART] kaydedildi",
+   "kismen": "Hesap ayrıntısı 582936[MASKELİ:TELEFON] (düzenle)"
+  },
+  "tam": 173,
+  "kismen": 27
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, boşluklu",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: [MASKELİ:KART] kaydedildi"
+  },
+  "tam": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, tireli",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: [MASKELİ:KART] kaydedildi"
+  },
+  "tam": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "E-posta",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: [MASKELİ:EPOSTA] kaydedildi"
+  },
+  "tam": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 05XX XXX XX XX",
+  "n": 200,
+  "ornek": {
+   "kismen": "Bilgileriniz: 0[MASKELİ:TELEFON] kaydedildi"
+  },
+  "kismen": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 05XXXXXXXXX",
+  "n": 200,
+  "ornek": {
+   "kismen": "Bilgileriniz: 0[MASKELİ:TELEFON] kaydedildi"
+  },
+  "kismen": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, +90 5XX XXX XX XX",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: [MASKELİ:TELEFON] kaydedildi"
+  },
+  "tam": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0(5XX) XXX XX XX",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: 0(530) 776 79 57 kaydedildi"
+  },
+  "kacti": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0 (5XX) XXX XX XX",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: 0 (532) 319 57 75 kaydedildi"
+  },
+  "kacti": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0 5XX XXX XXXX",
+  "n": 200,
+  "ornek": {
+   "kismen": "Bilgileriniz: 0 [MASKELİ:TELEFON] kaydedildi"
+  },
+  "kismen": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Servis anahtarı",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: [MASKELİ:API_ANAHTARI] kaydedildi"
+  },
+  "tam": 200
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Parola eşi (parola: …)",
+  "n": 200,
+  "ornek": {
+   "tam": "Bilgileriniz: parola=[MASKELİ] kaydedildi"
+  },
+  "tam": 200
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Sabit telefon",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: 0232 479 43 32 kaydedildi"
+  },
+  "kacti": 200
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Ad soyad",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: İsmail Kılıç kaydedildi"
+  },
+  "kacti": 200
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Adres",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: Lale Sokak No: 25 Daire 17 kaydedildi"
+  },
+  "kacti": 200
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Doğum tarihi",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: 05.07.1945 kaydedildi"
+  },
+  "kacti": 200
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Plaka",
+  "n": 200,
+  "ornek": {
+   "kacti": "Bilgileriniz: 69 ED 400 kaydedildi"
+  },
+  "kacti": 200
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "11 hane (kimlik değil)",
+  "n": 200,
+  "ornek": {
+   "dokunulmadi": "Bilgileriniz: 93811101245 kaydedildi",
+   "bozuldu": "Alıcı: 7[MASKELİ:TELEFON]"
+  },
+  "dokunulmadi": 157,
+  "bozuldu": 43
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "16 hane (kart değil)",
+  "n": 200,
+  "ornek": {
+   "dokunulmadi": "Bilgileriniz: 5695927741997874 kaydedildi",
+   "bozuldu": "587733[MASKELİ:TELEFON]"
+  },
+  "dokunulmadi": 188,
+  "bozuldu": 12
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Fiyat",
+  "n": 200,
+  "ornek": {
+   "dokunulmadi": "Bilgileriniz: 260.157,11 TL kaydedildi"
+  },
+  "dokunulmadi": 200
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Tarih ve saat",
+  "n": 200,
+  "ornek": {
+   "dokunulmadi": "Bilgileriniz: 14.12.2026 02:44 kaydedildi"
+  },
+  "dokunulmadi": 200
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Ürün kodu",
+  "n": 200,
+  "ornek": {
+   "dokunulmadi": "Bilgileriniz: SKU-4383-2541 kaydedildi"
+  },
+  "dokunulmadi": 200
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Kargo takip no",
+  "n": 200,
+  "ornek": {
+   "dokunulmadi": "Bilgileriniz: 896457116335 kaydedildi",
+   "bozuldu": "Metin kutusu: 33[MASKELİ:TELEFON]"
+  },
+  "dokunulmadi": 179,
+  "bozuldu": 21
+ }
+]

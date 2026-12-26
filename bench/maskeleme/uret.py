@@ -1,6 +1,6 @@
 """Maskeleme sınaması için uydurma kişisel veri üretir; değerler rastgeledir, gerçek kişiye ait değildir."""
-import json, random
-r = random.Random(2204)
+import json, random, sys
+r = random.Random(int(sys.argv[1]) if len(sys.argv) > 1 else 2204)
 N = 200
 d = lambda n: "".join(r.choice("0123456789") for _ in range(n))
 KALIP = ["Bilgileriniz: {} kaydedildi", "{}", "Alıcı: {}", "Hesap ayrıntısı {} (düzenle)", "Son işlem, {}, onaylandı", "Metin kutusu: {}", "• {} •", "Gönderen {} / okundu"]

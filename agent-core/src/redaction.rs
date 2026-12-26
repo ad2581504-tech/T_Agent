@@ -1,7 +1,7 @@
 //! KVKK / PII maskeleme. API'ye gönderilen metin, loglara yazılan metin ve
 //! denetim kayıtları bu modül üzerinden geçirilir.
 //!
-//! Kapsanan desenler: TCKN (mod-10/11 doğrulamalı), IBAN (TR), kredi kartı
+//! Kapsanan desenler: TCKN (kontrol basamağı doğrulamalı), IBAN (TR), kredi kartı
 //! (Luhn doğrulamalı), e-posta, cep telefonu, API anahtarı/parola eşleri.
 
 use std::sync::OnceLock;
@@ -31,10 +31,10 @@ fn rules() -> &'static Vec<(&'static str, Regex, &'static str)> {
                     .expect("geçerli desen"),
                 "$1=[MASKELİ]",
             ),
-            // IBAN (TR + 24 rakam)
+            // IBAN (TR + 24 rakam; bitişik ya da dörderli boşluklu)
             (
                 "iban",
-                Regex::new(r"\bTR\d{24}\b").expect("geçerli desen"),
+                Regex::new(r"\bTR\d{2}(?: ?\d{4}){5} ?\d{2}\b").expect("geçerli desen"),
                 "[MASKELİ:IBAN]",
             ),
             // E-posta
@@ -44,10 +44,10 @@ fn rules() -> &'static Vec<(&'static str, Regex, &'static str)> {
                     .expect("geçerli desen"),
                 "[MASKELİ:EPOSTA]",
             ),
-            // Cep telefonu (TR)
+            // Cep telefonu (TR). Soldaki sınır, uzun sayıların (kart, kargo no) ortasını kesmesin diye.
             (
                 "phone",
-                Regex::new(r"(?:(?:\+|00)90\s?)?5\d{2}[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b")
+                Regex::new(r"(?:(?:\+|\b00)90[\s.-]?|\b0[\s.-]?|\b)\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b")
                     .expect("geçerli desen"),
                 "[MASKELİ:TELEFON]",
             ),
@@ -81,7 +81,7 @@ pub fn is_valid_tckn(digits: &str) -> bool {
         return false;
     }
     let total: u32 = d.iter().take(10).sum();
-    total.rem_euclid(11) == d[10]
+    total.rem_euclid(10) == d[10]
 }
 
 /// Luhn doğrulaması (kredi kartı).
@@ -185,6 +185,27 @@ mod tests {
         assert!(m.contains("[MASKELİ:EPOSTA]"));
         assert!(m.contains("[MASKELİ:IBAN]"));
         assert!(m.contains("[MASKELİ:TELEFON]"));
+    }
+
+    /// 26 Aralık 2026 ölçümünde kaçan yazılışlar (bench/results/maskeleme).
+    #[test]
+    fn masks_formats_missed_by_the_first_measurement() {
+        for (text, want) in [
+            // İlk 10 hanenin toplamı 10'dan büyük: 11. hane toplamın birler basamağıdır.
+            ("no 11435126586", "no [MASKELİ:TCKN]"),
+            (
+                "TR33 0006 1005 1978 6457 8413 23",
+                "[MASKELİ:IBAN]",
+            ),
+            ("0(530) 776 79 57", "[MASKELİ:TELEFON]"),
+            ("0 (532) 319 57 75", "[MASKELİ:TELEFON]"),
+            ("0555 000 00 00", "[MASKELİ:TELEFON]"),
+            ("+90 555 000 00 00", "[MASKELİ:TELEFON]"),
+            ("5829365301234567", "5829365301234567"),
+            ("kargo 335301234567", "kargo 335301234567"),
+        ] {
+            assert_eq!(mask_text(text), want, "{text}");
+        }
     }
 
     #[test]
