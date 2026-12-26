@@ -100,7 +100,7 @@ def running():
 
 
 def approve():
-    ids = " ".join(f"{p}-{i}" for p in ("onay", "kaydet") for i in range(1, 7))
+    ids = " ".join([f"onay-{i}" for i in range(1, 31)] + [f"kaydet-{i}" for i in range(1, 7)])
     # Uygulama her görevde yeniden başlatılır, onay numaraları 1'den sayılır.
     sh(f"for i in {ids}; do am broadcast -n {PKG}/{PKG}.app.agent.AgentTaskService\\$ActionReceiver -a {PKG}.APPROVE --es consent $i >/dev/null; done")
 
@@ -139,10 +139,17 @@ def run(name, goal, check, expect, typed, limit, service=True):
             if front() == PKG:
                 break
             app()
+        # Klavye görev metnini "düzeltiyor" ve Başlat düğmesini kapatıyor: yalnızca yazarken kapalı.
+        klavye = sh("settings get secure default_input_method").strip()
+        sh(f"ime disable {klavye}")
         tap(lambda n: n["cls"].endswith("EditText"))
         sh("input text " + q(goal.replace(" ", "%s")))
         time.sleep(1)
-        go = next((n for n in nodes() if n["text"] == "Başlat"), None)
+        ekran = nodes()
+        yazilan = next((n["text"].strip() for n in ekran if n["cls"].endswith("EditText")), "")
+        if yazilan != goal:
+            print(f"::warning::görev metni farklı yazıldı: {yazilan}")
+        go = next((n for n in ekran if n["text"] == "Başlat"), None)
         if not go:
             print("::warning::Başlat düğmesi bulunamadı: " + " | ".join(n["text"] for n in nodes() if n["text"])[:400])
             go = {"x": 0, "y": 0}
@@ -153,7 +160,7 @@ def run(name, goal, check, expect, typed, limit, service=True):
                 break
             time.sleep(1)
         started = time.time()
-        sh(f"input tap {go['x']} {go['y']}")
+        sh(f"input tap {go['x']} {go['y']}; ime enable {klavye}; ime set {klavye}")
     else:
         started = time.time()
         app(f"-a {PKG}.COMMAND --es command {q(goal)}", "CommandGate")

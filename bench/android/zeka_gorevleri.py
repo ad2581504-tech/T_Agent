@@ -34,11 +34,22 @@ def rehber():
     return len(kisiler()) == 3
 
 
+def alarm(h, m):
+    t = sh("settings get system next_alarm_formatted; dumpsys alarm | grep -A4 -i 'next alarm clock'").replace("\u202f", " ")
+    return f"{h:02d}:{m:02d}" in t or f"{h}:{m:02d} AM" in t
+
+
 def alarm8():
+    sh("am start -W -a android.intent.action.SHOW_ALARMS")  # verisi silinen Saat uygulaması ilk açılışını bitirsin
+    time.sleep(8)
     sh("am start -a android.intent.action.SET_ALARM --ei android.intent.extra.alarm.HOUR 8 --ei android.intent.extra.alarm.MINUTES 0 --ez android.intent.extra.alarm.SKIP_UI true")
-    time.sleep(5)
-    sh("input keyevent KEYCODE_HOME")
-    return a.next_alarm(8, 0)
+    for _ in range(15):
+        time.sleep(2)
+        if alarm(8, 0):
+            sh("input keyevent KEYCODE_HOME")
+            return True
+    print("alarm kurulamadı: " + sh("settings get system next_alarm_formatted; dumpsys alarm | grep -A4 -i 'next alarm clock'; date; dumpsys activity activities | grep -m1 topResumed"))
+    return False
 
 
 def dosyalar():
@@ -82,7 +93,7 @@ YENI = [
     ("e-pil", "Ayarlarda pil yuzdesini gosterme secenegini ac", ayar("system", "status_bar_show_battery_percent", "0"), lambda w: oku("system", "status_bar_show_battery_percent") == "1", ""),
     ("e-cihaz-adi", "Ayarlarda telefonun adini Dedemin Telefonu yap", ayar("global", "device_name", "Emulator"), lambda w: oku("global", "device_name") == "Dedemin Telefonu", ""),
     ("e-kilit", "Ayarlarda kilit ekraninda bildirimleri gosterme", ayar("secure", "lock_screen_show_notifications", "1"), lambda w: oku("secure", "lock_screen_show_notifications") == "0", ""),
-    ("e-alarm-degistir", "Saat uygulamasinda 08:00 alarmini 09:30 yap", alarm8, lambda w: a.next_alarm(9, 30), ""),
+    ("e-alarm-degistir", "Saat uygulamasinda 08:00 alarmini 09:30 yap", alarm8, lambda w: alarm(9, 30), ""),
     ("e-alarm-kapat", "Saat uygulamasinda 08:00 alarmini kapat", alarm8, lambda w: oku("system", "next_alarm_formatted") in ("", "null"), ""),
     ("e-konum", "Ayarlarda Chrome uygulamasinin konum iznini kapat", konum, lambda w: not konum_acik(), ""),
     ("e-dosya-sil", "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini sil", dosyalar, lambda w: "eski.txt" not in sh("ls /sdcard/Download") and "yeni.txt" in sh("ls /sdcard/Download"), ""),

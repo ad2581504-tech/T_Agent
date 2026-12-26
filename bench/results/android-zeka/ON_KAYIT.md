@@ -10,3 +10,10 @@
 **Pilot (sonuçlara katılmaz):** 12 yeni görev birer kez. Yalnızca kurulumun ve denetimin çalışıp çalışmadığına bakılır. Kurulumu emülatörde yapılamayan ya da kurulumdan sonra denetimi kendiliğinden geçen görev, sonucuna bakılmadan düzeltilir ya da çıkarılır ve yazılır. Uygulama başarısız oldu diye görev çıkarılmaz.
 
 **Ölçüm:** 17 görev × 3 tekrar, her tekrar taze emülatör. Ana sayı: 12 yeni görevde başarı (36 deneme), Wilson %95 GA ve görev bazında 3/3, 2/3, 1/3, 0/3 dağılımı. Beş eski görev ayrı verilir. Eşik ya da hipotez yoktur; betimleyicidir.
+
+## Ölçümden önceki düzeltmeler (pilot 1, run 51973826187, 2026-12-26)
+On iki görevin yalnızca dördü gerçekten başladı. Nedenler ölçüm betiğindeydi, uygulamaya dokunulmadı:
+- Sanal klavye görev metnini İngilizceye "düzeltiyordu" (kaydet → latest) ve uzun cümlelerde Başlat düğmesini kapatıyordu. Klavye artık yalnızca görev yazılırken kapalı, görev başlarken yeniden açılıyor.
+- Betik yalnızca ilk altı onayı yanıtlıyordu; e-saat24 daha çok onay istediği için süresi doldu. Artık ilk otuz onay "Evet" ile yanıtlanıyor.
+- 08:00 alarmı kurulamadı ya da okunamadı. Saat uygulaması önce açılıyor, alarm 30 sn'ye kadar bekleniyor.
+Görev cümleleri ve denetimler aynı kaldı. Başlamayan ya da etkilenen dokuz görev ikinci bir pilotla sınanır, o da sonuçlara katılmaz.
