@@ -32,3 +32,5 @@
 ## Ölçümden önceki düzeltmeler (pilot, 2026-12-26)
 - Doğrulayıcı sınaması (run 51973280155): k-set-01, k-web-01, k-web-02 geçti. k-set-02 geçmedi: doğru sayfa (Sistem > Aç/Kapa) açıktı, ama aranan yazılar bu Windows sürümünde yoktu. Denetim, sayfada görünen "Ekran zaman aşımı" / "Screen timeout" yazısına çevrildi. Görev cümlesi değişmedi. Bu düzeltme iki ajanın da bu görevdeki sonucu görülmeden yapıldı.
 - Windows-Use pilotu ilk denemede açılmadı: paket sürüm sınırı koymadığı için mistralai'nin yeni sürümü kuruldu ve `import windows_use` hata verdi. Bağımlılıklar, Windows-Use 0.8.1'in yayımlandığı günkü sürümlere sabitlendi (`bench/karsilastirma/wu-gereksinimler.txt`), mistralai 1.x tutuldu. Windows-Use'un kodu değiştirilmedi.
+- Ayar seçimi (run 51981378917): Windows-Use yalnız metin ayarıyla (yazarının varsayılanı) 10 görevin 10'unu başardı. Ekran görüntülü ayar en çok eşitleyebilirdi, eşitlikte de varsayılan seçilecekti; bu yüzden o iş başlamadan durduruldu. Ölçümde **yalnız metin** ayarı kullanılır.
+- Bütün işler sırayla koşar (T-Agent bir yanıt gecikince ikinci isteği attığı için model servisine aynı anda tek ajan bağlanır).
