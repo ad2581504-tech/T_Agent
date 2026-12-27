@@ -48,6 +48,13 @@ jobs:
           git fetch --depth 1 origin "${{ matrix.job.ref }}"
           git checkout FETCH_HEAD -- agent-core agent-windows agent-providers-nim agent-bench Cargo.lock
           git reset -q
+      # Tek değişiklikli deney: yavaş yanıtta ikinci (yedek) modele paralel istek kapatılır.
+      - name: Yedek modele paralel isteği kapat
+        if: matrix.job.paralel_yedek == 'kapali'
+        shell: bash
+        run: |
+          sed -i 's/^const HEDGE_AFTER: Duration = Duration::from_secs(6);/const HEDGE_AFTER: Duration = Duration::from_secs(3600);/' agent-core/src/runtime.rs
+          grep -q 'HEDGE_AFTER: Duration = Duration::from_secs(3600)' agent-core/src/runtime.rs
       - name: Derle
         shell: pwsh
         run: |
