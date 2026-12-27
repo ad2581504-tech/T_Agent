@@ -1,59 +1,38 @@
 {
- "label": "karsilastirma",
+ "label": "yedek-model",
  "jobs": [
   {
-   "name": "ta-a-1",
-   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "name": "acik-1",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02",
    "ref": "windows-v0.12.1"
   },
   {
-   "name": "wu-a-1",
-   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+   "name": "kapali-1",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02",
+   "ref": "windows-v0.12.1",
+   "paralel_yedek": "kapali"
   },
   {
-   "name": "ta-a-2",
-   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "name": "kapali-2",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02",
+   "ref": "windows-v0.12.1",
+   "paralel_yedek": "kapali"
+  },
+  {
+   "name": "acik-2",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02",
    "ref": "windows-v0.12.1"
   },
   {
-   "name": "wu-a-2",
-   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
-  },
-  {
-   "name": "ta-a-3",
-   "args": "--tasks bench/tr-winbench-karsilastirma-a.json",
+   "name": "acik-3",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02",
    "ref": "windows-v0.12.1"
   },
   {
-   "name": "wu-a-3",
-   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
-  },
-  {
-   "name": "ta-b-1",
-   "args": "--tasks bench/tr-winbench-yeni.json",
-   "ref": "windows-v0.12.1"
-  },
-  {
-   "name": "wu-b-1",
-   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
-  },
-  {
-   "name": "ta-b-2",
-   "args": "--tasks bench/tr-winbench-yeni.json",
-   "ref": "windows-v0.12.1"
-  },
-  {
-   "name": "wu-b-2",
-   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
-  },
-  {
-   "name": "ta-b-3",
-   "args": "--tasks bench/tr-winbench-yeni.json",
-   "ref": "windows-v0.12.1"
-  },
-  {
-   "name": "wu-b-3",
-   "args": "--tasks bench/tr-winbench-yeni.json --shots --model windows-use-0.8.1 --agent-cmd \"python bench/karsilastirma/wu_agent.py\""
+   "name": "kapali-3",
+   "args": "--tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02",
+   "ref": "windows-v0.12.1",
+   "paralel_yedek": "kapali"
   }
  ]
 }
