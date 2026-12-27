@@ -1,0 +1,80 @@
+[1/24] k-np-01 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-27T12:53:58.231861Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+[2m2026-12-27T12:54:09.562340Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+[2m2026-12-27T12:54:15.242219Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 11 tur, 81 sn, 44257 token
+[2/24] k-np-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 8 sn, 5750 token
+[3/24] k-np-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 8 sn, 3317 token
+[4/24] k-np-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 5 tur, 34 sn, 19071 token
+[5/24] k-np-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 16 tur, 71 sn, 55239 token
+[6/24] k-fs-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 8 sn, 3164 token
+[7/24] k-fs-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 6 sn, 2828 token
+[8/24] k-fs-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 3 tur, 19 sn, 12316 token
+[9/24] k-fs-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 7 tur, 39 sn, 26501 token
+[10/24] k-fs-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 9 sn, 3358 token
+[11/24] k-fs-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 11 sn, 8598 token
+[12/24] k-fs-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 9 sn, 3207 token
+[13/24] k-calc-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 23 sn, 9166 token
+[14/24] k-calc-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 11 sn, 8252 token
+[15/24] k-calc-03 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-27T13:01:49.771435Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+[2m2026-12-27T13:02:00.491660Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 10 tur, 98 sn, 30545 token
+[16/24] k-calc-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 9 sn, 3306 token
+[17/24] k-multi-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 2 tur, 18 sn, 6623 token
+[18/24] k-multi-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 18 tur, 78 sn, 59734 token
+[19/24] k-multi-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 34 sn, 13444 token
+[20/24] k-multi-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 12 tur, 75 sn, 41778 token
+[21/24] k-set-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 10 sn, 3215 token
+[22/24] k-set-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 9 sn, 3225 token
+[23/24] k-web-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 22 sn, 9694 token
+[24/24] k-web-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 30 sn, 10188 token
+k-calc-01: medyan 22.8 sn (22.8-22.8), başarı 1/1
+k-calc-02: medyan 11.3 sn (11.3-11.3), başarı 1/1
+k-calc-03: medyan 98.4 sn (98.4-98.4), başarı 1/1
+k-calc-04: medyan 8.8 sn (8.8-8.8), başarı 0/1
+k-fs-01: medyan 8.4 sn (8.4-8.4), başarı 0/1
+k-fs-02: medyan 5.7 sn (5.7-5.7), başarı 1/1
+k-fs-03: medyan 19.4 sn (19.4-19.4), başarı 0/1
+k-fs-04: medyan 39.4 sn (39.4-39.4), başarı 1/1
+k-fs-05: medyan 9.0 sn (9.0-9.0), başarı 0/1
+k-fs-06: medyan 10.7 sn (10.7-10.7), başarı 1/1
+k-fs-07: medyan 9.0 sn (9.0-9.0), başarı 0/1
+k-multi-01: medyan 17.8 sn (17.8-17.8), başarı 0/1
+k-multi-02: medyan 78.5 sn (78.5-78.5), başarı 1/1
+k-multi-03: medyan 33.7 sn (33.7-33.7), başarı 1/1
+k-multi-04: medyan 75.1 sn (75.1-75.1), başarı 1/1
+k-np-01: medyan 81.1 sn (81.1-81.1), başarı 1/1
+k-np-02: medyan 7.5 sn (7.5-7.5), başarı 1/1
+k-np-03: medyan 8.1 sn (8.1-8.1), başarı 1/1
+k-np-04: medyan 33.5 sn (33.5-33.5), başarı 0/1
+k-np-05: medyan 70.5 sn (70.5-70.5), başarı 1/1
+k-set-01: medyan 9.6 sn (9.6-9.6), başarı 0/1
+k-set-02: medyan 9.1 sn (9.1-9.1), başarı 0/1
+k-web-01: medyan 22.1 sn (22.1-22.1), başarı 1/1
+k-web-02: medyan 30.3 sn (30.3-30.3), başarı 1/1
+Toplam medyan 719.8 sn, başarı 15/24; aşamalar (ms): {"action": 90780.4661, "capture": 7453.8042000000005, "encode": 1260.3113, "model": 518234.81409999996, "model_first_token": 301508.7903, "parse": 50683.046, "wait": 37607.3192}
+
+24 görev: başarı 15/24 (%62), yanlış başarı 6. Rapor: out\summary.md
