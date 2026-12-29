@@ -1,0 +1,50 @@
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+FastCommand(id=calc:app, action=Calculate(keys=12×15, text=12 × 15 = 180, result=180), intentTr=Hesap makinesinde 12 × 15 işlemini yap, summaryTr=12 × 15 = 180.)
+MODEL
+MODEL
+MODEL
+MODEL
+FastCommand(id=open:installed, action=OpenInstalledApp(names=[torunumun gönderdiği resimler, torunumun gönderdiği resim, torunumun gönderdiği resimleri]), intentTr=Torunumun gönderdiği resimler uygulamasını aç, summaryTr=Torunumun gönderdiği resimler açıldı.)
+FastCommand(id=search, action=WebSearch(query=trt haber, inChrome=false), intentTr=İnternette "trt haber" ara, summaryTr="trt haber" için arama açıldı.)
+MODEL
+MODEL
+MODEL
+MODEL
+FastCommand(id=media:pause, action=Media(kind=Pause), intentTr=Müziği durdur, summaryTr=Müzik durduruldu.)
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+FastCommand(id=map:navigate, action=Navigate(destination=Haritalarda evden hastane), intentTr="Haritalarda evden hastane" için yol tarifi aç, summaryTr="Haritalarda evden hastane" için yol tarifi açıldı.)
+FastCommand(id=brightness:down, action=Panel(feature=Brightness, on=false), intentTr=Parlaklık ayarını aç, summaryTr=Parlaklık ayarı açıldı.)
+MODEL
+MODEL
+FastCommand(id=date, action=TellTime(date=true), intentTr=Tarihi söyle, summaryTr=)
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+FastCommand(id=search, action=WebSearch(query=sesi aç, inChrome=false), intentTr=İnternette "sesi aç" ara, summaryTr="sesi aç" için arama açıldı.)
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL
+MODEL

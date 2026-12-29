@@ -68,6 +68,9 @@ class FastPathMoreTest {
     fun `maps and directions`() {
         assertThat(action("Eve yol tarifi")).isEqualTo(FastAction.Navigate("Ev"))
         assertThat(action("hastaneye nasıl giderim")).isEqualTo(FastAction.Navigate("hastane"))
+        // Başlangıç yeri ya da uygulama adı hedefe karışmasın: modele gider.
+        assertThat(action("Haritalarda işten eve nasıl giderim")).isNull()
+        assertThat(action("işten hastaneye nasıl giderim")).isNull()
         assertThat(action("Kadıköy'e yol tarifi")).isEqualTo(FastAction.Navigate("Kadıköy"))
         assertThat(action("Neredeyim?")).isEqualTo(FastAction.ShowMap(null))
         assertThat(action("Haritada Taksim'i göster")).isEqualTo(FastAction.ShowMap("Taksim'i"))
