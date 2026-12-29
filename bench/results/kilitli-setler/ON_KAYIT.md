@@ -139,3 +139,4 @@ ve ilk sonucun yerine geçmez.
 **30 Aralık 2026, ölçümden önce (Android denetimi).** Görevler ve ölçütler değişmedi; yöntem `bench/android/kilitli_gorevler.py` dosyasındadır.
 - B-A05: parlaklık yüzdesi ham değerden ya da ekrandaki kaydırıcıdan okunur (Android'de ikisi doğrusal değildir); biri %15–25 arasındaysa geçer.
 - Sorulan bilgiler (şarj, saat, tarih, alarm sayısı) sonuç kartındaki metinden denetlenir. Feneri olmayan emülatörde A-A01 ve B-A02 ölçülmez.
+- Komut, uygulamanın kutusuna erişilebilirliğin "metni ayarla" eylemiyle Türkçe harfleriyle yazılır (`uiautomator2`), sonra Başlat düğmesine dokunulur. Kutudaki metin komutla aynı değilse deneme ajana yüklenmez, ölçüm hatası sayılır.
