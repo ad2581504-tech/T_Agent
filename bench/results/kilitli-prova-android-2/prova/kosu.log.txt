@@ -1,0 +1,47 @@
+
+PROVA A-A01 kurulum: True önce geçti: False
+PROVA A-A02 kurulum: False önce geçti: True
+saat sözü: True parlaklık: (40, 83) tarih: True
+::warning::görev metni farklı yazıldı (1):  Input method com.android.adbkeyboard/.AdbIME: now enabled for user #0
+Input method com.android.adbkeyboard/.AdbIME selected for user #0
+Broadcasting: Intent { act=ADB_INPUT_B64 flg=0x400000 (has extras) }
+Broadcast completed: result=0
+      mCurId=com.android.adbkeyboard/.AdbIME
+  mFallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@42b29e2 mDeactivateRequested=false mServedView=null}
+  mServedView=androidx.compose.ui.platform.AndroidComposeView{466c549 VFED..... .F...... 0,0-720,1600 aid=1073741824}
+
+::warning::görev metni farklı yazıldı (2):  Input method com.android.adbkeyboard/.AdbIME: already enabled for user #0
+Input method com.android.adbkeyboard/.AdbIME selected for user #0
+Broadcasting: Intent { act=ADB_INPUT_B64 flg=0x400000 (has extras) }
+Broadcast completed: result=0
+      mCurId=com.android.adbkeyboard/.AdbIME
+  mFallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@632446d mDeactivateRequested=false mServedView=null}
+  mServedView=androidx.compose.ui.platform.AndroidComposeView{eee5113 VFED..... .F...... 0,0-720,1600 aid=1073741824}
+
+::warning::görev metni farklı yazıldı (3):  Input method com.android.adbkeyboard/.AdbIME: already enabled for user #0
+Input method com.android.adbkeyboard/.AdbIME selected for user #0
+Broadcasting: Intent { act=ADB_INPUT_B64 flg=0x400000 (has extras) }
+Broadcast completed: result=0
+      mCurId=com.android.adbkeyboard/.AdbIME
+  mFallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@632446d mDeactivateRequested=false mServedView=null}
+  mServedView=androidx.compose.ui.platform.AndroidComposeView{eee5113 VFED..... .F...... 0,0-720,1600 aid=1073741824}
+
+::warning::Başlat düğmesi bulunamadı: İyi geceler | Ne yapmamı istersiniz? | Bir şey yazın ya da söyleyin… | Sesle söyle | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | Şarjım kaç? | Hazır komutlar | T-Agent | Ayarlar
+{
+ "ad": "prova-yazi",
+ "gorev": "Şarj yüzdesini söyle",
+ "gorev_yazildi": false,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Ne yapmamı istersiniz?",
+  "Bir şey yazın ya da söyleyin…",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "sonuc_metni": "         İyi geceler Ne yapmamı istersiniz?    Bir şey yazın ya da söyleyin…  Sesle söyle   WhatsApp'tan mesaj yaz   Feneri aç   Saat 7'ye alarm kur   Şarjım kaç?   Hazır komutlar     T-Agent  Ayarlar ",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+PROVA yazı: ['Ne yapmamı istersiniz?', 'Bir şey yazın ya da söyleyin…', "WhatsApp'tan mesaj yaz", "Saat 7'ye alarm kur"] cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory
+
