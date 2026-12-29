@@ -35,7 +35,7 @@ Koşu 52621725585, ham kayıt `resim-3/`. Yedi tür **80/80**, cep "0 (5XX)" **7
 # Dördüncü ve son ölçüm (30 Aralık 2026, yeni 80 kare)
 Koşu 52623832155, ham kayıt `resim-4/`. Sekiz tür **80/80** (adres ve cep "0 (5XX)" dahil), e-posta **77/80** (%96,3). Yanlış alarm 0/160. Okuma süresi kare başına ortanca 164 ms.
 
-**E-posta tutmadı.** Üç satırı Windows'un yazı tanıması hiç okumadı (ikisi 16 punto Segoe UI, biri 20 punto Times), bu yüzden kural da çalışamadı. Kural tarafında açık kalan değer yoktur.
+**E-posta tutmadı.** Üç adresin kendisini Windows'un yazı tanıması hiç okumadı, yalnız önündeki "E-posta:" etiketini okuyabildi (ikisi 16 punto Segoe UI, biri 20 punto Times), bu yüzden kural da çalışamadı. Kural tarafında açık kalan değer yoktur.
 
 # Dört ölçüm birlikte
 | Tür | 1. | 2. | 3. | 4. (adaydaki kod) |
@@ -51,4 +51,6 @@ Koşu 52623832155, ham kayıt `resim-4/`. Sekiz tür **80/80** (adres ve cep "0 
 | Cep, 0 (5XX) … | 0 | 80 | 79 | 80 |
 | Yanlış alarm (160 değerde) | 3 | 1 | 0 | 0 |
 
-Her sayı 80 değerdendir. "Her türde en az %99" kuralı **dört ölçümün hiçbirinde bütünüyle tutmadı**. Dördüncü ölçümde toplam 717/720 (%99,6); toplam için önceden kural yazılmamıştı. Yazı tanıma bir satırı hiç görmezse o satır gizlenemez: resimde maskeleme zararı azaltır, eksiksiz koruma sağlamaz.
+Her sayı 80 değerdendir. "Her türde en az %99" kuralı **dört ölçümün hiçbirinde bütünüyle tutmadı**. Dördüncü ölçümde toplam 717/720 (%99,6); toplam için önceden kural yazılmamıştı. Yazı tanımanın hiç görmediği yazı gizlenemez: resimde maskeleme zararı azaltır, eksiksiz koruma sağlamaz.
+
+**Sonraki sürüm için:** üç karede de "E-posta:" etiketi okunmuş, değeri okunmamış. Değeri okunmayan etiketin sağını karartmak bu üçünü kapatırdı. Ölçülen kod ile yayımlanacak kod aynı kalsın diye adaya eklenmedi.
