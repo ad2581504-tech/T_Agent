@@ -6,10 +6,11 @@
 
 Onaylar root yayınıyla verilir: uygulamadaki alıcı dışa kapalıdır, normal bir uygulama bunu yapamaz.
 """
-import json, os, re, subprocess, sys, time
+import base64, json, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 PKG = "tr.tubitak.tagent"
+TR_KLAVYE = "com.android.adbkeyboard/.AdbIME"
 OUT = "gorev-sonuclari"
 os.makedirs(OUT, exist_ok=True)
 
@@ -143,7 +144,14 @@ def run(name, goal, check, expect, typed, limit, service=True):
         klavye = sh("settings get secure default_input_method").strip()
         sh(f"ime disable {klavye}")
         tap(lambda n: n["cls"].endswith("EditText"))
-        sh("input text " + q(goal.replace(" ", "%s")))
+        if goal.isascii():
+            sh("input text " + q(goal.replace(" ", "%s")))
+        else:  # `input text` Türkçe harf yazamaz: yalnızca yazarken sınama klavyesi (ADBKeyBoard)
+            sh(f"ime enable {TR_KLAVYE}; ime set {TR_KLAVYE}")
+            time.sleep(3)
+            sh("am broadcast -a ADB_INPUT_B64 --es msg " + base64.b64encode(goal.encode()).decode())
+            time.sleep(1)
+            sh(f"ime disable {TR_KLAVYE}")
         time.sleep(1)
         ekran = nodes()
         yazilan = next((n["text"].strip() for n in ekran if n["cls"].endswith("EditText")), "")
@@ -179,10 +187,14 @@ def run(name, goal, check, expect, typed, limit, service=True):
     log = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt")
     app()
     time.sleep(3)
-    said = [n["text"] for n in nodes() if len(n["text"]) > 15][:6]
+    yazilar = [n["text"] for n in nodes()]
+    said = [t for t in yazilar if len(t) > 15][:6]
+    # Sonuç kartının sözü: "3 adım · 32 saniye" satırından önceki yazılar.
+    son = next((i for i, t in enumerate(yazilar) if re.search(r"\d+ adım · ", t)), len(yazilar))
+    sonuc = " ".join(t for t in yazilar[:son] if t != goal)
     ok = ok and expect in " ".join(said)
     subprocess.run(f"adb exec-out screencap -p > {OUT}/{name}-sonuc.png", shell=True)
-    res = {"ad": name, "gorev": goal, "oldu": ok, "sn": seconds, "onde": where, "ekranda": said, "gunluk": log[-2500:]}
+    res = {"ad": name, "gorev": goal, "oldu": ok, "sn": seconds, "onde": where, "ekranda": said, "sonuc_metni": sonuc, "gunluk": log[-2500:]}
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return res
 

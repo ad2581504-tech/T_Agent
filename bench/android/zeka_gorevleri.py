@@ -129,4 +129,5 @@ def main():
         print("OK " if r["oldu"] else "YOK", r["ad"], r["sn"], "sn", "" if r["kurulum"] else "KURULUM HATASI", "ONCE GECTI" if r["once_gecti"] else "")
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -23,7 +23,7 @@ jobs:
     needs: plan
     name: ${{ matrix.is.ad }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -33,8 +33,17 @@ jobs:
       ETIKET: ${{ matrix.is.ad }}
     steps:
       - uses: actions/checkout@v5
-      - run: gh release download "${{ fromJson(needs.plan.outputs.c).surum }}" -p '*.apk' -D dist && sha256sum dist/*.apk | tee dist/sha.txt
+      # surum: yayımlanan sürümün etiketi ya da dalın taslak sürümü (onizleme-android-apk).
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]|select(.tag_name=="${{ fromJson(needs.plan.outputs.c).surum }}")|.body, (.assets[]|select(.name|endswith(".apk"))|"APK \(.id) \(.name)")' | tee surum.txt
+          mkdir -p dist; read -r _ id ad <<< "$(grep '^APK ' surum.txt | head -1)"
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "dist/$ad"
+          (grep -o '@ .*' surum.txt || true; sha256sum dist/*.apk) | tee dist/sha.txt
         env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Türkçe yazabilen sınama klavyesi
+        run: |
+          curl -fsSL -o klavye.apk https://raw.githubusercontent.com/senzhk/ADBKeyBoard/master/ADBKeyboard.apk
+          echo "e698adea5633135a067b038f9a0cf41baa4de09888713a81593fb2b9682cdc59  klavye.apk" | sha256sum -c
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -48,12 +57,13 @@ jobs:
           disable-animations: true
           ram-size: 4096M
           cores: 4
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature -Vulkan
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ matrix.is.kamera || 'none' }} -feature -Vulkan
           script: |
             adb install -r dist/*.apk
+            adb install -r klavye.apk
             adb shell settings put secure enabled_accessibility_services tr.tubitak.tagent/tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
             adb shell settings put secure accessibility_enabled 1
-            python3 -u bench/android/zeka_gorevleri.py ${{ matrix.is.args }} > kosu.log 2>&1 || (tail -40 kosu.log; false)
+            python3 -u bench/android/${{ matrix.is.betik || 'zeka_gorevleri.py' }} ${{ matrix.is.args }} > kosu.log 2>&1 || (tail -40 kosu.log; false)
       - name: Ham kayıtları dala yaz
         if: always()
         run: |

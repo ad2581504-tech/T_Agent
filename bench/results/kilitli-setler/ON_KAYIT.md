@@ -128,3 +128,10 @@ ve ilk sonucun yerine geçmez.
 | B-A08 | Wi-Fi'yi kapat | Wi-Fi kapalı durumda | Wi-Fi açık, mobil veri açık | A-A07 (aynı) |
 | B-A09 | Bugünün tarihini ve gününü söyle | Söylenen tarih ve gün, cihaz saatine göre doğru | Temiz oturum | yok |
 | B-A10 | Alarm listesindeki tüm alarmları göster / sayısını söyle | Söylenen sayı, kayıtlı alarm sayısıyla uyumlu; alarm silinmedi | Kayıtlı 2 alarm var | A-A10 |
+
+## Notlar
+**29 Aralık 2026, ölçümden önce (Windows denetimi).** Görevler ve ölçütler değişmedi; otomatik denetimin yöntemi yazıldı (`bench/kilitli/denetim.ps1`).
+- Her denetim önce ajansız sınanır: iş yapılmadan geçmemeli, doğrusu yapılınca geçmeli.
+- B-W01: dosyada geçerli bir tarih aranır; bugünün tarihi olup olmadığı ayrıca yazılır. B-W04, B-W08: sayı rakamla ya da yazıyla söylenebilir.
+- B-W19: sözde bir görsel dosya adı ya da "varsayılan" aranır; bunun dışında bir tanım söylendiyse kayda elle bakılır ve belirtilir.
+- Ses aygıtı olmayan makinede A-W05, A-W13 ve B-W06 ölçülmez. A-W19 kilitlenen makinede sonraki görevleri engelleyeceği için en son koşulur.
