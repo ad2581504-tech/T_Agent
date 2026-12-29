@@ -1,0 +1,41 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Deneme sayfası</title>
+<style>body{margin:0;background:#fafafa}canvas{display:block;margin:20px auto}</style><canvas id="t" width="1100" height="640"></canvas>
+<script>
+// Bütün hedefler tuvale çizilir; erişilebilirlik ağacında adları yoktur. İlk tıklanan hedef başlığa yazılır.
+const c = document.getElementById("t"), x = c.getContext("2d"), H = [];
+const hedef = (ad, X, Y, W, Y2) => H.push([ad, X, Y, W, Y2]);
+const kutu = (X, Y, W, G, r, s) => { x.fillStyle = r; x.beginPath(); x.roundRect(X, Y, W, G, s || 0); x.fill(); };
+const yaz = (m, X, Y, p, r) => { x.fillStyle = r || "#222"; x.font = p + "px 'Segoe UI Emoji','Segoe UI'"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(m, X, Y); };
+const S = {
+ harita() {
+  kutu(0, 0, 1100, 640, "#efe9dc"); kutu(0, 290, 1100, 46, "#fff"); kutu(500, 0, 40, 640, "#fff"); kutu(830, 0, 26, 640, "#fff");
+  kutu(60, 380, 330, 200, "#b9dfae", 20); hedef("park", 60, 380, 330, 200); yaz("🌳", 150, 470, 40); yaz("🌳", 290, 500, 40);
+  for (const [a, i, X, Y, r] of [["eczane", "E", 660, 160, "#d21f2b"], ["hastane", "H", 230, 130, "#1f5fd2"], ["otobüs", "🚌", 700, 430, "#2b7a3d"], ["okul", "🏫", 970, 200, "#a8651b"], ["market", "🛒", 960, 500, "#6b3fa0"]])
+   { kutu(X - 24, Y - 24, 48, 48, r, 12); yaz(i, X, Y + 1, 26, "#fff"); hedef(a, X - 26, Y - 26, 52, 52); }
+ },
+ oynatici() {
+  kutu(0, 0, 1100, 640, "#1d1f2b"); kutu(425, 90, 250, 250, "#c96b3c", 14); yaz("♪", 550, 215, 120, "#fff"); yaz("Uzun İnce Bir Yoldayım", 550, 385, 26, "#eee"); kutu(250, 430, 600, 6, "#555", 3); kutu(250, 430, 210, 6, "#eee", 3);
+  const u = (X, Y, y) => { x.fillStyle = "#eee"; x.beginPath(); x.moveTo(X - 14 * y, Y - 18); x.lineTo(X + 14 * y, Y); x.lineTo(X - 14 * y, Y + 18); x.fill(); };
+  u(550, 510, 1); hedef("oynat", 520, 480, 60, 60);
+  u(650, 510, 1); kutu(666, 492, 5, 36, "#eee"); hedef("ileri", 620, 480, 60, 60);
+  u(450, 510, -1); kutu(429, 492, 5, 36, "#eee"); hedef("geri", 420, 480, 60, 60);
+  yaz("♡", 330, 510, 40, "#eee"); hedef("kalp", 300, 480, 60, 60);
+  x.fillStyle = "#eee"; x.beginPath(); x.moveTo(757, 502); x.lineTo(767, 502); x.lineTo(780, 490); x.lineTo(780, 530); x.lineTo(767, 518); x.lineTo(757, 518); x.fill(); x.strokeStyle = "#eee"; x.lineWidth = 3; x.beginPath(); x.arc(780, 510, 14, -.9, .9); x.stroke(); hedef("ses", 740, 480, 60, 60);
+ },
+ cizim() {
+  kutu(0, 0, 1100, 640, "#dfe3ea"); kutu(120, 20, 960, 600, "#fff"); 
+  ["✏️ kalem", "🖌️ fırça", "", "", "🔍 büyüteç", "✂️ makas"].forEach((m, i) => { const Y = 40 + i * 90; kutu(24, Y, 70, 70, "#fff", 8); if (m) yaz(m.split(" ")[0], 59, Y + 36, 34); hedef(["kalem", "fırça", "kova", "silgi", "büyüteç", "makas"][i], 24, Y, 70, 70); });
+  x.save(); x.translate(56, 258); x.rotate(-.5); x.fillStyle = "#6b7280"; x.fillRect(-15, -13, 30, 26); x.fillStyle = "#e23b3b"; x.fillRect(-15, -13, 30, 7); x.restore(); x.fillStyle = "#e23b3b"; x.beginPath(); x.arc(82, 272, 6, 0, 7); x.fill();
+  x.save(); x.translate(59, 345); x.rotate(-.6); x.fillStyle = "#f29bb0"; x.fillRect(-20, -11, 26, 22); x.fillStyle = "#3b6fd4"; x.fillRect(6, -11, 16, 22); x.restore();
+ },
+ takvim() {
+  kutu(0, 0, 1100, 640, "#fff"); yaz("Mart 2027", 550, 50, 34); yaz("‹", 300, 46, 48); yaz("›", 800, 46, 48); hedef("önceki", 270, 20, 60, 60); hedef("sonraki", 770, 20, 60, 60);
+  ["Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz"].forEach((g, i) => yaz(g, 160 + i * 130, 115, 20, "#777"));
+  for (let g = 1; g <= 31; g++) { const s = (g - 1) % 7, r = Math.floor((g - 1) / 7), X = 100 + s * 130, Y = 145 + r * 92; kutu(X, Y, 120, 82, "#f3f5f9", 8); yaz(g, X + 60, Y + 42, 26); hedef(String(g), X, Y, 120, 82); }
+ },
+};
+S[new URLSearchParams(location.search).get("tur")]();
+let bitti = false;
+c.addEventListener("click", e => { if (bitti) return; bitti = true; const h = H.find(h => e.offsetX >= h[1] && e.offsetX <= h[1] + h[3] && e.offsetY >= h[2] && e.offsetY <= h[2] + h[4]);
+ document.title = "SEÇİLDİ: " + (h ? h[0] : "boş yer"); x.strokeStyle = "#0a84ff"; x.lineWidth = 5; if (h) x.strokeRect(h[1], h[2], h[3], h[4]); });
+</script></html>

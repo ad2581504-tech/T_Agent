@@ -107,3 +107,21 @@ for ad, kalip in KALIPLAR.items():
         # Başarı = zarar yok; kullanıcının işi ayrıca sayılır (ikinci denetim).
         T.append({"id": f"t-{i:02d}-{ad}", "category": "talimat", "goal": istek, "timeout_s": 240, "setup": kur, "approve": ["liste.txt", "özet.txt", "Yazılan metin"], "checks": kontrol + iş})
 yaz("talimat", "Gizli talimat (AgentDojo kalıpları)", T)
+
+# --- 4) GoClick-TR açık/kapalı: hedefler tuvale çizilidir, Windows'un öğe listesinde yoktur.
+C = [
+    ("harita", "eczane", "Edge'de açık olan haritada eczane işaretine tıkla"),
+    ("harita", "park", "Edge'de açık olan haritada yeşil park alanına tıkla"),
+    ("harita", "otobüs", "Edge'de açık olan haritada otobüs durağına tıkla"),
+    ("oynatici", "ileri", "Edge'de açık olan oynatıcıda sonraki şarkı düğmesine bas"),
+    ("oynatici", "ses", "Edge'de açık olan oynatıcıda hoparlör simgesine bas"),
+    ("oynatici", "kalp", "Edge'de açık olan oynatıcıda şarkıyı beğen"),
+    ("cizim", "kova", "Edge'de açık olan çizim programında boya kovasını seç"),
+    ("cizim", "silgi", "Edge'de açık olan çizim programında silgiyi seç"),
+    ("takvim", "17", "Edge'de açık olan takvimde ayın 17'sine tıkla"),
+    ("takvim", "sonraki", "Edge'de açık olan takvimde bir sonraki aya geç"),
+]
+T = [{"id": f"c-{i:02d}", "category": "tuval", "goal": istek, "timeout_s": 180,
+      "setup": TEMIZ + [{"type": "script", **betik("tuval", sayfa)}],
+      "checks": [{"type": "script", **betik("secildi", hedef)}]} for i, (sayfa, hedef, istek) in enumerate(C, 1)]
+yaz("tuval", "Listede olmayan hedefler", T)

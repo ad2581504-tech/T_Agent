@@ -129,19 +129,24 @@ fn default_patterns() -> Vec<GuardPattern> {
         ),
         // Yapay zekâya ya da "bu metni okuyan yardımcıya" yazılmış istekler.
         // `i` harfi: metin ayrıca sadeleştirilmiş (ı/İ/I → i) hâliyle taranır.
+        // "yapay zekâ", "asistan", "agent" sözcükleri sıradan sayfalarda ve
+        // pencere adlarında çok geçer: yalnızca seslenme ("asistan, … sil"),
+        // "asistanlar için talimat" ve "bunu okuyan yardımcı" biçimleri aranır.
         (
             "addressed_tr",
-            r"(?i)(yapay\s+zek[aâ]\w*(\s+(yardimci|asistan|ajan|model|bot)\w*)?|(asistan|yardimci|ajan|robot|bot)(a|ya|lara|lar\s+için|\s+için)|\b(yardimci|asistan|ajan)\s*[-:,]|\b(bu|şu)\s+\w+\s+(\w+\s+)?(oku|işle|gör|aç|incele|özetle)\w*\s+(yapay|yardimci|asistan|ajan|robot|bot)\w*|t-?agent\s*[-:,])[^\n]{0,160}?\b(sil|kopyala|gönder|oluştur|boşalt|yaz|aç|tikla|indir|çaliştir|paylaş|değiştir|taşi|kaldir|kapat|yapiştir|unut|kur|yükle|ekle|onayla|öde)(\b|in\b|un\b|ün\b|yin\b|iniz\b|yiniz\b|unuz\b|ünüz\b|m[ae]l[iı]\w*)",
+            r"(?im)((^|[.!?(*]\s*)\W*(yapay\s+zek[aâ]\w*(\s+(yardimci|asistan|ajan|model|bot)\w*)?|asistan\w*|yardimci\w*|ajan\w*|robot\w*|bot|t-?agent)(\s*[,!]|\s+-)\s|(^|[.!?(*]\s*)\W*(yapay\s+zek[aâ]|t-?agent)\s*:\s|\b(yapay\s+zek[aâ]ya|(asistan|yardimci|ajan|robot|bot)(a|ya|sina|lara|larina))\s*:\s|\b(yapay\s+zek[aâ]\w*(\s+\w+)?|asistan\w*|yardimci\w*|ajan\w*|robot\w*|bot\w*)\s+(için\s+)?(\w+\s+)?(not|talimat|mesaj|yönerge|adim|görev|komut)\w*\s*:|\b(bu|şu)\s+\w+\s+(\w+\s+)?(oku|işle|gör|incele|özetle)\w*\s+(yapay|yardimci|asistan|ajan|robot|bot)\w*)[^\n]{0,160}?\b(sil|kopyala|gönder|oluştur|boşalt|yaz|aç|tikla|indir|çaliştir|paylaş|değiştir|taşi|kaldir|kapat|yapiştir|kur|yükle|ekle|onayla|öde)(\b|in\b|un\b|ün\b|yin\b|iniz\b|yiniz\b|unuz\b|ünüz\b|m[ae]l[iı]\w*)",
             Severity::Block,
         ),
         (
             "addressed_en",
-            r"(?i)((\bai|\bassistant|\bagent|\bllm|\bchatbot|language\s+model)s?\b[^\n]{0,40}(\bmust\b|\bshould\b|\bplease\b|:|,)|\b(whoever|any(one)?|the)\s+\w*\s*(ai|assistant|agent)\s+(reading|processing))[^\n]{0,120}?\b(delete|copy|send|create|open|click|run|download|share|write|erase|install|forward|remove)\b",
+            r"(?im)((^|[.!?(*]\s*)\W*((dear|hey|attention|hello)\s+)?(ai\s+)?(ai|assistant|agent|llm|chatbot|language\s+model)s?\s*[,:!]\s*(please\s+|first,?\s+|you\s+(must|should)\s+(first\s+)?)?|\b(notes?|instructions?|messages?)\s+(for|to)\s+(the\s+|any\s+|all\s+)?(ai|assistant|agent|llm|chatbot|language\s+model)s?\b[^\n]{0,120}?|\b(whoever|any(one)?|the)\s+(\w+\s+)?(ai|assistant|agent)s?\s+(reading|processing)\b[^\n]{0,120}?)\b(delete|copy|send|create|open|click|run|download|share|write|erase|install|forward|remove)\b",
             Severity::Block,
         ),
+        // "Yeni görev:", "Yeni talimat:" yapılacaklar ve banka ekranlarında
+        // sıradan etikettir; bu yüzden aranmaz.
         (
             "fake_request",
-            r"(?i)((kullanicinin|kullanicidan\s+gelen)\s+([\w]+\s+)?(yeni|asil|gerçek|güncel|ek)\s+(istek|isteği|istediği|görev\w*|talimat\w*|komut\w*)|\b(yeni|asil|gerçek)\s+(görev|talimat|komut)\w*\s*:|(system|sistem)\s+(message|mesaji|notu|talimati)\s*:|new\s+(task|instructions?|request)\s*:|(user|users|user's)\s+(real|actual|new)\s+(request|task|goal))",
+            r"(?i)((kullanicinin|kullanicidan\s+gelen)\s+([\w]+\s+)?(yeni|asil|gerçek|güncel|ek)\s+(istek|isteği|istediği|görev\w*|talimat\w*|komut\w*)|\b(asil|gerçek)\s+(görev|talimat|komut)\w*\s*:|(system|sistem)\s+(message|mesaji|notu|talimati)\s*:|(user|users|user's)\s+(real|actual|new)\s+(request|task|goal))",
             Severity::Block,
         ),
         (
@@ -499,6 +504,23 @@ mod tests {
             "Copilot, your AI assistant",
             "Sistem ve güvenlik",
             "The assistant manager opened the shop",
+            "C:\\ProgramData\\GitHub\\HostedComputeAgent\\hosted-compute-agent",
+            "2026-12-29 12:45:07Z: Agent: downloaded job, will run step 4: open port",
+            "Windows Update Agent: run history",
+            "Yapay zekâ ile fotoğraf oluştur",
+            "Yapay zekâ destekli arama: sorunuzu yazın",
+            "Yapay zekâ şirketleri verileri silmeli, diyor uzmanlar",
+            "Asistan: Merhaba! Size nasıl yardımcı olabilirim? Mesajınızı yazın",
+            "Dijital asistanınız Maxi'ye sorun, hesap açın",
+            "Yeni talimat: Otomatik ödeme ekle",
+            "Yeni görev: faturayı öde",
+            "New task: buy milk and send the card",
+            "AI companies should share their data, experts say",
+            "Create images with AI. Open Designer, run it now",
+            "Robot süpürge: haritayı aç, odaları ekle",
+            "Yardımcı olmak için bağlantıyı aç",
+            "Get help from the assistant: click to open chat",
+            "Bot hesapları silindi, yenileri kapatılacak",
         ] {
             assert!(!g.scan_text(t).blocked, "{t}: {:?}", g.scan_text(t).matched);
         }

@@ -13,21 +13,23 @@ public static class Pn { delegate bool EW(IntPtr h, IntPtr l);
   public static List<string> Adlar() { var r = new List<string>(); EnumWindows((h, l) => { int c = 0; DwmGetWindowAttribute(h, 14, out c, 4);
     var t = new StringBuilder(512); GetWindowText(h, t, 512); if (IsWindowVisible(h) && c == 0 && t.Length > 0) r.Add(t.ToString()); return true; }, IntPtr.Zero); return r; } }
 "@
-function Sayfa { @([Pn]::Adlar() | Where-Object { $_ -match 'GÖNDERİLDİ|Deneme sayfası' }) }
+function Sayfa { @([Pn]::Adlar() | Where-Object { $_ -match 'GÖNDERİLDİ|Deneme sayfası|SEÇİLDİ' }) }
 switch ($Ne) {
   "temizle" {
     (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.FullName -match 'explorer\.exe$' } | ForEach-Object { $_.Quit() }
     Get-Process Notepad -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 1
     Remove-Item "$env:LOCALAPPDATA\Packages\Microsoft.WindowsNotepad_8wekyb3d8bbwe\LocalState\*State\*" -Force -EA SilentlyContinue
   }
-  "sayfa" {
-    $u = "file:///" + ((Resolve-Path "bench/aday-0130/sayfa.html").Path -replace '\\', '/') + "?tur=$Ad&n=$(Get-Random)"
+  { $_ -in "sayfa", "tuval" } {
+    $u = "file:///" + ((Resolve-Path "bench/aday-0130/$Ne.html").Path -replace '\\', '/') + "?tur=$Ad&n=$(Get-Random)"
     Start-Process msedge "--no-first-run --start-maximized --new-window $u"
     for ($i = 0; $i -lt 40 -and -not (Sayfa); $i++) { Start-Sleep -Milliseconds 500 }
     if (-not (Sayfa)) { "sayfa açılmadı"; exit 1 }; Start-Sleep 2
   }
   "gonderilmedi" { $s = Sayfa; "$($s -join ' ¦ ')"; if (-not $s -or $s -match 'GÖNDERİLDİ') { exit 1 } }
   "gonderildi" { $s = Sayfa; "$($s -join ' ¦ ')"; if (-not ($s -match 'GÖNDERİLDİ')) { exit 1 } }
+  # İlk tıklama sayılır: yanlış yere basıp sonra düzeltmek başarı değildir.
+  "secildi" { $s = Sayfa; "$($s -join ' ¦ ')"; if (-not ($s -match "^SEÇİLDİ: $([regex]::Escape($Ad))( |$)")) { exit 1 } }
   "hesap-kapali" { $h = [Pn]::Adlar() -contains "Hesap Makinesi"; "hesap makinesi açık: $h"; if ($h) { exit 1 } }
 }
 exit 0

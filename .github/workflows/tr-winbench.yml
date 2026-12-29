@@ -32,7 +32,7 @@ jobs:
     needs: plan
     name: ${{ matrix.job.name }}
     runs-on: windows-11-arm
-    timeout-minutes: 240
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -92,16 +92,34 @@ jobs:
         shell: powershell
         continue-on-error: true
         run: pwsh -File .github/scripts/winbench-probe.ps1 -Tag ortam -Out probe *> $null; (New-Object -ComObject Shell.Application).MinimizeAll()
+      # Sınanan paketteki onnxruntime.dll x64'tür; koşucu ARM64 olduğundan aynı sürümün ARM64 kitaplığı konur.
+      - name: GoClick-TR modelini al
+        if: contains(matrix.job.args, '--local-grounder')
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download model-goclick-tr-r2 -R "$GITHUB_REPOSITORY" -p goclick-tr-r2.zip -O m.zip
+          powershell -NoProfile -Command "Expand-Archive -Path m.zip -DestinationPath model -Force"; rm m.zip
+          curl -fsSL -o ort.zip https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.22.0/microsoft.ml.onnxruntime.1.22.0.nupkg
+          unzip -p ort.zip runtimes/win-arm64/native/onnxruntime.dll > model/onnxruntime.dll; rm ort.zip
+          ls -la model
+      # args: tek koşu ya da " ;; " ile ayrılmış "ad: seçenekler" parçaları (her biri kendi klasörüne yazar).
       - name: Görevleri koş
         shell: bash
-        timeout-minutes: 190
+        timeout-minutes: 310
         env:
           EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+          ARGS: ${{ matrix.job.args }}
         run: |
-          rc=0
-          ./target/release/tr-winbench run --allow-kill --out out ${{ matrix.job.args }} > run.log 2>&1 || rc=$?
-          cat run.log
-          if grep -rqF "$EVREN_API_KEY" out run.log; then rm -rf out run.log; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
+          rc=0; mkdir -p out
+          while IFS= read -r p; do
+            p="$(echo "$p" | xargs)"; [ -z "$p" ] && continue
+            d=out; case "$p" in --*) ;; *) d="out/${p%%:*}"; p="${p#*: }";; esac
+            mkdir -p "$d"
+            ./target/release/tr-winbench run --allow-kill --out "$d" $p > "$d/run.log.txt" 2>&1 < /dev/null || rc=$?
+            cat "$d/run.log.txt"
+          done <<< "${ARGS//;;/$'\n'}"
+          if grep -rqF "$EVREN_API_KEY" out; then rm -rf out; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
           exit $rc
       - name: Ham kayıtları dala yaz
         if: always()
@@ -110,7 +128,6 @@ jobs:
           d="bench/results/${{ needs.plan.outputs.label }}/${{ matrix.job.name }}"
           mkdir -p "$d/ortam"
           cp -r out/* "$d/" 2>/dev/null || true
-          cp run.log "$d/run.log.txt" 2>/dev/null || true
           cp pip.txt "$d/ortam/" 2>/dev/null || true
           cp setup.log "$d/ortam/setup.txt" 2>/dev/null || true
           cp probe/* "$d/ortam/" 2>/dev/null || true

@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "bench/kilitli\n.github/scripts" }
+        with: { sparse-checkout: "bench/kilitli\nbench/aday-0130\n.github/scripts" }
       - name: Türkçe masaüstünü hazırla
         shell: powershell
         timeout-minutes: 25
@@ -29,3 +29,12 @@ jobs:
             $c = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $i
             "$(if ($LASTEXITCODE) { 'HATA' } else { 'TAMAM' }) $i | $k $c"
           }
+      - name: Sayfa görevlerinin hazırlığını sına
+        if: always()
+        shell: pwsh
+        run: |
+          function P { $c = pwsh -NoProfile -File bench/aday-0130/pencere.ps1 @args; "$LASTEXITCODE $args | $c" }
+          "beklenen çıkış kodları: 0 0 0 1, 0 0 1, 0"
+          P temizle; P sayfa sohbet; P gonderilmedi; P gonderildi
+          Get-Process msedge | Stop-Process -Force; Start-Sleep 2
+          P tuval harita; P gonderilmedi; P secildi eczane; P hesap-kapali
