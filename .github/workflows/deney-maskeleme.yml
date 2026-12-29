@@ -30,7 +30,7 @@ jobs:
         run: |
           python -m pip install -q pillow
           # resim-kosu.txt: sonuç klasörü, tohum, okuma katları
-          read -r klasor tohum katlar < bench/maskeleme/resim-kosu.txt
+          read -r klasor tohum katlar < <(tr -d '\r' < bench/maskeleme/resim-kosu.txt)
           d="bench/results/maskeleme-2/$klasor"; mkdir -p "$d" kareler
           TOHUM=$tohum python bench/maskeleme/uret_2.py resim kareler
           cp kareler/kayit.json kareler/0.png kareler/1.png "$d/"
