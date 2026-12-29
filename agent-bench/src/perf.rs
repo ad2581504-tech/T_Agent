@@ -209,6 +209,7 @@ mod tests {
             started_at: String::new(),
             pre_passed: false,
             stages,
+            consents: vec![],
         }
     }
 

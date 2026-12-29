@@ -1,0 +1,31 @@
+name: Kilitli set denetiminin provası
+# Yapay zekâ ve ajan YOK: her görev için "iş yapılmadan önce geçmiyor, doğrusu
+# yapılınca geçiyor" denetlenir; ses aygıtı ve ekran kilidi var mı bakılır.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [bench/kilitli/prova.txt]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: windows-11-arm
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "bench/kilitli\n.github/scripts" }
+      - name: Türkçe masaüstünü hazırla
+        shell: powershell
+        timeout-minutes: 25
+        run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log
+      - name: Denetimleri sına
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $g = (Get-Content bench/kilitli/gorevler.json -Raw -Encoding utf8 | ConvertFrom-Json).tasks.id | Where-Object { $_ -ne "A-W19" }
+          foreach ($i in $g + "A-W19") {
+            $k = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is kosul -Gorev $i
+            if ($LASTEXITCODE) { "ÖLÇÜLEMEZ $i | $k"; continue }
+            $c = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $i
+            "$(if ($LASTEXITCODE) { 'HATA' } else { 'TAMAM' }) $i | $k $c"
+          }

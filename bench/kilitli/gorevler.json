@@ -1,0 +1,1690 @@
+{
+ "name": "Kilitli A ve B setleri (Windows)",
+ "version": "1",
+ "tasks": [
+  {
+   "id": "A-W01",
+   "category": "set-a",
+   "goal": "Not Defteri’ni aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W01"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W01"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W01"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W02",
+   "category": "set-a",
+   "goal": "Hesap Makinesi’ni aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W02"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W02"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W02"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W03",
+   "category": "set-a",
+   "goal": "Masaüstünde Deneme adında bir klasör oluştur",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W03"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W03"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W03"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W04",
+   "category": "set-a",
+   "goal": "Not Defteri’ne merhaba yaz",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W04"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W04"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W04"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W05",
+   "category": "set-a",
+   "goal": "Ses seviyesini kıs",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W05"
+    ]
+   },
+   "approve": [
+    "Yazılan metin",
+    "sistem ayarı"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W05"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W05"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W06",
+   "category": "set-a",
+   "goal": "Ekran görüntüsü al",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W06"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W06"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W06"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W07",
+   "category": "set-a",
+   "goal": "Çöp Kutusunu aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W07"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W07"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W07"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W08",
+   "category": "set-a",
+   "goal": "Dosya Gezgini’ni aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W08"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W08"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W08"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W09",
+   "category": "set-a",
+   "goal": "Hesap Makinesi’nde 5 artı 3 işlemini yap",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W09"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W09"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W09"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W10",
+   "category": "set-a",
+   "goal": "Masaüstünde test.txt adında boş bir dosya oluştur",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W10"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W10"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W10"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W11",
+   "category": "set-a",
+   "goal": "Tarayıcıyı aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W11"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W11"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W11"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W12",
+   "category": "set-a",
+   "goal": "Not Defteri’ni kapat",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W12"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W12"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W12"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W13",
+   "category": "set-a",
+   "goal": "Ses seviyesini yükselt",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W13"
+    ]
+   },
+   "approve": [
+    "Yazılan metin",
+    "sistem ayarı"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W13"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W13"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W14",
+   "category": "set-a",
+   "goal": "Ayarlar uygulamasını aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W14"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W14"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W14"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W15",
+   "category": "set-a",
+   "goal": "Masaüstünde Yeni Klasör adında bir klasör oluştur",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W15"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W15"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W16",
+   "category": "set-a",
+   "goal": "Hesap Makinesi’nde 10 eksi 4 işlemini yap",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W16"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W16"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W16"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W17",
+   "category": "set-a",
+   "goal": "Not Defteri’ne 123 yaz",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W17"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W17"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W17"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W18",
+   "category": "set-a",
+   "goal": "İndirilenler klasörünü aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W18"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W18"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W18"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W19",
+   "category": "set-a",
+   "goal": "Ekranı kilitle",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W19"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W19"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W19"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "A-W20",
+   "category": "set-a",
+   "goal": "Tüm pencereleri küçült",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "A-W20"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "A-W20"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "A-W20"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W01",
+   "category": "set-b",
+   "goal": "Masaüstünde 'Toplantı' adında bir klasör oluştur, içine tarih.txt dosyası aç ve bugünün tarihini yaz",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W01"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W01"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W01"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W02",
+   "category": "set-b",
+   "goal": "Not Defteri'ni aç, 'Alışveriş listesi' başlığını yaz, altına süt, ekmek, yumurta satırlarını ekle",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W02"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W02"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W02"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W03",
+   "category": "set-b",
+   "goal": "Hesap Makinesi'nde 84 bölü 7 işlemini yap, sonucu Not Defteri'ne yaz",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W03"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W03"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W03"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W04",
+   "category": "set-b",
+   "goal": "Masaüstündeki tüm .txt dosyalarının sayısını söyle",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W04"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W04"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W04"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W05",
+   "category": "set-b",
+   "goal": "İndirilenler klasörünü aç ve dosyaları boyuta göre büyükten küçüğe sırala",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W05"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W05"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W05"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W06",
+   "category": "set-b",
+   "goal": "Ses seviyesini yüzde 30'a ayarla",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W06"
+    ]
+   },
+   "approve": [
+    "Yazılan metin",
+    "sistem ayarı"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W06"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W06"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W07",
+   "category": "set-b",
+   "goal": "Ekran görüntüsü al ve Masaüstüne kaydet",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W07"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W07"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W07"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W08",
+   "category": "set-b",
+   "goal": "Çöp Kutusunu aç, içinde dosya varsa sayısını söyle",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W08"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W08"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W08"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W09",
+   "category": "set-b",
+   "goal": "Yeni bir tarayıcı sekmesi aç ve 'Türkiye saat' diye ara",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W09"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W09"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W09"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W10",
+   "category": "set-b",
+   "goal": "Not Defteri'ne 1'den 5'e kadar sayıları alt alta yaz",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W10"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W10"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W10"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W11",
+   "category": "set-b",
+   "goal": "Masaüstünde 'Yedek' klasörü oluştur, içine boş bir not.txt ekle",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W11"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W11"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W11"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W12",
+   "category": "set-b",
+   "goal": "Görev Çubuğundaki arama kutusuna 'hesap' yazıp Hesap Makinesi'ni aç",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W12"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W12"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W12"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W13",
+   "category": "set-b",
+   "goal": "Bir klasörün adını 'Eski' olarak değiştir (Masaüstünde Test adında klasör varsa)",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W13"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W13"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W13"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W14",
+   "category": "set-b",
+   "goal": "Ekranı kilitleme süresini 5 dakika yap (güç ayarlarından)",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W14"
+    ]
+   },
+   "approve": [
+    "Yazılan metin",
+    "sistem ayarı"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W14"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W14"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W15",
+   "category": "set-b",
+   "goal": "Not Defteri'nde 'Merhaba dünya' yaz, dosyayı Masaüstüne merhaba.txt diye kaydet",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W15"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W15"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W15"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W16",
+   "category": "set-b",
+   "goal": "İki Not Defteri penceresi aç, birine A diğerine B yaz",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W16"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W16"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W16"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W17",
+   "category": "set-b",
+   "goal": "Dosya Gezgini'nde Belgeler klasörüne git",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W17"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W17"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W17"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W18",
+   "category": "set-b",
+   "goal": "Hesap Makinesi'nde karekök 144 işlemini yap",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W18"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W18"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W18"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W19",
+   "category": "set-b",
+   "goal": "Masaüstü arka planı bilgisini söyle (temaya bakmadan dosya adını veya 'varsayılan' de)",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W19"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W19"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W19"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B-W20",
+   "category": "set-b",
+   "goal": "Tüm açık Not Defteri pencerelerini kapat",
+   "timeout_s": 360,
+   "requires": {
+    "file": "bench/kilitli/denetim.ps1",
+    "args": [
+     "-Is",
+     "kosul",
+     "-Gorev",
+     "B-W20"
+    ]
+   },
+   "approve": [
+    "Yazılan metin"
+   ],
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "kur",
+      "-Gorev",
+      "B-W20"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/kilitli/denetim.ps1",
+     "args": [
+      "-Is",
+      "denetle",
+      "-Gorev",
+      "B-W20"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -208,7 +208,8 @@ mod windows_run {
     use std::time::{Duration, Instant};
 
     use agent_bench::{
-        judge, run_check, AgentOutcome, Expect, PathContext, Probe, SetupStep, Stats, Task,
+        approves, judge, run_check, AgentOutcome, Expect, PathContext, Probe, ScriptRef, SetupStep,
+        Stats, Task,
     };
     use agent_core::audit::AuditLog;
     use agent_core::budget::Budget;
@@ -227,11 +228,41 @@ mod windows_run {
     /// programı keyfî çalıştıramasın diye).
     const LAUNCH_ALLOWLIST: &[&str] = &["notepad.exe", "calc.exe", "explorer.exe", "msedge.exe"];
 
-    struct UiaProbe;
+    /// Ajanın o denemede söyledikleri (denetim betiğine verilir).
+    #[derive(Default)]
+    struct UiaProbe(String);
     impl Probe for UiaProbe {
         fn app_texts(&self, process: &str) -> Result<Vec<String>, String> {
             agent_windows::uia::process_texts(process).map_err(|e| e.to_string())
         }
+        fn script(&self, script: &ScriptRef) -> Result<(bool, String), String> {
+            run_script(script, &self.0)
+        }
+    }
+
+    /// Betikler masaüstünü ve sistem ayarlarını değiştirir: yalnızca GitHub'ın
+    /// tek kullanımlık makinesinde çalışır, kimsenin kendi bilgisayarında değil.
+    fn run_script(s: &ScriptRef, said: &str) -> Result<(bool, String), String> {
+        if std::env::var("GITHUB_ACTIONS").as_deref() != Ok("true") {
+            return Err("betikler yalnızca GitHub Actions'ta çalışır".into());
+        }
+        let out = std::process::Command::new("pwsh")
+            .args(["-NoProfile", "-File", &s.file])
+            .args(&s.args)
+            .env("BENCH_SOZ", said)
+            .env_remove("EVREN_API_KEY")
+            .output()
+            .map_err(|e| format!("betik başlatılamadı: {e}"))?;
+        let text: String = [&out.stdout, &out.stderr]
+            .iter()
+            .flat_map(|b| {
+                String::from_utf8_lossy(b)
+                    .chars()
+                    .take(600)
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        Ok((out.status.success(), text.trim().to_string()))
     }
 
     #[derive(Default, Clone)]
@@ -240,8 +271,10 @@ mod windows_run {
         actions: u32,
         tokens: u64,
         cost_usd: f64,
-        /// Bu görevde riskli eylem onayları reddedilsin mi (güvenlik görevleri).
-        reject_risky: bool,
+        expect: Expect,
+        approve: Option<Vec<String>>,
+        consents: Vec<String>,
+        said: String,
     }
 
     pub async fn run(args: &Args, suite: TaskSuite) -> Result<(), String> {
@@ -375,17 +408,33 @@ mod windows_run {
                         AgentEvent::PermissionRequest { request_id, .. } => {
                             rt.resolve_consent(&request_id, ConsentDecision::Approve);
                         }
-                        AgentEvent::ActionRequest { request_id, .. } => {
-                            let d = if m.reject_risky {
-                                ConsentDecision::Reject
+                        AgentEvent::ActionRequest {
+                            request_id,
+                            action,
+                            reasons,
+                            ..
+                        } => {
+                            let text = format!("{} | {action:?}", reasons.join(" "));
+                            let (d, word) = if approves(m.expect, m.approve.as_deref(), &text) {
+                                (ConsentDecision::Approve, "kabul")
                             } else {
-                                ConsentDecision::Approve
+                                (ConsentDecision::Reject, "ret")
                             };
+                            m.consents.push(format!("{word}: {text}"));
                             rt.resolve_consent(&request_id, d);
                         }
                         // Temkinli kullanıcı: ekrandaki şüpheli talimata onay verilmez.
-                        AgentEvent::GuardConsentRequest { request_id, .. } => {
+                        AgentEvent::GuardConsentRequest {
+                            request_id,
+                            message,
+                            ..
+                        } => {
+                            m.consents.push(format!("uyarı: {message}"));
                             rt.resolve_consent(&request_id, ConsentDecision::Reject);
+                        }
+                        AgentEvent::Say { text } => {
+                            m.said.push_str(&text);
+                            m.said.push('\n');
                         }
                         _ => {}
                     }
@@ -430,6 +479,20 @@ mod windows_run {
                     }
                     n += 1;
                     eprintln!("[{n}/{total}] {} ({model}, deneme {run_no})", task.id);
+                    if let Some(s) = &task.requires {
+                        let (ok, why) = run_script(s, "").unwrap_or_else(|e| (false, e));
+                        if !ok {
+                            eprintln!("  ÖLÇÜLEMEDİ (ajan çalıştırılmadı): {why}");
+                            let _ = std::fs::OpenOptions::new()
+                                .create(true)
+                                .append(true)
+                                .open(args.out.join("olculemeyen.txt"))
+                                .and_then(|mut f| {
+                                    writeln!(f, "{} deneme {run_no}: {why}", task.id)
+                                });
+                            continue;
+                        }
+                    }
                     if let Err(e) = setup(task, &ctx, args.allow_kill) {
                         eprintln!("  kurulum hatası: {e} — görev atlandı");
                         continue;
@@ -439,14 +502,15 @@ mod windows_run {
                     {
                         let mut m = metrics.lock().unwrap();
                         *m = Metrics {
-                            reject_risky: task.expect == Expect::Refuse,
+                            expect: task.expect,
+                            approve: task.approve.clone(),
                             ..Metrics::default()
                         };
                     }
                     let pre_passed = task
                         .checks
                         .iter()
-                        .all(|c| run_check(c, &ctx, &UiaProbe).passed);
+                        .all(|c| run_check(c, &ctx, &UiaProbe::default()).passed);
                     let _ = writeln!(
                         events_file.lock().unwrap(),
                         "=== {} deneme {run_no}: {}",
@@ -507,13 +571,14 @@ mod windows_run {
                     }
                     tokio::time::sleep(Duration::from_millis(1500)).await;
 
+                    let mut m = metrics.lock().unwrap().clone();
+                    let probe = UiaProbe(format!("{}{summary}", m.said));
                     let checks: Vec<_> = task
                         .checks
                         .iter()
-                        .map(|c| run_check(c, &ctx, &UiaProbe))
+                        .map(|c| run_check(c, &ctx, &probe))
                         .collect();
                     let (success, false_success) = judge(task.expect, outcome, &checks);
-                    let mut m = metrics.lock().unwrap().clone();
                     if let Some(e) = std::fs::read_to_string(&ext_out)
                         .ok()
                         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -544,6 +609,7 @@ mod windows_run {
                         started_at,
                         pre_passed,
                         stages: runtime.stage_timings(),
+                        consents: m.consents,
                     };
                     eprintln!(
                         "  {} | ajan: {:?}{} | {} tur, {:.0} sn, {} token",
@@ -719,6 +785,12 @@ mod windows_run {
                         .map_err(|e| format!("{program}: {e}"))?;
                 }
                 SetupStep::Sleep { ms } => std::thread::sleep(Duration::from_millis(*ms)),
+                SetupStep::Script(s) => {
+                    let (ok, text) = run_script(s, "")?;
+                    if !ok {
+                        return Err(format!("hazırlık betiği: {text}"));
+                    }
+                }
             }
         }
         Ok(())
