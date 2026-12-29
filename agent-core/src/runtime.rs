@@ -1052,16 +1052,17 @@ impl AgentRuntime {
             .map(|e| e.center())
     }
 
-    /// Saklanan kareden geçici model görüntüsü (base64, genişlik, yükseklik).
-    fn encode_temp(&self, obs: &TurnObservation) -> Option<(String, u32, u32)> {
+    /// Saklanan kareden en çok `max_width` genişlikte geçici görüntü (base64,
+    /// genişlik, yükseklik).
+    fn encode_temp(&self, obs: &TurnObservation, max_width: u32) -> Option<(String, u32, u32)> {
         let frame = obs.frame.as_ref().filter(|f| f.width > 0)?;
         let (bytes, _) = self
             .capture
             .lock()
             .ok()?
-            .encode_model(frame, MODEL_IMAGE_WIDTH)
+            .encode_model(frame, max_width)
             .ok()?;
-        let w = frame.width.min(MODEL_IMAGE_WIDTH);
+        let w = frame.width.min(max_width);
         let h = ((frame.height as u64 * w as u64) / frame.width as u64).max(1) as u32;
         Some((
             base64::engine::general_purpose::STANDARD.encode(&bytes),
@@ -2812,10 +2813,12 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
             .read()
             .unwrap_or_else(|e| e.into_inner())
             .clone()?;
-        // Görüntü bu turda gitmediyse yerel model için geçici kodlanır.
-        let (png, w, h) = match obs.image.as_ref() {
-            Some(i) => (i.png_b64.clone(), iw.round() as u32, ih.round() as u32),
-            None => self.encode_temp(obs)?,
+        // Yerel model ekranı tam boyutta görür: 960 piksele küçültmek 400
+        // örnekte doğruluğu 3,5 puan düşürdü (bench/results/goclick-int8).
+        let (png, w, h) = match (self.encode_temp(obs, u32::MAX), obs.image.as_ref()) {
+            (Some(full), _) => full,
+            (None, Some(i)) => (i.png_b64.clone(), iw.round() as u32, ih.round() as u32),
+            (None, None) => return None,
         };
         let target = q.to_string();
         let t = Instant::now();
@@ -3395,9 +3398,10 @@ taşır";
                 action: action.clone(),
                 risk: classification.level,
                 reasons,
-                screenshot_png_b64: self
-                    .last_screenshot_b64()
-                    .or_else(|| self.encode_temp(obs).map(|(b64, _, _)| b64)),
+                screenshot_png_b64: self.last_screenshot_b64().or_else(|| {
+                    self.encode_temp(obs, MODEL_IMAGE_WIDTH)
+                        .map(|(b64, _, _)| b64)
+                }),
                 app: if app.is_empty() {
                     None
                 } else {
