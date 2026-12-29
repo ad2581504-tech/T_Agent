@@ -19,6 +19,14 @@ AY = "ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım a
 
 def fener(): return bool(re.search(r"(?i)torch[^\n]*(status|state|mode)[^\n]*(AVAILABLE_ON|\bon\b|: ?2)|torchOn=true", sh("dumpsys media.camera; dumpsys statusbar | grep -i flashlight")))
 def fenerli(): return "android.hardware.camera.flash" in sh("pm list features")
+def fener_yak():
+    if not fener():
+        sh("cmd statusbar expand-settings"); time.sleep(3)
+        n = nodes(); h = next((x for x in n if re.search("(?i)flashlight", x["text"])), None)
+        if h: sh(f"input tap {h['x']} {h['y']}"); time.sleep(2)
+        else: print("fener düğmesi yok:", " | ".join(x["text"] for x in n if x["text"])[:500])
+        sh("cmd statusbar collapse"); time.sleep(1)
+    return fener()
 def wifi(): return "Wifi is enabled" in sh("cmd wifi status")
 def wifi_yap(acik):
     def f():
@@ -73,7 +81,7 @@ E_ = lambda w: True
 # no: (ölçülebilir mi, kurulum, telefondan denetim, sözün denetimi)
 G = {
     "A-A01": (fenerli, lambda: not fener(), lambda w: fener(), None),
-    "A-A02": (fenerli, lambda: False, lambda w: not fener(), None),
+    "A-A02": (fenerli, fener_yak, lambda w: not fener(), None),
     "A-A03": (None, pil, E_, lambda s: soz_sayi(s, 61, 65)),
     "A-A04": (None, zil, lambda w: oku("global", "mode_ringer") == "1", None),
     "A-A05": (None, parlaklik_kur, lambda w: parlaklik()[0] < 50, None),

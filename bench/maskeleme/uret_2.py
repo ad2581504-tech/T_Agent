@@ -1,8 +1,8 @@
 """İkinci maskeleme ölçümünün verisi: yeni tohum, yeni kalıplar, ad/adres/sabit telefon ve resim.
 Değerler uydurmadır. kullanım: uret_2.py metin > veri.jsonl  |  uret_2.py resim KLASÖR"""
-import io, json, random, runpy, sys
+import io, json, os, random, runpy, sys
 from contextlib import redirect_stdout
-sys.argv, iş = [sys.argv[0], "291226"] + sys.argv[2:], sys.argv[1:]
+sys.argv, iş = [sys.argv[0], os.environ.get("TOHUM", "291226")] + sys.argv[2:], sys.argv[1:]
 with redirect_stdout(io.StringIO()):
     u = runpy.run_path(__file__.replace("uret_2.py", "uret.py"))
 r, d, TR, NEG = u["r"], u["d"], u["TR"], u["NEG"]

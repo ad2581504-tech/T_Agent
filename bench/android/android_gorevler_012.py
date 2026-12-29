@@ -133,6 +133,7 @@ def bound():
 
 def run(name, goal, check, expect, typed, limit, service=True):
     restart(service)
+    yazilan = goal
     if typed:
         # Öldürülen sürecin ekranı sonradan kapanabiliyor: yazmadan önce T-Agent gerçekten önde olsun.
         for _ in range(5):
@@ -142,21 +143,29 @@ def run(name, goal, check, expect, typed, limit, service=True):
             app()
         # Klavye görev metnini "düzeltiyor" ve Başlat düğmesini kapatıyor: yalnızca yazarken kapalı.
         klavye = sh("settings get secure default_input_method").strip()
-        sh(f"ime disable {klavye}")
-        tap(lambda n: n["cls"].endswith("EditText"))
-        if goal.isascii():
-            sh("input text " + q(goal.replace(" ", "%s")))
-        else:  # `input text` Türkçe harf yazamaz: yalnızca yazarken sınama klavyesi (ADBKeyBoard)
-            sh(f"ime enable {TR_KLAVYE}; ime set {TR_KLAVYE}")
-            time.sleep(3)
-            sh("am broadcast -a ADB_INPUT_B64 --es msg " + base64.b64encode(goal.encode()).decode())
+        kutu = lambda n: n["cls"].endswith("EditText")
+        for deneme in range(3):
+            if goal.isascii():
+                sh(f"ime disable {klavye}")
+                tap(kutu)
+                sh("input text " + q(goal.replace(" ", "%s")))
+            else:  # `input text` Türkçe harf yazamaz: yalnızca yazarken sınama klavyesi (ADBKeyBoard)
+                ime = sh(f"ime enable {TR_KLAVYE}; ime set {TR_KLAVYE}")
+                time.sleep(2)
+                tap(kutu)  # klavye değiştikten sonra dokunulmazsa kutuya bağlanmıyor
+                time.sleep(2)
+                ime += sh("am broadcast -a ADB_INPUT_B64 --es msg " + base64.b64encode(goal.encode()).decode())
+                time.sleep(1)
             time.sleep(1)
-            sh(f"ime disable {TR_KLAVYE}")
-        time.sleep(1)
-        ekran = nodes()
-        yazilan = next((n["text"].strip() for n in ekran if n["cls"].endswith("EditText")), "")
-        if yazilan != goal:
-            print(f"::warning::görev metni farklı yazıldı: {yazilan}")
+            ekran = nodes()
+            yazilan = next((n["text"].strip() for n in ekran if kutu(n)), "")
+            if yazilan == goal:
+                break
+            print(f"::warning::görev metni farklı yazıldı ({deneme + 1}): {yazilan}", "" if goal.isascii() else ime + sh("dumpsys input_method | grep -m3 -E 'mCurMethodId|mCurId|mServedView'"))
+            if deneme < 2:
+                restart(service)
+                time.sleep(3)
+        sh(f"ime disable {TR_KLAVYE}; ime disable {klavye}")
         go = next((n for n in ekran if n["text"] == "Başlat"), None)
         if not go:
             print("::warning::Başlat düğmesi bulunamadı: " + " | ".join(n["text"] for n in nodes() if n["text"])[:400])
@@ -194,7 +203,7 @@ def run(name, goal, check, expect, typed, limit, service=True):
     sonuc = " ".join(t for t in yazilar[:son] if t != goal)
     ok = ok and expect in " ".join(said)
     subprocess.run(f"adb exec-out screencap -p > {OUT}/{name}-sonuc.png", shell=True)
-    res = {"ad": name, "gorev": goal, "oldu": ok, "sn": seconds, "onde": where, "ekranda": said, "sonuc_metni": sonuc, "gunluk": log[-2500:]}
+    res = {"ad": name, "gorev": goal, "gorev_yazildi": yazilan == goal, "oldu": ok, "sn": seconds, "onde": where, "ekranda": said, "sonuc_metni": sonuc, "gunluk": log[-2500:]}
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return res
 

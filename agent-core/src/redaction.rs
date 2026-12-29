@@ -137,11 +137,12 @@ pub fn restore(text: &str) -> String {
 
 /// Görüntüden okunan bir satırda kişisel veri taşıyan bölümler (bayt
 /// aralığı). OCR rakamı yanlış okuyabildiği için kontrol basamağı aranmaz:
-/// 10 ve daha uzun her numara ve `@` taşıyan her sözcük karartılır.
+/// 10 ve daha uzun her numara (baştaki 0'ı "O" okunmuş olabilir) ve `@`
+/// taşıyan her sözcük karartılır.
 pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
     static LOOSE: OnceLock<Regex> = OnceLock::new();
     let loose = LOOSE.get_or_init(|| {
-        Regex::new(r"(?:\bTR ?)?[(+]*\d(?:[ ()-]{0,2}\d){9,}|\S*@\S+(?:\s?\.\s?\w+)*")
+        Regex::new(r"(?:\bTR ?|\b[Oo] ?)?[(+]*\d(?:[ ()-]{0,2}\d){9,}|\S*@\S+(?:\s?\.\s?\w+)*")
             .expect("geçerli desen")
     });
     static DATE: OnceLock<Regex> = OnceLock::new();
@@ -173,14 +174,24 @@ pub fn personal_boxes(lines: &[Vec<(String, BBox)>]) -> Vec<BBox> {
             .map(|(w, _)| w.as_str())
             .collect::<Vec<_>>()
             .join(" ");
-        let spans = image_spans(&text);
-        let mut at = 0;
-        for (word, bbox) in line {
-            let (from, to) = (at, at + word.len());
-            at = to + 1;
-            if spans.iter().any(|(a, b)| *a < to && from < *b) {
-                boxes.push(*bbox);
+        for (a, b) in image_spans(&text) {
+            // Sözcükler arasındaki boşluk da kapanır: tek bant.
+            let mut band: Option<BBox> = None;
+            let mut at = 0;
+            for (word, w) in line {
+                let (from, to) = (at, at + word.len());
+                at = to + 1;
+                if a >= to || from >= b {
+                    continue;
+                }
+                band = Some(band.map_or(*w, |s| {
+                    let (x, y) = (s.x.min(w.x), s.y.min(w.y));
+                    let right = (s.x + s.w).max(w.x + w.w);
+                    let bottom = (s.y + s.h).max(w.y + w.h);
+                    BBox::new(x, y, right - x, bottom - y)
+                }));
             }
+            boxes.extend(band);
         }
     }
     boxes
@@ -362,6 +373,18 @@ mod tests {
         ] {
             assert!(image_spans(line).is_empty(), "{line}");
         }
+    }
+
+    #[test]
+    fn image_boxes_cover_the_gaps_and_a_misread_leading_zero() {
+        let line: Vec<(String, BBox)> = "Kayıt: O (532) 390 14 69 TL"
+            .split(' ')
+            .enumerate()
+            .map(|(i, w)| (w.to_string(), BBox::new(i as f64 * 50.0, 10.0, 40.0, 20.0)))
+            .collect();
+        let boxes = personal_boxes(&[line]);
+        assert!(boxes.iter().any(|b| (b.x, b.w) == (50.0, 240.0)));
+        assert!(boxes.iter().all(|b| b.x >= 50.0 && b.x + b.w <= 290.0));
     }
 
     /// Tek hanelerin 7 katı çiftlerin toplamından küçükse taşma olurdu.
