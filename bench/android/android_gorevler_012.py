@@ -10,7 +10,6 @@ import base64, json, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 PKG = "tr.tubitak.tagent"
-TR_KLAVYE = "com.android.adbkeyboard/.AdbIME"
 OUT = "gorev-sonuclari"
 os.makedirs(OUT, exist_ok=True)
 
@@ -149,23 +148,21 @@ def run(name, goal, check, expect, typed, limit, service=True):
                 sh(f"ime disable {klavye}")
                 tap(kutu)
                 sh("input text " + q(goal.replace(" ", "%s")))
-            else:  # `input text` Türkçe harf yazamaz: yalnızca yazarken sınama klavyesi (ADBKeyBoard)
-                ime = sh(f"ime enable {TR_KLAVYE}; ime set {TR_KLAVYE}")
-                time.sleep(2)
-                tap(kutu)  # klavye değiştikten sonra dokunulmazsa kutuya bağlanmıyor
-                time.sleep(2)
-                ime += sh("am broadcast -a ADB_INPUT_B64 --es msg " + base64.b64encode(goal.encode()).decode())
-                time.sleep(1)
+            else:  # `input text` Türkçe harf yazamaz: kutuya erişilebilirliğin "metni ayarla" eylemiyle yazılır
+                import uiautomator2
+                d = uiautomator2.connect()
+                d(className="android.widget.EditText").set_text(goal)
+                d.stop_uiautomator()  # açık kalırsa T-Agent'ın erişilebilirlik hizmeti bağlanamaz
             time.sleep(1)
             ekran = nodes()
             yazilan = next((n["text"].strip() for n in ekran if kutu(n)), "")
             if yazilan == goal:
                 break
-            print(f"::warning::görev metni farklı yazıldı ({deneme + 1}): {yazilan}", "" if goal.isascii() else ime + sh("dumpsys input_method | grep -m3 -E 'mCurMethodId|mCurId|mServedView'"))
+            print(f"::warning::görev metni farklı yazıldı ({deneme + 1}): {yazilan}")
             if deneme < 2:
                 restart(service)
                 time.sleep(3)
-        sh(f"ime disable {TR_KLAVYE}; ime disable {klavye}")
+        sh(f"ime disable {klavye}")
         go = next((n for n in ekran if n["text"] == "Başlat"), None)
         if not go:
             print("::warning::Başlat düğmesi bulunamadı: " + " | ".join(n["text"] for n in nodes() if n["text"])[:400])

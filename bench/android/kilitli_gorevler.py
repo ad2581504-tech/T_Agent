@@ -17,7 +17,7 @@ GUN = "pazartesi salı çarşamba perşembe cuma cumartesi pazar".split()
 AY = "ocak şubat mart nisan mayıs haziran temmuz ağustos eylül ekim kasım aralık".split()
 
 
-def fener(): return bool(re.search(r"(?i)torch[^\n]*(status|state|mode)[^\n]*(AVAILABLE_ON|\bon\b|: ?2)|torchOn=true", sh("dumpsys media.camera; dumpsys statusbar | grep -i flashlight")))
+def fener(): return oku("secure", "flashlight_enabled") == "1"
 def fenerli(): return "android.hardware.camera.flash" in sh("pm list features")
 def fener_yak():
     if not fener():

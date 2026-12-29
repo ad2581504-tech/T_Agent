@@ -40,10 +40,8 @@ jobs:
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "dist/$ad"
           (grep -o '@ .*' surum.txt || true; sha256sum dist/*.apk) | tee dist/sha.txt
         env: { GH_TOKEN: "${{ github.token }}" }
-      - name: Türkçe yazabilen sınama klavyesi
-        run: |
-          curl -fsSL -o klavye.apk https://raw.githubusercontent.com/senzhk/ADBKeyBoard/master/ADBKeyboard.apk
-          echo "e698adea5633135a067b038f9a0cf41baa4de09888713a81593fb2b9682cdc59  klavye.apk" | sha256sum -c
+      - name: Türkçe metin yazma aracı
+        run: pip install -q --break-system-packages uiautomator2==3.16.0
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -60,7 +58,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back ${{ matrix.is.kamera || 'none' }} -feature -Vulkan
           script: |
             adb install -r dist/*.apk
-            adb install -r klavye.apk
             adb shell settings put secure enabled_accessibility_services tr.tubitak.tagent/tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
             adb shell settings put secure accessibility_enabled 1
             python3 -u bench/android/${{ matrix.is.betik || 'zeka_gorevleri.py' }} ${{ matrix.is.args }} > kosu.log 2>&1 || (tail -40 kosu.log; false)
