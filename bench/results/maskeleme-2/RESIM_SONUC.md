@@ -26,3 +26,8 @@ Koşu 52619165186, ham kayıt `resim-2/`. T.C. kimlik no, IBAN, kart, e-posta, s
 
 **Adres tutmadı, öteki sekiz tür tuttu.** Dört adresin kapı ya da daire numarası açık kaldı ("11", "1 1" ya da "1", "I" okunduğu için).
 80/80 için Wilson alt sınırı %95,4'tür; ölçüm %99'u kanıtlamaz, bu örnekte eksik bulunmadığını gösterir.
+
+# Üçüncü ölçüm (30 Aralık 2026, yeni 80 kare)
+Koşu 52621725585, ham kayıt `resim-3/`. Yedi tür **80/80**, cep "0 (5XX)" **79/80**, adres **75/80** (%93,8). Yanlış alarm 0/160.
+
+**Adres ve bir cep yazılışı tutmadı.** Beş adresin hepsinde ilk sözcük "İstiklal", küçük harfle "istiklal" okunduğu için açık kaldı. Bir telefonun sonundaki "11" ayrı satır sanıldı ve kalan sekiz rakam numara sayılmadı.

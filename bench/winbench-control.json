@@ -22,5 +22,6 @@
       "name": "kilitli",
       "args": "ab: --tasks bench/kilitli/gorevler.json --shots --repeat 3 ;; tuval-kapali: --tasks bench/aday-0130/tuval.json --shots --repeat 3 ;; tuval-acik: --tasks bench/aday-0130/tuval.json --shots --repeat 3 --local-grounder model"
     }
-  ]
+  ],
+  "not": "52623298369 başlamadan iptal edildi (maskeleme düzeltmesi eklendi)"
 }

@@ -137,13 +137,13 @@ pub fn restore(text: &str) -> String {
 
 /// Görüntüden okunan bir satırda kişisel veri taşıyan bölümler (bayt
 /// aralığı). OCR rakamı yanlış okuyabildiği için kontrol basamağı aranmaz ve
-/// O, I, l rakam yerine geçer: 10 ve daha uzun her numara, `@` taşıyan her
+/// O, I, l rakam yerine geçer: 9 ve daha uzun her numara, `@` taşıyan her
 /// sözcük (ikiye bölünmüşse önceki parçası da) ve "Ad Soyad"ın ardı karartılır.
 pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
     static LOOSE: OnceLock<[Regex; 3]> = OnceLock::new();
     let [number, email, name] = LOOSE.get_or_init(|| {
         [
-            r"(?:\bTR\S{0,2} ?|\b[Oo] ?)?[(+]*[\dOoIl](?:[ ()-]{0,2}[\dOoIl]){9,}",
+            r"(?:\bTR\S{0,2} ?|\b[Oo] ?)?[(+]*[\dOoIl](?:[ ()-]{0,2}[\dOoIl]){8,}",
             r"(?:[\w.+-]+ \S{0,4}|\S*)@\S+(?:\s?\.\s?\w+)*",
             r"(?i:ad[ıiİ]?\s*soyad[ıiİ]?)\s*[:;.]?\s*(\S+(?:\s+\S+){1,3})",
         ]
@@ -171,15 +171,15 @@ pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
                 "name" => c.get(2),
                 _ => c.get(0),
             };
-            // Görüntüde "No: 11 Daire 1", "No: 1 1 Daire I" okunabiliyor: adres satır sonuna dek kapanır.
-            let end = |m: &regex::Match| {
-                if *kind == "address" {
-                    line.len()
-                } else {
-                    m.end()
-                }
-            };
-            out.extend(m.map(|m| (m.start(), end(&m))));
+            // Görüntüde "istiklal Mah. … No: 1 1 Daire I" okunabiliyor: adres,
+            // önündeki etiketten (yoksa satır başından) satır sonuna dek kapanır.
+            out.extend(m.map(|m| match *kind {
+                "address" => (
+                    line[..m.start()].rfind(": ").map_or(0, |i| i + 2),
+                    line.len(),
+                ),
+                _ => (m.start(), m.end()),
+            }));
         }
     }
     out
@@ -411,9 +411,10 @@ mod tests {
                 "zeynep_kl 49@okul.edu.tr",
             ),
             (
-                "Kayıt: Çamlık Mah- Çınar Sok- No: 1 1 Daire I",
-                "Çamlık Mah- Çınar Sok- No: 1 1 Daire I",
+                "Kayıt: istiklal Mah- Çınar Sok- No: 1 1 Daire I",
+                "istiklal Mah- Çınar Sok- No: 1 1 Daire I",
             ),
+            ("Kayıt: O (506) 374 51", "O (506) 374 51"),
             ("Bana ayse.demir@okul.edu.tr yaz", "ayse.demir@okul.edu.tr"),
         ] {
             let spans = image_spans(line);

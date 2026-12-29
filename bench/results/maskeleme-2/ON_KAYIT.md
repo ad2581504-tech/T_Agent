@@ -22,3 +22,6 @@
 
 ## Resim, üçüncü ölçüm (30 Aralık 2026, koşudan önce yazıldı)
 İkinci ölçümde sekiz tür 80/80, adres 76/80 çıktı (kapı ya da daire numarası bölünmüş ya da harf okunmuştu). Kod: resimde bulunan adres satır sonuna dek karartılıyor. Aynı kural, yeni tohum 311226, `resim-3/`. İkinci ölçüm silinmez.
+
+## Resim, dördüncü ölçüm (30 Aralık 2026, koşudan önce yazıldı)
+Üçüncü ölçümde yedi tür 80/80, cep "0 (5XX)" 79/80, adres 75/80 çıktı. Kod: resimdeki adres, önündeki etiketten satır sonuna dek karartılıyor; numara için en az dokuz (önce on) karakter yetiyor. Aynı kural, yeni tohum 010127, `resim-4/`. Bu **son** resim ölçümüdür; tutmayan tür öyle yazılır. Her ölçümden sonra kural o ölçümün hatalarına göre düzeltildiği için raporda dört ölçüm birlikte verilir.
