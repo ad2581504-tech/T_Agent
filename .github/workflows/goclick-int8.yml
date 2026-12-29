@@ -1,0 +1,43 @@
+name: GoClick-TR INT8 ölçümü
+# Uygulamadaki sıkıştırılmış model, sıkıştırılmamışın sınandığı 400 örnekle ölçülür. EVREN kullanmaz.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ ".github/workflows/goclick-int8.yml" ]
+permissions:
+  contents: write
+jobs:
+  olc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.11" }
+      - name: Ekranları indir
+        run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch==2.4.1 torchvision==0.19.1
+          pip install -q -r ml/requirements.txt onnxruntime==1.22.0
+          python ml/data/groundcua_heldout.py --out /tmp/ho 2>&1 | tail -3
+          cp ml/results/heldout_tr/test_tr.jsonl /tmp/ho/kayitli.jsonl
+          ls /tmp/ho/images | wc -l
+      - name: Model paketi
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download model-goclick-tr-r2 -p 'goclick-tr-r2.zip' -O m.zip
+          unzip -q m.zip -d model; ls -l model
+      - name: Ölç
+        run: |
+          d=bench/results/goclick-int8; so=$(python -c "import onnxruntime,glob,os;print(glob.glob(os.path.join(os.path.dirname(onnxruntime.__file__),'capi','libonnxruntime.so*'))[0])")
+          m=$(dirname "$(find model -name meta.json | head -1)")
+          cargo build -q --release -p agent-goclick --example eval
+          set -o pipefail
+          { echo "run: $GITHUB_RUN_ID sha: $GITHUB_SHA"; sha256sum m.zip
+            echo "tam boyut:"; ./target/release/examples/eval "$m" /tmp/ho/kayitli.jsonl "$so" 0 $d/tam.jsonl
+            echo "960 piksel JPEG:"; ./target/release/examples/eval "$m" /tmp/ho/kayitli.jsonl "$so" 960 $d/uygulama-960.jsonl; } 2>&1 | tee $d/cikti.txt
+      - name: Kayıtları dala yaz
+        if: always()
+        run: |
+          git config user.name "ml-bot"; git config user.email "ml-bot@users.noreply.github.com"
+          git add bench/results/goclick-int8; git commit -m "GoClick-TR INT8 ham kayıt [skip ci]" || exit 0
+          for i in 1 2 3 4; do git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done
