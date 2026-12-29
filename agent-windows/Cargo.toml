@@ -40,6 +40,10 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
     "Foundation",
     "Foundation_Collections",
+    "Globalization",
+    "Graphics_Imaging",
+    "Media_Ocr",
+    "Storage_Streams",
     "UI_Input_Preview_Injection",
 ] }
 windows-collections = "0.3"

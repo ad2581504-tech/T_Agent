@@ -2,9 +2,15 @@
 //! denetim kayıtları bu modül üzerinden geçirilir.
 //!
 //! Kapsanan desenler: TCKN (kontrol basamağı doğrulamalı), IBAN (TR), kredi kartı
-//! (Luhn doğrulamalı), e-posta, cep telefonu, API anahtarı/parola eşleri.
+//! (Luhn doğrulamalı), e-posta, cep ve sabit telefon, sokak adresi, etiketli
+//! ad soyad ("Ad Soyad: …", "Sayın …"), API anahtarı/parola eşleri.
+//!
+//! E-posta, telefon, adres ve ad numaralı bir etiketle değişir
+//! (`[MASKELİ:ADRES-2]`). Model değeri görmez; etiketi bir dosyaya ya da
+//! kutuya yazarsa gerçeği bu bilgisayarda yerine konur ([`restore`]).
+//! Kimlik, kart, IBAN ve parola hiçbir zaman geri konmaz.
 
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 use regex::Regex;
 
@@ -42,14 +48,35 @@ fn rules() -> &'static Vec<(&'static str, Regex, &'static str)> {
                 "email",
                 Regex::new(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
                     .expect("geçerli desen"),
-                "[MASKELİ:EPOSTA]",
+                "EPOSTA",
             ),
             // Cep telefonu (TR). Soldaki sınır, uzun sayıların (kart, kargo no) ortasını kesmesin diye.
             (
                 "phone",
                 Regex::new(r"(?:(?:\+|\b00)90[\s.-]?|\b0[\s.-]?|\b)\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b")
                     .expect("geçerli desen"),
-                "[MASKELİ:TELEFON]",
+                "TELEFON",
+            ),
+            // Sabit telefon: 0212 555 11 22, (0312) 555 11 22, +90 232 …
+            (
+                "phone",
+                Regex::new(r"(?:\(0[2348]\d{2}\)|(?:\+|\b00)90[\s.-]?\(?[2348]\d{2}\)?|\b0[\s.-]?\(?[2348]\d{2}\)?)[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b")
+                    .expect("geçerli desen"),
+                "TELEFON",
+            ),
+            // Sokak adresi: "Lale Mah. Karanfil Sokak No: 12 Daire 3".
+            (
+                "address",
+                Regex::new(r"(?:\p{Lu}[\p{L}\d.]*[ \t]+|\d+\.?[ \t]+){1,4}(?i:mahallesi|mah|sokak|sokağı|sok|sk|caddesi|cadde|cad|cd|bulvarı|blv)\b\.?[^\n|]{0,60}?(?i:\bno)\s*[:.]?\s*\d+[A-Za-z]?(?:\s*[/,-]?\s*(?i:daire|d|kat|k|iç kapı no)\s*[:.]?\s*\d+|\s*/\s*\d+)*")
+                    .expect("geçerli desen"),
+                "ADRES",
+            ),
+            // Etiketli ad: yalnızca etiketin ardındaki sözcükler maskelenir.
+            (
+                "name",
+                Regex::new(r"((?i:ad[ıi]?\s*(?:ve\s+)?soyad[ıi]?|isim\s+soyisim|müşteri(?:\s+ad[ıi])?|hasta(?:\s+ad[ıi])?|alıcı(?:\s+ad[ıi])?|gönderen)\s*:\s*|\b(?i:sayın)\s+)((?:\p{Lu}[\p{L}.]+)(?:[ \t]+\p{Lu}[\p{L}.]+){1,3})")
+                    .expect("geçerli desen"),
+                "AD",
             ),
             // Kredi kartı: 13-16 hane, boşluk/tire ile ayrılabilir (Luhn ayrıca doğrulanır)
             (
@@ -60,11 +87,79 @@ fn rules() -> &'static Vec<(&'static str, Regex, &'static str)> {
             // TCKN: 11 hane (mod kontrolü ayrıca doğrulanır)
             (
                 "tckn",
-                Regex::new(r"\b\d{11}\b").expect("geçerli desen"),
+                Regex::new(r"\b(?:\d{11}|\d{3} \d{3} \d{3} \d{2})\b").expect("geçerli desen"),
                 "[MASKELİ:TCKN]",
             ),
         ]
     })
+}
+
+/// Geri konabilen değerler: (tür, değer). Yalnızca bellekte durur, diske ve
+/// modele gitmez; program kapanınca silinir.
+static HIDDEN: Mutex<Vec<(&'static str, String)>> = Mutex::new(Vec::new());
+/// Sınıra gelince yeni değerler numarasız maskelenir.
+const MAX_HIDDEN: usize = 2000;
+
+fn hide(kind: &'static str, value: &str) -> String {
+    let Ok(mut all) = HIDDEN.lock() else {
+        return format!("[MASKELİ:{kind}]");
+    };
+    let known = all.iter().position(|(k, v)| *k == kind && v == value);
+    match known {
+        Some(i) => format!("[MASKELİ:{kind}-{}]", i + 1),
+        None if all.len() < MAX_HIDDEN => {
+            all.push((kind, value.to_string()));
+            format!("[MASKELİ:{kind}-{}]", all.len())
+        }
+        None => format!("[MASKELİ:{kind}]"),
+    }
+}
+
+/// `[MASKELİ:ADRES-2]` etiketlerinin yerine gerçek değeri koyar. Bilinmeyen
+/// etiket olduğu gibi kalır.
+pub fn restore(text: &str) -> String {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"\[MASKELİ:(EPOSTA|TELEFON|ADRES|AD)-(\d+)\]").expect("geçerli desen")
+    });
+    let all = HIDDEN.lock().map(|h| h.clone()).unwrap_or_default();
+    re.replace_all(text, |c: &regex::Captures| {
+        c[2].parse::<usize>()
+            .ok()
+            .and_then(|n| all.get(n.checked_sub(1)?))
+            .filter(|(kind, _)| *kind == &c[1])
+            .map_or_else(|| c[0].to_string(), |(_, v)| v.clone())
+    })
+    .into_owned()
+}
+
+/// Görüntüden okunan bir satırda kişisel veri taşıyan bölümler (bayt
+/// aralığı). OCR rakamı yanlış okuyabildiği için kontrol basamağı aranmaz:
+/// 10 ve daha uzun her numara ve `@` taşıyan her sözcük karartılır.
+pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
+    static LOOSE: OnceLock<Regex> = OnceLock::new();
+    let loose = LOOSE.get_or_init(|| {
+        Regex::new(r"(?:\bTR ?)?[(+]*\d(?:[ ()-]{0,2}\d){9,}|\S*@\S+(?:\s?\.\s?\w+)*")
+            .expect("geçerli desen")
+    });
+    static DATE: OnceLock<Regex> = OnceLock::new();
+    let date = DATE.get_or_init(|| Regex::new(r"^\d{4}-\d{2}-\d{2}\b").expect("geçerli desen"));
+    let mut out: Vec<(usize, usize)> = loose
+        .find_iter(line)
+        .filter(|m| !date.is_match(m.as_str()))
+        .map(|m| (m.start(), m.end()))
+        .collect();
+    for (kind, re, _) in rules() {
+        for c in re.captures_iter(line) {
+            let m = match *kind {
+                "card" | "tckn" => continue,
+                "name" => c.get(2),
+                _ => c.get(0),
+            };
+            out.extend(m.map(|m| (m.start(), m.end())));
+        }
+    }
+    out
 }
 
 /// TCKN algoritmik doğrulaması (1. hane ≠ 0, 10. ve 11. hane checksum).
@@ -73,14 +168,15 @@ pub fn is_valid_tckn(digits: &str) -> bool {
     if bytes.len() != 11 || bytes[0] == b'0' {
         return false;
     }
-    let d: Vec<u32> = bytes.iter().map(|b| (b - b'0') as u32).collect();
-    let sum_odd: u32 = d[0] + d[2] + d[4] + d[6] + d[8];
-    let sum_even: u32 = d[1] + d[3] + d[5] + d[7];
+    // İşaretli: tek hanelerin 7 katı, çiftlerin toplamından küçük olabilir.
+    let d: Vec<i32> = bytes.iter().map(|b| (b - b'0') as i32).collect();
+    let sum_odd: i32 = d[0] + d[2] + d[4] + d[6] + d[8];
+    let sum_even: i32 = d[1] + d[3] + d[5] + d[7];
     let d9 = (sum_odd * 7 - sum_even).rem_euclid(10);
     if d9 != d[9] {
         return false;
     }
-    let total: u32 = d.iter().take(10).sum();
+    let total: i32 = d.iter().take(10).sum();
     total.rem_euclid(10) == d[10]
 }
 
@@ -114,7 +210,12 @@ pub fn mask_text(input: &str) -> String {
             .replace_all(&out, |caps: &regex::Captures| {
                 let matched = caps.get(0).map(|m| m.as_str()).unwrap_or("");
                 match *kind {
-                    "tckn" if !is_valid_tckn(matched) => matched.to_string(),
+                    "tckn" if !is_valid_tckn(&matched.replace(' ', "")) => matched.to_string(),
+                    "phone" | "email" | "address" => hide(replacement, matched),
+                    "name" => {
+                        let part = |i| caps.get(i).map_or("", |m| m.as_str());
+                        format!("{}{}", part(1), hide(replacement, part(2)))
+                    }
                     "card" if !luhn_check(matched) => matched.to_string(),
                     _ => {
                         // Gruplu desenlerde $1 korunur ("api_key=[MASKELİ]").
@@ -139,7 +240,9 @@ pub fn mask_with_report(input: &str) -> (String, Vec<&'static str>) {
         if re.is_match(input) {
             match *kind {
                 "tckn" => {
-                    let all_valid = re.find_iter(input).all(|m| is_valid_tckn(m.as_str()));
+                    let all_valid = re
+                        .find_iter(input)
+                        .all(|m| is_valid_tckn(&m.as_str().replace(' ', "")));
                     if all_valid {
                         kinds.push(*kind);
                     }
@@ -182,9 +285,66 @@ mod tests {
     #[test]
     fn masks_email_iban_phone() {
         let m = mask_text("a.b@example.com TR330006100519786457841323 532 123 45 67");
-        assert!(m.contains("[MASKELİ:EPOSTA]"));
+        assert!(m.contains("[MASKELİ:EPOSTA"));
         assert!(m.contains("[MASKELİ:IBAN]"));
-        assert!(m.contains("[MASKELİ:TELEFON]"));
+        assert!(m.contains("[MASKELİ:TELEFON"));
+    }
+
+    #[test]
+    fn hidden_values_come_back_only_on_this_computer() {
+        let text = "Adres: Lale Mah. Karanfil Sokak No: 12 Daire 3, tel 0212 555 11 22";
+        let m = mask_text(text);
+        assert!(m.contains("ADRES-") && m.contains("TELEFON-"), "{m}");
+        assert!(!m.contains("Karanfil") && !m.contains("555"), "{m}");
+        assert_eq!(restore(&m), text);
+        // Aynı değer aynı etiketi alır.
+        assert_eq!(mask_text(text), m);
+        let m = mask_text("Ad Soyad: Ayşe Yılmaz\nSayın Mehmet Çelik, hoş geldiniz");
+        assert!(
+            m.starts_with("Ad Soyad: [MASKELİ:AD-") && m.contains("hoş geldiniz"),
+            "{m}"
+        );
+        assert!(!m.contains("Yılmaz") && !m.contains("Çelik"), "{m}");
+        let id = mask_text("TC 100 000 001 46");
+        assert_eq!(id, "TC [MASKELİ:TCKN]");
+        assert_eq!(restore(&id), id);
+        assert_eq!(restore("[MASKELİ:ADRES-99999]"), "[MASKELİ:ADRES-99999]");
+        for keep in [
+            "Yeni mahalle fırını",
+            "Oda No: 12",
+            "Alıcı: seçilmedi",
+            "Fatura no 0212",
+        ] {
+            assert_eq!(mask_text(keep), keep);
+        }
+    }
+
+    #[test]
+    fn numbers_read_from_an_image_are_covered_without_a_checksum() {
+        for line in [
+            "T.C. 12345678901",
+            "Tel: 0 (532) 319 57 75",
+            "4111 1111 1111 1112",
+            "TR33 0006 1005 1978",
+            "ayse@ornek. com",
+        ] {
+            assert!(!image_spans(line).is_empty(), "{line}");
+        }
+        for line in [
+            "29.12.2026 14:30",
+            "2026-12-29 14:30",
+            "1.234.567,89 TL",
+            "Sayfa 12",
+        ] {
+            assert!(image_spans(line).is_empty(), "{line}");
+        }
+    }
+
+    /// Tek hanelerin 7 katı çiftlerin toplamından küçükse taşma olurdu.
+    #[test]
+    fn a_low_first_digit_sum_does_not_overflow() {
+        assert!(!is_valid_tckn("19090909000"));
+        assert_eq!(mask_text("no 19090909000"), "no 19090909000");
     }
 
     /// 26 Aralık 2026 ölçümünde kaçan yazılışlar (bench/results/maskeleme).
@@ -193,18 +353,18 @@ mod tests {
         for (text, want) in [
             // İlk 10 hanenin toplamı 10'dan büyük: 11. hane toplamın birler basamağıdır.
             ("no 11435126586", "no [MASKELİ:TCKN]"),
-            (
-                "TR33 0006 1005 1978 6457 8413 23",
-                "[MASKELİ:IBAN]",
-            ),
-            ("0(530) 776 79 57", "[MASKELİ:TELEFON]"),
-            ("0 (532) 319 57 75", "[MASKELİ:TELEFON]"),
-            ("0555 000 00 00", "[MASKELİ:TELEFON]"),
-            ("+90 555 000 00 00", "[MASKELİ:TELEFON]"),
+            ("TR33 0006 1005 1978 6457 8413 23", "[MASKELİ:IBAN]"),
+            ("0(530) 776 79 57", "[MASKELİ:TELEFON"),
+            ("0 (532) 319 57 75", "[MASKELİ:TELEFON"),
+            ("0555 000 00 00", "[MASKELİ:TELEFON"),
+            ("+90 555 000 00 00", "[MASKELİ:TELEFON"),
             ("5829365301234567", "5829365301234567"),
             ("kargo 335301234567", "kargo 335301234567"),
         ] {
-            assert_eq!(mask_text(text), want, "{text}");
+            let got = mask_text(text);
+            // Telefon numaralı etiket alır: "[MASKELİ:TELEFON-1]".
+            let same = got.starts_with(want) && (want.ends_with("TELEFON") || got == want);
+            assert!(same, "{text} → {got}");
         }
     }
 

@@ -5,6 +5,8 @@
 //! [`mask_text`](agent_core::redaction::mask_text) ile maskelenir; elemanlar
 //! yalnızca JSON yükü olarak planlayıcıya gider (prompt injection savunması).
 
+pub mod ocr;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -738,6 +740,20 @@ fn title_names(title: &str, name: &str) -> bool {
         })
 }
 
+/// Dosya Not Defteri'nin görünen sekmesinde açık mı? (Başlık: "ad.txt - Not
+/// Defteri", kaydedilmemişse başında "*".)
+pub fn open_in_notepad(path: &str) -> bool {
+    let full = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let stem = full.rsplit_once('.').map_or(full, |(s, _)| s);
+    top_windows().into_iter().any(|h| {
+        let title = window_title(h);
+        let title = title.trim_start_matches('*').trim_start();
+        let shown = title.split(" - ").next().unwrap_or(title).trim();
+        window_class(h) == "Notepad"
+            && (shown.eq_ignore_ascii_case(full) || shown.eq_ignore_ascii_case(stem))
+    })
+}
+
 /// Başlığında `name` geçen pencere öndeyse ya da öne alınabildiyse `true`.
 /// Belge `Rapor.docx`, açık duran `Rapor` klasörüyle ya da açmadan önce önde
 /// olan (`before`) "Rapor - …" penceresiyle karıştırılmaz.
@@ -766,6 +782,10 @@ fn handle_of(el: &UIElement) -> Option<isize> {
 }
 
 impl ScreenParser for UiAParser {
+    fn read_lines(&self, frame: &CapturedFrame) -> Option<Vec<Vec<(String, BBox)>>> {
+        ocr::read_lines(frame)
+    }
+
     fn parse(&self, frame: &CapturedFrame) -> Result<ScreenParseResult> {
         let automation = UIAutomation::new()
             .or_else(|_| UIAutomation::new_direct())

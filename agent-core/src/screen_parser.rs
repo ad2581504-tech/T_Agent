@@ -43,6 +43,12 @@ pub trait ScreenParser: Send + Sync {
     /// Kareyi ayrıştır. `capture` izni verilmiş olmalıdır (çağran taraf kontrol eder).
     fn parse(&self, frame: &CapturedFrame) -> Result<ScreenParseResult>;
 
+    /// Karedeki yazıları cihaz içinde okur (OCR): satır satır (sözcük, yeri).
+    /// Resim olarak görünen kişisel veriyi karartmak içindir. Yoksa `None`.
+    fn read_lines(&self, _frame: &CapturedFrame) -> Option<Vec<Vec<(String, crate::types::BBox)>>> {
+        None
+    }
+
     /// Arka ad ("uia", "omniparser", "ocr").
     fn backend_name(&self) -> &str;
 }

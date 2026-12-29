@@ -38,6 +38,11 @@ pub trait ActionExecutor: Send + Sync {
         None
     }
 
+    /// Dosya eylemiyle silinecek öğelerin gerçek yolları; silmeden önce sorulur.
+    fn deletable(&self, _paths: &[String]) -> std::result::Result<Vec<std::path::PathBuf>, String> {
+        Err("silme bu platformda yok".into())
+    }
+
     /// Dosya Gezgini'nde seçili öğelerin gerçek yolları; silmeden önce sorulur.
     /// Okunamıyorsa `None`.
     fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {

@@ -877,6 +877,10 @@ impl ActionExecutor for WindowsExecutor {
             .flatten()
     }
 
+    fn deletable(&self, paths: &[String]) -> std::result::Result<Vec<std::path::PathBuf>, String> {
+        agent_core::files::deletable(paths, &user_roots())
+    }
+
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
         self.check_kill()?;
         self.keep_focus_off_self(matches!(
@@ -1021,10 +1025,9 @@ impl ActionExecutor for WindowsExecutor {
             }
             Action::File { op } => {
                 let op = op.clone();
-                let result =
-                    tokio::task::spawn_blocking(move || agent_core::files::run(&op, &user_roots()))
-                        .await
-                        .map_err(|e| AgentError::Action(format!("dosya işlemi kesildi: {e}")))?;
+                let result = tokio::task::spawn_blocking(move || run_file(&op))
+                    .await
+                    .map_err(|e| AgentError::Action(format!("dosya işlemi kesildi: {e}")))?;
                 Ok(match result {
                     Ok(detail) => done(detail),
                     Err(detail) => ActionOutcome {
@@ -1570,6 +1573,37 @@ fn notepad_running() -> bool {
     use windows::Win32::UI::WindowsAndMessaging::FindWindowW;
     // SAFETY: sabit sınıf adı; pencere başlığı verilmez.
     unsafe { FindWindowW(w!("Notepad"), None) }.is_ok_and(|h| !h.is_invalid())
+}
+
+/// Dosya işlemini uygular. Silme Geri Dönüşüm Kutusu'na gider; Not
+/// Defteri'nde açık duran dosya diskten değiştirilmez.
+fn run_file(op: &agent_core::files::FileOp) -> std::result::Result<String, String> {
+    use agent_core::files::{self, FileOp};
+    let roots = user_roots();
+    match op {
+        FileOp::Delete { paths } => {
+            let items = files::deletable(paths, &roots)?;
+            crate::explorer::recycle(&items)?;
+            let left: Vec<_> = items.iter().filter(|p| p.exists()).collect();
+            if !left.is_empty() {
+                return Err(format!("{} öğe silinemedi (açık olabilir)", left.len()));
+            }
+            Ok(format!(
+                "{} öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı",
+                items.len()
+            ))
+        }
+        FileOp::Edit { path, .. } | FileOp::Append { path, .. } if uia::open_in_notepad(path) => {
+            Err(
+                "dosya Not Defteri'nde açık; değişikliği o pencerede yap ve ctrl+s ile kaydet"
+                    .into(),
+            )
+        }
+        FileOp::Read { path } if uia::open_in_notepad(path) => files::run(op, &roots).map(|t| {
+            format!("(dosya Not Defteri'nde açık; kaydedilmemiş değişiklik burada görünmez) {t}")
+        }),
+        _ => files::run(op, &roots),
+    }
 }
 
 /// Dosya aracının çalışabileceği kullanıcı klasörleri (OneDrive'a taşınmış

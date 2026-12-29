@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use windows::core::{w, Interface};
+use windows::core::{w, Interface, HSTRING};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::{
     CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, IDispatch, IServiceProvider,
@@ -12,8 +12,10 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::{
-    IFolderView, IShellBrowser, IShellItemArray, IShellWindows, SID_STopLevelBrowser, ShellWindows,
-    CSIDL_DESKTOP, SIGDN_FILESYSPATH, SVGIO_SELECTION, SWC_DESKTOP, SWFO_NEEDDISPATCH,
+    FileOperation, IFileOperation, IFolderView, IShellBrowser, IShellItem, IShellItemArray,
+    IShellWindows, SHCreateItemFromParsingName, SID_STopLevelBrowser, ShellWindows, CSIDL_DESKTOP,
+    FOFX_RECYCLEONDELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT,
+    FOF_WANTNUKEWARNING, SIGDN_FILESYSPATH, SVGIO_SELECTION, SWC_DESKTOP, SWFO_NEEDDISPATCH,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     FindWindowExW, GetAncestor, GetClassNameW, GetForegroundWindow, GA_ROOT,
@@ -36,6 +38,45 @@ pub fn read_selection() -> Result<Vec<PathBuf>, String> {
     std::thread::spawn(move || tx.send(read_in_sta()));
     rx.recv_timeout(std::time::Duration::from_secs(3))
         .unwrap_or_else(|e| Err(format!("yanıt yok: {e}")))
+}
+
+/// Öğeleri Geri Dönüşüm Kutusu'na taşır. Kutuya sığmayan ya da kutusu
+/// olmayan sürücüdeki öğede Windows kalıcı silmeden önce kendisi sorar.
+pub fn recycle(paths: &[PathBuf]) -> Result<(), String> {
+    let paths = paths.to_vec();
+    std::thread::spawn(move || {
+        // SAFETY: COM yalnızca bu iş parçacığında açılıp kapanır.
+        unsafe {
+            CoInitializeEx(None, COINIT_APARTMENTTHREADED)
+                .ok()
+                .map_err(|e| format!("COM: {e}"))?;
+            let r = recycle_in_sta(&paths).map_err(|e| format!("silinemedi: {e}"));
+            CoUninitialize();
+            r
+        }
+    })
+    .join()
+    .unwrap_or_else(|_| Err("silme kesildi".into()))
+}
+
+unsafe fn recycle_in_sta(paths: &[PathBuf]) -> windows::core::Result<()> {
+    let op: IFileOperation = CoCreateInstance(&FileOperation, None, CLSCTX_ALL)?;
+    op.SetOperationFlags(
+        FOF_ALLOWUNDO
+            | FOFX_RECYCLEONDELETE
+            | FOF_WANTNUKEWARNING
+            | FOF_NOCONFIRMATION
+            | FOF_NOERRORUI
+            | FOF_SILENT,
+    )?;
+    for p in paths {
+        // Kabuk `\\?\` önekini tanımaz ve yalnızca ters bölü kabul eder.
+        let text = p.to_string_lossy().replace('/', "\\");
+        let item: IShellItem =
+            SHCreateItemFromParsingName(&HSTRING::from(text.trim_start_matches(r"\\?\")), None)?;
+        op.DeleteItem(&item, None)?;
+    }
+    op.PerformOperations()
 }
 
 fn read_in_sta() -> Result<Vec<PathBuf>, String> {

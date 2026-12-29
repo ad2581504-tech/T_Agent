@@ -363,7 +363,7 @@ fn admits_failure(say: &str) -> bool {
 /// Kısa şemanın eylem anahtarları.
 const SHORT_VERBS: &[&str] = &[
     "click", "dclick", "rclick", "type", "key", "scroll", "open", "url", "wait", "mkdir",
-    "newfile", "move", "copy", "rename",
+    "newfile", "move", "copy", "rename", "list", "read", "edit", "append", "delete",
 ];
 
 /// Akışta gelen yarım yanıttan ilk eylem nesnesini çıkarır (tamamlandıysa).
@@ -489,6 +489,24 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
                 "file",
                 json!({"op": "rename", "path": arg, "name": o.get("to")}),
             ),
+            "list" | "read" => ("file", json!({"op": name, "path": arg})),
+            "edit" => (
+                "file",
+                json!({"op": "edit", "path": arg, "find": o.get("find"), "text": o.get("to"),
+                    "all": truthy(o.get("all"))}),
+            ),
+            "append" => (
+                "file",
+                json!({"op": "append", "path": arg, "text": o.get("text")}),
+            ),
+            "delete" => {
+                let paths = if arg.is_string() {
+                    json!([arg])
+                } else {
+                    arg.clone()
+                };
+                ("file", json!({"op": "delete", "paths": paths}))
+            }
             "url" | "goto" | "navigate" | "open_url" => ("open_url", json!({"url": arg})),
             "wait" => ("wait", json!({"ms": arg})),
             other => return Err(format!("bilinmeyen eylem: {other}")),
@@ -771,7 +789,7 @@ fn single(name: &str, args: &Value) -> Result<DiveStep, String> {
             }
         }
         "file" => DiveStep::File(serde_json::from_value(args.clone()).map_err(|_| {
-            "dosya eylemi eksik; örnek: {\"mkdir\":\"Masaüstü/Ad\"}, {\"move\":[\"...\"],\"to\":\"klasör\"}, {\"rename\":\"...\",\"to\":\"yeni ad\"}"
+            "dosya eylemi eksik; örnek: {\"mkdir\":\"Masaüstü/Ad\"}, {\"move\":[\"...\"],\"to\":\"klasör\"}, {\"rename\":\"...\",\"to\":\"yeni ad\"}, {\"edit\":\"...\",\"find\":\"eski\",\"to\":\"yeni\"}"
                 .to_string()
         })?),
         "open_path" => DiveStep::OpenPath(

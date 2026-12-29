@@ -59,10 +59,7 @@ impl Item {
         let size = match (self.entries, self.bytes) {
             (Some(0), _) => "boş klasör".into(),
             (Some(n), _) => format!("klasör, içinde {n} öğe var"),
-            (None, 0) => "boş, 0 bayt".into(),
-            (None, b) if b < 1024 => format!("{b} bayt"),
-            (None, b) if b < 1024 * 1024 => format!("{} KB", b.div_ceil(1024)),
-            (None, b) => format!("{} MB", b.div_ceil(1024 * 1024)),
+            (None, b) => crate::files::size_tr(b),
         };
         format!("\"{}\" ({size})", self.name)
     }
