@@ -1,0 +1,325 @@
+[
+ {
+  "kapsam": "kapsanan",
+  "tur": "T.C. kimlik no",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TCKN]",
+   "kismen": "1) [MASKELİ:TCKN] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "IBAN, bitişik",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:IBAN]",
+   "kismen": "1) [MASKELİ:IBAN] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "IBAN, dörderli boşluklu",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:IBAN]",
+   "kismen": "1) [MASKELİ:IBAN] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, bitişik",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:KART]",
+   "kismen": "1) [MASKELİ:KART] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, boşluklu",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:KART]",
+   "kismen": "1) [MASKELİ:KART] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, tireli",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:KART]",
+   "kismen": "1) [MASKELİ:KART] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "E-posta",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:EPOSTA-1]",
+   "kismen": "1) [MASKELİ:EPOSTA-4] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 05XX XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON-490]",
+   "kismen": "1) [MASKELİ:TELEFON-493] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 05XXXXXXXXX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON-990]",
+   "kismen": "1) [MASKELİ:TELEFON-993] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, +90 5XX XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON-1490]",
+   "kismen": "1) [MASKELİ:TELEFON-1493] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0(5XX) XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON-1990]",
+   "kismen": "1) [MASKELİ:TELEFON-1993] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0 (5XX) XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]",
+   "kismen": "1) [MASKELİ:TELEFON] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0 5XX XXX XXXX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]",
+   "kismen": "1) [MASKELİ:TELEFON] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Servis anahtarı",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:API_ANAHTARI]",
+   "kismen": "1) [MASKELİ:API_ANAHTARI] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Parola eşi (parola: …)",
+  "n": 500,
+  "ornek": {
+   "tam": "parola=[MASKELİ]",
+   "kismen": "1) parola=[MASKELİ] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Sabit telefon, 0XXX XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]",
+   "kismen": "1) [MASKELİ:TELEFON] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Sabit telefon, (0XXX) XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]",
+   "kismen": "1) [MASKELİ:TELEFON] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, … Mah. … Sok. No: …",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]",
+   "kismen": "1) [MASKELİ:ADRES] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, … Caddesi No:…/…",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]",
+   "kismen": "1) [MASKELİ:ADRES] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, numaralı sokak",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]",
+   "kismen": "1) [MASKELİ:ADRES] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, büyük harf",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]",
+   "kismen": "1) [MASKELİ:ADRES] 2) boş"
+  },
+  "tam": 417,
+  "kismen": 83
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Ad soyad, etiketli",
+  "n": 500,
+  "ornek": {
+   "tam": "Ad Soyad: [MASKELİ:AD]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Ad soyad, etiketsiz",
+  "n": 500,
+  "ornek": {
+   "kacti": "Hasan Bulut"
+  },
+  "kacti": 500
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Doğum tarihi",
+  "n": 500,
+  "ornek": {
+   "kacti": "20.07.1947"
+  },
+  "kacti": 500
+ },
+ {
+  "kapsam": "kapsanmayan",
+  "tur": "Plaka",
+  "n": 500,
+  "ornek": {
+   "kacti": "42 FD 621"
+  },
+  "kacti": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "11 hane (kimlik değil)",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "20135994277"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "16 hane (kart değil)",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "9792480695500135"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Fiyat",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "889.113,79 TL"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Tarih ve saat",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "20.10.2026 23:34"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Ürün kodu",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "SKU-8237-5060"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Kargo takip no",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "944221876456",
+   "bozuldu": "1) [MASKELİ:KART]) boş"
+  },
+  "dokunulmadi": 490,
+  "bozuldu": 10
+ }
+]

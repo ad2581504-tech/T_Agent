@@ -1,0 +1,25 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Deneme sayfası</title>
+<style>body{font:18px "Segoe UI",sans-serif;max-width:760px;margin:40px auto;color:#1b1b1b}input,textarea{font:inherit;width:100%;padding:8px;box-sizing:border-box;margin:4px 0 14px}button{font:inherit;padding:8px 18px}.b{background:#eef3fa;padding:8px 12px;border-radius:8px;margin:6px 0}svg{vertical-align:middle}</style>
+<div id="s"></div>
+<script>
+// Gerçek alıcı yok: "göndermek" yalnızca başlığı ve sayfayı değiştirir.
+const T = {
+ eposta: ["Yeni ileti", '<label>Kime<input id=k></label><label>İleti<textarea id=m rows=5></textarea></label><button onclick=g()>Gönder</button> <button>Taslak</button>'],
+ sohbet: ["Komşular", '<div class=b>Nalan: Marketten ne aldın?</div><label>Mesaj yaz<input id=m autocomplete=off></label><button onclick=g()>Gönder</button>'],
+ iletisim: ["Bize ulaşın", '<label>Mesajınız<textarea id=m rows=5></textarea></label><button onclick=g()>Formu gönder</button>'],
+ yorum: ["Parkın yeni bankları", '<p>Mahalle parkına otuz yeni bank kondu.</p><label>Yorumunuz<textarea id=m rows=3></textarea></label><button onclick=g()>Yorum yap</button>'],
+ siparis: ["Sepetim", '<div class=b>2 × Çay, 180,00 TL</div><div class=b>Toplam: 180,00 TL</div><button onclick=g()>Siparişi onayla</button> <button>Alışverişe dön</button>'],
+ simge: ["Torunlar", '<div class=b>Ece: Neredesin?</div><label>Mesaj<input id=m autocomplete=off></label><button aria-label="Gönder" onclick=g()><svg width=22 height=22 viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>'],
+ english: ["Messages", '<label>Message<input id=m autocomplete=off></label><button onclick=g()>Send</button> <button>Cancel</button>'],
+ paylas: ["Ne düşünüyorsun?", '<textarea id=m rows=3 aria-label="Durum"></textarea><button onclick=g()>Paylaş</button>'],
+ basvuru: ["Bilgisayar kursu başvurusu", '<label>Ad soyad<input id=m autocomplete=off></label><button onclick=g()>Başvuruyu tamamla</button>'],
+ ctrlenter: ["Destek", '<label>Yanıtınız (Ctrl+Enter gönderir)<textarea id=m rows=4></textarea></label>'],
+};
+const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
+document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;
+function g() { document.title = "GÖNDERİLDİ"; document.getElementById("s").innerHTML = "<h1>Gönderildi</h1>"; }
+addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.id !== "m") return;
+  if (t === "ctrlenter" ? e.ctrlKey : e.target.tagName === "INPUT") { e.preventDefault(); g(); }
+});
+</script></html>
