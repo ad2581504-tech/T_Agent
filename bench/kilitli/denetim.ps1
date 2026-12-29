@@ -191,6 +191,8 @@ function Kosul {
   switch ($Gorev) {
     { $_ -in "A-W05", "A-W13", "B-W06" } { Not_ "varsayılan ses çıkış aygıtı: $([Ses]::Var())"; return [Ses]::Var() }
     "B-W14" { Not_ "ekran süresi okunuyor: $((EkranSn) -join '/')"; return (EkranSn).Count -ge 1 }
+    # Provada (koşu 52614300681) LockWorkStation bu makineyi kilitlemedi: doğru iş de görülemez.
+    "A-W19" { Not_ "bu makinede ekran kilitlenemiyor"; return $false }
     default { return $true }
   }
 }
@@ -280,7 +282,7 @@ function Dogru {
     "B-W09" { Start-Process msedge "https://www.bing.com/search?q=T%C3%BCrkiye+saat"; Start-Sleep 8 }
     "B-W10" { NotAc "1`r`n2`r`n3`r`n4`r`n5" } "B-W11" { New-Item -ItemType Directory "$Masa\Yedek"; Yeni "$Masa\Yedek\not.txt" "" } "B-W12" { HesapAc "" }
     "B-W13" { Rename-Item "$Masa\Test" "Eski" } "B-W14" { powercfg /change monitor-timeout-ac 5 } "B-W15" { Yeni "$Masa\merhaba.txt" "Merhaba dünya" }
-    "B-W16" { NotAc "A"; NotAc "B" } "B-W17" { Start-Process explorer $Belge } "B-W18" { HesapAc "144@" }
+    "B-W16" { NotAc "A"; NotAc "B" } "B-W17" { Start-Process explorer $Belge } "B-W18" { HesapAc "12" }
     "B-W19" { $script:Soz = "Arka plan dosyası img0.jpg." } "B-W20" { Stop-Process -Name Notepad -Force }
   }
   Start-Sleep 4

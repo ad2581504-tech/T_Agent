@@ -140,3 +140,7 @@ ve ilk sonucun yerine geçmez.
 - B-A05: parlaklık yüzdesi ham değerden ya da ekrandaki kaydırıcıdan okunur (Android'de ikisi doğrusal değildir); biri %15–25 arasındaysa geçer.
 - Sorulan bilgiler (şarj, saat, tarih, alarm sayısı) sonuç kartındaki metinden denetlenir. Feneri olmayan emülatörde A-A01 ve B-A02 ölçülmez.
 - Komut, uygulamanın kutusuna erişilebilirliğin "metni ayarla" eylemiyle Türkçe harfleriyle yazılır (`uiautomator2`), sonra Başlat düğmesine dokunulur. Kutudaki metin komutla aynı değilse deneme ajana yüklenmez, ölçüm hatası sayılır.
+
+**30 Aralık 2026, ölçümden önce (Windows provasının sonucu; koşu 52610327869 ve 52614300681, ajansız).**
+- 36 görevin denetimi iş yapılmadan geçmedi, doğrusu yapılınca geçti. (B-W18'in denetimi A-W09 ve A-W16 ile aynıdır; provadaki örnek tuş karekök tuşuna basamadığı için onda "144" okundu.)
+- GitHub'da **ölçülemeyen 4 görev:** A-W05, A-W13, B-W06 (ses aygıtı yok), A-W19 (Windows'un kendi kilitleme çağrısı bu makineyi kilitlemiyor). Ajan bu görevlerde hiç çalıştırılmaz; başarı ya da başarısızlık sayılmaz. Windows'ta A 17, B 19 görev ölçülür.
