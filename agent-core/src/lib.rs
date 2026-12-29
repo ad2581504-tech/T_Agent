@@ -23,6 +23,7 @@ pub mod action_executor;
 pub mod apps;
 pub mod audit;
 pub mod budget;
+pub mod delete_check;
 pub mod dive;
 pub mod error;
 pub mod failover;

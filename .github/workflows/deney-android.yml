@@ -1,0 +1,65 @@
+name: Android emülatör ölçümü
+
+# Yayımlanan APK ile yalnızca yapay zekâ görevleri. Tetik: bench/android/control.json {label, surum, isler:[{ad, args}]}.
+# Her iş taze bir emülatördür; işler sırayla koşar. Ham kayıtlar dala yazılır.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "bench/android/control.json" ]
+permissions:
+  contents: write
+concurrency:
+  group: deney-android
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      c: ${{ steps.p.outputs.c }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: p
+        run: echo "c=$(jq -c . bench/android/control.json)" >> "$GITHUB_OUTPUT"
+  olc:
+    needs: plan
+    name: ${{ matrix.is.ad }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        is: ${{ fromJson(needs.plan.outputs.c).isler }}
+    env:
+      ETIKET: ${{ matrix.is.ad }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: gh release download "${{ fromJson(needs.plan.outputs.c).surum }}" -p '*.apk' -D dist && sha256sum dist/*.apk | tee dist/sha.txt
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          ram-size: 4096M
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -feature -Vulkan
+          script: |
+            adb install -r dist/*.apk
+            adb shell settings put secure enabled_accessibility_services tr.tubitak.tagent/tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
+            adb shell settings put secure accessibility_enabled 1
+            python3 -u bench/android/zeka_gorevleri.py ${{ matrix.is.args }} > kosu.log 2>&1 || (tail -40 kosu.log; false)
+      - name: Ham kayıtları dala yaz
+        if: always()
+        run: |
+          d="bench/results/${{ fromJson(needs.plan.outputs.c).label }}/${{ matrix.is.ad }}"
+          mkdir -p "$d"; cp -r gorev-sonuclari/* "$d/" 2>/dev/null || true; cp kosu.log "$d/kosu.log.txt" 2>/dev/null || true
+          echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }} $(cat dist/sha.txt)" > "$d/run.txt"
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add -f "$d"; git commit -m "Emülatör ham kayıt: ${{ matrix.is.ad }} [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done

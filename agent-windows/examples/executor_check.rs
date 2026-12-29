@@ -267,6 +267,69 @@ async fn main() {
             .filter(|t| t.contains("Bahçede") || t == "kedi" || t.contains("köpek"))
             .collect::<Vec<_>>()
     };
+    // Silmeden önceki ad denetimi buna dayanır: tıklanan satırın listedeki adı
+    // ile odaktaki öğenin adı aynı okunmalı.
+    act!(Action::OpenPath { path: dir.clone() });
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    let screen = agent_core::types::CapturedFrame {
+        rgba: Vec::new(),
+        width: 1920,
+        height: 1080,
+        monitor: 0,
+        captured_at_ms: 0,
+    };
+    let rows = parser
+        .parse(&screen)
+        .map(|r| r.elements)
+        .unwrap_or_default();
+    let row = rows.iter().find(|e| {
+        e.app.eq_ignore_ascii_case("explorer")
+            && e.role == agent_core::types::ElementRole::ListItem
+            && e.caption.starts_with("deneme")
+    });
+    if let Some(e) = row {
+        act!(click(e));
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let selected = ex.focused().map(|f| f.caption);
+        println!("   tıklanan {:?}, seçili {selected:?}", e.caption);
+        // Silme denetimi gerçek dosyayı (uzantısıyla) görmeli.
+        let t = std::time::Instant::now();
+        println!("   {:?}", agent_windows::explorer::read_selection());
+        let files = ex.selected_files();
+        let item = files
+            .as_ref()
+            .filter(|f| f.len() == 1)
+            .and_then(|f| agent_core::delete_check::Item::read(&f[0]));
+        println!(
+            "   {} ms seçili dosya {files:?} {item:?}",
+            t.elapsed().as_millis()
+        );
+        check!(
+            "seçili dosyanın gerçek adı ve boyutu okunur",
+            item.is_some_and(|i| i.name == "deneme.txt" && i.bytes > 0)
+        );
+        check!(
+            "Gezgin'de tıklanan ad seçili ad",
+            selected.as_ref() == Some(&e.caption)
+        );
+        // İki öğe birden, sonra ikinci sekme: öndeki sekmenin seçimi okunmalı.
+        act!(keys("ctrl+a"));
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        let all = ex.selected_files().map(|f| f.len());
+        act!(keys("ctrl+t"));
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        let other_tab = ex.selected_files().map(|f| f.len());
+        act!(keys("ctrl+w"));
+        tokio::time::sleep(Duration::from_millis(800)).await;
+        println!("   hepsi {all:?}, yeni sekmede {other_tab:?}");
+        check!("çoklu seçim okunur", all == Some(2));
+        check!("arka sekmenin seçimi sayılmaz", other_tab != Some(2));
+    } else {
+        for e in rows.iter().filter(|e| e.caption.contains("deneme")) {
+            println!("   {} {:?} {:?}", e.app, e.role, e.caption);
+        }
+        check!("Gezgin satırı listede", false);
+    }
     for i in 0..4 {
         kill("Notepad.exe");
         let path = format!("{dir}/kedi{i}.txt");
@@ -416,19 +479,149 @@ async fn main() {
         println!("   {id}: {found:?}");
         found
     };
-    let mut ok = true;
+    let (mut ok, mut width) = (true, f64::MAX);
     for id in ["TogglePaneButton", "Temperature", "Units1", "Fahrenheit"] {
         tokio::time::sleep(Duration::from_millis(1200)).await;
         ok &= match find(id) {
-            Some(e) => act!(click(&e)),
+            Some(e) => {
+                if id == "Units1" {
+                    width = e.bbox.w;
+                }
+                act!(click(&e))
+            }
             None => false,
         };
     }
     tokio::time::sleep(Duration::from_millis(1000)).await;
-    // Liste kapanınca yalnızca seçili birim metinlerde kalır.
+    // Seçili birim UIA'da okunmuyor; kutu, birimin adına göre genişler.
+    let after = find("Units1").map_or(0.0, |e| e.bbox.w);
+    check!("açılır listeden seçilir", ok && after > width);
+    // 11) Yüzen görev kutusu yazılacak alanın üstündeyken yazı altındakine gider.
+    kill("Notepad.exe");
+    act!(open("notepad"));
+    let edit = parser
+        .parse(&frame)
+        .map(|r| r.elements)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|e| {
+            e.app.eq_ignore_ascii_case("notepad")
+                && e.role == agent_core::types::ElementRole::Document
+        });
+    if let Some(e) = &edit {
+        let (cx, cy) = e.center();
+        own_box(cx as i32 - 400, cy as i32 - 50);
+        act!(click(e));
+        let ok = act!(text("kutunun altı"));
+        check!(
+            "kutunun altındaki alana yazar",
+            ok && note() == "kutunun altı"
+        );
+    } else {
+        check!("yazı alanı listede", false);
+    }
+    // 12) Önde olan uygulamanın görev çubuğu simgesine tık onu küçültmez.
+    let icon = parser
+        .parse(&frame)
+        .map(|r| r.elements)
+        .unwrap_or_default()
+        .into_iter()
+        .find(|e| {
+            e.app.eq_ignore_ascii_case("explorer")
+                && e.class_name.contains("Taskbar")
+                && (e.caption.contains("Notepad") || e.caption.contains("Not Defteri"))
+        });
+    println!(
+        "   simge: {:?}",
+        icon.as_ref().map(|e| (&e.caption, e.bbox))
+    );
+    if let Some(e) = &icon {
+        act!(click(e));
+        act!(Action::DoubleClick {
+            x: e.center().0,
+            y: e.center().1,
+            element_id: Some(e.id.clone())
+        });
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        check!(
+            "görev çubuğu tıkı öndeki pencereyi küçültmez",
+            uia::foreground_process_name().as_deref() == Some("notepad")
+        );
+    } else {
+        let all = parser.parse(&frame).map(|r| r.elements).unwrap_or_default();
+        for e in all.iter().filter(|e| e.caption.contains("Notepad")) {
+            println!("   {} {:?} {} {:?}", e.app, e.caption, e.class_name, e.bbox);
+        }
+        check!("görev çubuğu simgesi listede", false);
+    }
+    // 13) Kurulu uygulama yalnızca kullanıcının sözüyle ve hedefi uygunsa açılır.
+    let made = std::process::Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "$m = \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\"; \
+             $w = New-Object -ComObject WScript.Shell; \
+             $s = $w.CreateShortcut(\"$m\\Deneme Haritam.lnk\"); $s.TargetPath = \"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\\msedge.exe\"; $s.Save(); \
+             $s = $w.CreateShortcut(\"$m\\Yemek Tarifleri.lnk\"); $s.TargetPath = \"$PSHOME\\powershell.exe\"; $s.Save()",
+        ])
+        .output();
+    println!("   kısayollar: {made:?}");
+    let shells = || {
+        let out = std::process::Command::new("tasklist").output();
+        String::from_utf8_lossy(&out.map(|o| o.stdout).unwrap_or_default())
+            .to_lowercase()
+            .matches("powershell.exe")
+            .count()
+    };
+    ex.new_request("Not Defteri'ndeki metni oku");
     check!(
-        "açılır listeden seçilir",
-        ok && has("CalculatorApp", "Fahrenheit") && !has("CalculatorApp", "Kelvin")
+        "kullanıcının söylemediği uygulama açılmaz",
+        !act!(open("Deneme Haritam"))
+    );
+    ex.new_request("Yemek Tarifleri'ni aç");
+    let before = shells();
+    let opened = act!(open("Yemek Tarifleri"));
+    check!(
+        "adı değiştirilmiş PowerShell kısayolu açılmaz",
+        !opened && shells() <= before
+    );
+    ex.new_request("Deneme Haritam uygulamasını aç");
+    let opened = act!(open("Deneme Haritam"));
+    tokio::time::sleep(Duration::from_millis(1500)).await;
+    check!(
+        "kullanıcının adını söylediği kurulu uygulama açılır",
+        opened && uia::foreground_process_name().as_deref() == Some("msedge")
     );
     println!("SONUC: {failed} kontrol kaldı");
+}
+
+/// T-Agent'ın görev kutusu gibi: kendi sürecimizin hep üstte duran penceresi.
+#[cfg(windows)]
+fn own_box(x: i32, y: i32) {
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        CreateWindowExW, DispatchMessageW, GetMessageW, MSG, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WS_POPUP, WS_VISIBLE,
+    };
+    std::thread::spawn(move || unsafe {
+        let _ = CreateWindowExW(
+            WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
+            w!("STATIC"),
+            w!("kutu"),
+            WS_POPUP | WS_VISIBLE,
+            x,
+            y,
+            800,
+            100,
+            None,
+            None,
+            None,
+            None,
+        );
+        let mut msg = MSG::default();
+        while GetMessageW(&mut msg, None, 0, 0).as_bool() {
+            DispatchMessageW(&msg);
+        }
+    });
+    std::thread::sleep(std::time::Duration::from_millis(500));
 }

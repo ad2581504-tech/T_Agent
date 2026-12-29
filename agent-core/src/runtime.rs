@@ -99,6 +99,7 @@ pub struct RuntimeSettings {
     pub thinking: bool,
     /// `done` kararından önce sonucu taze ekran görüntüsüyle ayrı bir model
     /// çağrısında doğrula (önerilen; kapatılırsa model kararına güvenilir).
+    /// Yalnızca ölçüm (`tr-winbench --no-verify`) kapatır; uygulama açık tutar.
     #[serde(default = "default_true")]
     pub verify_completion: bool,
     /// Doğrulayıcı model; boşsa ana model kullanılır.
@@ -360,6 +361,8 @@ pub struct AgentRuntime {
     last_observation: Mutex<Option<ScreenParseResult>>,
     /// "Bu uygulama için her zaman izin ver" listesi (oturum içi).
     always_allowed_apps: Mutex<HashSet<String>>,
+    /// Bu sohbette kullanıcının kendi cümleleri; silme denetimi buna bakar.
+    user_words: Mutex<Vec<String>>,
     pending: Mutex<HashMap<String, oneshot::Sender<ConsentDecision>>>,
     /// Bir görev çalışıyor mu? (aynı anda tek görev)
     running: AtomicBool,
@@ -515,6 +518,7 @@ impl AgentRuntime {
             settings: RwLock::new(settings),
             last_observation: Mutex::new(None),
             always_allowed_apps: Mutex::new(HashSet::new()),
+            user_words: Mutex::new(Vec::new()),
             pending: Mutex::new(HashMap::new()),
             running: AtomicBool::new(false),
             last_cursor: Mutex::new(None),
@@ -1515,7 +1519,13 @@ tıklayıp tekrar deneyin.",
         if self.kill.is_active() {
             return Err(AgentError::Killed);
         }
-        self.executor.new_request();
+        self.executor.new_request(goal);
+        if let Ok(mut w) = self.user_words.lock() {
+            if fresh {
+                w.clear();
+            }
+            w.push(goal.to_string());
+        }
         let mut note = String::new();
         // Basit, önceden tanımlı komutlar modele sorulmadan uygulanır: API
         // anahtarı, ekran görüntüsü ve NVIDIA erişimi gerekmez. Jeton
@@ -1835,14 +1845,18 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             let _ = p.list_models().await;
         });
         let fresh_session = session.is_empty();
-        // Aynı görev daha önce başarıyla yapıldıysa önce kayıtlı yol denenir.
-        if fresh_session && note.is_empty() {
-            if let Some(summary) = self.replay_macro(goal).await? {
-                return Ok(summary);
-            }
-        }
+        // Aynı görev daha önce başarıyla yapıldıysa önce kayıtlı yol denenir;
+        // sonucunu aşağıdaki döngü son kontrol gibi ekranda sınar.
+        let replay = if fresh_session && note.is_empty() {
+            self.replay_macro(goal).await?
+        } else {
+            Replay::None
+        };
+        let replayed = replay == Replay::Done;
         let mut recorded: Vec<crate::macro_cache::MacroStep> = Vec::new();
-        let mut recordable = fresh_session && note.is_empty();
+        // Yarım ya da tutmayan yoldan sonra kalan adımlar tek başına yol değildir.
+        let mut recordable = fresh_session && note.is_empty() && replay == Replay::None;
+        let mut record_start = None;
         let mut pending = if session.is_empty() {
             session.start(goal);
             note
@@ -1861,8 +1875,14 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let mut trouble = false;
         let mut opened_url = false;
         // "Bitti" iddiası güncel ekran görüntüsüyle bir kez sınandı mı?
-        let mut confirmed = false;
-        let mut look = false;
+        let mut confirmed = replayed;
+        // Yalnızca sonuç doğrulaması; onay, risk ve yazma denetimleri sürer.
+        let verify = self.settings().verify_completion;
+        let mut look = replayed;
+        if replayed {
+            self.audit_verify("asked", "kayıtlı yoldan sonra");
+            pending = format!("Bu görevin önceki adımları yeniden uygulandı. {CONFIRM_NOTE}");
+        }
         let mut repeats = RepeatGuard::default();
         // Eylemsiz geçen art arda turlar (görüntü isteme, boş yanıt).
         let mut idle = 0u32;
@@ -1881,7 +1901,12 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     .map(|mut i| std::mem::take(&mut *i))
                     .unwrap_or_default();
                 for text in extra {
+                    // Ek istek de kullanıcının kendi sözüdür.
+                    self.executor.new_request(&format!("{goal}\n{text}"));
                     pending.push_str(&format!("\nKULLANICI EKLEDİ: {text}"));
+                    if let Ok(mut w) = self.user_words.lock() {
+                        w.push(text);
+                    }
                 }
 
                 // --- gözlem: yalnızca ekran görüntüsü modele gider ---
@@ -1925,6 +1950,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     || idle >= 2
                     || std::mem::take(&mut stuck);
                 let app = self.executor.foreground_app().unwrap_or_default();
+                record_start.get_or_insert_with(|| start_app(&app));
                 // Görüntü politikası: her turda değil, yalnızca gerekince.
                 let window = (app.clone(), obs.window_title().to_string());
                 let shot = shot_policy(ShotInputs {
@@ -2084,8 +2110,9 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 if reply.calls.is_empty() {
                     // Kısa şema: görüntüsüz verilen "bitti" bir kez güncel ekran
                     // görüntüsüyle sınanır (ölçümde yanlış başarıların çoğu buydu).
-                    if reply.end && !confirmed && obs.image.is_none() {
+                    if reply.end && !confirmed && obs.image.is_none() && verify {
                         confirmed = true;
+                        self.audit_verify("asked", "görüntüsüz bitti");
                         look = true;
                         pending = CONFIRM_NOTE.into();
                         carried = Some(obs);
@@ -2099,6 +2126,9 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     });
                 }
 
+                if confirmed {
+                    self.audit_verify("rejected", "son kontrolde iş sürdü");
+                }
                 confirmed = false;
                 // --- çağrıları adımlara çevir ---
                 let mut results: Vec<String> = Vec::new();
@@ -2190,9 +2220,38 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 let mut turn_keys = Vec::new();
                 let mut last_was_click = false;
                 let mut all_ok = !steps.is_empty() && results.is_empty();
-                for (ds, step, ok) in steps.iter_mut() {
+                let mut unread = false;
+                // Silme ve taşıma listeyi kaydırır: aynı yanıttaki sonraki tık
+                // eski konuma, yani başka bir dosyaya giderdi.
+                let mut list_moved = false;
+                let mut clicked: Option<String> = None;
+                let last_step = steps
+                    .iter()
+                    .rposition(|(_, s, _)| !matches!(s.action, Action::Wait { .. }));
+                for (i, (ds, step, ok)) in steps.iter_mut().enumerate() {
                     if self.kill.is_active() {
                         break 'run Err(AgentError::Killed);
+                    }
+                    if list_moved && action_point(&step.action).is_some() {
+                        all_ok = false;
+                        results.push(LIST_MOVED_NOTE.into());
+                        break;
+                    }
+                    // Okunamayan alana yazılan metin görülmeden gönderilmez.
+                    // Hesap Makinesi'nde Enter yalnızca "=" demektir.
+                    if unread
+                        && !app.eq_ignore_ascii_case("calculatorapp")
+                        && matches!(&step.action, Action::PressKeys { keys }
+                            if keys.iter().any(|k| k.eq_ignore_ascii_case("enter")))
+                    {
+                        all_ok = false;
+                        look = true;
+                        results.push(
+                            "NOT: enter basılmadı; yazdığın metin alanda okunamadı. Görüntüye bak: \
+tam yazıldıysa yalnızca enter'a bas, eksikse düzelt."
+                                .into(),
+                        );
+                        break;
                     }
                     let key = action_key(&step.action);
                     if let Some(k) = &key {
@@ -2212,6 +2271,17 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     );
                     if is_keyboard && last_was_click {
                         self.pause(self.config.focus_settle).await;
+                    }
+                    if let Some(want) = &clicked {
+                        if let Some(selected) = self.wrong_delete(&step.action, want) {
+                            all_ok = false;
+                            look = true;
+                            results.push(format!(
+                                "NOT: silinmedi; tıkladığın öğe \"{want}\", seçili görünen \
+\"{selected}\". Ekrana bak: doğru öğe seçiliyse yalnızca delete'e bas, değilse önce onu seç."
+                            ));
+                            break;
+                        }
                     }
                     let outcome = self.execute_step(step, &obs).await;
                     match outcome? {
@@ -2233,6 +2303,13 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                                 step.action,
                                 Action::Click { .. } | Action::DoubleClick { .. }
                             );
+                            if last_was_click {
+                                clicked = Some(
+                                    clicked_item(&step.action, &obs)
+                                        .map(|e| e.caption.clone())
+                                        .unwrap_or_default(),
+                                );
+                            }
                             let mut result = format!("{} → tamam: {detail}", ds.intent());
                             // Silinen öğe listeden kalkar; model bunu "dosya
                             // yok, silinemedi" sanıp geri almasın.
@@ -2247,6 +2324,41 @@ tamam, geri alma",
                                 );
                             }
                             results.push(result);
+                            let explorer = app.eq_ignore_ascii_case("explorer");
+                            list_moved |= match &step.action {
+                                Action::File { .. } => true,
+                                Action::PressKeys { keys } => {
+                                    explorer && keys.iter().any(|k| k.eq_ignore_ascii_case("enter"))
+                                }
+                                _ => false,
+                            };
+                            // Yapıştırma "değiştirilsin mi" diye sorabilir;
+                            // ardından gelen Enter dosyanın üzerine yazardı.
+                            let look_first = match &step.action {
+                                Action::PressKeys { keys } => {
+                                    step.risk == RiskLevel::High
+                                        || (explorer && crate::risk::pastes(keys))
+                                }
+                                // Gezgin'de tek tık dosyayı yalnızca seçer; "sil-beni.txt"
+                                // adı riskli görünse de liste kaymaz.
+                                Action::Click { .. }
+                                    if explorer
+                                        && clicked_item(&step.action, &obs)
+                                            .is_some_and(|e| e.role == ElementRole::ListItem) =>
+                                {
+                                    false
+                                }
+                                Action::Click { .. } | Action::DoubleClick { .. } => {
+                                    step.risk == RiskLevel::High
+                                }
+                                _ => false,
+                            };
+                            if look_first && last_step.is_some_and(|n| i < n) {
+                                all_ok = false;
+                                results.push(LIST_MOVED_NOTE.into());
+                                break;
+                            }
+                            unread = detail.contains(dive::TEXT_UNREAD);
                             if is_keyboard
                                 && (detail.contains(dive::TEXT_NOT_SEEN)
                                     || detail.contains(dive::TEXT_LEFTOVER))
@@ -2289,6 +2401,8 @@ tamam, geri alma",
                     // değişiklik görülmeden bitmiş sayılmaz (yanlış başarı).
                     let needs_change = steps.iter().any(|(ds, _, _)| {
                         ds.finish_needs_screen_change()
+                            // Listede olmayan uygulamanın geldiği ayrıca bilinmez.
+                            || matches!(ds, DiveStep::LaunchApp(a) if crate::apps::resolve(a).is_none())
                             || (reply.end && matches!(ds, DiveStep::Text(_) | DiveStep::Key(_)))
                     });
                     let summary = if reply.say.is_empty() {
@@ -2300,6 +2414,9 @@ tamam, geri alma",
                     } else {
                         reply.say.clone()
                     };
+                    if !verify {
+                        break 'run Ok(summary);
+                    }
                     // Yerel doğrulama: açılan uygulama öne geldi mi, tıklama /
                     // kaydırma ekranı değiştirdi mi. İkinci model turu yalnızca
                     // doğrulama başarısızsa.
@@ -2328,10 +2445,12 @@ tamam, geri alma",
                         // Ekran değişti ama doğru mu değişti? Görüntüyle bir tur
                         // son kontrol (kısa ve önbellekli; yanlış başarıyı önler).
                         results.push(CONFIRM_NOTE.into());
+                        self.audit_verify("asked", "eylemden sonra");
                         confirmed = true;
                         look = true;
                         carried = Some(fresh_obs);
                     } else {
+                        self.audit_verify("rejected", "ekranda beklenen değişiklik yok");
                         results.push(if app_ok {
                             "NOT: eylemden sonra ekranda değişiklik görülmedi; görev bitmedi."
                                 .into()
@@ -2365,28 +2484,43 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
         if let Ok(mut slot) = self.dive_session.lock() {
             *slot = session;
         }
-        if result.is_ok() && recordable && !recorded.is_empty() {
-            if let Ok(mut m) = self.macros.lock() {
-                m.put(goal, recorded, chrono::Utc::now().timestamp());
+        if let Ok(mut m) = self.macros.lock() {
+            if replayed && (result.is_err() || step_counter > 0) {
+                m.remove(goal);
+            } else if result.is_ok() && recordable && !recorded.is_empty() {
+                let start = record_start.unwrap_or_default();
+                m.put(goal, &start, recorded, chrono::Utc::now().timestamp());
             }
         }
         result
     }
 
     /// Kayıtlı makroyu modelsiz uygular. Bir adımın öğesi ekranda yoksa ya
-    /// da adım başarısızsa makro silinir ve `None` döner (görev modelle sürer).
-    async fn replay_macro(&self, goal: &str) -> Result<Option<String>> {
+    /// da adım başarısızsa makro silinir ve görev modelle sürer.
+    async fn replay_macro(&self, goal: &str) -> Result<Replay> {
         use crate::macro_cache::MacroStep;
-        let now = chrono::Utc::now().timestamp();
-        let Some(steps) = self.macros.lock().ok().and_then(|m| m.get(goal, now)) else {
-            return Ok(None);
-        };
+        if !self.macros.lock().is_ok_and(|m| m.has(goal)) {
+            return Ok(Replay::None);
+        }
         let mut approved = HashSet::new();
+        let mut obs = self.observe_with(&mut approved, true).await?;
+        let start = start_app(&self.executor.foreground_app().unwrap_or_default());
+        let now = chrono::Utc::now().timestamp();
+        let found = self
+            .macros
+            .lock()
+            .ok()
+            .and_then(|m| m.get(goal, &start, now));
+        let Some(steps) = found else {
+            return Ok(Replay::None);
+        };
         for (i, ms) in steps.iter().enumerate() {
             if self.kill.is_active() {
                 return Err(AgentError::Killed);
             }
-            let obs = self.observe_with(&mut approved, true).await?;
+            if i > 0 {
+                obs = self.observe_with(&mut approved, true).await?;
+            }
             let action = match ms {
                 MacroStep::Key { keys } => Some(Action::PressKeys { keys: keys.clone() }),
                 MacroStep::Open { app } => Some(Action::OpenApp { app: app.clone() }),
@@ -2408,6 +2542,9 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                                 && e.bbox.w > 0.0
                                 && e.bbox.h > 0.0
                                 && !e.is_password
+                                // Küçültülmüş pencerenin öğesi (-32000, -32000) dolayındadır.
+                                && e.center().0 >= 0.0
+                                && e.center().1 >= 0.0
                         })
                         .collect();
                     crate::dive::match_label(label, &same_role, |e| e.caption.as_str()).map(|e| {
@@ -2432,7 +2569,7 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                 if let Ok(mut m) = self.macros.lock() {
                     m.remove(goal);
                 }
-                return Ok(None);
+                return Ok(Replay::Broken);
             };
             let mut step = PlanStep {
                 id: i as u32 + 1,
@@ -2443,19 +2580,16 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
             };
             match self.execute_step(&mut step, &obs).await? {
                 StepResult::Ok(_) => self.wait_until_stable(STABLE_MAX).await,
-                StepResult::Done(summary) => return Ok(Some(summary)),
-                StepResult::Failed(_) => {
+                // Saklanan adımların hiçbiri görevi kendiliğinden bitirmez.
+                StepResult::Done(_) | StepResult::Failed(_) => {
                     if let Ok(mut m) = self.macros.lock() {
                         m.remove(goal);
                     }
-                    return Ok(None);
+                    return Ok(Replay::Broken);
                 }
             }
         }
-        Ok(Some(format!(
-            "Kayıtlı yoldan yapıldı ({} adım, yapay zekâya sorulmadı).",
-            steps.len()
-        )))
+        Ok(Replay::Done)
     }
 
     /// DeskDive hedefini görüntü pikseline çevirir. Etiket önce ekrandaki
@@ -2530,6 +2664,134 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                 ))
             }
         }
+    }
+
+    /// Silme tuşu, az önce tıklanan `want` yerine başka bir öğeyi mi silecek?
+    /// Öyleyse seçili öğenin adı ("" = okunamadı).
+    fn wrong_delete(&self, action: &Action, want: &str) -> Option<String> {
+        let Action::PressKeys { keys } = action else {
+            return None;
+        };
+        let focused = self.executor.focused();
+        let app = focused.as_ref().map(|f| f.app.to_lowercase());
+        // Metin alanında ve Hesap Makinesi'nde silme tuşu öğe silmez.
+        if !crate::risk::deletes(keys, &app.unwrap_or_default())
+            || self.risk.classify(action, focused.as_ref()).level != RiskLevel::High
+        {
+            return None;
+        }
+        let selected = focused.map(|f| f.caption).unwrap_or_default();
+        (selected.trim().is_empty() || selected.trim() != want.trim()).then_some(selected)
+    }
+
+    /// Eylem Dosya Gezgini'nde (ya da masaüstünde) seçili öğeleri siler mi?
+    fn deleting(
+        &self,
+        action: &Action,
+        target: Option<&ScreenElement>,
+        focused: Option<&ScreenElement>,
+        risk: RiskLevel,
+    ) -> bool {
+        let explorer = |app: &str| app.eq_ignore_ascii_case("explorer");
+        match action {
+            Action::PressKeys { keys } => {
+                risk == RiskLevel::High
+                    && crate::risk::deletes(keys, "explorer")
+                    && match focused {
+                        Some(f) => explorer(&f.app),
+                        None => self.executor.foreground_app().is_some_and(|a| explorer(&a)),
+                    }
+            }
+            Action::Click { .. } | Action::DoubleClick { .. } => {
+                target.is_some_and(|t| explorer(&t.app) && crate::risk::delete_button(t))
+            }
+            _ => false,
+        }
+    }
+
+    /// Silinecek öğeleri dosya sisteminden okuyup isteğe uyduğunu ayrı bir
+    /// model çağrısıyla denetler. `Ok`: onay kutusuna eklenecek satır; `Err`:
+    /// silmenin neden yapılmadığı.
+    async fn check_delete(
+        &self,
+        selection: Option<&[std::path::PathBuf]>,
+        seen: &str,
+    ) -> Result<std::result::Result<String, String>> {
+        use crate::delete_check::{self, Item};
+        let words = self.user_words.lock().map(|w| w.join("\n"));
+        let words = words.unwrap_or_default();
+        // Biri bile okunamazsa eksik liste gösterilmez.
+        let items: Vec<Item> = selection
+            .and_then(|s| s.iter().map(|p| Item::read(p)).collect())
+            .unwrap_or_default();
+        if let Some(full) = delete_check::not_empty(&words, &items) {
+            self.audit_delete("blocked", "istek boş öğeleri söylüyor, seçili öğe dolu");
+            return Ok(Err(format!(
+                "{} boş değil; istek yalnızca boş olanları söylüyor",
+                full.describe_tr()
+            )));
+        }
+        self.budget.check()?;
+        let model = self.settings().model;
+        let folder = selection.and_then(|s| s.first()?.parent());
+        let request = delete_check::request(&model, &words, folder, &items, seen);
+        let (raw, usage) = match crate::verifier::ask(&*self.provider, request).await {
+            Ok(r) => r,
+            Err(e) => {
+                self.audit_delete("error", &e.to_string());
+                return Ok(Err("silme denetimi yanıt vermedi".into()));
+            }
+        };
+        self.record_usage(&model, &usage);
+        if let Err(why) = delete_check::verdict(&raw) {
+            self.audit_delete("blocked", &why);
+            return Ok(Err(format!("istek bu öğenin silinmesini istemiyor: {why}")));
+        }
+        self.audit_delete(
+            "ok",
+            if items.is_empty() {
+                "boyut okunamadı"
+            } else {
+                ""
+            },
+        );
+        const SHOWN: usize = 5;
+        Ok(Ok(if items.is_empty() {
+            "Silinecek öğenin gerçek adı ve boyutu okunamadı; ekrana bakıp emin olun.".into()
+        } else {
+            let mut names: Vec<_> = items.iter().take(SHOWN).map(Item::describe_tr).collect();
+            if items.len() > SHOWN {
+                names.push(format!("ve {} öğe daha", items.len() - SHOWN));
+            }
+            format!("Silinecek: {}", names.join(", "))
+        }))
+    }
+
+    fn audit_delete(&self, outcome: &str, detail: &str) {
+        self.audit
+            .append_lossy(AuditEntry::new("delete.check", outcome, detail));
+    }
+
+    /// Denetimden geçmeyen silme: tuşa basılmaz, neden modele döner.
+    fn refuse(&self, step: &mut PlanStep, action: &Action, why: String) -> StepResult {
+        step.status = StepStatus::Blocked;
+        let detail = format!(
+            "SİLİNMEDİ: {why}. İsteği yeniden oku: silinecek başka öğe varsa onu seç, yoksa bitir"
+        );
+        self.emit(AgentEvent::StepEnd {
+            step_id: step.id,
+            status: step.status,
+            detail: detail.clone(),
+        });
+        self.audit
+            .log_action(&action.describe_tr(), "blocked", None);
+        StepResult::Failed(detail)
+    }
+
+    /// Doğrulamanın ne sıklıkta araya girdiği ölçülebilsin (yalnızca denetim kaydı).
+    fn audit_verify(&self, outcome: &str, detail: &str) {
+        self.audit
+            .append_lossy(AuditEntry::new("verify.dive", outcome, detail));
     }
 
     /// `done` iddiasını taze gözlemle ayrı bir model çağrısında doğrular.
@@ -2858,6 +3120,21 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
             return Err(AgentError::GuardBlocked(classification.reasons.join(" ")));
         }
 
+        // --- silme denetimi: yanlış öğe kullanıcıya hiç sorulmaz ---
+        let mut reasons = classification.reasons.clone();
+        let deleting = self.deleting(&action, target.as_ref(), focused.as_ref(), step.risk);
+        let selection = deleting.then(|| self.executor.selected_files()).flatten();
+        if deleting {
+            let seen = focused.as_ref().map(|f| f.caption.as_str());
+            match self
+                .check_delete(selection.as_deref(), seen.unwrap_or_default())
+                .await?
+            {
+                Ok(line) => reasons.push(line),
+                Err(why) => return Ok(self.refuse(step, &action, why)),
+            }
+        }
+
         // --- modal onay (riskli eylem) ---
         let app = target.as_ref().map(|t| t.app.clone()).unwrap_or_default();
         let always = self
@@ -2873,7 +3150,7 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 request_id: request_id.clone(),
                 action: action.clone(),
                 risk: classification.level,
-                reasons: classification.reasons.clone(),
+                reasons,
                 screenshot_png_b64: self
                     .last_screenshot_b64()
                     .or_else(|| self.encode_temp(obs).map(|(b64, _, _)| b64)),
@@ -2917,6 +3194,11 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 }
             }
             self.set_state(AgentState::Executing);
+            // Kullanıcı onay verirken seçim değiştiyse onayladığı öğe bu değildir.
+            if deleting && selection.is_some() && self.executor.selected_files() != selection {
+                let why = "onaydan sonra seçim değişti; öğeyi yeniden seç";
+                return Ok(self.refuse(step, &action, why.into()));
+            }
         }
 
         // --- yetenek izni ---
@@ -3017,6 +3299,10 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
     }
 }
 
+/// Listeyi değiştiren eylemden sonra yanıtın kalanı bırakıldığında.
+const LIST_MOVED_NOTE: &str = "NOT: kalan adımlar uygulanmadı; ekran değişti ve öğeler kaymış \
+olabilir. Yeni listedeki numaralarla sürdür.";
+
 /// Art arda en fazla eylemsiz tur; aşılırsa görev dürüstçe başarısız biter.
 const MAX_IDLE_TURNS: u32 = 4;
 /// Aynı adımların kaçıncı tekrarında uyarılıp güçlü modele geçilir / durulur.
@@ -3069,6 +3355,17 @@ impl RepeatGuard {
     }
 }
 
+/// Tıklanan öğenin ekran listesindeki kaydı; konumla tıklandıysa yok.
+fn clicked_item<'a>(action: &Action, obs: &'a TurnObservation) -> Option<&'a ScreenElement> {
+    let (Action::Click { element_id, .. } | Action::DoubleClick { element_id, .. }) = action else {
+        return None;
+    };
+    obs.parsed
+        .elements
+        .iter()
+        .find(|e| Some(&e.id) == element_id.as_ref())
+}
+
 /// Eylemin ekran üzerindeki hedef noktası (fare eylemleri).
 fn action_point(action: &Action) -> Option<(f64, f64)> {
     match action {
@@ -3112,6 +3409,27 @@ fn action_key(action: &Action) -> Option<String> {
         }
         _ => return None,
     })
+}
+
+/// Kayıtlı yolun başlangıç koşulu: öndeki uygulama. T-Agent'ın kendi penceresi
+/// kullanıcının ekranı hakkında bir şey söylemez, bilinmiyor sayılır.
+fn start_app(app: &str) -> String {
+    let own = std::env::current_exe()
+        .ok()
+        .and_then(|p| Some(p.file_stem()?.to_string_lossy().to_lowercase()));
+    if own.as_deref() == Some(app) {
+        String::new()
+    } else {
+        app.to_string()
+    }
+}
+
+/// Kayıtlı yolun sonucu: hiç kullanılmadı, yarıda kaldı, sonuna kadar yürüdü.
+#[derive(PartialEq)]
+enum Replay {
+    None,
+    Broken,
+    Done,
 }
 
 /// "Bitti" iddiasından sonra görüntüyle verilen son kontrol notu.
@@ -3276,11 +3594,14 @@ mod tests {
     #[derive(Default)]
     struct FakeParser {
         values: Mutex<Vec<String>>,
+        /// Arama kutusu yerine Gezgin'deki bu dosya görünür.
+        file: Option<&'static str>,
     }
     impl FakeParser {
         fn with_values(values: &[&str]) -> Self {
             Self {
                 values: Mutex::new(values.iter().map(|v| v.to_string()).collect()),
+                file: None,
             }
         }
         fn next_value(&self) -> String {
@@ -3299,8 +3620,10 @@ mod tests {
                 elements: vec![ScreenElement {
                     id: "el-1".into(),
                     bbox: BBox::new(1000.0, 400.0, 200.0, 60.0),
-                    role: ElementRole::Edit,
-                    caption: "Arama".into(),
+                    role: self
+                        .file
+                        .map_or(ElementRole::Edit, |_| ElementRole::ListItem),
+                    caption: self.file.unwrap_or("Arama").into(),
                     confidence: 0.9,
                     text: value.clone(),
                     is_password: false,
@@ -3326,6 +3649,7 @@ mod tests {
         actions: Mutex<Vec<Action>>,
         foreground: Mutex<Option<String>>,
         focus: Mutex<Option<ScreenElement>>,
+        selection: Mutex<Option<Vec<std::path::PathBuf>>>,
         /// Verilirse her eylemin sonucu bu metinle başarısız olur.
         fail_with: Mutex<Option<String>>,
         /// Verilirse başarılı eylemin ayrıntısı bu metindir.
@@ -3349,6 +3673,9 @@ mod tests {
         }
         fn focused(&self) -> Option<ScreenElement> {
             self.focus.lock().unwrap().clone()
+        }
+        fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
+            self.selection.lock().unwrap().clone()
         }
     }
 
@@ -4334,6 +4661,7 @@ mod tests {
     async fn deleting_a_file_tells_the_model_what_a_missing_item_means() {
         let (rt, provider, executor, mut rx) = dive_runtime(vec![
             r#"{"a":[{"key":"delete"}]}"#,
+            YES,
             r#"{"a":[],"end":true,"msg":"Silindi."}"#,
             r#"{"a":[],"end":true,"msg":"Silindi."}"#,
         ]);
@@ -4349,7 +4677,168 @@ mod tests {
         }
         assert_eq!(task.await.unwrap().unwrap(), "Silindi.");
         let requests = provider.requests.lock().unwrap();
-        assert!(format!("{:?}", requests[1].messages).contains("silinmiştir"));
+        assert!(format!("{:?}", requests[2].messages).contains("silinmiştir"));
+    }
+
+    const YES: &str = r#"{"neden":"istenen dosya","sil":true}"#;
+
+    /// Verilen yanıtı koşar; her onayı kabul eder. Yapılan eylemleri ve son
+    /// isteğin metnini döndürür.
+    async fn run_in_explorer(batch: &str, selected: &str) -> (Vec<Action>, String) {
+        let checks = if batch.contains("delete") && selected == "sil-beni.txt" {
+            &[YES][..]
+        } else {
+            &[]
+        };
+        let (actions, next, _) =
+            run_delete(batch, selected, "dosyaları düzenle", None, checks).await;
+        (actions, next)
+    }
+
+    /// `checks`: silme denetiminin yanıtları. Üçüncü değer onayda görünen
+    /// nedenlerdir.
+    async fn run_delete(
+        batch: &str,
+        selected: &str,
+        goal: &str,
+        file: Option<&std::path::Path>,
+        checks: &[&str],
+    ) -> (Vec<Action>, String, String) {
+        // Adı "sil" ile başlayan dosyaya tıklamak onay ister ama yalnızca seçer.
+        let parser = FakeParser {
+            file: Some("sil-beni.txt"),
+            ..Default::default()
+        };
+        let (rt, provider, executor, _o, mut rx) = runtime_with(
+            [batch]
+                .iter()
+                .chain(checks)
+                .chain(&[r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#])
+                .copied()
+                .collect(),
+            parser,
+        );
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            ..rt.settings()
+        });
+        *executor.foreground.lock().unwrap() = Some("explorer".into());
+        *executor.focus.lock().unwrap() = Some(ScreenElement {
+            id: "odak".into(),
+            bbox: BBox::new(0.0, 0.0, 0.0, 0.0),
+            role: ElementRole::ListItem,
+            caption: selected.into(),
+            confidence: 0.9,
+            text: String::new(),
+            is_password: false,
+            automation_id: String::new(),
+            class_name: String::new(),
+            app: "explorer".into(),
+        });
+        *executor.selection.lock().unwrap() = file.map(|f| vec![f.to_path_buf()]);
+        let rt = Arc::new(rt);
+        let rt2 = Arc::clone(&rt);
+        let goal = goal.to_string();
+        let task = tokio::spawn(async move { rt2.run_goal(goal).await });
+        let mut asked = String::new();
+        while !task.is_finished() {
+            if let Ok(Some(AgentEvent::ActionRequest {
+                request_id,
+                reasons,
+                ..
+            })) = tokio::time::timeout(Duration::from_millis(20), rx.recv()).await
+            {
+                asked.push_str(&reasons.join("\n"));
+                rt.resolve_consent(&request_id, ConsentDecision::Approve);
+            }
+        }
+        let mut actions = executor.actions.lock().unwrap().clone();
+        actions.retain(|a| !matches!(a, Action::MoveMouse { .. }));
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 2 + checks.len(), "beklenen istek sayısı");
+        let last = requests.last().unwrap().messages.last().unwrap().text();
+        (actions, last, asked)
+    }
+
+    #[tokio::test]
+    async fn a_delete_is_checked_against_the_file_itself() {
+        let dir = std::env::temp_dir().join(format!("silme-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("yeni belge.txt");
+        std::fs::write(&file, "dolu dosya").unwrap();
+        let batch = r#"{"a":[{"key":"delete"}]}"#;
+        let run = |goal, checks: &'static [&'static str]| {
+            run_delete(batch, "yeni belge", goal, Some(&file), checks)
+        };
+
+        // Boş dosyalar istenmişken dolu olan için ne modele ne kullanıcıya sorulur.
+        let (actions, next, asked) = run("boş dosyaları sil", &[]).await;
+        assert!(actions.is_empty() && asked.is_empty(), "{actions:?}");
+        assert!(
+            next.contains("SİLİNMEDİ") && next.contains("10 bayt"),
+            "{next}"
+        );
+
+        const NO: &[&str] = &[r#"{"neden":"kalması isteniyor","sil":false}"#];
+        let (actions, next, asked) = run("eski-plan'ı sil", NO).await;
+        assert!(actions.is_empty() && asked.is_empty(), "{actions:?}");
+        assert!(next.contains("kalması isteniyor"), "{next}");
+
+        // Onay yine sorulur ve gerçek adla boyutu gösterir.
+        let (actions, _, asked) = run("yeni belge'yi sil", &[YES]).await;
+        assert!(matches!(actions[..], [Action::PressKeys { .. }]));
+        assert!(asked.contains("\"yeni belge.txt\" (10 bayt)"), "{asked}");
+        std::fs::remove_dir_all(dir).unwrap();
+
+        // Dosya okunamadıysa onay kutusu bunu söyler.
+        let (_, _, asked) = run("yeni belge'yi sil", &[YES]).await;
+        assert!(asked.contains("okunamadı"), "{asked}");
+    }
+
+    #[tokio::test]
+    async fn a_delete_ends_the_batch_because_the_list_moves() {
+        let (actions, next) = run_in_explorer(
+            r#"{"a":[{"click":1},{"key":"delete"},{"wait":1},{"click":1},{"key":"delete"}],"end":true}"#,
+            "sil-beni.txt",
+        )
+        .await;
+        assert!(
+            matches!(
+                actions[..],
+                [Action::Click { .. }, Action::PressKeys { .. }]
+            ),
+            "ikinci dosyaya dokunulmaz: {actions:?}"
+        );
+        assert!(next.contains("kalan adımlar uygulanmadı"), "{next}");
+    }
+
+    #[tokio::test]
+    async fn delete_is_not_pressed_when_another_item_is_selected() {
+        for selected in ["yeni belge.txt", ""] {
+            let (actions, next) = run_in_explorer(
+                r#"{"a":[{"click":1},{"key":"delete"}],"end":true}"#,
+                selected,
+            )
+            .await;
+            assert!(matches!(actions[..], [Action::Click { .. }]), "{actions:?}");
+            assert!(next.contains("silinmedi"), "{next}");
+        }
+    }
+
+    #[tokio::test]
+    async fn clicks_after_a_rename_or_paste_wait_for_a_new_look() {
+        for (batch, kept) in [
+            (
+                r#"{"a":[{"key":"f2"},{"type":"b"},{"key":"enter"},{"click":1},{"key":"f2"}]}"#,
+                3,
+            ),
+            (r#"{"a":[{"mkdir":"Belgeler/a"},{"click":1}]}"#, 1),
+            (r#"{"a":[{"key":"ctrl+v"},{"key":"enter"}]}"#, 1),
+        ] {
+            let (actions, next) = run_in_explorer(batch, "sil-beni.txt").await;
+            assert_eq!(actions.len(), kept, "{actions:?}");
+            assert!(next.contains("kalan adımlar uygulanmadı"), "{next}");
+        }
     }
 
     #[tokio::test]
@@ -4366,6 +4855,32 @@ mod tests {
             matches!(actions[..], [Action::TypeText { .. }]),
             "enter gönderilmez: {actions:?}"
         );
+    }
+
+    #[tokio::test]
+    async fn enter_waits_for_a_look_when_the_typed_text_cannot_be_read() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"type":"gemini"},{"key":"enter"}],"end":true}"#,
+            r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#,
+        ]);
+        *executor.detail.lock().unwrap() = Some(format!(
+            "6 karakter gönderildi; {}",
+            crate::dive::TEXT_UNREAD
+        ));
+        assert!(rt.run_goal("gemini arat".into()).await.is_err());
+        let actions = executor.actions.lock().unwrap();
+        assert!(
+            matches!(actions[..], [Action::TypeText { .. }]),
+            "{actions:?}"
+        );
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(image_count(&requests[1]), 1);
+        assert!(requests[1]
+            .messages
+            .last()
+            .unwrap()
+            .text()
+            .contains("enter basılmadı"));
     }
 
     #[tokio::test]
@@ -4455,21 +4970,68 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn successful_dive_is_replayed_from_the_macro_cache_without_the_model() {
+    async fn successful_dive_is_replayed_from_the_macro_cache_and_checked_once() {
         let (rt, provider, executor, _rx) = dive_runtime(vec![
             r#"{"a":[{"key":"ctrl+s"}],"end":true}"#,
             r#"{"a":[],"end":true}"#,
+            r#"{"a":[],"end":true,"msg":"Kaydedildi."}"#,
         ]);
         let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        *executor.foreground.lock().unwrap() = Some("notepad".into());
         rt.run_goal("kaydet".into()).await.unwrap();
         let again = rt.run_goal("Kaydet!".into()).await.unwrap();
-        assert!(again.starts_with("Kayıtlı yoldan"), "{again}");
-        assert_eq!(
-            provider.requests.lock().unwrap().len(),
-            2,
-            "ikinci kez model yok"
-        );
+        assert_eq!(again, "Kaydedildi.");
+        let requests = provider.requests.lock().unwrap();
+        assert_eq!(requests.len(), 3, "ikinci kez yalnızca son kontrol");
+        assert_eq!(image_count(&requests[2]), 1);
+        assert!(requests[2]
+            .messages
+            .last()
+            .unwrap()
+            .text()
+            .contains("SON KONTROL"));
         assert_eq!(executor.actions.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn macro_is_skipped_when_another_app_is_in_front() {
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+n"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+            r#"{"a":[],"end":false,"ok":false,"msg":"Excel açık değil"}"#,
+        ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        *executor.foreground.lock().unwrap() = Some("excel".into());
+        rt.run_goal("yeni excel belgesi".into()).await.unwrap();
+        *executor.foreground.lock().unwrap() = Some("explorer".into());
+        assert!(rt.run_goal("yeni excel belgesi".into()).await.is_err());
+        assert_eq!(
+            executor.actions.lock().unwrap().len(),
+            1,
+            "ctrl+n basılmadı"
+        );
+        assert_eq!(provider.requests.lock().unwrap().len(), 3);
+    }
+
+    #[tokio::test]
+    async fn macro_with_a_wrong_result_is_dropped_and_the_task_goes_on() {
+        let (rt, _p, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"open":"notepad"},{"key":"ctrl+s"}],"end":true}"#,
+            r#"{"a":[],"end":true}"#,
+            // İkinci istek: kayıtlı yol yürür, son kontrol sonucu görmez.
+            r#"{"a":[{"key":"ctrl+n"}],"end":false}"#,
+            r#"{"a":[],"end":true,"msg":"Düzeldi"}"#,
+            // Üçüncü istek: yol silindiği için baştan modelle.
+            r#"{"a":[],"end":true,"msg":"Zaten açık"}"#,
+        ]);
+        let rt = rt.with_macros(crate::macro_cache::MacroCache::in_memory());
+        *executor.foreground.lock().unwrap() = Some("notepad".into());
+        rt.run_goal("aç".into()).await.unwrap();
+        assert_eq!(rt.run_goal("aç".into()).await.unwrap(), "Düzeldi");
+        let done = executor.actions.lock().unwrap().len();
+        assert_eq!(done, 5, "yol 2 adım, tekrar 2 adım, düzeltme 1 adım");
+        assert_eq!(rt.run_goal("aç".into()).await.unwrap(), "Zaten açık");
+        assert_eq!(executor.actions.lock().unwrap().len(), done);
     }
 
     #[tokio::test]
@@ -4505,6 +5067,20 @@ mod tests {
         assert_eq!(image_count(&requests[1]), 1, "son kontrol görüntülü");
         let last = requests[1].messages.last().unwrap().text();
         assert!(last.contains("SON KONTROL"), "{last}");
+    }
+
+    #[tokio::test]
+    async fn verification_off_trusts_the_models_end() {
+        let (rt, provider, _executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"key":"ctrl+s"}],"end":true,"msg":"Kaydettim."}"#,
+            r#"{"a":[],"end":true,"msg":"Son kontrol."}"#,
+        ]);
+        rt.set_settings(RuntimeSettings {
+            verify_completion: false,
+            ..rt.settings()
+        });
+        assert_eq!(rt.run_goal("kaydet".into()).await.unwrap(), "Kaydettim.");
+        assert_eq!(provider.requests.lock().unwrap().len(), 1);
     }
 
     #[tokio::test]
