@@ -16,6 +16,7 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | 5.9 | Silme hatası düzeltmesinin üç kontrolü (ilk ikisi kuralı tutturamadı) | [`silme-kontrol`](silme-kontrol), [`silme-kontrol-2`](silme-kontrol-2), [`silme-kontrol-3`](silme-kontrol-3) |
 | 5.10, Tablo 6 | Windows-Use 0.8.1 ile karşılaştırma | [`karsilastirma`](karsilastirma) |
 | 5.10 | Yedek model açık ve kapalı | [`yedek-model`](yedek-model) |
+| henüz yok | Ölçümden önce kilitlenen iki yeni görev seti (A ve B, 30'ar görev) | [`kilitli-setler`](kilitli-setler) |
 | 5.2 | Eski çalışma motoru, 10 görev × 3 (604 sn) ve GoClick-TR açıkken (891 sn) | [`hata-kapali`](../perf/results/windows/hata-kapali), [`hata-goclick`](../perf/results/windows/hata-goclick) |
 | 5.2 | Yayımlanan 0.11.0 motoru (266,1 sn) | [`hizli-v6-deepseek-v4.1-flash`](../perf/results/windows/hizli-v6-deepseek-v4.1-flash) |
 | 5.2 | Aradaki öteki denemeler | [`../perf/results/windows`](../perf/results/windows) |
