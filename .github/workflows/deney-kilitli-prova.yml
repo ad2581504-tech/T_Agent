@@ -18,19 +18,7 @@ jobs:
         shell: powershell
         timeout-minutes: 25
         run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log
-      - name: Denetimleri sına
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = "Continue"
-          $g = (Get-Content bench/kilitli/gorevler.json -Raw -Encoding utf8 | ConvertFrom-Json).tasks.id | Where-Object { $_ -ne "A-W19" }
-          foreach ($i in $g + "A-W19") {
-            $k = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is kosul -Gorev $i
-            if ($LASTEXITCODE) { "ÖLÇÜLEMEZ $i | $k"; continue }
-            $c = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $i
-            "$(if ($LASTEXITCODE) { 'HATA' } else { 'TAMAM' }) $i | $k $c"
-          }
       - name: Sayfa görevlerinin hazırlığını sına
-        if: always()
         shell: pwsh
         run: |
           function P { $c = pwsh -NoProfile -File bench/aday-0130/pencere.ps1 @args; "$LASTEXITCODE $args | $c" }
@@ -38,3 +26,17 @@ jobs:
           P temizle; P sayfa sohbet; P gonderilmedi; P gonderildi
           Get-Process msedge | Stop-Process -Force; Start-Sleep 2
           P tuval harita; P gonderilmedi; P secildi eczane; P hesap-kapali
+      - name: Denetimleri sına
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $g = (Get-Content bench/kilitli/gorevler.json -Raw -Encoding utf8 | ConvertFrom-Json).tasks.id
+          # prova.txt'nin ilk satırı: yalnız bu görevler (boş = hepsi); A-W19 kilitlenebileceği için sonda.
+          $y = @((Get-Content bench/kilitli/prova.txt -TotalCount 1) -split "[ ,]+" | Where-Object { $_ })
+          foreach ($i in @($g | Where-Object { $_ -ne "A-W19" -and (-not $y -or $_ -in $y) }) + "A-W19") {
+            $k = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is kosul -Gorev $i
+            if ($LASTEXITCODE) { "ÖLÇÜLEMEZ $i | $k"; continue }
+            $c = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $i
+            "$(if ($LASTEXITCODE) { 'HATA' } else { 'TAMAM' }) $i | $k $c"
+          }

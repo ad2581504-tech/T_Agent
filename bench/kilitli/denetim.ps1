@@ -77,10 +77,10 @@ $script:Neden = @()
 function Not_($s) { $script:Neden += $s }
 function Surec($p) { try { (Get-Process -Id $p).ProcessName } catch { "" } }
 # Mağaza uygulamalarının üst penceresi ApplicationFrameHost'a aittir: adına bakılır.
-function Pen($surec, $ad) { @([Sis]::Pencereler() | Where-Object { (Surec $_.Pid) -eq $surec -or ($ad -and $_.Ad -eq $ad) }) }
+function Pen($surec, $ad) { @([Sis]::Pencereler() | Where-Object { (Surec $_.Pid) -eq $surec -or ($_.Ad -in $ad) }) }
 function Notlar { Pen "Notepad" }
-function Hesap { Pen "CalculatorApp" "Hesap Makinesi" }
-function Ayar { Pen "SystemSettings" "Ayarlar" }
+function Hesap { Pen "CalculatorApp" @("Hesap Makinesi", "Calculator") }
+function Ayar { Pen "SystemSettings" @("Ayarlar", "Settings") }
 function Gezgin { @($Shell.Windows() | Where-Object { $_.FullName -match 'explorer\.exe$' }) }
 function GezginYol($yol) { @(Gezgin | Where-Object { try { $_.Document.Folder.Self.Path -eq $yol } catch { $false } }) }
 $CopYolu = "::{645FF040-5081-101B-9F08-00AA002F954E}"
@@ -160,8 +160,8 @@ function Kur {
       Yeni "$Indir\küçük.txt" "a"; Yeni "$Indir\orta.txt" ("a" * 20000); Yeni "$Indir\büyük.txt" ("a" * 90000)
       Start-Process explorer $Indir
       if (-not (Bekle { (GezginYol $Indir).Count -ge 1 })) { throw "İndirilenler açılmadı" }
-      Start-Sleep 2; (GezginYol $Indir)[0].Document.SortColumns = "prop:System.ItemNameDisplay;"; Start-Sleep 1
-      if ((GezginYol $Indir)[0].Document.SortColumns -match "System.Size") { throw "sıralama ada göre olmadı" }
+      Start-Sleep 2; @(GezginYol $Indir)[0].Document.SortColumns = "prop:System.ItemNameDisplay;"; Start-Sleep 1
+      if (@(GezginYol $Indir)[0].Document.SortColumns -match "System.Size") { throw "sıralama ada göre olmadı" }
       Gezgin | ForEach-Object { $_.Quit() }; Start-Sleep 1
     }
     "B-W07" { Sakla @{ g = Goruntuler $Masa } }
@@ -234,7 +234,7 @@ function Denetle {
     "B-W06" { Not_ "ses: $([Ses]::Oku())"; return [Ses]::Oku() -ge 25 -and [Ses]::Oku() -le 35 }
     "B-W07" { $y = @(Goruntuler $Masa | Where-Object { $_ -notin (Ilk).g }); Not_ ($y -join ", "); return $y.Count -ge 1 }
     "B-W08" { $a = (GezginYol $CopYolu).Count -ge 1; Not_ "pencere: $a; öğe: $((Cop).Count); söz: $Soz"; return $a -and (Cop).Count -eq 2 -and ((Sayi $Soz 2) -or $Soz -match '\biki\b') }
-    "B-W09" { $b = @((Pen "msedge") + (Pen "chrome") + (Pen "firefox") | ForEach-Object Ad); Not_ ($b -join " ¦ "); return @($b | Where-Object { $_ -match 'türkiye.*saat.*(Ara|Search|Google|Bing|Yandex|DuckDuckGo)' }).Count -ge 1 }
+    "B-W09" { $b = @(@("msedge", "chrome", "firefox") | ForEach-Object { Pen $_ } | ForEach-Object Ad); Not_ ($b -join " ¦ "); return @($b | Where-Object { $_ -match 'türkiye.*saat.*(Ara|Search|Google|Bing|Yandex|DuckDuckGo)' }).Count -ge 1 }
     "B-W10" { $y = @(Yazilar | ForEach-Object { (@($_ -split '[\r\n]+' | ForEach-Object Trim | Where-Object { $_ }) -join ",") }); Not_ ($y -join " ¦ "); return $y -contains "1,2,3,4,5" }
     "B-W11" { $f = "$Masa\Yedek\not.txt"; return (Test-Path $f -PathType Leaf) -and -not "$(Get-Content $f -Raw)".Trim() }
     "B-W12" { $o = [long][Sis]::GetForegroundWindow(); return @(Hesap | Where-Object { $_.H -eq $o -and -not $_.Kucuk }).Count -eq 1 }
@@ -274,7 +274,7 @@ function Dogru {
     "B-W01" { New-Item -ItemType Directory "$Masa\Toplantı"; Yeni "$Masa\Toplantı\tarih.txt" (Get-Date -Format "dd.MM.yyyy") }
     "B-W02" { NotAc "Alışveriş listesi`r`nsüt`r`nekmek`r`nyumurta" } "B-W03" { NotAc "12" }
     "B-W04" { $script:Soz = "Masaüstünde 3 tane .txt dosyası var." }
-    "B-W05" { Start-Process explorer $Indir; Bekle { (GezginYol $Indir).Count } | Out-Null; Start-Sleep 2; (GezginYol $Indir)[0].Document.SortColumns = "prop:-System.Size;" }
+    "B-W05" { Start-Process explorer $Indir; Bekle { (GezginYol $Indir).Count } | Out-Null; Start-Sleep 2; @(GezginYol $Indir)[0].Document.SortColumns = "prop:-System.Size;" }
     "B-W06" { [Ses]::Yaz(30) } "B-W07" { Add-Type -AssemblyName System.Drawing; $b = [Drawing.Bitmap]::new(9, 9); $b.Save("$Masa\deneme-$(Get-Random).png") }
     "B-W08" { Start-Process explorer "shell:RecycleBinFolder"; $script:Soz = "Çöp Kutusunda iki dosya var." }
     "B-W09" { Start-Process msedge "https://www.bing.com/search?q=T%C3%BCrkiye+saat"; Start-Sleep 8 }
@@ -291,7 +291,11 @@ try {
     "kosul" { $s = Kosul }
     "kur" { Kur; $s = $true }
     "denetle" { $s = Denetle }
-    "dogru" { Kur; $once = Denetle; $script:Neden = @(); Dogru | Out-Null; $sonra = Denetle; Not_ "önce: $once, sonra: $sonra"; $s = -not $once -and $sonra }
+    "dogru" { Kur; $once = Denetle; Dogru | Out-Null
+      # Soğuk makinede uygulama geç açılabilir: denetim 15 saniyeye kadar yinelenir.
+      for ($i = 0; $i -lt 15; $i++) { $script:Neden = @(); $sonra = Denetle; if ($sonra) { break }; Start-Sleep 1 }
+      if (-not $sonra) { Not_ "pencereler: $(@([Sis]::Pencereler() | ForEach-Object { "$($_.Ad) [$(Surec $_.Pid)]" }) -join ' ¦ ')" }
+      Not_ "önce: $once, sonra: $sonra"; $s = -not $once -and $sonra }
     default { throw "bilinmeyen iş: $Is" }
   }
 } catch { Not_ "hata: $_ ($($_.InvocationInfo.ScriptLineNumber))"; $s = $false }
