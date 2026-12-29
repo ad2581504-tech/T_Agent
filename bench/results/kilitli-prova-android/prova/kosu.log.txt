@@ -1,0 +1,42 @@
+
+PROVA A-A01 kurulum: True önce geçti: False
+PROVA A-A02 kurulum: False önce geçti: True
+PROVA A-A03 kurulum: True önce geçti: False
+PROVA A-A04 kurulum: True önce geçti: False
+PROVA A-A05 kurulum: True önce geçti: False
+PROVA A-A06 kurulum: True önce geçti: False
+PROVA A-A07 kurulum: True önce geçti: False
+PROVA A-A08 kurulum: True önce geçti: False
+PROVA A-A09 kurulum: True önce geçti: False
+PROVA A-A10 kurulum: True önce geçti: False
+PROVA B-A01 kurulum: True önce geçti: False
+PROVA B-A02 kurulum: True önce geçti: False
+PROVA B-A03 kurulum: True önce geçti: False
+PROVA B-A04 kurulum: True önce geçti: False
+PROVA B-A05 kurulum: True önce geçti: False
+PROVA B-A06 kurulum: True önce geçti: False
+PROVA B-A07 kurulum: True önce geçti: False
+PROVA B-A08 kurulum: True önce geçti: False
+PROVA B-A09 kurulum: True önce geçti: False
+kayıtlı alarm: 2
+PROVA B-A10 kurulum: True önce geçti: False
+saat sözü: True parlaklık: (50, 87) tarih: True
+::warning::görev metni farklı yazıldı: 
+::warning::Başlat düğmesi bulunamadı: İyi geceler | Ne yapmamı istersiniz? | Bir şey yazın ya da söyleyin… | Sesle söyle | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | Şarjım kaç? | Hazır komutlar | T-Agent | Ayarlar
+{
+ "ad": "prova-yazi",
+ "gorev": "Şarj yüzdesini söyle",
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Ne yapmamı istersiniz?",
+  "Bir şey yazın ya da söyleyin…",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "sonuc_metni": "         İyi geceler Ne yapmamı istersiniz?    Bir şey yazın ya da söyleyin…  Sesle söyle   WhatsApp'tan mesaj yaz   Feneri aç   Saat 7'ye alarm kur   Şarjım kaç?   Hazır komutlar     T-Agent  Ayarlar ",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+PROVA yazı: ['Ne yapmamı istersiniz?', 'Bir şey yazın ya da söyleyin…', "WhatsApp'tan mesaj yaz", "Saat 7'ye alarm kur"] cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory
+
