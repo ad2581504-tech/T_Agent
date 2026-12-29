@@ -4,40 +4,91 @@ package tr.tubitak.tagent.core.safety
  * KVKK / PII maskeleme. API'ye gönderilen metin, loglara yazılan metin ve
  * denetim kayıtları bu nesne üzerinden geçirilir.
  *
- * Windows sürümündeki `agent-core/src/redaction.rs` kurallarının birebir
- * Kotlin karşılığıdır: TCKN (checksum doğrulamalı), IBAN (TR), kredi kartı
- * (Luhn doğrulamalı), e-posta, cep telefonu, API anahtarı / parola eşleri.
- * Doğrulamalı kurallar yanlış pozitifi önler: her 11 haneli sayı TCKN değildir.
+ * Windows sürümündeki `agent-core/src/redaction.rs` kurallarının Kotlin
+ * karşılığıdır: TCKN (checksum doğrulamalı), IBAN (TR), kredi kartı (Luhn
+ * doğrulamalı), e-posta, cep ve sabit telefon, sokak adresi, etiketli ad soyad,
+ * API anahtarı / parola eşleri. Doğrulamalı kurallar yanlış pozitifi önler:
+ * her 11 haneli sayı TCKN değildir.
+ *
+ * E-posta, telefon, adres ve ad numaralı bir etiketle değişir ("[MASKELİ:ADRES-2]").
+ * Model değeri görmez; etiketi bir kutuya yazarsa gerçeği telefonda yerine konur
+ * ([restore]). Kimlik, kart, IBAN ve parola hiçbir zaman geri konmaz.
  */
 object Redaction {
 
     private class Rule(val kind: String, val regex: Regex, val replacement: String)
 
-    private val UNICODE = setOf(RegexOption.IGNORE_CASE)
     private const val WORD = """[\p{L}\p{N}_]"""
 
+    /**
+     * Desenlerdeki `<<` ve `>>` sözcük sınırıdır (Unicode harfleri de sayar, Rust regex ile aynı). (?U) kullanılmaz:
+     * Android'in regex motoru (ICU) onu tanımaz, bu nesneye ilk dokunan görev hatayla takılırdı.
+     */
     private fun re(pattern: String, ignoreCase: Boolean = false): Regex =
-        // Desenler \b yazar; burada Unicode harfleri de sayan (Rust regex ile aynı) sınırlara çevrilir. (?U) kullanılmaz:
-        // Android'in regex motoru (ICU) onu tanımaz, bu nesneye ilk dokunan görev hatayla takılırdı.
-        Regex(
-            (if (pattern.startsWith("\\b")) "(?<!$WORD)" + pattern.drop(2) else pattern).replace("\\b", "(?!$WORD)"),
-            if (ignoreCase) UNICODE else emptySet(),
-        )
+        Regex(pattern.replace("<<", "(?<!$WORD)").replace(">>", "(?!$WORD)"), if (ignoreCase) setOf(RegexOption.IGNORE_CASE) else emptySet())
 
     private val rules: List<Rule> = listOf(
-        Rule("api_key", re("""\bnvapi-[A-Za-z0-9_-]{8,}\b""", ignoreCase = true), "[MASKELİ:API_ANAHTARI]"),
-        Rule("api_key", re("""\b(sk|pk|ghp|gho|xoxb|AKIA)[-_][A-Za-z0-9_-]{16,}\b""", ignoreCase = true), "[MASKELİ:API_ANAHTARI]"),
+        Rule("api_key", re("""<<nvapi-[A-Za-z0-9_-]{8,}>>""", ignoreCase = true), "[MASKELİ:API_ANAHTARI]"),
+        Rule("api_key", re("""<<(sk|pk|ghp|gho|xoxb|AKIA)[-_][A-Za-z0-9_-]{16,}>>""", ignoreCase = true), "[MASKELİ:API_ANAHTARI]"),
         Rule(
             "api_key",
-            re("""\b(api[_-]?key|apikey|token|secret|password|parola|şifre)\s*[:=]\s*["']?[^\s"',;]{6,}""", ignoreCase = true),
+            re("""<<(api[_-]?key|apikey|token|secret|password|parola|şifre)\s*[:=]\s*["']?[^\s"',;]{6,}""", ignoreCase = true),
             "$1=[MASKELİ]",
         ),
-        Rule("iban", re("""\bTR\d{2}(?: ?\d{4}){5} ?\d{2}\b"""), "[MASKELİ:IBAN]"),
-        Rule("email", re("""\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"""), "[MASKELİ:EPOSTA]"),
-        Rule("phone", re("""(?:(?:\+|\b00)90[\s.-]?|\b0[\s.-]?|\b)\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}\b"""), "[MASKELİ:TELEFON]"),
-        Rule("card", re("""\b(?:\d[ -]?){12,15}\d\b"""), "[MASKELİ:KART]"),
-        Rule("tckn", re("""\b\d{11}\b"""), "[MASKELİ:TCKN]"),
+        Rule("iban", re("""<<TR\d{2}(?: ?\d{4}){5} ?\d{2}>>"""), "[MASKELİ:IBAN]"),
+        Rule("email", re("""<<[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}>>"""), "EPOSTA"),
+        Rule("phone", re("""(?:(?:\+|<<00)90[\s.-]?|<<0[\s.-]?|<<)\(?5\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}>>"""), "TELEFON"),
+        // Sabit telefon: 0212 555 11 22, (0312) 555 11 22, +90 232 …
+        Rule(
+            "phone",
+            re("""(?:\(0[2348]\d{2}\)|(?:\+|<<00)90[\s.-]?\(?[2348]\d{2}\)?|<<0[\s.-]?\(?[2348]\d{2}\)?)[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}>>"""),
+            "TELEFON",
+        ),
+        // Sokak adresi: "Lale Mah. Karanfil Sokak No: 12 Daire 3".
+        Rule(
+            "address",
+            re(
+                """(?:\p{Lu}[\p{L}\d.]*[ \t]+|\d+\.?[ \t]+){1,4}(?i:mahalles[iİ]|mah|sokak|soka[ğĞ][ıI]|sok|sk|caddes[iİ]|cadde|cad|cd|bulvar[ıI]|blv)>>\.?""" +
+                    """[^\n|]{0,60}?<<(?i:no)\s*[:.]?\s*\d+[A-Za-z]?(?:\s*[/,-]?\s*(?i:da[iİ]re|d|kat|k|[iİ][çÇ] kap[ıI] no)\s*[:.]?\s*\d+|\s*/\s*\d+)*""",
+            ),
+            "ADRES",
+        ),
+        // Etiketli ad: yalnızca etiketin ardındaki sözcükler maskelenir.
+        Rule(
+            "name",
+            re(
+                """((?i:ad[ıiIİ]?\s*(?:ve\s+)?soyad[ıiIİ]?|[iİ]s[iİ]m\s+soy[iİ]s[iİ]m|m[üÜ][şŞ]ter[iİ](?:\s+ad[ıiIİ])?|hasta(?:\s+ad[ıiIİ])?|al[ıI]c[ıI](?:\s+ad[ıiIİ])?|g[öÖ]nderen)\s*:\s*|<<(?i:say[ıI]n)\s+)""" +
+                    """(\p{Lu}[\p{L}.]+(?:[ \t]+\p{Lu}[\p{L}.]+){1,3})""",
+            ),
+            "AD",
+        ),
+        Rule("card", re("""<<(?:\d[ -]?){12,15}\d>>"""), "[MASKELİ:KART]"),
+        Rule("tckn", re("""<<(?:\d{11}|\d{3} \d{3} \d{3} \d{2})>>"""), "[MASKELİ:TCKN]"),
     )
+
+    /** Geri konabilen değerler: (tür, değer). Yalnızca bellekte durur, diske ve modele gitmez. */
+    private val hidden = mutableListOf<Pair<String, String>>()
+    /** Sınıra gelince yeni değerler numarasız maskelenir. */
+    private const val MAX_HIDDEN = 2000
+    private val TAG = Regex("""\[MASKELİ:(EPOSTA|TELEFON|ADRES|AD)-(\d{1,6})\]""")
+
+    private fun hide(kind: String, value: String): String = synchronized(hidden) {
+        var i = hidden.indexOf(kind to value)
+        if (i < 0 && hidden.size < MAX_HIDDEN) {
+            hidden += kind to value
+            i = hidden.lastIndex
+        }
+        if (i < 0) "[MASKELİ:$kind]" else "[MASKELİ:$kind-${i + 1}]"
+    }
+
+    /** "[MASKELİ:ADRES-2]" etiketlerinin yerine gerçek değeri koyar. Bilinmeyen etiket olduğu gibi kalır. */
+    fun restore(text: String): String = TAG.replace(text) { m ->
+        val (kind, number) = m.destructured
+        synchronized(hidden) { hidden.getOrNull(number.toInt() - 1) }?.takeIf { it.first == kind }?.second ?: m.value
+    }
+
+    /** Metinde yerine konamamış bir maske etiketi kaldı mı? Böyle bir metin hiçbir yere yazılmaz. */
+    fun hasTag(text: String): Boolean = "[MASKELİ" in text
 
     /** TCKN algoritmik doğrulaması (1. hane ≠ 0, 10. ve 11. hane checksum). */
     fun isValidTckn(digits: String): Boolean {
@@ -64,8 +115,10 @@ object Redaction {
     fun mask(input: String): String = rules.fold(input) { text, rule ->
         rule.regex.replace(text) { m ->
             when {
-                rule.kind == "tckn" && !isValidTckn(m.value) -> m.value
+                rule.kind == "tckn" && !isValidTckn(m.value.replace(" ", "")) -> m.value
                 rule.kind == "card" && !luhnCheck(m.value) -> m.value
+                rule.kind == "name" -> m.groupValues[1] + hide(rule.replacement, m.groupValues[2])
+                rule.kind == "phone" || rule.kind == "email" || rule.kind == "address" -> hide(rule.replacement, m.value)
                 rule.replacement.contains("$1") -> rule.replacement.replace("$1", m.groupValues.getOrElse(1) { "" })
                 else -> rule.replacement
             }
@@ -79,7 +132,7 @@ object Redaction {
             val hits = rule.regex.findAll(input).map { it.value }.toList()
             if (hits.isEmpty()) continue
             val counts = when (rule.kind) {
-                "tckn" -> hits.any(::isValidTckn)
+                "tckn" -> hits.any { isValidTckn(it.replace(" ", "")) }
                 "card" -> hits.any(::luhnCheck)
                 else -> true
             }

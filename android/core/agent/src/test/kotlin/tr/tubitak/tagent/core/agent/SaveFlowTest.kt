@@ -44,7 +44,13 @@ class SaveFlowTest {
         override suspend fun execute(action: FastAction): FastOutcome { executed += action; return onExecute(action) }
     }
 
-    private suspend fun TestScope.run(phone: Phone, goal: String, answer: ConsentDecision = ConsentDecision.Approve): Pair<List<AgentEvent>, Boolean> {
+    private suspend fun TestScope.run(
+        phone: Phone,
+        goal: String,
+        answer: ConsentDecision = ConsentDecision.Approve,
+        contactSaved: suspend (String, String) -> Boolean? = { _, _ -> null },
+        permissionOn: suspend (FastAction.RevokePermission) -> Boolean? = { null },
+    ): Pair<List<AgentEvent>, Boolean> {
         var handedOff = false
         val fallback = object : AgentSession {
             override fun start(goal: String) = flow<AgentEvent> {
@@ -55,7 +61,7 @@ class SaveFlowTest {
             override fun stop(source: String) = Unit
             override fun resolveConsent(id: String, decision: ConsentDecision) = false
         }
-        val session = FastPathAgentSession(phone, fallback, saves = SaveFlow(phone, phone, { _, _ -> phone.alarmOn }, clock = { NOON + currentTime }), clock = { currentTime })
+        val session = FastPathAgentSession(phone, fallback, saves = SaveFlow(phone, phone, { _, _ -> phone.alarmOn }, clock = { NOON + currentTime }, contactSaved = contactSaved, permissionOn = permissionOn), clock = { currentTime })
         val events = mutableListOf<AgentEvent>()
         session.start(goal).collect { e ->
             events += e
@@ -417,5 +423,123 @@ class SaveFlowTest {
         val (events, handedOff) = run(chooser, "notlara '$text' yaz")
         assertThat(events.asked()).isEmpty()
         assertThat(handedOff).isTrue()
+    }
+
+    // ---- Rehber, alarm değiştirme, izin, dosya silme ----
+
+    private fun field(id: Int, text: String, y: Int) = UiElement(id, "Yazı alanı", text, editable = true, left = 60, right = 900, top = y - 40, bottom = y + 40)
+    private fun contactForm(name: String, phone: String) =
+        screen("com.google.android.contacts", button(1, "Save", 950, 150), field(2, name.substringBefore(' '), 600), field(3, name.substringAfter(' '), 750), field(4, phone, 900))
+
+    @Test
+    fun `a contact is saved after consent and read back from the phone book`() = runTest {
+        var saved = false
+        val phone = Phone().apply { onExecute = { front = contactForm("Zeynep Kaya", "0212 000 00 99"); FastOutcome(true) } }
+        phone.onPerform = { saved = true; phone.front = screen("com.google.android.contacts", label(1, "Kişi")) }
+        val (events, _) = run(phone, "Rehbere Zeynep Kaya adıyla 02120000099 numarasını kaydet", contactSaved = { _, _ -> saved })
+        assertThat(events.asked()).containsExactly("Rehbere kaydedeyim mi?")
+        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "1"))
+        assertThat(events.end().result.verified).isTrue()
+    }
+
+    @Test
+    fun `another contact's open form is never saved`() = runTest {
+        for (form in listOf(contactForm("Ali Kaya", "0212 000 00 99"), contactForm("Zeynep Kaya", "0212 111 11 11"))) {
+            val phone = Phone().apply { onExecute = { front = form; FastOutcome(true) } }
+            val (events, handedOff) = run(phone, "Rehbere Zeynep Kaya adıyla 02120000099 numarasını kaydet")
+            assertThat(handedOff).isTrue()
+            assertThat(events.asked()).isEmpty()
+            assertThat(phone.performed).isEmpty()
+        }
+    }
+
+    private fun alarmRow(id: Int, time: String, on: Boolean, y: Int, days: String = "") = listOfNotNull(
+        UiElement(id, "Metin", time, left = 60, right = 500, top = y - 40, bottom = y + 40),
+        UiElement(id + 1, "Anahtar", "", checked = on, clickable = true, left = 900, right = 1000, top = y - 30, bottom = y + 30),
+        days.takeIf { it.isNotEmpty() }?.let { UiElement(id + 2, "Metin", it, left = 60, right = 500, top = y + 50, bottom = y + 90) },
+    )
+
+    @Test
+    fun `an alarm is moved by setting the new one first`() = runTest {
+        var old = true
+        val new = mutableListOf<FastAction.SetAlarm>()
+        fun list() = screen(clockApp, *(alarmRow(1, "06:45", old, 700) + (if (new.isEmpty()) emptyList() else alarmRow(11, "07:15", true, 1000))).toTypedArray())
+        val phone = Phone()
+        phone.onExecute = {
+            if (it is FastAction.SetAlarm) new += it
+            phone.front = list()
+            FastOutcome(true, verified = it is FastAction.SetAlarm)
+        }
+        phone.onPerform = { if (it == Action.Tap(elementId = "2")) { assertThat(new).hasSize(1); old = false; phone.front = list() } }
+        val (events, _) = run(phone, "06:45 alarmını 7:15 yap")
+        assertThat(events.asked()).containsExactly("06:45 alarmını 07:15 yapayım mı?")
+        assertThat(new.single().hour to new.single().minute).isEqualTo(7 to 15)
+        assertThat(old).isFalse()
+        assertThat(events.end().result.verified).isTrue()
+    }
+
+    @Test
+    fun `an alarm that rings on some days or does not exist is not touched`() = runTest {
+        val weekly = Phone().apply { onExecute = { front = screen(clockApp, *alarmRow(1, "06:45", true, 700, "Pzt, Çar").toTypedArray()); FastOutcome(true) } }
+        assertThat(run(weekly, "06:45 alarmını 7:15 yap").second).isTrue()
+        assertThat(weekly.performed).isEmpty()
+        val absent = Phone().apply { onExecute = { front = screen(clockApp, *alarmRow(1, "05:00", true, 700).toTypedArray()); FastOutcome(true) } }
+        val (events, _) = run(absent, "06:45 alarmını kapat")
+        assertThat(events.end().result.verified).isFalse()
+        assertThat(absent.performed.filterIsInstance<Action.Tap>()).isEmpty()
+    }
+
+    @Test
+    fun `a permission counts as off only when the system says so`() = runTest {
+        var asked = 0
+        val (events, _) = run(Phone(), "YouTube'un kamera iznini kapat", permissionOn = { ++asked < 5 })
+        assertThat(events.end().result.verified).isTrue()
+        val (events2, _) = run(Phone(), "YouTube'un kamera iznini kapat", permissionOn = { true })
+        assertThat(events2.end().result.verified).isFalse()
+        assertThat(events2.end().result.summaryTr).contains("siz dokunun")
+    }
+
+    private val files = "com.google.android.documentsui"
+    private fun file(id: Int, name: String, y: Int) = UiElement(id, "Düğme", "$name · 5 B", clickable = true, left = 0, right = 1080, top = y - 60, bottom = y + 60)
+    private val folder = screen(files, label(1, "Download", 150), file(2, "eski.txt", 700), file(3, "yeni.txt", 900))
+    private fun picked(count: String = "1 selected") = screen(files, label(1, count, 150), button(4, "", 900, 150, hint = "Delete"), file(2, "eski.txt", 700), file(3, "yeni.txt", 900))
+    private fun question(name: String) = screen(files, label(1, "Delete \"$name\"?", 1000), button(5, "Cancel", 500, 1200), button(6, "OK", 800, 1200))
+
+    private fun deleting(asks: String = "eski.txt", count: String = "1 selected") = Phone().apply {
+        onExecute = { if (executed.size == 1) front = folder; FastOutcome(true) }
+        onPerform = {
+            front = when (it) {
+                Action.LongPress(elementId = "2") -> picked(count)
+                Action.Tap(elementId = "4") -> question(asks)
+                Action.Tap(elementId = "6") -> screen(files, label(1, "Download", 150), file(3, "yeni.txt", 700))
+                else -> front
+            }
+        }
+    }
+
+    @Test
+    fun `one file is deleted after consent and the folder is read again`() = runTest {
+        val phone = deleting()
+        val (events, _) = run(phone, "İndirilenler klasöründeki eski.txt dosyasını sil")
+        assertThat(events.asked()).containsExactly("\"eski.txt\" dosyasını sileyim mi?")
+        assertThat(events.end().result.verified).isTrue()
+        assertThat(phone.performed).containsExactly(Action.LongPress(elementId = "2"), Action.Tap(elementId = "4"), Action.Tap(elementId = "6")).inOrder()
+    }
+
+    @Test
+    fun `no file is deleted without consent, with two files picked or when the phone asks about another file`() = runTest {
+        val denied = deleting()
+        run(denied, "İndirilenler klasöründeki eski.txt dosyasını sil", ConsentDecision.Deny)
+        assertThat(denied.performed.filterIsInstance<Action.Tap>()).isEmpty()
+        val two = deleting(count = "2 selected")
+        run(two, "İndirilenler klasöründeki eski.txt dosyasını sil")
+        assertThat(two.performed.filterIsInstance<Action.Tap>()).isEmpty()
+        val other = deleting(asks = "yeni.txt")
+        run(other, "İndirilenler klasöründeki eski.txt dosyasını sil")
+        assertThat(other.performed).doesNotContain(Action.Tap(elementId = "6"))
+        val missing = deleting()
+        val (events, _) = run(missing, "İndirilenler klasöründeki yok.txt dosyasını sil")
+        assertThat(missing.performed.filterNot { it is Action.Scroll }).isEmpty()
+        assertThat(events.end().result.summaryTr).contains("Hiçbir dosya silmedim")
     }
 }

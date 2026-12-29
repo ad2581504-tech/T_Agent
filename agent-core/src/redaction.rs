@@ -67,14 +67,14 @@ fn rules() -> &'static Vec<(&'static str, Regex, &'static str)> {
             // Sokak adresi: "Lale Mah. Karanfil Sokak No: 12 Daire 3".
             (
                 "address",
-                Regex::new(r"(?:\p{Lu}[\p{L}\d.]*[ \t]+|\d+\.?[ \t]+){1,4}(?i:mahallesi|mah|sokak|sokağı|sok|sk|caddesi|cadde|cad|cd|bulvarı|blv)\b\.?[^\n|]{0,60}?(?i:\bno)\s*[:.]?\s*\d+[A-Za-z]?(?:\s*[/,-]?\s*(?i:daire|d|kat|k|iç kapı no)\s*[:.]?\s*\d+|\s*/\s*\d+)*")
+                Regex::new(r"(?:\p{Lu}[\p{L}\d.]*[ \t]+|\d+\.?[ \t]+){1,4}(?i:mahalles[iİ]|mah|sokak|sokağ[ıI]|sok|sk|caddes[iİ]|cadde|cad|cd|bulvar[ıI]|blv)\b\.?[^\n|]{0,60}?(?i:\bno)\s*[:.]?\s*\d+[A-Za-z]?(?:\s*[/,-]?\s*(?i:da[iİ]re|d|kat|k|[iİ]ç kap[ıI] no)\s*[:.]?\s*\d+|\s*/\s*\d+)*")
                     .expect("geçerli desen"),
                 "ADRES",
             ),
             // Etiketli ad: yalnızca etiketin ardındaki sözcükler maskelenir.
             (
                 "name",
-                Regex::new(r"((?i:ad[ıi]?\s*(?:ve\s+)?soyad[ıi]?|isim\s+soyisim|müşteri(?:\s+ad[ıi])?|hasta(?:\s+ad[ıi])?|alıcı(?:\s+ad[ıi])?|gönderen)\s*:\s*|\b(?i:sayın)\s+)((?:\p{Lu}[\p{L}.]+)(?:[ \t]+\p{Lu}[\p{L}.]+){1,3})")
+                Regex::new(r"((?i:ad[ıiİ]?\s*(?:ve\s+)?soyad[ıiİ]?|[iİ]s[iİ]m\s+soy[iİ]s[iİ]m|müşter[iİ](?:\s+ad[ıiİ])?|hasta(?:\s+ad[ıiİ])?|al[ıI]c[ıI](?:\s+ad[ıiİ])?|gönderen)\s*:\s*|\b(?i:say[ıI]n)\s+)((?:\p{Lu}[\p{L}.]+)(?:[ \t]+\p{Lu}[\p{L}.]+){1,3})")
                     .expect("geçerli desen"),
                 "AD",
             ),
@@ -379,5 +379,17 @@ mod tests {
     fn luhn() {
         assert!(luhn_check("4111111111111111"));
         assert!(!luhn_check("4111111111111112"));
+    }
+
+    #[test]
+    fn capital_turkish_letters_do_not_hide_a_label() {
+        for t in [
+            "LALE CADDESİ NO 5",
+            "SAYIN AYŞE YILMAZ",
+            "ALICI ADI: ALİ VELİ",
+            "MÜŞTERİ: ALİ VELİ",
+        ] {
+            assert!(mask_text(t).contains("[MASKELİ:"), "{t}");
+        }
     }
 }

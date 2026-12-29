@@ -25,14 +25,14 @@ class RedactionTest {
     @Test
     fun `email iban and phone are masked`() {
         val m = Redaction.mask("a.b@example.com TR330006100519786457841323 532 123 45 67")
-        assertThat(m).contains("[MASKELİ:EPOSTA]")
+        assertThat(m).contains("[MASKELİ:EPOSTA-")
         assertThat(m).contains("[MASKELİ:IBAN]")
-        assertThat(m).contains("[MASKELİ:TELEFON]")
+        assertThat(m).contains("[MASKELİ:TELEFON-")
     }
 
     @Test
     fun `phone with country code is masked`() {
-        assertThat(Redaction.mask("Ara: +90 532 123 45 67")).isEqualTo("Ara: [MASKELİ:TELEFON]")
+        assertThat(Redaction.mask("Ara: +90 532 123 45 67")).matches("Ara: \\[MASKELİ:TELEFON-\\d+]")
     }
 
     @Test
@@ -70,12 +70,37 @@ class RedactionTest {
     fun `report lists found kinds`() {
         val (masked, kinds) = Redaction.maskWithReport("Mail: a@b.co, TCKN 10000000146")
         assertThat(kinds).containsExactly("email", "tckn")
-        assertThat(masked).isEqualTo("Mail: [MASKELİ:EPOSTA], TCKN [MASKELİ:TCKN]")
+        assertThat(masked).matches("Mail: \\[MASKELİ:EPOSTA-\\d+], TCKN \\[MASKELİ:TCKN]")
     }
 
     @Test
     fun `plain text is untouched`() {
         val text = "Alarmı yarın sabah 7'ye kur ve Wi-Fi'yi aç."
         assertThat(Redaction.mask(text)).isEqualTo(text)
+    }
+
+    @Test
+    fun `landline, address, labelled name and spaced tckn are masked`() {
+        for (t in listOf("0212 555 11 22", "(0312) 555 11 22", "+90 232 555 11 22", "02125551122", "0 532 123 45 67", "532 123 45 67")) {
+            assertThat(Redaction.mask("Tel $t.")).matches("Tel \\[MASKELİ:TELEFON-\\d+]\\.")
+        }
+        for (t in listOf("Lale Mah. Karanfil Sokak No: 12 Daire 3", "Gül Caddesi No 5/7", "LALE MAHALLESİ 14. SOKAK NO:3", "Çınar Sokağı No: 9")) {
+            assertThat(Redaction.mask("Adres: $t")).matches("Adres: \\[MASKELİ:ADRES-\\d+]")
+        }
+        assertThat(Redaction.mask("Ad Soyad: Ayşe Yılmaz")).matches("Ad Soyad: \\[MASKELİ:AD-\\d+]")
+        assertThat(Redaction.mask("Sayın Ali Veli, hoş geldiniz")).matches("Sayın \\[MASKELİ:AD-\\d+], hoş geldiniz")
+        assertThat(Redaction.mask("100 000 001 46")).isEqualTo("[MASKELİ:TCKN]")
+        for (t in listOf("Toplantı 3. katta, no 5", "Sipariş 0212 no", "Kargo 12345678901234567890", "Sayın müşterimiz")) {
+            assertThat(Redaction.mask(t)).isEqualTo(t)
+        }
+    }
+
+    @Test
+    fun `only personal tags are put back, never id, card or password`() {
+        val masked = Redaction.mask("Tel 0532 123 45 67, TCKN 10000000146")
+        val tag = Regex("\\[MASKELİ:TELEFON-\\d+]").find(masked)!!.value
+        assertThat(Redaction.restore("Numaram $tag")).isEqualTo("Numaram 0532 123 45 67")
+        assertThat(Redaction.restore(masked)).contains("[MASKELİ:TCKN]")
+        assertThat(Redaction.restore("[MASKELİ:TELEFON-99999]")).isEqualTo("[MASKELİ:TELEFON-99999]")
     }
 }

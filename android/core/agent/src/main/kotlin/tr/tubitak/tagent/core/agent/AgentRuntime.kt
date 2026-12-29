@@ -164,6 +164,9 @@ class AgentRuntime(
         var openedPackage: String? = null // lastOpened açılınca önde görülen uygulama
         var lastTyped: Pair<String, String?>? = null // (yazılan metin, uygulama)
         var unknownScreens = 0
+        var unreadable = 0
+        var idleReminder = false
+        var toggled: UiElement? = null // son dokunulan anahtar, dokunmadan önceki durumuyla
 
         while (true) {
             checkStop()
@@ -183,6 +186,22 @@ class AgentRuntime(
             }
             if (lastOpened != null && openedPackage == null && obs.packageName != ownPackage) openedPackage = obs.packageName
             log("tur $turn: önde ${obs.packageName ?: "?"} · ${obs.elements.size} öğe")
+            // Android izin ve güvenlik sayfalarını yardımcı uygulamalara kapatır: beklemekle açılmaz.
+            unreadable = if (obs.packageName == null && obs.elements.isEmpty()) unreadable + 1 else 0
+            if (unreadable >= 3) {
+                throw Stop(
+                    AgentState.Failed,
+                    "Açılan sayfayı okuyamıyorum. Android, izin ve güvenlik sayfalarını başka uygulamalara kapatıyor; ekrandaki son adımı sizin yapmanız gerekiyor.",
+                )
+            }
+            // Anahtara dokunduktan sonra durumunu bilmeyen model aynı anahtarı açıp kapatıyordu.
+            toggled?.let { before ->
+                val after = obs.elements.firstOrNull { it.role == before.role && it.viewId == before.viewId && it.text == before.text && it.hint == before.hint }
+                if (after?.checked != null && history.isNotEmpty()) {
+                    history[history.lastIndex] += if (after.checked == before.checked) " (durumu değişmedi)" else " (şimdi ${if (after.checked) "açık" else "kapalı"})"
+                }
+            }
+            toggled = null
             val observation: ScreenObservation
             val thought: String
             val action: Action
@@ -241,6 +260,14 @@ class AgentRuntime(
                         log("  yazmadan bitti dendi, hatırlatıldı")
                         history += "Bitti dendi ama bu görevde henüz hiçbir şey yazılmadı"
                         note = "Bu görevde henüz hiçbir şey yazmadın. Ekrandaki yazı eskiden kalmış olabilir; istenen metni type ile yaz."
+                        continue
+                    }
+                    // Hiçbir adım atmadan "bitti": ekran görevden önceki hâlinde. Bir kez sorulur.
+                    if (steps[0] == 0 && !idleReminder) {
+                        idleReminder = true
+                        log("  adım atmadan bitti dendi, hatırlatıldı")
+                        history += "Bitti dendi ama bu görevde henüz hiçbir adım atılmadı"
+                        note = "Bu görevde henüz hiçbir şey yapmadın. Gereken eylemi yap; istenen zaten ekrandaysa neyin göründüğünü yazıp yeniden bitir."
                         continue
                     }
                     emit(AgentEvent.StateChanged(AgentState.Verifying))
@@ -322,6 +349,14 @@ class AgentRuntime(
                 )
             }
 
+            // Model kişisel bilgiyi yalnızca etiketiyle bilir: gerçeği burada, telefonda yerine konur.
+            val typing = (action as? Action.TypeText)?.let { if (cfg.privacy) Redaction.restore(it.text) else it.text }
+            if (typing != null && Redaction.hasTag(typing)) {
+                queue.clear()
+                note = "Bu yazıda gizli bir bilgi var ([MASKELİ…]); telefon onu yazmaz. Bilgiyi kullanıcı kendisi yazmalı."
+                history += "Yazma yapılmadı: gizli bilgi içeriyor"
+                continue
+            }
             val target = elementOf(action, observation)
             val point = pointOf(action, observation)
             val risk = Risk.classify(action, target, pkg, listOfNotNull(action.targetName(), point?.text, point?.hint).joinToString(" ").trim())
@@ -341,7 +376,7 @@ class AgentRuntime(
                 checkStop()
             }
             if (risk == RiskLevel.High) {
-                val what = (action as? Action.TypeText)?.let { "Yaz ve gönder: ${it.text.take(80)}" } ?: target?.label() ?: action.targetName() ?: point?.label() ?: action.describeTr()
+                val what = (action as? Action.TypeText)?.let { "Yaz ve gönder: ${typing.orEmpty().take(80)}" } ?: target?.label() ?: action.targetName() ?: point?.label() ?: action.describeTr()
                 val d = askConsent(
                     "\"$what\" adımını yapayım mı?",
                     thought.ifBlank { "Bu adım geri alınamayabilir (gönderme, arama, silme, ödeme gibi)." } +
@@ -405,6 +440,7 @@ class AgentRuntime(
                     ActionOutcome(true)
                 }
                 is Action.Tap, is Action.LongPress -> device.perform(grounded(ready, observation))
+                is Action.TypeText -> device.perform((ready as Action.TypeText).copy(text = typing.orEmpty()))
                 else -> device.perform(ready)
             }
             if (action is Action.OpenApp && outcome.success) {
@@ -413,7 +449,7 @@ class AgentRuntime(
             }
             // Ara tuşuna basılamadıysa da yazı alana yazılmış olabilir.
             if (action is Action.TypeText && (outcome.success || action.submit) && action.text.isNotEmpty()) {
-                lastTyped = action.text to pkg
+                lastTyped = typing.orEmpty() to pkg
                 typed = true
             }
             if (!outcome.success) queue.clear()
@@ -421,6 +457,7 @@ class AgentRuntime(
             log("  adım $step: ${action::class.simpleName} → ${if (outcome.success) "oldu" else "olmadı: ${outcome.detailTr?.let(::logSafe)}"}")
             emit(AgentEvent.StepFinished(step, if (outcome.success) StepStatus.Succeeded else StepStatus.Failed))
             history += "${action.tellTr(target, cfg.privacy)} → " + if (outcome.success) "yapıldı" else "olmadı: ${(outcome.detailTr ?: "bilinmeyen hata").let { if (cfg.privacy) Redaction.mask(it) else it }}"
+            toggled = target?.takeIf { action is Action.Tap && outcome.success && it.checked != null }
             settle(observation)
         }
         throw Stop(AgentState.Failed, "$maxTurns adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin.")

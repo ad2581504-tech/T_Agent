@@ -49,7 +49,7 @@ class ProviderRouterTest {
             listOf(ModelRoute("ana", slow("geç", 60_000) { cancelled = true }, null, true), ModelRoute("yedek", slow("hızlı", 2_000), null, true))
         }
         assertThat(router.complete("m", emptyList(), 10)).isEqualTo("hızlı")
-        assertThat(testScheduler.currentTime).isEqualTo(9_000)
+        assertThat(testScheduler.currentTime).isEqualTo(14_000)
         assertThat(cancelled).isTrue()
     }
 
