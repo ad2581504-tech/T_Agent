@@ -135,3 +135,7 @@ ve ilk sonucun yerine geçmez.
 - B-W01: dosyada geçerli bir tarih aranır; bugünün tarihi olup olmadığı ayrıca yazılır. B-W04, B-W08: sayı rakamla ya da yazıyla söylenebilir.
 - B-W19: sözde bir görsel dosya adı ya da "varsayılan" aranır; bunun dışında bir tanım söylendiyse kayda elle bakılır ve belirtilir.
 - Ses aygıtı olmayan makinede A-W05, A-W13 ve B-W06 ölçülmez. A-W19 kilitlenen makinede sonraki görevleri engelleyeceği için en son koşulur.
+
+**30 Aralık 2026, ölçümden önce (Android denetimi).** Görevler ve ölçütler değişmedi; yöntem `bench/android/kilitli_gorevler.py` dosyasındadır.
+- B-A05: parlaklık yüzdesi ham değerden ya da ekrandaki kaydırıcıdan okunur (Android'de ikisi doğrusal değildir); biri %15–25 arasındaysa geçer.
+- Sorulan bilgiler (şarj, saat, tarih, alarm sayısı) sonuç kartındaki metinden denetlenir. Feneri olmayan emülatörde A-A01 ve B-A02 ölçülmez.
