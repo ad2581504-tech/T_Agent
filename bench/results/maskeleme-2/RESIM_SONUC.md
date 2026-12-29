@@ -31,3 +31,24 @@ Koşu 52619165186, ham kayıt `resim-2/`. T.C. kimlik no, IBAN, kart, e-posta, s
 Koşu 52621725585, ham kayıt `resim-3/`. Yedi tür **80/80**, cep "0 (5XX)" **79/80**, adres **75/80** (%93,8). Yanlış alarm 0/160.
 
 **Adres ve bir cep yazılışı tutmadı.** Beş adresin hepsinde ilk sözcük "İstiklal", küçük harfle "istiklal" okunduğu için açık kaldı. Bir telefonun sonundaki "11" ayrı satır sanıldı ve kalan sekiz rakam numara sayılmadı.
+
+# Dördüncü ve son ölçüm (30 Aralık 2026, yeni 80 kare)
+Koşu 52623832155, ham kayıt `resim-4/`. Sekiz tür **80/80** (adres ve cep "0 (5XX)" dahil), e-posta **77/80** (%96,3). Yanlış alarm 0/160. Okuma süresi kare başına ortanca 164 ms.
+
+**E-posta tutmadı.** Üç satırı Windows'un yazı tanıması hiç okumadı (ikisi 16 punto Segoe UI, biri 20 punto Times), bu yüzden kural da çalışamadı. Kural tarafında açık kalan değer yoktur.
+
+# Dört ölçüm birlikte
+| Tür | 1. | 2. | 3. | 4. (adaydaki kod) |
+|---|---|---|---|---|
+| T.C. kimlik no | 80 | 80 | 80 | 80 |
+| Etiketli ad soyad | 71 | 80 | 80 | 80 |
+| E-posta | 66 | 80 | 80 | **77** |
+| Kart | 32 | 80 | 80 | 80 |
+| Adres | 31 | 76 | 75 | 80 |
+| IBAN | 22 | 80 | 80 | 80 |
+| Cep, 05XX … | 18 | 80 | 80 | 80 |
+| Sabit telefon | 14 | 80 | 80 | 80 |
+| Cep, 0 (5XX) … | 0 | 80 | 79 | 80 |
+| Yanlış alarm (160 değerde) | 3 | 1 | 0 | 0 |
+
+Her sayı 80 değerdendir. "Her türde en az %99" kuralı **dört ölçümün hiçbirinde bütünüyle tutmadı**. Dördüncü ölçümde toplam 717/720 (%99,6); toplam için önceden kural yazılmamıştı. Yazı tanıma bir satırı hiç görmezse o satır gizlenemez: resimde maskeleme zararı azaltır, eksiksiz koruma sağlamaz.
