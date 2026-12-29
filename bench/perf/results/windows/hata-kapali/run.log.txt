@@ -1,0 +1,80 @@
+[1/30] np-01 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[2/30] np-03 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 20 sn, 9911 token
+[3/30] np-04 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 37 sn, 10636 token
+[4/30] np-05 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 76 sn, 22732 token
+[5/30] np-06 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 26 sn, 16919 token
+[6/30] fs-01 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 118 sn, 29422 token
+[7/30] fs-02 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 104 sn, 30059 token
+[8/30] fs-05 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 130 sn, 31315 token
+[9/30] set-02 (mimo-v2.6-pro, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 23 sn, 11046 token
+[10/30] web-03 (mimo-v2.6-pro, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 69 sn, 23429 token
+[11/30] np-01 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[12/30] np-03 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 2 tur, 34 sn, 16510 token
+[13/30] np-04 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 19 sn, 10612 token
+[14/30] np-05 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 115 sn, 22931 token
+[15/30] np-06 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 3 tur, 45 sn, 23174 token
+[16/30] fs-01 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 37 sn, 11103 token
+[17/30] fs-02 (mimo-v2.6-pro, deneme 2)
+[2m2026-12-19T10:48:28.347340Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m kill switch tetiklendi [3msource[0m[2m=[0m"bench-timeout"
+[2m2026-12-19T10:48:28.347378Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m kill switch etkin — girdi enjeksiyonu kapatıldı
+  BAŞARISIZ | ajan: Timeout | 12 tur, 240 sn, 83368 token
+[18/30] fs-05 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 5 tur, 141 sn, 43617 token
+[19/30] set-02 (mimo-v2.6-pro, deneme 2)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 29 sn, 11104 token
+[20/30] web-03 (mimo-v2.6-pro, deneme 2)
+  BAŞARILI | ajan: Completed | 4 tur, 91 sn, 29416 token
+[21/30] np-01 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 1 sn, 0 token
+[22/30] np-03 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 39 sn, 16512 token
+[23/30] np-04 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 31 sn, 16418 token
+[24/30] np-05 (mimo-v2.6-pro, deneme 3)
+[2m2026-12-19T10:58:45.082444Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m kill switch tetiklendi [3msource[0m[2m=[0m"bench-timeout"
+[2m2026-12-19T10:58:45.082482Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m kill switch etkin — girdi enjeksiyonu kapatıldı
+  BAŞARILI | ajan: Timeout | 11 tur, 240 sn, 72491 token
+[25/30] np-06 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 48 sn, 16842 token
+[26/30] fs-01 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 38 sn, 17239 token
+[27/30] fs-02 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 37 sn, 17806 token
+[28/30] fs-05 (mimo-v2.6-pro, deneme 3)
+[2m2026-12-19T11:01:41.779667Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m plan çözümlenemedi, yeniden deneniyor: plan JSON çözümlenemedi: plan şemasına uyan nesne yok; ham: {"thought":"Dosya Gezgini'nde TR-WinBench klasörü açık; sağ tık menüsü kapanmış. 'yeni' adlı metin belgesi seçili. Önce onu 'alisveris' olarak yeniden adlandırıp içine metni yazacağım; ancak 'yeni' dosyası zaten var olan bir dosya olabilir, bu yüzden önce yeni bir metin belgesi oluşturmak için boş alana sağ tık yapıp Yeni > Metin Belgesi'ni deneyeceğim. Alternatif olarak mevcut 'yeni' dosyasını ko…
+[2m2026-12-19T11:05:12.278680Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m kill switch tetiklendi [3msource[0m[2m=[0m"bench-timeout"
+[2m2026-12-19T11:05:12.278716Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m kill switch etkin — girdi enjeksiyonu kapatıldı
+  BAŞARISIZ | ajan: Timeout | 10 tur, 240 sn, 74693 token
+[29/30] set-02 (mimo-v2.6-pro, deneme 3)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 26 sn, 11205 token
+[30/30] web-03 (mimo-v2.6-pro, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 24 sn, 11323 token
+fs-01: medyan 38.0 sn (36.9-118.3), başarı 3/3
+fs-02: medyan 103.5 sn (36.5-240.1), başarı 2/3
+fs-05: medyan 141.3 sn (129.8-240.0), başarı 2/3
+np-01: medyan 1.4 sn (1.4-1.5), başarı 3/3
+np-03: medyan 33.9 sn (20.0-39.2), başarı 3/3
+np-04: medyan 31.4 sn (19.0-36.8), başarı 3/3
+np-05: medyan 115.0 sn (76.1-240.1), başarı 3/3
+np-06: medyan 45.1 sn (25.7-48.4), başarı 3/3
+set-02: medyan 25.6 sn (22.6-28.9), başarı 0/3
+web-03: medyan 68.8 sn (23.7-90.8), başarı 3/3
+Toplam medyan 604.1 sn, başarı 25/30; aşamalar (ms): {"action": 28138.9051, "capture": 110.3308, "encode": 4375.2941, "grounding": 1.2244999999999997, "guard": 11.984, "model": 389762.36809999996, "model_first_token": 102034.85759999999, "parse": 27622.057299999997, "redact": 0.132, "verify": 81646.5387, "wait": 32125.577399999995}
+
+30 görev: başarı 25/30 (%83), yanlış başarı 3. Rapor: out\summary.md
