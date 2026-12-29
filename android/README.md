@@ -1,6 +1,6 @@
 # T-Agent Android
 
-T-Agent bilgisayar kullanıcısı ajanının Android sürümü (Kotlin + Jetpack Compose + Gradle).
+Yaşlılar için Türkçe komutla çalışan yapay zekâ asistanı T-Agent'ın Android sürümü (Kotlin + Jetpack Compose + Gradle).
 TÜBİTAK 2204-A araştırma prototipidir; Google Play dışında APK olarak dağıtılır.
 Plan ve gerekçeler: proje planı belgesi (Android geçiş planı).
 

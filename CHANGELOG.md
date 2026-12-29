@@ -1,7 +1,7 @@
 # Değişiklik Günlüğü
 
-TÜBİTAK Bilgisayar Kullanıcısı Ajanı için belirgin değişiklikler bu dosyada
-dokümante edilir.
+T-Agent (Yaşlılar İçin Türkçe Komutla Çalışan Yapay Zekâ Asistanı) için belirgin
+değişiklikler bu dosyada dokümante edilir.
 
 ## [Windows 0.12.1] - 2026-12-23
 

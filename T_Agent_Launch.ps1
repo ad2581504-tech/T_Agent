@@ -1,5 +1,5 @@
 ﻿<# 
-T_Agent Launcher - TÜBİTAK Bilgisayar Kullanıcısı Ajanı
+T-Agent başlatıcı
 Bu script uygulamayı doğru ortam değişkenleriyle başlatır.
 #>
 
