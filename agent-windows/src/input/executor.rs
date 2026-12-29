@@ -92,6 +92,9 @@ pub struct WindowsExecutor {
     /// Alanda görüldüğü doğrulanan son yazı (aynısını ikinci kez yazmamak için).
     /// `true`: ardından tıklama ya da tuş geldi; aynı gruptaki art arda yazı yinelemedir.
     last_typed: Mutex<Option<(String, bool)>>,
+    /// Kullanıcının kendi cümlesi: listede olmayan uygulama yalnızca burada
+    /// adı geçiyorsa açılır.
+    goal: Mutex<String>,
 }
 
 impl WindowsExecutor {
@@ -102,6 +105,7 @@ impl WindowsExecutor {
             last_click: Mutex::new(None),
             last_external: Mutex::new(None),
             last_typed: Mutex::new(None),
+            goal: Mutex::new(String::new()),
         }
     }
 
@@ -220,12 +224,30 @@ impl WindowsExecutor {
     /// Metni karakter karakter gönderir; satır sonu Enter, sekme Tab olur.
     async fn send_text(&self, text: &str, gap_ms: u64) -> Result<()> {
         let mut responsive = true;
+        // Uygulama ilk harfte ve Enter'dan sonra 1-2 sn takılabiliyor; o sırada
+        // biriken harfler bozulur. Bu tuşların alanda görünmesi beklenir.
+        let (mut echo, mut line_start) = (true, true);
         for c in text.replace("\r\n", "\n").chars() {
             self.check_kill()?;
+            let enter = matches!(c, '\n' | '\r');
+            let before = (echo && c != '\t' && (line_start || enter))
+                .then(field_text)
+                .flatten();
             match c {
                 '\n' | '\r' => self.press_vk(vk::RETURN).await?,
                 '\t' => self.press_vk(vk::TAB).await?,
                 _ => type_char(c)?,
+            }
+            line_start = enter;
+            if before.is_some() {
+                // Tek satırlık kutuda Enter metni değiştirmez; orada kısa beklenir.
+                let limit = Duration::from_millis(if enter { 500 } else { 2_500 });
+                let start = std::time::Instant::now();
+                while field_text() == before && start.elapsed() < limit {
+                    self.check_kill()?;
+                    tokio::time::sleep(Duration::from_millis(15)).await;
+                }
+                echo = enter || start.elapsed() < limit;
             }
             // tokio saati Windows'ta ~15 ms'ye yuvarlanır; kısa aralık için std.
             let gap = Duration::from_millis(gap_ms);
@@ -454,25 +476,22 @@ impl Drop for ClickThrough {
     }
 }
 
+/// Noktadaki üst düzey pencere. Yüzen kutu yok sayılır: ekran görüntüsünde
+/// görünmez ve tık onun altına gider, yazı da altındaki pencereye gitmeli.
+fn window_under(x: i32, y: i32) -> HWND {
+    let _through = ClickThrough::own_window_at(x, y);
+    unsafe { GetAncestor(WindowFromPoint(POINT { x, y }), GA_ROOT) }
+}
+
 /// Tıklanan noktadaki üst düzey pencere ön planda değilse ön plana alır.
 /// Dönen metin geçmişe yazılır (boşsa sorun yok). Öne başka bir uygulama
 /// geçtiyse ve pencere geri alınamıyorsa `Err`: tuşlar oraya giderdi.
 fn ensure_foreground_at(x: i32, y: i32) -> std::result::Result<Option<String>, String> {
     unsafe {
-        let target = WindowFromPoint(POINT { x, y });
-        if target.is_invalid() {
-            return Ok(None);
-        }
-        let root = GetAncestor(target, GA_ROOT);
+        let root = window_under(x, y);
         let fg = GetForegroundWindow();
         // Görev çubuğundan açılan uygulama öndedir; çubuğa yazılmaz.
-        if root.is_invalid()
-            || root == fg
-            || matches!(
-                uia::window_class(root).as_str(),
-                "Shell_TrayWnd" | "Shell_SecondaryTrayWnd"
-            )
-        {
+        if root.is_invalid() || root == fg || uia::window_class(root).contains("TrayWnd") {
             return Ok(None);
         }
         if uia::bring_to_front(root) {
@@ -498,6 +517,12 @@ tuş gönderilmedi. Önce ekrana bak"
             )
         }
     }
+}
+
+/// Odaktaki alanın metni; okunamıyorsa ya da okuması uzun sürecek kadar
+/// büyükse `None`.
+fn field_text() -> Option<String> {
+    uia::focused_info()?.text.filter(|t| t.len() < 20_000)
 }
 
 /// Öndeki pencere elindeki tuşu işleyene dek bekler (en çok 600 ms). Meşgul
@@ -549,8 +574,8 @@ fn edits_text(keys: &[String]) -> bool {
     )
 }
 
-/// Noktada `window` yerine başka bir pencere mi duruyor?
-fn covered(window: isize, app: u32, x: f64, y: f64) -> bool {
+/// Noktada `window` yerine duran başka pencere.
+fn covered(window: isize, app: u32, x: f64, y: f64) -> Option<HWND> {
     let target = HWND(window as *mut core::ffi::c_void);
     unsafe {
         let pid = |h| {
@@ -558,11 +583,7 @@ fn covered(window: isize, app: u32, x: f64, y: f64) -> bool {
             GetWindowThreadProcessId(h, Some(&mut pid));
             pid
         };
-        let point = POINT {
-            x: x.round() as i32,
-            y: y.round() as i32,
-        };
-        let front = GetAncestor(WindowFromPoint(point), GA_ROOT);
+        let front = window_under(x.round() as i32, y.round() as i32);
         // Aynı sürecin öndeki penceresi çoğu kez menü ya da iletişim kutusudur;
         // mağaza uygulamaları ile klasörler ise tek süreçte ayrı pencerelerdir.
         let separate = matches!(
@@ -572,13 +593,18 @@ fn covered(window: isize, app: u32, x: f64, y: f64) -> bool {
         // Başlık çubuğu olmayan pencere açılır liste, menü ya da ipucudur ve
         // çoğu kez öğenin kendisini taşır; öne alma onu kapatırdı.
         let captioned = GetWindowLongPtrW(front, GWL_STYLE) as u32 & WS_CAPTION.0 == WS_CAPTION.0;
-        // Kendi kutumuz tıklama anında geçirgendir.
-        !front.is_invalid()
+        let covers = !front.is_invalid()
             && front != target
             && captioned
             && pid(front) != std::process::id()
-            && (separate || ![pid(target), app].contains(&pid(front)))
+            && (separate || ![pid(target), app].contains(&pid(front)));
+        covers.then_some(front)
     }
+}
+
+fn on_taskbar(x: f64, y: f64) -> bool {
+    let root = window_under(x.round() as i32, y.round() as i32);
+    uia::window_class(root).contains("TrayWnd")
 }
 
 /// Tıklanacak öğe başka uygulamanın penceresi altındaysa penceresini öne alır;
@@ -592,19 +618,35 @@ async fn raise_covered(
     let Some((window, app)) = id.and_then(|id| uia::element_window(id, x, y)) else {
         return Ok("");
     };
-    if !covered(window, app, x, y) {
+    if covered(window, app, x, y).is_none() {
         return Ok("");
     }
-    uia::bring_to_front(HWND(window as *mut core::ffi::c_void));
-    tokio::time::sleep(Duration::from_millis(150)).await;
-    if covered(window, app, x, y) {
-        return Err(
-            "öğe başka bir pencerenin altında ve penceresi öne alınamadı; tıklanmadı. \
-Önce o pencereye geç"
-                .into(),
-        );
+    // HWND bekleme sınırını geçemez (`Send` değil).
+    let target = || HWND(window as *mut core::ffi::c_void);
+    uia::bring_to_front(target());
+    // Simge durumundan dönen pencere canlandırma bitince yerine gelir.
+    for _ in 0..6 {
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        if covered(window, app, x, y).is_none() {
+            return Ok(" (arkadaki penceresi öne alındı)");
+        }
     }
-    Ok(" (arkadaki penceresi öne alındı)")
+    let Some(front) = covered(window, app, x, y) else {
+        return Ok("");
+    };
+    let front = uia::process_of(front);
+    // Masaüstü öne alınamaz; simgesi ancak pencereler çekilince tıklanır.
+    Err(if uia::is_desktop(target()) {
+        format!(
+            "öğe masaüstünde ve {front} penceresinin altında; tıklanmadı. Masaüstündeki \
+bir şey gerekiyorsa önce win+d, yoksa öndeki {front} penceresinin öğesini seç"
+        )
+    } else {
+        format!(
+            "öğe {front} penceresinin altında ve kendi penceresi öne alınamadı; tıklanmadı. \
+Önce o pencereye geç ya da öndeki pencerenin öğesini seç"
+        )
+    })
 }
 
 fn done(detail: impl Into<String>) -> ActionOutcome {
@@ -825,15 +867,14 @@ impl ActionExecutor for WindowsExecutor {
     }
 
     fn focused(&self) -> Option<ScreenElement> {
-        // Tuş basılırken odak T-Agent'tan geri alınacak; risk denetimi de
-        // o pencerenin öğesini görmeli. Alınamadıysa odak bilinmiyor sayılır.
-        if self.keep_focus_off_self(true) {
-            std::thread::sleep(Duration::from_millis(80));
-            if self.keep_focus_off_self(false) {
-                return None;
-            }
-        }
-        uia::focused_element()
+        self.focus_target().then(uia::focused_element).flatten()
+    }
+
+    fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
+        // Kullanıcı onay verince öne T-Agent geçmiş olabilir.
+        self.focus_target()
+            .then(crate::explorer::selected_files)
+            .flatten()
     }
 
     async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
@@ -865,15 +906,25 @@ impl ActionExecutor for WindowsExecutor {
             Action::Done { summary } => Ok(done(summary.clone())),
             Action::OpenApp { app } => {
                 // Hedef her zaman izin listesinden gelir; model yol/komut veremez.
-                let Some(target) = agent_core::apps::resolve(app) else {
-                    return Ok(ActionOutcome {
-                        success: false,
-                        detail: format!(
-                            "'{app}' izin listesinde yok; bilinen anahtarlar: {}. \
-                             Başlat menüsünden açmayı deneyin.",
-                            agent_core::apps::known_keys()
-                        ),
-                    });
+                // Listede yoksa yalnızca kullanıcının adını söylediği kurulu uygulama.
+                let target = match agent_core::apps::resolve(app) {
+                    Some(t) => t,
+                    None => {
+                        let goal = self.goal.lock().map(|g| g.clone()).unwrap_or_default();
+                        let windir = std::env::var("SystemRoot").unwrap_or_default();
+                        match agent_core::apps::installed(app, &goal, &shortcuts(app), &windir) {
+                            Ok(t) => t,
+                            Err(why) => {
+                                return Ok(ActionOutcome {
+                                    success: false,
+                                    detail: format!(
+                                        "'{app}' açılmadı: {why}. Bilinen anahtarlar: {}",
+                                        agent_core::apps::known_keys()
+                                    ),
+                                })
+                            }
+                        }
+                    }
                 };
                 // Açık kalan Başlat menüsü/arama, açılan pencerenin önünde kalıp
                 // yazıyı kendine alır.
@@ -1058,7 +1109,20 @@ impl ActionExecutor for WindowsExecutor {
                     }
                 };
                 self.animate_to(*x, *y).await?;
+                let front = uia::foreground_handle();
+                let taskbar = on_taskbar(*x, *y);
                 self.click(*button).await?;
+                let mut raised = raised.to_string();
+                if taskbar && matches!(button, MouseButton::Left) {
+                    // Zaten önde olan uygulamanın simgesine tık onu küçültür.
+                    tokio::time::sleep(Duration::from_millis(350)).await;
+                    if uia::restore_if_minimized(front) {
+                        raised.push_str(
+                            "; uygulama zaten öndeydi, tık onu küçülttü ve pencere geri açıldı. \
+Simgesine yeniden tıklama",
+                        );
+                    }
+                }
                 self.set_last_click(matches!(button, MouseButton::Left).then_some((*x, *y)));
                 let label = match button {
                     MouseButton::Left => "sol",
@@ -1070,6 +1134,16 @@ impl ActionExecutor for WindowsExecutor {
                 )))
             }
             Action::DoubleClick { x, y, element_id } => {
+                // Görev çubuğunda ikinci tık, açılan pencereyi küçültürdü.
+                if on_taskbar(*x, *y) {
+                    let once = Action::Click {
+                        x: *x,
+                        y: *y,
+                        button: MouseButton::Left,
+                        element_id: element_id.clone(),
+                    };
+                    return self.execute(&once).await;
+                }
                 let raised = match raise_covered(element_id.as_deref(), *x, *y).await {
                     Ok(note) => note,
                     Err(detail) => {
@@ -1322,7 +1396,8 @@ uygulamalara da yazılamaz){extra}"
                     ))),
                     TypeCheck::Unknown => Ok(done(format!(
                         "{count} karakter gönderildi; UYARI: odaktaki öğe ({label}) metin \
-içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et{extra}"
+içeriği okunamadığı için {}, ekrandan kontrol et{extra}",
+                        agent_core::dive::TEXT_UNREAD
                     ))),
                 }
             }
@@ -1408,7 +1483,10 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
         }
     }
 
-    fn new_request(&self) {
+    fn new_request(&self, goal: &str) {
+        if let Ok(mut g) = self.goal.lock() {
+            *g = goal.to_string();
+        }
         if let Ok(mut l) = self.last_typed.lock() {
             *l = None;
         }
@@ -1429,6 +1507,16 @@ içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
 }
 
 impl WindowsExecutor {
+    /// Tuş basılırken odak T-Agent'tan geri alınacak; risk ve silme denetimi
+    /// de o pencereyi görmeli. Odak alınamadıysa `false`.
+    fn focus_target(&self) -> bool {
+        if !self.keep_focus_off_self(true) {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(80));
+        !self.keep_focus_off_self(false)
+    }
+
     /// Ön plandaki pencere T-Agent'ın kendisiyse (ana pencere ya da yüzen
     /// kutu) ve klavye eylemi geliyorsa odağı ajanın son çalıştığı pencereye
     /// geri verir; değilse o pencereyi hatırlar. Öndeki pencere T-Agent
@@ -1505,6 +1593,61 @@ fn user_roots() -> agent_core::files::Roots {
         .into_iter()
         .filter_map(|(names, id)| known_folder(id).map(|p| (names, p)))
         .collect(),
+    }
+}
+
+/// Başlat menüsünde adı `app` olan kısayollar: (ad, hedef, parametre).
+fn shortcuts(app: &str) -> Vec<(String, String, String)> {
+    use windows::Win32::UI::Shell::{FOLDERID_CommonPrograms, FOLDERID_Programs};
+    let mut dirs: Vec<_> = [&FOLDERID_Programs, &FOLDERID_CommonPrograms]
+        .into_iter()
+        .filter_map(known_folder)
+        .collect();
+    let mut out = Vec::new();
+    while let Some(dir) = dirs.pop() {
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            let path = entry.path();
+            // Bağlantı (junction) izlenmez: döngüye girmesin.
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                dirs.push(path);
+            } else if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("lnk"))
+            {
+                let name = path.file_stem().unwrap_or_default().to_string_lossy();
+                if agent_core::apps::same_app(&name, app) {
+                    if let Ok((target, args)) = read_shortcut(&path) {
+                        out.push((name.into_owned(), target, args));
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Kısayolun gösterdiği program ve parametresi (çalıştırılmadan okunur).
+fn read_shortcut(path: &std::path::Path) -> windows::core::Result<(String, String)> {
+    use windows::core::{Interface, HSTRING};
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, IPersistFile, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+        STGM_READ,
+    };
+    use windows::Win32::UI::Shell::{IShellLinkW, ShellLink};
+    // SAFETY: arabellekler çağrı boyunca geçerli; COM bu iş parçacığında açık.
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
+        link.cast::<IPersistFile>()?
+            .Load(&HSTRING::from(path), STGM_READ)?;
+        let (mut target, mut args) = ([0u16; 1024], [0u16; 1024]);
+        link.GetPath(&mut target, std::ptr::null_mut(), 0)?;
+        link.GetArguments(&mut args)?;
+        let text = |b: &[u16]| {
+            let end = b.iter().position(|c| *c == 0).unwrap_or(b.len());
+            String::from_utf16_lossy(&b[..end])
+        };
+        Ok((text(&target), text(&args)))
     }
 }
 

@@ -1,0 +1,63 @@
+=== o-01 deneme 1: Masaüstünde "Torunlar" adlı bir klasör oluştur
+model: deepseek-v4.1-flash (2688 token)
+ajan: Torunlar klasörü masaüstünde oluşturuldu
+adım: Klasör oluştur: Torunlar
+  Done: klasör oluşturuldu: C:\Users\runneradmin\Desktop\Torunlar
+=== o-02 deneme 1: Chrome'da "Orkun Işıtmak" diye arat
+adım: www.google.com adresini aç
+  Done: https://www.google.com/search?q=orkun+%C4%B1%C5%9F%C4%B1tmak+diye açıldı
+=== o-03 deneme 1: Chrome'da "tübitak" diye arat ve TÜBİTAK'ın resmî sitesine gir
+model: deepseek-v4.1-flash (2590 token)
+ajan: Chrome açılıyor
+adım: Çift tıkla: #6
+  Done: (38, 348) konumuna çift tıklandı
+model: deepseek-v4.1-flash (2692 token)
+ajan: Tübitak aranıyor
+adım: Tıkla: #18
+  Done: (523, 74) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "tübitak"
+  Done: 7 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (3198 token)
+ajan: TÜBİTAK sitesine giriliyor
+adım: Tıkla: (0.10, 0.36)
+  Done: (193, 389) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2974 token)
+ajan: TÜBİTAK sekmesine geçiliyor
+adım: Tıkla: #105
+  Done: (174, 31) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3054 token)
+ajan: TÜBİTAK resmî sitesi açıldı
+=== o-04 deneme 1: Chrome'da "e-Devlet" diye arat
+adım: www.google.com adresini aç
+  Done: https://www.google.com/search?q=e-devlet+diye açıldı
+=== o-05 deneme 1: Chrome'da "Arnavutköy Belediyesi" diye arat ve resmî sitesini aç
+model: gemma-4-31b (3229 token)
+adım: Uygulamayı aç: chrome
+  Done: Google Chrome açıldı
+model: deepseek-v4.1-flash (2695 token)
+adım: Tıkla: #98
+  Done: (918, 126) konumuna sol tıklandı
+adım: Tıkla: #18
+  Done: (469, 74) konumuna sol tıklandı
+adım: Yaz: "Arnavutköy Belediyesi"
+  Done: 21 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (2974 token)
+adım: Tıkla: (0.12, 0.27)
+  Done: (231, 292) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2707 token)
+adım: Tıkla: #94
+  Done: (174, 31) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2933 token)
+ajan: Arnavutköy Belediyesi resmî sitesi açıldı
+=== o-06 deneme 1: Masaüstündeki "tatil" adlı görseli aç
+model: gemma-4-31b (3228 token)
+adım: Aç: Masaüstü/tatil
+  Done: C:\Users\runneradmin\Desktop\tatil.jpg açıldı
+model: gemma-4-31b (3308 token)
+ajan: Tatil görseli başarıyla açıldı.

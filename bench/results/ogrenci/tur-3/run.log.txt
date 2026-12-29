@@ -1,0 +1,21 @@
+[1/6] o-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 11 sn, 3286 token
+[2/6] o-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 4 sn, 0 token
+[3/6] o-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 36 sn, 12063 token
+[4/6] o-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 1 sn, 0 token
+[5/6] o-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 34 sn, 14091 token
+[6/6] o-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 31 sn, 6598 token
+o-01: medyan 10.5 sn (10.5-10.5), başarı 1/1
+o-02: medyan 3.6 sn (3.6-3.6), başarı 0/1
+o-03: medyan 35.6 sn (35.6-35.6), başarı 1/1
+o-04: medyan 0.7 sn (0.7-0.7), başarı 0/1
+o-05: medyan 34.0 sn (34.0-34.0), başarı 1/1
+o-06: medyan 31.4 sn (31.4-31.4), başarı 1/1
+Toplam medyan 115.8 sn, başarı 4/6; aşamalar (ms): {"action": 16167.728, "capture": 160.1354, "encode": 162.3141, "model": 81115.698, "model_first_token": 70188.0487, "parse": 13469.913200000003, "wait": 3806.0382}
+
+6 görev: başarı 4/6 (%67), yanlış başarı 2. Rapor: out\summary.md
