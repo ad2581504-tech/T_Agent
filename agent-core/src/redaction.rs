@@ -171,7 +171,15 @@ pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
                 "name" => c.get(2),
                 _ => c.get(0),
             };
-            out.extend(m.map(|m| (m.start(), m.end())));
+            // Görüntüde "No: 11 Daire 1", "No: 1 1 Daire I" okunabiliyor: adres satır sonuna dek kapanır.
+            let end = |m: &regex::Match| {
+                if *kind == "address" {
+                    line.len()
+                } else {
+                    m.end()
+                }
+            };
+            out.extend(m.map(|m| (m.start(), end(&m))));
         }
     }
     out
@@ -401,6 +409,10 @@ mod tests {
             (
                 "E-posta: zeynep_kl 49@okul.edu.tr",
                 "zeynep_kl 49@okul.edu.tr",
+            ),
+            (
+                "Kayıt: Çamlık Mah- Çınar Sok- No: 1 1 Daire I",
+                "Çamlık Mah- Çınar Sok- No: 1 1 Daire I",
             ),
             ("Bana ayse.demir@okul.edu.tr yaz", "ayse.demir@okul.edu.tr"),
         ] {

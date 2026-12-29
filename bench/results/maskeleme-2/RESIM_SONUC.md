@@ -20,3 +20,9 @@ Kural: `ON_KAYIT.md` (tür başına en az %99 "tam"). Koşu 52610701518, 80 kare
 - Hiç gizlenmeyen 18 değerin 11’i 16 punto Times yazısındadır (ad 6, e-posta 5).
 
 Bu sonuç, kod düzeltildikten sonra yapılacak yeni tohumlu ölçümün yanında durur; yerine geçilmez.
+
+# İkinci ölçüm (30 Aralık 2026, düzeltilmiş kod, yeni 80 kare)
+Koşu 52619165186, ham kayıt `resim-2/`. T.C. kimlik no, IBAN, kart, e-posta, sabit telefon, iki cep yazılışı ve etiketli ad **80/80**; adres **76/80** (%95; Wilson 87,8-98,0). Yanlış alarm 1/160. Okuma süresi kare başına ortanca 160 ms (GitHub ARM makinesi; büyütmeden önce 40 ms).
+
+**Adres tutmadı, öteki sekiz tür tuttu.** Dört adresin kapı ya da daire numarası açık kaldı ("11", "1 1" ya da "1", "I" okunduğu için).
+80/80 için Wilson alt sınırı %95,4'tür; ölçüm %99'u kanıtlamaz, bu örnekte eksik bulunmadığını gösterir.

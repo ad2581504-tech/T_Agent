@@ -19,3 +19,6 @@
 İlk resim ölçümü tutmadı (`RESIM_SONUC.md`). Kod değişti: sözcükler tek bant hâlinde karartılıyor, kare iki kat büyütülüp okunuyor, rakam yerine okunan O, I ve l sayılıyor, ikiye bölünen e-postanın ilk parçası ve "Ad Soyad"ın ardı karartılıyor. Hatalar, ilk karelerin yeniden okunduğu deneme koşusunda (`resim-kesif/`) görüldü.
 - **Veri:** aynı üretici, yeni tohum 301226, 80 yeni kare; `resim-2/`. Aynı kural (tür başına en az %99, yani en az 80/80), aynı değerlendirici, tek koşu.
 - Karede okuma süresi de yazılır. Sınır: sözcük listeleri, yazı tipleri ve satır düzeni ilk ölçümle aynıdır; değerler yenidir.
+
+## Resim, üçüncü ölçüm (30 Aralık 2026, koşudan önce yazıldı)
+İkinci ölçümde sekiz tür 80/80, adres 76/80 çıktı (kapı ya da daire numarası bölünmüş ya da harf okunmuştu). Kod: resimde bulunan adres satır sonuna dek karartılıyor. Aynı kural, yeni tohum 311226, `resim-3/`. İkinci ölçüm silinmez.
