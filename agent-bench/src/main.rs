@@ -37,6 +37,8 @@ struct Args {
     shots: bool,
     /// Hızlı komutlar (modele sormadan doğrudan çalıştırma) kapalı mı?
     no_fast_path: bool,
+    /// Kayıtlı yol açık mı? Uygulamada açık; ölçümlerde ayrıca istenir.
+    macros: bool,
     /// GoClick-TR model klasörü (verilirse yerel konumlandırıcı açılır).
     local_grounder: Option<PathBuf>,
     /// Görevi T-Agent yerine dış bir ajana yaptıran komut (karşılaştırma için).
@@ -71,6 +73,7 @@ fn parse_args() -> Result<Args, String> {
             "--results" => a.results = Some(PathBuf::from(val()?)),
             "--allow-kill" => a.allow_kill = true,
             "--shots" => a.shots = true,
+            "--macros" => a.macros = true,
             "--local-grounder" => a.local_grounder = Some(PathBuf::from(val()?)),
             "--agent-cmd" => a.agent_cmd = Some(val()?),
             "--before" => a.before = Some(PathBuf::from(val()?)),
@@ -110,6 +113,7 @@ Program sonuna hedef metni ve sonuç JSON'unun yolu eklenir.\n\
 --allow-kill: görev öncesi Not Defteri/Hesap Makinesi gibi uygulamaları kapatır\n\
 (kaydedilmemiş verileriniz kaybolabilir; önce kaydedin).\n\
 --shots: her görevin son ekranını kaydeder (yoksa yalnızca başarısızlarınki).\n\
+--macros: başarılı görevin yolu saklanır, tekrarında önce o yol denenir.\n\
 --fast-path off: basit komutlar da modele sorulur (karşılaştırma için; raporda\n\
 model adının yanında \"hızlı komut kapalı\" yazar)."
     );
@@ -328,7 +332,7 @@ mod windows_run {
         let provider: Arc<dyn Provider> = Arc::new(failover);
 
         let (tx, mut rx) = mpsc::unbounded_channel::<AgentEvent>();
-        let runtime = Arc::new(AgentRuntime::new(RuntimeDeps {
+        let mut runtime = AgentRuntime::new(RuntimeDeps {
             provider: Arc::clone(&provider),
             capture: agent_windows::create_capture().map_err(|e| e.to_string())?,
             parser: agent_windows::create_parser().map_err(|e| e.to_string())?,
@@ -340,7 +344,11 @@ mod windows_run {
             budget: Arc::new(Budget::in_memory()),
             risk: Arc::new(RiskClassifier::new(Vec::new())),
             events: tx,
-        }));
+        });
+        if args.macros {
+            runtime = runtime.with_macros(agent_core::macro_cache::MacroCache::in_memory());
+        }
+        let runtime = Arc::new(runtime);
         // Uygulamanın varsayılan ayarları (EVREN modeli, doğrulama, hızlı komut).
         runtime.set_settings(RuntimeSettings {
             local_grounder: args.local_grounder.is_some(),
