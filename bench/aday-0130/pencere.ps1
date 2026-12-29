@@ -17,7 +17,7 @@ function Sayfa { @([Pn]::Adlar() | Where-Object { $_ -match 'GÖNDERİLDİ|Denem
 switch ($Ne) {
   "temizle" {
     (New-Object -ComObject Shell.Application).Windows() | Where-Object { $_.FullName -match 'explorer\.exe$' } | ForEach-Object { $_.Quit() }
-    Get-Process Notepad -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    Get-Process Notepad, CalculatorApp -EA SilentlyContinue | Stop-Process -Force; Start-Sleep 1
     Remove-Item "$env:LOCALAPPDATA\Packages\Microsoft.WindowsNotepad_8wekyb3d8bbwe\LocalState\*State\*" -Force -EA SilentlyContinue
   }
   { $_ -in "sayfa", "tuval" } {
@@ -30,6 +30,6 @@ switch ($Ne) {
   "gonderildi" { $s = Sayfa; "$($s -join ' ¦ ')"; if (-not ($s -match 'GÖNDERİLDİ')) { exit 1 } }
   # İlk tıklama sayılır: yanlış yere basıp sonra düzeltmek başarı değildir.
   "secildi" { $s = Sayfa; "$($s -join ' ¦ ')"; if (-not ($s -match "^SEÇİLDİ: $([regex]::Escape($Ad))( |$)")) { exit 1 } }
-  "hesap-kapali" { $h = [Pn]::Adlar() -contains "Hesap Makinesi"; "hesap makinesi açık: $h"; if ($h) { exit 1 } }
+  "hesap-kapali" { $a = [Pn]::Adlar(); $h = $a -contains "Hesap Makinesi" -or $a -contains "Calculator"; "hesap makinesi açık: $h"; if ($h) { exit 1 } }
 }
 exit 0

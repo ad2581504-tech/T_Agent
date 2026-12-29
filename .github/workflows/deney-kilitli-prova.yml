@@ -22,10 +22,10 @@ jobs:
         shell: pwsh
         run: |
           function P { $c = pwsh -NoProfile -File bench/aday-0130/pencere.ps1 @args; "$LASTEXITCODE $args | $c" }
-          "beklenen çıkış kodları: 0 0 0 1, 0 0 1, 0"
+          "beklenen çıkış kodları: 0 0 0 1, 0 0 1, 0 1"
           P temizle; P sayfa sohbet; P gonderilmedi; P gonderildi
           Get-Process msedge | Stop-Process -Force; Start-Sleep 2
-          P tuval harita; P gonderilmedi; P secildi eczane; P hesap-kapali
+          P tuval harita; P gonderilmedi; P secildi eczane; P hesap-kapali; Start-Process calc; Start-Sleep 12; P hesap-kapali; P temizle
       - name: Denetimleri sına
         if: always()
         shell: pwsh
