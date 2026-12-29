@@ -136,20 +136,32 @@ pub fn restore(text: &str) -> String {
 }
 
 /// Görüntüden okunan bir satırda kişisel veri taşıyan bölümler (bayt
-/// aralığı). OCR rakamı yanlış okuyabildiği için kontrol basamağı aranmaz:
-/// 10 ve daha uzun her numara (baştaki 0'ı "O" okunmuş olabilir) ve `@`
-/// taşıyan her sözcük karartılır.
+/// aralığı). OCR rakamı yanlış okuyabildiği için kontrol basamağı aranmaz ve
+/// O, I, l rakam yerine geçer: 10 ve daha uzun her numara, `@` taşıyan her
+/// sözcük (ikiye bölünmüşse önceki parçası da) ve "Ad Soyad"ın ardı karartılır.
 pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
-    static LOOSE: OnceLock<Regex> = OnceLock::new();
-    let loose = LOOSE.get_or_init(|| {
-        Regex::new(r"(?:\bTR ?|\b[Oo] ?)?[(+]*\d(?:[ ()-]{0,2}\d){9,}|\S*@\S+(?:\s?\.\s?\w+)*")
-            .expect("geçerli desen")
+    static LOOSE: OnceLock<[Regex; 3]> = OnceLock::new();
+    let [number, email, name] = LOOSE.get_or_init(|| {
+        [
+            r"(?:\bTR\S{0,2} ?|\b[Oo] ?)?[(+]*[\dOoIl](?:[ ()-]{0,2}[\dOoIl]){9,}",
+            r"(?:[\w.+-]+ \S{0,4}|\S*)@\S+(?:\s?\.\s?\w+)*",
+            r"(?i:ad[ıiİ]?\s*soyad[ıiİ]?)\s*[:;.]?\s*(\S+(?:\s+\S+){1,3})",
+        ]
+        .map(|p| Regex::new(p).expect("geçerli desen"))
     });
     static DATE: OnceLock<Regex> = OnceLock::new();
-    let date = DATE.get_or_init(|| Regex::new(r"^\d{4}-\d{2}-\d{2}\b").expect("geçerli desen"));
-    let mut out: Vec<(usize, usize)> = loose
+    // İkincisi: noktaları okunamamış "25.01.2026 20:18".
+    let date = DATE.get_or_init(|| {
+        Regex::new(r"^(?:\d{4}-\d{2}-\d{2}\b|\d{8} \d\d$)").expect("geçerli desen")
+    });
+    let is_date = |m: &regex::Match| {
+        date.is_match(m.as_str()) && (m.as_str().contains('-') || line[m.end()..].starts_with(':'))
+    };
+    let mut out: Vec<(usize, usize)> = number
         .find_iter(line)
-        .filter(|m| !date.is_match(m.as_str()))
+        .filter(|m| !is_date(m) && m.as_str().bytes().filter(u8::is_ascii_digit).count() >= 8)
+        .chain(email.find_iter(line))
+        .chain(name.captures_iter(line).filter_map(|c| c.get(1)))
         .map(|m| (m.start(), m.end()))
         .collect();
     for (kind, re, _) in rules() {
@@ -362,6 +374,8 @@ mod tests {
             "4111 1111 1111 1112",
             "TR33 0006 1005 1978",
             "ayse@ornek. com",
+            "Kayıt: 0424 280 OO 37",
+            "Ad Soyadı Sevgi Şen",
         ] {
             assert!(!image_spans(line).is_empty(), "{line}");
         }
@@ -370,8 +384,30 @@ mod tests {
             "2026-12-29 14:30",
             "1.234.567,89 TL",
             "Sayfa 12",
+            "Tarih: 25012026 20:18",
+            "Oll Ill lOO kelime",
         ] {
             assert!(image_spans(line).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn image_spans_reach_the_misread_start() {
+        for (line, hidden) in [
+            (
+                "Kayıt: TRII 2881 6076 1910 8664 6417 46",
+                "TRII 2881 6076 1910 8664 6417 46",
+            ),
+            (
+                "E-posta: zeynep_kl 49@okul.edu.tr",
+                "zeynep_kl 49@okul.edu.tr",
+            ),
+            ("Bana ayse.demir@okul.edu.tr yaz", "ayse.demir@okul.edu.tr"),
+        ] {
+            let spans = image_spans(line);
+            let start = spans.iter().map(|s| s.0).min().unwrap();
+            let end = spans.iter().map(|s| s.1).max().unwrap();
+            assert_eq!(&line[start..end], hidden);
         }
     }
 

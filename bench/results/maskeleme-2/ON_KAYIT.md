@@ -14,3 +14,8 @@
 - **Sınırlar:** Maskeleme kurallarını ve bu veri üreticisini aynı yapay zekâ aracı yazdı; üretici, kuralların desteklediği yazılışları
   büyük ölçüde bilerek hazırlandı. Resimler ekran görüntüsü değil, düz zeminde basılı yazıdır; el yazısı ve eğik fotoğraf sınanmaz.
   Android'de resim maskelemesi yoktur: gizlilik modu açıkken ekran görüntüsü modele hiç gönderilmez.
+
+## Resim, ikinci ölçüm (30 Aralık 2026, koşudan önce yazıldı)
+İlk resim ölçümü tutmadı (`RESIM_SONUC.md`). Kod değişti: sözcükler tek bant hâlinde karartılıyor, kare iki kat büyütülüp okunuyor, rakam yerine okunan O, I ve l sayılıyor, ikiye bölünen e-postanın ilk parçası ve "Ad Soyad"ın ardı karartılıyor. Hatalar, ilk karelerin yeniden okunduğu deneme koşusunda (`resim-kesif/`) görüldü.
+- **Veri:** aynı üretici, yeni tohum 301226, 80 yeni kare; `resim-2/`. Aynı kural (tür başına en az %99, yani en az 80/80), aynı değerlendirici, tek koşu.
+- Karede okuma süresi de yazılır. Sınır: sözcük listeleri, yazı tipleri ve satır düzeni ilk ölçümle aynıdır; değerler yenidir.
