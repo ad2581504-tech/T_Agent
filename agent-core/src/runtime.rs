@@ -3299,8 +3299,19 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
             .risk
             .classify(&action, target.as_ref().or(focused.as_ref()));
 
-        // --- gönderme: geri alınamaz, her seferinde sorulur ---
         let front = self.executor.foreground_app().unwrap_or_default();
+        let click = matches!(action, Action::Click { .. } | Action::DoubleClick { .. });
+        let named = click
+            .then(|| crate::risk::named_button(&step.intent, &front))
+            .flatten();
+        if named.is_some() {
+            let by_name = self.risk.classify(&action, named.as_ref());
+            if by_name.requires_modal && !classification.requires_modal {
+                classification = by_name;
+            }
+        }
+
+        // --- gönderme: geri alınamaz, her seferinde sorulur ---
         let draft = self.draft.lock().ok().and_then(|d| d.clone());
         let field = match &action {
             // Satır sonu Enter olarak basılır: yazılan kutu bir ileti kutusu mu?
@@ -3313,7 +3324,17 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
             field.as_ref(),
             &front,
             draft.as_ref().is_some_and(|(app, _)| *app == front),
-        );
+        ) || (named.is_some()
+            && crate::risk::sends(&action, named.as_ref(), None, &front, false))
+            // Ne olduğu bilinmeyen bir yere, adı da söylenmeden tıklanıyor.
+            || (click
+                && named.is_none()
+                && draft.is_some()
+                && !target.as_ref().is_some_and(crate::risk::is_known_control)
+                && self
+                    .user_words
+                    .lock()
+                    .is_ok_and(|w| w.iter().any(|t| crate::risk::asks_to_send(t))));
         if sending {
             classification.level = RiskLevel::High;
             classification.requires_modal = true;
@@ -5592,6 +5613,27 @@ mod tests {
         assert!(asked[0].0.contains("merhaba") && asked[0].1.is_none());
         let (asked, enters) = run(ConsentDecision::Reject).await;
         assert_eq!((asked.len(), enters), (1, 0), "{asked:?}");
+    }
+
+    /// Ekran listesi eskidiyse düğme "Gönder" diye tanınmaz: onay yine sorulur.
+    #[tokio::test]
+    async fn a_send_click_asks_even_when_the_element_is_unknown() {
+        const END: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#;
+        for (target, asks) in [
+            (r#"{"x":0.9,"y":0.9,"q":"Gönder butonu"}"#, true),
+            (r#"{"x":0.9,"y":0.9}"#, true),
+            (r#"{"x":0.9,"y":0.9,"q":"Mesaj kutusu"}"#, false),
+        ] {
+            let click = format!(r#"{{"a":[{{"type":"merhaba"}},{{"click":{target}}}]}}"#);
+            let (rt, _p, executor, rx) = dive_runtime(vec![&click, END, END, END]);
+            *executor.foreground.lock().unwrap() = Some("msedge".into());
+            let (_, asked) =
+                run_answering(rt, rx, "merhaba yaz ve gönder", ConsentDecision::Reject).await;
+            assert_eq!(!asked.is_empty(), asks, "{target} {asked:?}");
+            let clicks = executor.actions.lock().unwrap().clone();
+            let clicked = clicks.iter().any(|a| matches!(a, Action::Click { .. }));
+            assert_eq!(clicked, !asks, "{target}");
+        }
     }
 
     #[tokio::test]

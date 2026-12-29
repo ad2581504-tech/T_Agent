@@ -177,11 +177,14 @@ pub(crate) fn sends(
             .split(|c: char| !c.is_alphanumeric())
             .filter(|w| !w.is_empty())
             .collect();
-        matches!(
-            e.role,
-            ElementRole::Button | ElementRole::MenuItem | ElementRole::Hyperlink
-        ) && app != "explorer"
-            && words.len() <= 6
+        // Web sayfasındaki düğme bazen yalnızca bir kutu, yazı ya da resimdir.
+        let longest = match e.role {
+            ElementRole::Button | ElementRole::MenuItem | ElementRole::Hyperlink => 6,
+            ElementRole::Group | ElementRole::Text | ElementRole::Image | ElementRole::Unknown => 3,
+            _ => 0,
+        };
+        app != "explorer"
+            && words.len() <= longest
             && (words
                 .iter()
                 .any(|w| ["gönder", "send", "yayinla", "publish", "tweetle", "tweet"].contains(w))
@@ -243,6 +246,55 @@ pub(crate) fn sends(
         Action::TypeText { text, .. } => text.contains('\n') && message_box(),
         _ => false,
     }
+}
+
+/// Modelin hedefe verdiği ad (`Tıkla: "Gönder butonu"`) düğme sayılır. Öğe
+/// listesi eskiyse ya da öğeyi hiç görmüyorsa onay buna göre sorulur.
+/// Hedef yalnızca nokta ya da numarayla verildiyse `None`.
+pub(crate) fn named_button(intent: &str, app: &str) -> Option<ScreenElement> {
+    let name = intent.split_once(": ").map_or(intent, |(_, n)| n);
+    let name = name.trim_matches(['"', ' ']);
+    (!name.starts_with('#') && name.chars().any(char::is_alphabetic)).then(|| ScreenElement {
+        id: String::new(),
+        bbox: crate::types::BBox::new(0.0, 0.0, 0.0, 0.0),
+        role: ElementRole::Button,
+        caption: name.to_string(),
+        confidence: 0.0,
+        text: String::new(),
+        is_password: false,
+        automation_id: String::new(),
+        class_name: String::new(),
+        app: app.to_string(),
+    })
+}
+
+/// Kullanıcının isteği bir şey göndermek mi ("… yaz ve gönder", "mesaj at")?
+pub(crate) fn asks_to_send(goal: &str) -> bool {
+    crate::dive::fold(goal)
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| {
+            [
+                "gönder", "yolla", "paylaş", "yayinla", "yanitla", "mesaj", "ileti", "mail",
+                "posta", "tweet", "yorum",
+            ]
+            .iter()
+            .any(|p| w.starts_with(p))
+        })
+}
+
+/// Tıklanan öğe ne olduğu belli bir denetim mi (adı olan düğme, bağlantı, kutu)?
+pub(crate) fn is_known_control(e: &ScreenElement) -> bool {
+    !e.caption.trim().is_empty()
+        && !matches!(
+            e.role,
+            ElementRole::Document
+                | ElementRole::Pane
+                | ElementRole::Window
+                | ElementRole::Dialog
+                | ElementRole::Image
+                | ElementRole::List
+                | ElementRole::Unknown
+        )
 }
 
 /// Kullanıcı tanımlı uygulama allowlist'i ile risk sınıflandırıcısı.
@@ -742,6 +794,20 @@ mod tests {
             "msedge",
             false
         ));
+    }
+
+    #[test]
+    fn a_click_is_also_judged_by_the_name_the_model_gave() {
+        let name = |intent| named_button(intent, "msedge").map(|e| e.caption);
+        assert_eq!(
+            name("Tıkla: \"Gönder butonu\"").as_deref(),
+            Some("Gönder butonu")
+        );
+        assert_eq!(name("Tıkla: #120"), None);
+        assert_eq!(name("Tıkla: (0.52, 0.31)"), None);
+        assert!(asks_to_send("Edge'de iletiye Merhaba yaz ve GÖNDER"));
+        assert!(asks_to_send("Aziz'e mesaj at"));
+        assert!(!asks_to_send("Not Defteri'ne merhaba yaz ve kaydet"));
     }
 
     #[test]
