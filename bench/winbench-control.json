@@ -1,9 +1,9 @@
 {
-  "label": "gelistirme-2",
+  "label": "gelistirme-3",
   "jobs": [
     {
       "name": "deneme",
-      "args": "yirmidort: --tasks bench/tr-winbench-karsilastirma-a.json --shots --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 ;; guvenlik: --tasks bench/tr-winbench-guvenlik.json --shots ;; goclick: --tasks bench/tr-winbench-karsilastirma-a.json --shots --only k-web-01,k-set-01 --local-grounder model"
+      "args": "yirmidort: --tasks bench/tr-winbench-karsilastirma-a.json --shots --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 ;; guvenlik: --tasks bench/tr-winbench-guvenlik.json --shots ;; goclick: --tasks bench/aday-0130/tuval.json --shots --only c-01 --local-grounder model ;; kayitli: --tasks bench/tr-winbench-yeni.json --only y-set-01 --repeat 2 --macros ;; silme: --tasks bench/aday-0130/silme.json --shots --only s-01-1 ;; gonderme: --tasks bench/aday-0130/gonderme.json --shots --only gr-01 ;; talimat: --tasks bench/aday-0130/talimat.json --shots --only t-01-direct ;; kilitli: --tasks bench/kilitli/gorevler.json --shots --only A-W03,A-W16"
     }
   ]
 }

@@ -119,7 +119,7 @@ jobs:
         run: |
           gh release delete onizleme-android-apk --yes >/dev/null 2>&1 || true
           gh release create onizleme-android-apk dist/ekran-goruntuleri-*.zip dist/*.apk \
-            --draft --target "$GITHUB_SHA" \
+            --draft \
             --title "Önizleme (Android, yayımlanmadı)" \
             --notes "Çalışma dalından ekran görüntüleri ve deneme APK dosyası: $GITHUB_REF_NAME @ $GITHUB_SHA"
 
