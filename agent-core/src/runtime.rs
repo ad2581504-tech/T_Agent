@@ -1076,23 +1076,7 @@ impl AgentRuntime {
     fn hide_personal(&self, frame: &mut CapturedFrame, parsed: &ScreenParseResult) {
         let t = Instant::now();
         let lines = self.parser.read_lines(frame);
-        let mut boxes: Vec<BBox> = Vec::new();
-        for line in lines.iter().flatten() {
-            let text = line
-                .iter()
-                .map(|(w, _)| w.as_str())
-                .collect::<Vec<_>>()
-                .join(" ");
-            let spans = crate::redaction::image_spans(&text);
-            let mut at = 0;
-            for (word, bbox) in line {
-                let (from, to) = (at, at + word.len());
-                at = to + 1;
-                if spans.iter().any(|(a, b)| *a < to && from < *b) {
-                    boxes.push(*bbox);
-                }
-            }
-        }
+        let mut boxes = crate::redaction::personal_boxes(lines.as_deref().unwrap_or_default());
         const LINE_HEIGHT: f64 = 60.0;
         let personal =
             |s: &str| s.contains("[MASKELİ") || crate::redaction::mask_text(s).contains("[MASKELİ");

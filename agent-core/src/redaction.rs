@@ -14,6 +14,8 @@ use std::sync::{Mutex, OnceLock};
 
 use regex::Regex;
 
+use crate::types::BBox;
+
 /// Maskeleme kuralları: (açıklama, desen, yerine konacak metin).
 fn rules() -> &'static Vec<(&'static str, Regex, &'static str)> {
     static RULES: OnceLock<Vec<(&'static str, Regex, &'static str)>> = OnceLock::new();
@@ -160,6 +162,28 @@ pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
         }
     }
     out
+}
+
+/// Cihazda okunan satırlarda (sözcük, yeri) karartılacak bölgeler.
+pub fn personal_boxes(lines: &[Vec<(String, BBox)>]) -> Vec<BBox> {
+    let mut boxes = Vec::new();
+    for line in lines {
+        let text = line
+            .iter()
+            .map(|(w, _)| w.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let spans = image_spans(&text);
+        let mut at = 0;
+        for (word, bbox) in line {
+            let (from, to) = (at, at + word.len());
+            at = to + 1;
+            if spans.iter().any(|(a, b)| *a < to && from < *b) {
+                boxes.push(*bbox);
+            }
+        }
+    }
+    boxes
 }
 
 /// TCKN algoritmik doğrulaması (1. hane ≠ 0, 10. ve 11. hane checksum).
