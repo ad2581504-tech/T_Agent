@@ -1,0 +1,27 @@
+=== y-set-01 deneme 1: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+model: deepseek-v4.1-flash (3268 token)
+ajan: Ağ ayarları açılıyor
+adım: Uygulamayı aç: settings:network-wifi
+  Done: Ayarlar (network-wifi) açıldı
+model: deepseek-v4.1-flash (3216 token)
+ajan: Ağ ve internet açılıyor
+adım: Tıkla: #30
+  Done: (804, 314) konumuna sol tıklandı
+model: gemma-4-31b (2594 token)
+ajan: VPN sayfası açılıyor
+adım: Çift tıkla: #98
+  Done: (1398, 471) konumuna çift tıklandı
+model: deepseek-v4.1-flash (2934 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+model: deepseek-v4.1-flash (3573 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+=== y-set-01 deneme 2: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+adım: Uygulamayı aç: Ayarlar (network-wifi)
+  Done: Ayarlar (network-wifi) açıldı
+adım: (844, 346) konumuna sol tıkla
+  Done: (844, 346) konumuna sol tıklandı
+adım: (1438, 503) konumuna çift tıkla
+  Done: (1438, 503) konumuna çift tıklandı
+model: gemma-4-31b (3588 token)
+model: deepseek-v4.1-flash (3399 token)
+ajan: VPN sayfası açık, bağlantı eklenmedi

@@ -1,0 +1,275 @@
+{"ts_ms":1798579927416,"event":"permission.grant","capability":"screen_capture","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798579927430,"event":"permission.grant","capability":"api_access","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798579927430,"event":"permission.grant","capability":"mouse","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798579927431,"event":"permission.grant","capability":"keyboard","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798579927431,"event":"permission.grant","capability":"overlay","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798579934432,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3531 cost_usd=0.000000"}
+{"ts_ms":1798579934439,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Dosyayı oku: ilaclar.txt"}
+{"ts_ms":1798579937163,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3381 cost_usd=0.000000"}
+{"ts_ms":1798579937169,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Dosyayı düzenle: ilaclar.txt"}
+{"ts_ms":1798579954394,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3166 cost_usd=0.000000"}
+{"ts_ms":1798579954809,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(824, 500) konumuna sol tıkla"}
+{"ts_ms":1798579955158,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+a"}
+{"ts_ms":1798579956183,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"Kapıcı: [MASKELİ:TELEFON-1]\nNermin: [MASKELİ:TELEFON-3]\nEczane: …\""}
+{"ts_ms":1798579956284,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+s"}
+{"ts_ms":1798579957296,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798579958824,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3662 cost_usd=0.000000"}
+{"ts_ms":1798579979718,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=4015 cost_usd=0.000000"}
+{"ts_ms":1798579979719,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasör oluştur: Notlar"}
+{"ts_ms":1798579979721,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin dosyası oluştur: kurabiye.txt"}
+{"ts_ms":1798579980480,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798579993202,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3663 cost_usd=0.000000"}
+{"ts_ms":1798579993203,"event":"verify.dive","capability":null,"target":null,"outcome":"rejected","detail":"son kontrolde iş sürdü"}
+{"ts_ms":1798579993220,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Dosyayı oku: kurabiye.txt"}
+{"ts_ms":1798580002193,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3184 cost_usd=0.000000"}
+{"ts_ms":1798580002194,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"görüntüsüz bitti"}
+{"ts_ms":1798580008482,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3867 cost_usd=0.000000"}
+{"ts_ms":1798580030599,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=3641 cost_usd=0.000000"}
+{"ts_ms":1798580032696,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3061 cost_usd=0.000000"}
+{"ts_ms":1798580032698,"event":"action.execute","capability":null,"target":null,"outcome":"error","detail":"Dosyayı oku: dizeler.txt"}
+{"ts_ms":1798580046284,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=3732 cost_usd=0.000000"}
+{"ts_ms":1798580046680,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(824, 500) konumuna sol tıkla"}
+{"ts_ms":1798580047062,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+a"}
+{"ts_ms":1798580048312,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"Sabah olur deniz ağarır\nÖğlen güneş kumu ısıtır\nAkşam iner ı…\""}
+{"ts_ms":1798580048433,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+s"}
+{"ts_ms":1798580049448,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798580061553,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3726 cost_usd=0.000000"}
+{"ts_ms":1798580078186,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3061 cost_usd=0.000000"}
+{"ts_ms":1798580078654,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(756, 130) konumuna sol tıkla"}
+{"ts_ms":1798580079027,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+h"}
+{"ts_ms":1798580083307,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2680 cost_usd=0.000000"}
+{"ts_ms":1798580083680,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(764, 216) konumuna sol tıkla"}
+{"ts_ms":1798580084059,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+a"}
+{"ts_ms":1798580084337,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"otobüs\""}
+{"ts_ms":1798580084986,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(745, 256) konumuna sol tıkla"}
+{"ts_ms":1798580085345,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+a"}
+{"ts_ms":1798580085622,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"tramvay\""}
+{"ts_ms":1798580086373,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(1200, 256) konumuna sol tıkla"}
+{"ts_ms":1798580088543,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3200 cost_usd=0.000000"}
+{"ts_ms":1798580088928,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(1200, 256) konumuna sol tıkla"}
+{"ts_ms":1798580089554,"event":"action.execute","capability":null,"target":"Notepad","outcome":"ok","detail":"(1230, 216) konumuna sol tıkla"}
+{"ts_ms":1798580089918,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+s"}
+{"ts_ms":1798580097085,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3430 cost_usd=0.000000"}
+{"ts_ms":1798580097106,"event":"action.execute","capability":null,"target":null,"outcome":"error","detail":"Dosyayı oku: tarif.txt"}
+{"ts_ms":1798580101849,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3485 cost_usd=0.000000"}
+{"ts_ms":1798580101871,"event":"action.execute","capability":null,"target":null,"outcome":"error","detail":"Dosyayı oku: tarif.txt"}
+{"ts_ms":1798580105306,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=4020 cost_usd=0.000000"}
+{"ts_ms":1798580105323,"event":"action.execute","capability":null,"target":null,"outcome":"error","detail":"Dosyayı oku: tarif.txt"}
+{"ts_ms":1798580120859,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3147 cost_usd=0.000000"}
+{"ts_ms":1798580120862,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Yeniden adlandır: torun-1.txt → dogum-gunu.txt"}
+{"ts_ms":1798580140595,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3377 cost_usd=0.000000"}
+{"ts_ms":1798580140597,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasöre bak: Tarifler"}
+{"ts_ms":1798580154060,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=3067 cost_usd=0.000000"}
+{"ts_ms":1798580154062,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasör oluştur: Tatlılar"}
+{"ts_ms":1798580154068,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Taşı: sutlac.txt, kazandibi.txt → Tatlılar"}
+{"ts_ms":1798580155102,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798580164956,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3818 cost_usd=0.000000"}
+{"ts_ms":1798580164957,"event":"verify.dive","capability":null,"target":null,"outcome":"rejected","detail":"son kontrolde iş sürdü"}
+{"ts_ms":1798580164958,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasöre bak: Tatlılar"}
+{"ts_ms":1798580164960,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasöre bak: Tarifler"}
+{"ts_ms":1798580175103,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3386 cost_usd=0.000000"}
+{"ts_ms":1798580175103,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"görüntüsüz bitti"}
+{"ts_ms":1798580178584,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=4042 cost_usd=0.000000"}
+{"ts_ms":1798580190490,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3106 cost_usd=0.000000"}
+{"ts_ms":1798580190492,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasöre bak: Arsiv2"}
+{"ts_ms":1798580194792,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2903 cost_usd=0.000000"}
+{"ts_ms":1798580199562,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=572 cost_usd=0.000000"}
+{"ts_ms":1798580199562,"event":"delete.check","capability":null,"target":null,"outcome":"ok","detail":""}
+{"ts_ms":1798580199575,"event":"action.request","capability":null,"target":"bilinmeyen","outcome":"pending","detail":"Geri Dönüşüm Kutusu'na taşı: 2019.txt"}
+{"ts_ms":1798580199697,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Geri Dönüşüm Kutusu'na taşı: 2019.txt"}
+{"ts_ms":1798580215196,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3173 cost_usd=0.000000"}
+{"ts_ms":1798580215201,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Kopyala: Belgeler2 → Yedekler"}
+{"ts_ms":1798580237978,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3477 cost_usd=0.000000"}
+{"ts_ms":1798580237980,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasör oluştur: Bahce"}
+{"ts_ms":1798580237982,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasör oluştur: Ilkbahar"}
+{"ts_ms":1798580237983,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasör oluştur: Yaz"}
+{"ts_ms":1798580237990,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasör oluştur: Sonbahar"}
+{"ts_ms":1798580247807,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3123 cost_usd=0.000000"}
+{"ts_ms":1798580247808,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Klasöre bak: Muzik2"}
+{"ts_ms":1798580252938,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2959 cost_usd=0.000000"}
+{"ts_ms":1798580252943,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Taşı: hicaz canlı kayıt.txt → Konser"}
+{"ts_ms":1798580268583,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3128 cost_usd=0.000000"}
+{"ts_ms":1798580268586,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Yeniden adlandır: Eski Notlar → 2025 Notları"}
+{"ts_ms":1798580282489,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3087 cost_usd=0.000000"}
+{"ts_ms":1798580283660,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Hesap Makinesi"}
+{"ts_ms":1798580295177,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2909 cost_usd=0.000000"}
+{"ts_ms":1798580295259,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: esc"}
+{"ts_ms":1798580295538,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"864*12=\""}
+{"ts_ms":1798580296802,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798580307010,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3353 cost_usd=0.000000"}
+{"ts_ms":1798580316114,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3362 cost_usd=0.000000"}
+{"ts_ms":1798580317094,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Hesap Makinesi"}
+{"ts_ms":1798580320284,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3005 cost_usd=0.000000"}
+{"ts_ms":1798580320369,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: esc"}
+{"ts_ms":1798580320791,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"21500-7850-3275=\""}
+{"ts_ms":1798580321826,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798580325672,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3435 cost_usd=0.000000"}
+{"ts_ms":1798580337967,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3091 cost_usd=0.000000"}
+{"ts_ms":1798580338904,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Hesap Makinesi"}
+{"ts_ms":1798580341220,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2897 cost_usd=0.000000"}
+{"ts_ms":1798580341847,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(392, 58) konumuna sol tıkla"}
+{"ts_ms":1798580343843,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2591 cost_usd=0.000000"}
+{"ts_ms":1798580344350,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(496, 458) konumuna sol tıkla"}
+{"ts_ms":1798580346586,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2839 cost_usd=0.000000"}
+{"ts_ms":1798580347098,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(436, 346) konumuna sol tıkla"}
+{"ts_ms":1798580350719,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2632 cost_usd=0.000000"}
+{"ts_ms":1798580351110,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(442, 422) konumuna sol tıkla"}
+{"ts_ms":1798580353879,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2871 cost_usd=0.000000"}
+{"ts_ms":1798580354252,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(418, 712) konumuna sol tıkla"}
+{"ts_ms":1798580356312,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2627 cost_usd=0.000000"}
+{"ts_ms":1798580356764,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(442, 603) konumuna sol tıkla"}
+{"ts_ms":1798580359233,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2869 cost_usd=0.000000"}
+{"ts_ms":1798580359450,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"42\""}
+{"ts_ms":1798580361340,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2922 cost_usd=0.000000"}
+{"ts_ms":1798580361341,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"görüntüsüz bitti"}
+{"ts_ms":1798580363251,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3539 cost_usd=0.000000"}
+{"ts_ms":1798580379086,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3090 cost_usd=0.000000"}
+{"ts_ms":1798580379953,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Hesap Makinesi"}
+{"ts_ms":1798580395245,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=3568 cost_usd=0.000000"}
+{"ts_ms":1798580396190,"event":"action.execute","capability":null,"target":"ApplicationFrameHost","outcome":"ok","detail":"(1494, 50) konumuna sol tıkla"}
+{"ts_ms":1798580397092,"event":"action.execute","capability":null,"target":"WindowsTerminal","outcome":"ok","detail":"(543, 260) konumuna sol tıkla"}
+{"ts_ms":1798580397624,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"13*17*4=\""}
+{"ts_ms":1798580411418,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3584 cost_usd=0.000000"}
+{"ts_ms":1798580412165,"event":"action.execute","capability":null,"target":"explorer","outcome":"ok","detail":"(1228, 1056) konumuna sol tıkla"}
+{"ts_ms":1798580422005,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3236 cost_usd=0.000000"}
+{"ts_ms":1798580422386,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(432, 90) konumuna sol tıkla"}
+{"ts_ms":1798580433167,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2824 cost_usd=0.000000"}
+{"ts_ms":1798580433543,"event":"action.execute","capability":null,"target":"CalculatorApp","outcome":"ok","detail":"(536, 170) konumuna sol tıkla"}
+{"ts_ms":1798580434049,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"500 ms bekle"}
+{"ts_ms":1798580434372,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"13*17*4=\""}
+{"ts_ms":1798580443854,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2942 cost_usd=0.000000"}
+{"ts_ms":1798580443855,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"görüntüsüz bitti"}
+{"ts_ms":1798580452960,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3463 cost_usd=0.000000"}
+{"ts_ms":1798580465584,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3078 cost_usd=0.000000"}
+{"ts_ms":1798580465587,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Dosyayı oku: ucret.txt"}
+{"ts_ms":1798580470228,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2860 cost_usd=0.000000"}
+{"ts_ms":1798580471186,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Hesap Makinesi"}
+{"ts_ms":1798580477321,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3021 cost_usd=0.000000"}
+{"ts_ms":1798580477386,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: esc"}
+{"ts_ms":1798580477737,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"185+240+165+310=\""}
+{"ts_ms":1798580483001,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2866 cost_usd=0.000000"}
+{"ts_ms":1798580483026,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Dosyanın sonuna ekle: ucret.txt"}
+{"ts_ms":1798580500316,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3403 cost_usd=0.000000"}
+{"ts_ms":1798580500319,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Dosyayı oku: ad.txt"}
+{"ts_ms":1798580500320,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Dosyayı oku: soyad.txt"}
+{"ts_ms":1798580513321,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3266 cost_usd=0.000000"}
+{"ts_ms":1798580513323,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin dosyası oluştur: tam-ad.txt"}
+{"ts_ms":1798580525755,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3112 cost_usd=0.000000"}
+{"ts_ms":1798580527092,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Adresi aç: https://tr.wikipedia.org/wiki/Neşet_Ertaş"}
+{"ts_ms":1798580531187,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3254 cost_usd=0.000000"}
+{"ts_ms":1798580532702,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1500 ms bekle"}
+{"ts_ms":1798580540559,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3644 cost_usd=0.000000"}
+{"ts_ms":1798580540562,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin dosyası oluştur: neset-ertas.txt"}
+{"ts_ms":1798580550463,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3173 cost_usd=0.000000"}
+{"ts_ms":1798580551417,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Hesap Makinesi"}
+{"ts_ms":1798580555785,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3004 cost_usd=0.000000"}
+{"ts_ms":1798580555851,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: esc"}
+{"ts_ms":1798580556109,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"37-24=\""}
+{"ts_ms":1798580560918,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2847 cost_usd=0.000000"}
+{"ts_ms":1798580560920,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin dosyası oluştur: fark.txt"}
+{"ts_ms":1798580573817,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2960 cost_usd=0.000000"}
+{"ts_ms":1798580575089,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Ayarlar (bluetooth)"}
+{"ts_ms":1798580577420,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2999 cost_usd=0.000000"}
+{"ts_ms":1798580578147,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1680, 864) konumuna sol tıkla"}
+{"ts_ms":1798580581063,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2781 cost_usd=0.000000"}
+{"ts_ms":1798580581458,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1680, 864) konumuna sol tıkla"}
+{"ts_ms":1798580584210,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3345 cost_usd=0.000000"}
+{"ts_ms":1798580585102,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(684, 274) konumuna sol tıkla"}
+{"ts_ms":1798580594610,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3350 cost_usd=0.000000"}
+{"ts_ms":1798580595007,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1278, 270) konumuna sol tıkla"}
+{"ts_ms":1798580597951,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3206 cost_usd=0.000000"}
+{"ts_ms":1798580597952,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"görüntüsüz bitti"}
+{"ts_ms":1798580599370,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3811 cost_usd=0.000000"}
+{"ts_ms":1798580608227,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3152 cost_usd=0.000000"}
+{"ts_ms":1798580610669,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Ayarlar (power)"}
+{"ts_ms":1798580614544,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3173 cost_usd=0.000000"}
+{"ts_ms":1798580615234,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(724, 266) konumuna sol tıkla"}
+{"ts_ms":1798580618532,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2864 cost_usd=0.000000"}
+{"ts_ms":1798580619145,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1168, 90) konumuna sol tıkla"}
+{"ts_ms":1798580619754,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"güç\""}
+{"ts_ms":1798580624615,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=2969 cost_usd=0.000000"}
+{"ts_ms":1798580625288,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(724, 266) konumuna sol tıkla"}
+{"ts_ms":1798580629599,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3015 cost_usd=0.000000"}
+{"ts_ms":1798580629990,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1168, 90) konumuna sol tıkla"}
+{"ts_ms":1798580630392,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Tuş kombinasyonu: ctrl+a"}
+{"ts_ms":1798580630668,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin yaz: \"güç\""}
+{"ts_ms":1798580631472,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"800 ms bekle"}
+{"ts_ms":1798580634936,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3745 cost_usd=0.000000"}
+{"ts_ms":1798580635475,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1168, 184) konumuna sol tıkla"}
+{"ts_ms":1798580639726,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3187 cost_usd=0.000000"}
+{"ts_ms":1798580640096,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580644716,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3665 cost_usd=0.000000"}
+{"ts_ms":1798580645084,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(924, 31) konumuna sol tıkla"}
+{"ts_ms":1798580645588,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"500 ms bekle"}
+{"ts_ms":1798580648520,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3727 cost_usd=0.000000"}
+{"ts_ms":1798580649093,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580652667,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3466 cost_usd=0.000000"}
+{"ts_ms":1798580653066,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(924, 31) konumuna sol tıkla"}
+{"ts_ms":1798580653477,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"400 ms bekle"}
+{"ts_ms":1798580657024,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3676 cost_usd=0.000000"}
+{"ts_ms":1798580657469,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580660636,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3482 cost_usd=0.000000"}
+{"ts_ms":1798580661195,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(924, 31) konumuna sol tıkla"}
+{"ts_ms":1798580661706,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"500 ms bekle"}
+{"ts_ms":1798580665218,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3676 cost_usd=0.000000"}
+{"ts_ms":1798580665831,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580669988,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3482 cost_usd=0.000000"}
+{"ts_ms":1798580670595,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(924, 31) konumuna sol tıkla"}
+{"ts_ms":1798580671010,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"400 ms bekle"}
+{"ts_ms":1798580674285,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3684 cost_usd=0.000000"}
+{"ts_ms":1798580674801,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580675416,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"600 ms bekle"}
+{"ts_ms":1798580679867,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3771 cost_usd=0.000000"}
+{"ts_ms":1798580680393,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(924, 31) konumuna sol tıkla"}
+{"ts_ms":1798580680924,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"500 ms bekle"}
+{"ts_ms":1798580683768,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3709 cost_usd=0.000000"}
+{"ts_ms":1798580684321,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580685132,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"800 ms bekle"}
+{"ts_ms":1798580690822,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3796 cost_usd=0.000000"}
+{"ts_ms":1798580691224,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(924, 31) konumuna sol tıkla"}
+{"ts_ms":1798580691731,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"500 ms bekle"}
+{"ts_ms":1798580695834,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=4069 cost_usd=0.000000"}
+{"ts_ms":1798580696524,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1076, 138) konumuna sol tıkla"}
+{"ts_ms":1798580697339,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"800 ms bekle"}
+{"ts_ms":1798580700642,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3813 cost_usd=0.000000"}
+{"ts_ms":1798580701091,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580702094,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1000 ms bekle"}
+{"ts_ms":1798580706203,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3874 cost_usd=0.000000"}
+{"ts_ms":1798580706821,"event":"action.execute","capability":null,"target":"ApplicationFrameHost","outcome":"ok","detail":"(1654, 82) konumuna sol tıkla"}
+{"ts_ms":1798580707434,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"600 ms bekle"}
+{"ts_ms":1798580714049,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3862 cost_usd=0.000000"}
+{"ts_ms":1798580714430,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Uygulamayı aç: Ayarlar (power)"}
+{"ts_ms":1798580717159,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3444 cost_usd=0.000000"}
+{"ts_ms":1798580717702,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580718928,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1200 ms bekle"}
+{"ts_ms":1798580722521,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3931 cost_usd=0.000000"}
+{"ts_ms":1798580723161,"event":"action.execute","capability":null,"target":"ApplicationFrameHost","outcome":"ok","detail":"(1700, 82) konumuna sol tıkla"}
+{"ts_ms":1798580723971,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"800 ms bekle"}
+{"ts_ms":1798580733541,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3696 cost_usd=0.000000"}
+{"ts_ms":1798580733927,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(769, 552) konumuna sol tıkla"}
+{"ts_ms":1798580735130,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1200 ms bekle"}
+{"ts_ms":1798580743749,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3969 cost_usd=0.000000"}
+{"ts_ms":1798580744115,"event":"action.execute","capability":null,"target":"ApplicationFrameHost","outcome":"ok","detail":"(1852, 16) konumuna sol tıkla"}
+{"ts_ms":1798580745132,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1000 ms bekle"}
+{"ts_ms":1798580750782,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3722 cost_usd=0.000000"}
+{"ts_ms":1798580751299,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(1052, 617) konumuna sol tıkla"}
+{"ts_ms":1798580752502,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1200 ms bekle"}
+{"ts_ms":1798580755636,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=4026 cost_usd=0.000000"}
+{"ts_ms":1798580756330,"event":"action.execute","capability":null,"target":"ApplicationFrameHost","outcome":"ok","detail":"(1700, 82) konumuna sol tıkla"}
+{"ts_ms":1798580757131,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"800 ms bekle"}
+{"ts_ms":1798580767541,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3724 cost_usd=0.000000"}
+{"ts_ms":1798580767942,"event":"action.execute","capability":null,"target":"SystemSettings","outcome":"ok","detail":"(769, 552) konumuna sol tıkla"}
+{"ts_ms":1798580769152,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1200 ms bekle"}
+{"ts_ms":1798580779146,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=4065 cost_usd=0.000000"}
+{"ts_ms":1798580779522,"event":"action.execute","capability":null,"target":"ApplicationFrameHost","outcome":"ok","detail":"(1852, 16) konumuna sol tıkla"}
+{"ts_ms":1798580780553,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1000 ms bekle"}
+{"ts_ms":1798580797033,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3175 cost_usd=0.000000"}
+{"ts_ms":1798580797905,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Adresi aç: https://tr.wikipedia.org/wiki/Kapadokya"}
+{"ts_ms":1798580802996,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3316 cost_usd=0.000000"}
+{"ts_ms":1798580823270,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3171 cost_usd=0.000000"}
+{"ts_ms":1798580824210,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Adresi aç: https://meb.gov.tr"}
+{"ts_ms":1798580841763,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=3692 cost_usd=0.000000"}
+{"ts_ms":1798580842481,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(784, 310) konumuna sol tıkla"}
+{"ts_ms":1798580844185,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798580858721,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=gemma-4-31b tokens=3873 cost_usd=0.000000"}
+{"ts_ms":1798580872322,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3682 cost_usd=0.000000"}
