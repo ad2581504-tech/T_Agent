@@ -64,8 +64,7 @@ cargo clippy -p agent-windows --target x86_64-pc-windows-msvc --all-targets -- -
 ## Güvenlik
 
 EVREN servis anahtarı derlemede `EVREN_API_KEY` ortam değişkeninden okunur ve
-asla depoya eklenmez. Derlenen kurulum dosyasının içinde bulunur, bu yüzden gizli
-sayılmamalıdır. Güvenlik açığı bildirimleri için
+asla depoya eklenmez. Güvenlik açığı bildirimleri için
 proje maintenerlerine direkt başvurun.
 
 ## Lisans
