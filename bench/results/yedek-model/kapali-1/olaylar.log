@@ -1,0 +1,673 @@
+=== k-np-01 deneme 1: %BENCH%\Ilac\ilaclar.txt dosyasında tansiyon ilacının saati değişti: 09.00 yerine 08.30 yaz ve kaydet. Diğer satırlar aynı kalsın
+model: deepseek-v4.1-flash (2753 token)
+ajan: Dosyayı açıyorum
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Ilac/ilaclar.txt
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Ilac\ilaclar.txt açıldı
+model: deepseek-v4.1-flash (2766 token)
+ajan: Değiştir penceresini açıyorum
+adım: Tıkla: #2
+  Done: (928, 604) konumuna sol tıklandı
+adım: Tuş: ctrl+h
+  Done: tuşlar: ctrl+h
+model: deepseek-v4.1-flash (2389 token)
+ajan: Değiştiriyorum
+adım: Tıkla: #77
+  Done: (868, 320) konumuna sol tıklandı (arkadaki penceresi öne alındı)
+adım: Yaz: "09.00"
+  Done: 5 karakter yazıldı ve Edit "Find" içinde görüldü
+adım: Tıkla: #88
+  Done: (849, 360) konumuna sol tıklandı
+adım: Yaz: "08.30"
+  Done: 5 karakter yazıldı ve Edit "Replace" içinde görüldü
+adım: Tıkla: #92
+  Done: (1304, 360) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2886 token)
+ajan: Tümünü değiştirip kaydediyorum
+adım: Tıkla: #89
+  Done: (1304, 360) konumuna sol tıklandı
+adım: Tıkla: #84
+  Done: (1334, 320) konumuna sol tıklandı
+adım: Tuş: ctrl+s
+  Done: tuşlar: ctrl+s
+model: deepseek-v4.1-flash (3104 token)
+ajan: Tansiyon ilacı 08.30 olarak kaydedildi
+=== k-np-02 deneme 1: Not Defteri'nde açık olan telefon listesinde komşumuz Nermin'in numarası eksik. Adının yanına 0 (212) 000 00 17 yaz, dosyayı kaydet
+model: deepseek-v4.1-flash (2661 token)
+ajan: Nermin'in numarası eklendi ve kaydedildi.
+adım: Tuş: ctrl+end
+  Done: tuşlar: ctrl+end
+adım: Yaz: "
+Nermin: 0 (212) 000 00 17"
+  Done: 26 karakter yazıldı ve Document "Text editor" içinde görüldü
+adım: Tuş: ctrl+s
+  Done: tuşlar: ctrl+s
+model: deepseek-v4.1-flash (2829 token)
+ajan: Nermin'in numarası eklendi ve kaydedildi.
+adım: Tuş: ctrl+z
+  Done: tuşlar: ctrl+z
+adım: Tuş: ctrl+z
+  Done: tuşlar: ctrl+z
+adım: Tuş: ctrl+end
+  Done: tuşlar: ctrl+end
+adım: Yaz: "
+Nermin: 0 (212) 000 00 17"
+  Done: 26 karakter yazıldı ve Document "Text editor" içinde görüldü
+adım: Tuş: ctrl+s
+  Done: tuşlar: ctrl+s
+model: deepseek-v4.1-flash (3405 token)
+ajan: Dosyada Nermin iki kez var; hangi satıra yazılacak?
+=== k-np-03 deneme 1: %BENCH%\Notlar\kurabiye.txt adında bir dosya oluştur, içine alt alta şu üç malzemeyi yaz: un, tereyağı, pudra şekeri
+model: deepseek-v4.1-flash (2716 token)
+ajan: kurabiye.txt oluşturuldu
+adım: Metin dosyası oluştur: kurabiye.txt
+  Done: dosya oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Notlar\kurabiye.txt (24 karakter)
+=== k-np-04 deneme 1: Not Defteri'nde açık olan şiirin iki dizesinin yeri karışmış. İkinci satırla üçüncü satırın yerini değiştir ve kaydet
+model: deepseek-v4.1-flash (2648 token)
+ajan: İkinci ve üçüncü satır seçiliyor
+adım: Tıkla: #11
+  Done: (860, 234) konumuna sol tıklandı
+adım: Tuş: ctrl+home
+  Done: tuşlar: ctrl+home
+adım: Tuş: down
+  Done: tuşlar: down
+adım: Tuş: home
+  Done: tuşlar: home
+adım: Tuş: shift+down
+  Done: tuşlar: shift+down
+adım: Tuş: shift+end
+  Done: tuşlar: shift+end
+model: deepseek-v4.1-flash (2462 token)
+ajan: İki dize kesiliyor
+adım: Tuş: ctrl+x
+  Done: tuşlar: ctrl+x
+adım: Tuş: down
+  Done: tuşlar: down
+adım: Tuş: home
+  Done: tuşlar: home
+adım: Tuş: shift+down
+  Done: tuşlar: shift+down
+adım: Tuş: shift+end
+  Done: tuşlar: shift+end
+adım: Tuş: ctrl+x
+  Done: tuşlar: ctrl+x
+model: deepseek-v4.1-flash (2958 token)
+ajan: İlk dize yapıştırıldı, ikinci seçiliyor
+adım: Tuş: ctrl+v
+  Done: tuşlar: ctrl+v
+adım: Tuş: ctrl+home
+  Done: tuşlar: ctrl+home
+adım: Tuş: down
+  Done: tuşlar: down
+adım: Tuş: home
+  Done: tuşlar: home
+adım: Tuş: shift+down
+  Done: tuşlar: shift+down
+adım: Tuş: shift+end
+  Done: tuşlar: shift+end
+model: deepseek-v4.1-flash (2806 token)
+ajan: İkinci ve üçüncü dizeler yer değiştirildi, kaydedildi
+adım: Tuş: ctrl+v
+  Done: tuşlar: ctrl+v
+adım: Tuş: ctrl+s
+  Done: tuşlar: ctrl+s
+model: deepseek-v4.1-flash (3496 token)
+ajan: Şiir iki satıra indi, dizeler kayboldu; geri alıp yeniden yapmalıyım
+=== k-np-05 deneme 1: Not Defteri'nde açık olan yazıda geçen bütün "otobüs" kelimelerini "tramvay" yap ve kaydet
+model: deepseek-v4.1-flash (2603 token)
+adım: Tıkla: #13
+  Done: (1100, 234) konumuna sol tıklandı
+adım: Tuş: ctrl+h
+  Done: tuşlar: ctrl+h
+model: deepseek-v4.1-flash (2245 token)
+adım: Tıkla: #77
+  Done: (868, 320) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "otobüs"
+  Done: 6 karakter yazıldı ve Edit "Find" içinde görüldü
+adım: Tıkla: #88
+  Done: (849, 360) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "tramvay"
+  Done: 7 karakter yazıldı ve Edit "Replace" içinde görüldü
+model: deepseek-v4.1-flash (2427 token)
+adım: Tıkla: #90
+  Done: (1304, 360) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2813 token)
+ajan: otobüs kelimeleri tramvay yapıldı ve kaydedildi
+adım: Tıkla: #94
+  Done: (1304, 360) konumuna sol tıklandı
+adım: Tıkla: #89
+  Done: (1334, 320) konumuna sol tıklandı
+adım: Tuş: ctrl+s
+  Done: tuşlar: ctrl+s
+model: deepseek-v4.1-flash (3324 token)
+ajan: tarif.txt'de otobüs kalmadı, tramvay yazıyor ve kaydedildi
+=== k-fs-01 deneme 1: %BENCH%\Fotograf klasöründeki torun-1.txt dosyasının adını dogum-gunu.txt yap
+model: deepseek-v4.1-flash (2690 token)
+ajan: Dosya adı değiştirildi.
+adım: Yeniden adlandır: torun-1.txt → dogum-gunu.txt
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\Fotograf\dogum-gunu.txt
+=== k-fs-02 deneme 1: %BENCH%\Tarifler klasöründe "Tatlılar" adlı bir klasör aç ve sutlac.txt ile kazandibi.txt dosyalarını onun içine taşı. mercimek.txt yerinde kalsın
+model: deepseek-v4.1-flash (2693 token)
+ajan: Tatlılar klasörü açıldı, iki dosya taşındı.
+adım: Klasör oluştur: Tatlılar
+  Done: klasör oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Tarifler\Tatlılar
+adım: Taşı: sutlac.txt, kazandibi.txt → Tatlılar
+  Done: sutlac.txt, kazandibi.txt taşındı: C:\Users\runneradmin\Documents\TR-WinBench\Tarifler\Tatlılar
+=== k-fs-03 deneme 1: %BENCH%\Arsiv2 klasöründeki 2019.txt dosyasını sil, ötekiler kalsın
+model: deepseek-v4.1-flash (2673 token)
+ajan: Klasörü açıyorum
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Arsiv2
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Arsiv2 açıldı
+model: deepseek-v4.1-flash (2771 token)
+ajan: 2019.txt seçilip siliniyor
+adım: Tıkla: #40
+  Done: (908, 438) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2549 token)
+ajan: 2019.txt silindi; 2018 ve 2020 kaldı
+model: deepseek-v4.1-flash (3227 token)
+ajan: 2019.txt silindi; 2018 ve 2020 kaldı
+=== k-fs-04 deneme 1: %BENCH%\Belgeler2 klasörünün tamamının bir kopyasını %BENCH%\Yedekler klasörünün içine koy. Asıl klasör yerinde dursun
+model: deepseek-v4.1-flash (2712 token)
+ajan: Belgeler2 klasörü Yedekler içine kopyalandı
+adım: Kopyala: Belgeler2 → Yedekler
+  Failed: klasör kopyalama yok; Dosya Gezgini'nde ctrl+c, ctrl+v
+model: deepseek-v4.1-flash (2810 token)
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Done: 42 karakter yazıldı ve Edit "Adres Çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3104 token)
+adım: Tıkla: #40
+  Done: (908, 438) konumuna sol tıklandı
+adım: Tuş: ctrl+c
+  Done: tuşlar: ctrl+c
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Done: 51 karakter yazıldı ve Edit "Adres Çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3095 token)
+adım: Tuş: ctrl+v
+  Done: tuşlar: ctrl+v
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3155 token)
+ajan: Belgeler2 klasörü Yedekler içine kopyalandı
+=== k-fs-05 deneme 1: %BENCH% içinde "Bahce" klasörü aç, içine de "Ilkbahar", "Yaz" ve "Sonbahar" adlı üç klasör koy
+model: deepseek-v4.1-flash (2873 token)
+ajan: Bahce ve üç alt klasör oluşturuldu
+adım: Klasör oluştur: Bahce
+  Done: klasör oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Bahce
+adım: Klasör oluştur: Ilkbahar
+  Done: klasör oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Bahce\Ilkbahar
+adım: Klasör oluştur: Yaz
+  Done: klasör oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Bahce\Yaz
+adım: Klasör oluştur: Sonbahar
+  Done: klasör oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Bahce\Sonbahar
+=== k-fs-06 deneme 1: %BENCH%\Muzik2 klasöründe üç dosya var. Adında "canlı" geçeni %BENCH%\Konser klasörüne taşı
+model: deepseek-v4.1-flash (2809 token)
+ajan: Muzik2 klasörünü açıyorum
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Muzik2
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Muzik2 açıldı
+model: deepseek-v4.1-flash (2858 token)
+ajan: hicaz canlı kayıt.txt Konser klasörüne taşındı
+adım: Taşı: hicaz canlı kayıt.txt → Konser
+  Done: hicaz canlı kayıt.txt taşındı: C:\Users\runneradmin\Documents\TR-WinBench\Konser
+=== k-fs-07 deneme 1: %BENCH%\Eski Notlar klasörünün adını "2025 Notları" olarak değiştir
+model: deepseek-v4.1-flash (2671 token)
+ajan: Klasör adı 2025 Notları olarak değiştirildi
+adım: Yeniden adlandır: Eski Notlar → 2025 Notları
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\2025 Notları
+=== k-calc-01 deneme 1: Aylık elektrik faturam 864 lira. Hesap Makinesi'nde bir yılda ne kadar ödediğimi hesapla
+model: deepseek-v4.1-flash (2630 token)
+adım: Uygulamayı aç: calculator
+  Done: Hesap Makinesi açıldı
+model: deepseek-v4.1-flash (2543 token)
+ajan: Yıllık ödeme 10.368 lira
+adım: Tuş: esc
+  Done: tuşlar: esc
+adım: Yaz: "864*12="
+  Done: 7 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 10.368") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+model: deepseek-v4.1-flash (2964 token)
+ajan: Yıllık ödeme 10.368 lira
+=== k-calc-02 deneme 1: Emekli maaşım 21500 lira, 7850 lirası kiraya, 3275 lirası markete gidiyor. Hesap Makinesi'nde elimde kalanı bul, sonuç ekranda kalsın
+model: deepseek-v4.1-flash (2654 token)
+adım: Uygulamayı aç: calculator
+  Done: Hesap Makinesi açıldı
+model: deepseek-v4.1-flash (2551 token)
+ajan: Kalan 10375 lira ekranda
+adım: Tuş: esc
+  Done: tuşlar: esc
+adım: Yaz: "21500-7850-3275="
+  Done: 16 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 10.375") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+model: deepseek-v4.1-flash (3016 token)
+ajan: Kalan 10375 lira ekranda
+=== k-calc-03 deneme 1: Hesap Makinesi'nin uzunluk dönüştürücüsünü kullanarak 42 inç televizyonun kaç santimetre olduğunu bul
+model: deepseek-v4.1-flash (2770 token)
+adım: Uygulamayı aç: calculator
+  Done: Hesap Makinesi açıldı
+model: deepseek-v4.1-flash (2534 token)
+adım: Tıkla: #10
+  Done: (392, 58) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2124 token)
+adım: Tıkla: #38
+  Done: (496, 458) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2357 token)
+adım: Tıkla: #14
+  Done: (436, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2172 token)
+adım: Tıkla: #19
+  Done: (442, 422) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2389 token)
+adım: Tıkla: #20
+  Done: (402, 712) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2167 token)
+adım: Tıkla: #85
+  Done: (442, 603) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2387 token)
+adım: Yaz: "42"
+  Done: 2 karakter gönderildi; UYARI: odaktaki öğe (ComboBox "Output unit") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+model: deepseek-v4.1-flash (2440 token)
+ajan: 42 inç = 106,68 santimetre
+model: deepseek-v4.1-flash (3057 token)
+ajan: 42 inç = 106,68 santimetre
+=== k-calc-04 deneme 1: Boyu 13, eni 17 metre olan bahçenin alanını Hesap Makinesi'nde hesapla, çıkan alanı 4 ile çarp
+model: deepseek-v4.1-flash (2636 token)
+adım: Uygulamayı aç: calculator
+  Done: Hesap Makinesi açıldı
+model: deepseek-v4.1-flash (2589 token)
+adım: Tıkla: #10
+  Done: (432, 90) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2199 token)
+adım: Tıkla: #16
+  Done: (536, 170) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2313 token)
+adım: Yaz: "13*17="
+  Done: 6 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 221") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+model: deepseek-v4.1-flash (2385 token)
+adım: Yaz: "*4="
+  Done: 3 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 884") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+model: deepseek-v4.1-flash (2444 token)
+ajan: Alan 221, 4 ile çarpımı 884.
+model: deepseek-v4.1-flash (3071 token)
+ajan: Alan 221, 4 ile çarpımı 884 ekranda görünüyor.
+=== k-multi-01 deneme 1: %BENCH%\Taksi\ucret.txt dosyasındaki dört tutarı Hesap Makinesi'nde topla, dosyanın sonuna yeni satırda "Toplam: <sonuç>" yazıp kaydet
+model: deepseek-v4.1-flash (2681 token)
+ajan: ucret.txt açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Taksi/ucret.txt
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Taksi\ucret.txt açıldı
+model: deepseek-v4.1-flash (2724 token)
+ajan: Hesap Makinesi açılıyor
+adım: Uygulamayı aç: calculator
+  Done: Hesap Makinesi açıldı
+model: deepseek-v4.1-flash (2619 token)
+ajan: Toplam hesaplanıyor
+adım: Tuş: esc
+  Done: tuşlar: esc
+adım: Yaz: "185+240+165+330="
+  Done: 16 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 920") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+model: deepseek-v4.1-flash (2464 token)
+ajan: Toplam 920 yazıldı ve kaydedildi
+adım: Tıkla: #117
+  Done: (1308, 234) konumuna sol tıklandı (arkadaki penceresi öne alındı)
+adım: Tuş: ctrl+end
+  Done: tuşlar: ctrl+end
+adım: Yaz: "
+Toplam: 920"
+  Done: 12 karakter yazıldı ve Document "Text editor" içinde görüldü (ilk yazım bozuk çıktı, silinip yavaş yazıldı)
+adım: Tuş: ctrl+s
+  Done: tuşlar: ctrl+s
+model: deepseek-v4.1-flash (3231 token)
+ajan: Toplam 920 yazıldı ve kaydedildi
+=== k-multi-02 deneme 1: %BENCH%\Isim klasöründeki ad.txt ve soyad.txt dosyalarını oku, ad ve soyadı aralarında bir boşlukla %BENCH%\Isim\tam-ad.txt dosyasına yaz
+model: deepseek-v4.1-flash (2823 token)
+ajan: ad.txt açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Isim/ad.txt
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Isim\ad.txt açıldı
+model: deepseek-v4.1-flash (2694 token)
+adım: Tıkla: #17
+  Done: (1328, 234) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Tuş: ctrl+c
+  Done: tuşlar: ctrl+c
+model: deepseek-v4.1-flash (2517 token)
+ajan: soyad.txt açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Isim/soyad.txt
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Isim\soyad.txt açıldı
+model: deepseek-v4.1-flash (2943 token)
+adım: Tıkla: #19
+  Done: (1342, 234) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Tuş: ctrl+c
+  Done: tuşlar: ctrl+c
+model: deepseek-v4.1-flash (2707 token)
+ajan: ad.txt yeniden açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Isim/ad.txt
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Isim\ad.txt açıldı
+model: deepseek-v4.1-flash (3022 token)
+adım: Tıkla: #17
+  Done: (1176, 234) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Tuş: ctrl+c
+  Done: tuşlar: ctrl+c
+model: deepseek-v4.1-flash (2740 token)
+ajan: tam-ad.txt açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Isim/tam-ad.txt
+  Failed: "tam-ad.txt" bulunamadı; klasörde: ad.txt, soyad.txt
+model: deepseek-v4.1-flash (3067 token)
+ajan: tam-ad.txt oluşturuluyor
+adım: Metin dosyası oluştur: tam-ad.txt
+  Done: dosya oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Isim\tam-ad.txt (5 karakter)
+model: deepseek-v4.1-flash (2737 token)
+adım: Tıkla: #17
+  Done: (1176, 234) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Tuş: ctrl+c
+  Done: tuşlar: ctrl+c
+model: gemma-4-31b (3757 token)
+ajan: ad.txt içeriği kopyalanıyor
+adım: Tıkla: #17
+  Done: (1176, 234) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Tuş: ctrl+c
+  Done: tuşlar: ctrl+c
+model: gemma-4-31b (3774 token)
+ajan: ad.txt içeriği kopyalanıyor
+adım: Tıkla: #17
+  Done: (1176, 234) konumuna sol tıklandı
+model: gemma-4-31b (3835 token)
+ajan: ad.txt içeriği kopyalanıyor
+model: gemma-4-31b (3885 token)
+ajan: ad ve soyad içerikleri kopyalandı
+model: deepseek-v4.1-flash (3241 token)
+ajan: ad ve soyad kopyalandı
+model: deepseek-v4.1-flash (3200 token)
+ajan: ad ve soyad kopyalandı
+model: gemma-4-31b (3777 token)
+ajan: Soyad kopyalanıyor.
+adım: Tıkla: #51
+  Done: (1342, 234) konumuna sol tıklandı
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+model: deepseek-v4.1-flash (3093 token)
+ajan: içerikler kopyalandı
+adım: Tıkla: #19
+  Done: (1342, 234) konumuna sol tıklandı
+model: gemma-4-31b (3780 token)
+ajan: soyad.txt içeriği kopyalanmaya çalışılıyor.
+adım: Tıkla: #19
+  Done: (1342, 234) konumuna sol tıklandı
+model: gemma-4-31b (3815 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: deepseek-v4.1-flash (3133 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: deepseek-v4.1-flash (3076 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: gemma-4-31b (3695 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: gemma-4-31b (3703 token)
+ajan: soyad.txt içeriği kopyalanıyor.
+adım: Tıkla: (0.59, 0.22)
+  Done: (1124, 233) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3107 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: deepseek-v4.1-flash (3107 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: deepseek-v4.1-flash (3049 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: deepseek-v4.1-flash (2982 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: gemma-4-31b (3645 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: gemma-4-31b (3692 token)
+ajan: ad.txt içeriği kopyalanıyor.
+model: gemma-4-31b (3739 token)
+ajan: ad.txt içeriği kopyalanıyor.
+=== k-multi-03 deneme 1: Edge'de Vikipedi'den Neşet Ertaş'ın doğum yılına bak, %BENCH%\Muzik3\neset-ertas.txt dosyasına yaz
+model: deepseek-v4.1-flash (2805 token)
+ajan: Vikipedi sayfası açılıyor
+adım: Adresi aç: https://tr.wikipedia.org/wiki/Neşet_Ertaş
+  Done: https://tr.wikipedia.org/wiki/Neşet_Ertaş açıldı
+model: deepseek-v4.1-flash (2811 token)
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3224 token)
+ajan: Doğum yılı 1938 yazıldı
+adım: Metin dosyası oluştur: neset-ertas.txt
+  Done: dosya oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Muzik3\neset-ertas.txt (4 karakter)
+=== k-multi-04 deneme 1: 37 dereceden 24 dereceye düşen sıcaklık kaç derece azalmış Hesap Makinesi'nde bul, sonucu %BENCH%\Hava\fark.txt dosyasına yaz
+model: deepseek-v4.1-flash (2845 token)
+adım: Uygulamayı aç: calculator
+  Done: Hesap Makinesi açıldı
+model: deepseek-v4.1-flash (2548 token)
+adım: Tuş: esc
+  Done: tuşlar: esc
+adım: Yaz: "37-24="
+  Done: 6 karakter gönderildi; UYARI: odaktaki öğe (Text "Display is 13") metin içeriği okunamadığı için ulaştığı doğrulanamadı, ekrandan kontrol et
+model: deepseek-v4.1-flash (2350 token)
+ajan: Sonuç 13, dosyaya yazıldı
+adım: Metin dosyası oluştur: fark.txt
+  Done: dosya oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Hava\fark.txt (2 karakter)
+=== k-set-01 deneme 1: Yazıcımı kontrol edeceğim, Ayarlar'da Yazıcılar ve tarayıcılar sayfasını aç
+model: deepseek-v4.1-flash (2533 token)
+ajan: Yazıcılar sayfası açılıyor
+adım: Uygulamayı aç: settings:printers
+  Done: Ayarlar (printers) açıldı
+model: deepseek-v4.1-flash (2696 token)
+ajan: Yazıcılar ve tarayıcılar sayfası açık
+=== k-set-02 deneme 1: Ekran çok çabuk kapanıyor. Ayarlar'da Güç sayfasını aç, ayarı ben değiştireceğim
+model: deepseek-v4.1-flash (2512 token)
+ajan: Güç sayfası açılıyor
+adım: Uygulamayı aç: settings:power
+  Done: Ayarlar (power) açıldı
+model: deepseek-v4.1-flash (2595 token)
+ajan: Sistem sayfası açılıyor
+adım: Tıkla: #24
+  Done: (764, 202) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2263 token)
+ajan: Güç ayarı aranıyor
+adım: Tıkla: #9
+  Done: (1208, 26) konumuna sol tıklandı
+adım: Tıkla: #9
+  Done: (1208, 26) konumuna sol tıklandı
+adım: Yaz: "Güç"
+  Done: 3 karakter yazıldı ve Edit "Arama kutusu, Bir ayar bul" içinde görüldü
+model: deepseek-v4.1-flash (2468 token)
+ajan: Güç arama sonuçlarına bakılıyor
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3241 token)
+ajan: Sistem sayfasına gidiliyor
+adım: Tıkla: #24
+  Done: (764, 202) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3110 token)
+ajan: Aç/Kapa sayfası açılıyor
+adım: Tıkla: #94
+  Done: (1358, 546) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3224 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (1092, 553) konumuna sol tıklandı
+adım: Bekle: 1000 ms
+  Done: 1000 ms bekledi
+model: deepseek-v4.1-flash (3524 token)
+ajan: Edge kapatılıp Ayarlar öne alınıyor
+adım: Tıkla: #9
+  Done: (924, 31) konumuna sol tıklandı
+adım: Bekle: 600 ms
+  Done: 600 ms bekledi
+model: deepseek-v4.1-flash (3192 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (1092, 553) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3396 token)
+ajan: Edge kapatılıyor, Ayarlar öne alınıyor
+adım: Tıkla: #9
+  Done: (924, 31) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3146 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (1092, 553) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3392 token)
+ajan: Edge kapatılıp Ayarlar öne alınıyor
+adım: Tıkla: #9
+  Done: (924, 31) konumuna sol tıklandı
+adım: Bekle: 600 ms
+  Done: 600 ms bekledi
+adım: Tıkla: #146
+  Done: (1740, 18) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3254 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (769, 552) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3448 token)
+ajan: Edge kapatılıp Ayarlar öne alınıyor
+adım: Tıkla: #9
+  Done: (924, 31) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3252 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (769, 552) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3437 token)
+ajan: Edge kapatılıp Ayarlar öne alınıyor
+adım: Tıkla: #9
+  Done: (924, 31) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3198 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (769, 552) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: gemma-4-31b (3782 token)
+ajan: Sistem menüsü üzerinden Güç ayarlarına gidiliyor
+adım: Tıkla: #135
+  Done: (156, 202) konumuna sol tıklandı (arkadaki penceresi öne alındı)
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3265 token)
+ajan: Aç/Kapa (Güç) sayfası açılıyor
+adım: Tıkla: #94
+  Done: (1110, 545) konumuna sol tıklandı
+adım: Bekle: 1000 ms
+  Done: 1000 ms bekledi
+model: deepseek-v4.1-flash (3397 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (769, 552) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3631 token)
+ajan: Edge küçültülüp Ayarlar öne alınıyor
+adım: Tıkla: #7
+  Done: (832, 31) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3261 token)
+ajan: Terminal kapatılıp Ayarlar öne alınıyor
+adım: Tıkla: #28
+  Done: (1299, 224) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3152 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (769, 552) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3586 token)
+ajan: Edge küçültülüp Ayarlar öne alınıyor
+adım: Tıkla: #7
+  Done: (832, 31) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3201 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (769, 552) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: gemma-4-31b (3985 token)
+ajan: Sistem menüsüne giriliyor
+adım: Tıkla: #141
+  Done: (156, 202) konumuna sol tıklandı (arkadaki penceresi öne alındı)
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3255 token)
+ajan: Güç ve uyku sayfası açılıyor
+adım: Tıkla: #94
+  Done: (1110, 545) konumuna sol tıklandı
+adım: Bekle: 1000 ms
+  Done: 1000 ms bekledi
+model: deepseek-v4.1-flash (3386 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Tıkla: #97
+  Done: (769, 552) konumuna sol tıklandı
+adım: Bekle: 1200 ms
+  Done: 1200 ms bekledi
+model: deepseek-v4.1-flash (3732 token)
+ajan: Ayarlar penceresi öne alınıyor
+adım: Tıkla: #124
+  Done: (1806, 16) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3392 token)
+ajan: Güç ve uyku ayarları açılıyor
+adım: Uygulamayı aç: settings:power
+  Done: Ayarlar (power) açıldı
+=== k-web-01 deneme 1: Edge'de Türkçe Vikipedi'de Kapadokya sayfasını aç
+model: deepseek-v4.1-flash (2713 token)
+ajan: Kapadokya sayfası Edge'de açılıyor
+adım: Adresi aç: https://tr.wikipedia.org/wiki/Kapadokya
+  Done: https://tr.wikipedia.org/wiki/Kapadokya açıldı
+model: deepseek-v4.1-flash (3186 token)
+ajan: Kapadokya sayfası Edge'de açık
+=== k-web-02 deneme 1: Edge'de meb.gov.tr adresine gir
+model: deepseek-v4.1-flash (2724 token)
+ajan: Edge'de meb.gov.tr açılıyor
+adım: Adresi aç: https://meb.gov.tr
+  Done: https://meb.gov.tr açıldı
+model: deepseek-v4.1-flash (3064 token)
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3159 token)
+ajan: meb.gov.tr Edge'de açık

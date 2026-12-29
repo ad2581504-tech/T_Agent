@@ -1,0 +1,75 @@
+OS: Microsoft Windows 11 Enterprise 10.0.26200 ARM64; UI: tr-TR kültür: tr-TR
+Ekran: {X=0,Y=0,Width=1920,Height=1080}
+komut notepad.exe: C:\Windows\system32\notepad.exe
+komut calc.exe: C:\Windows\system32\calc.exe
+komut mspaint.exe: C:\Users\runneradmin\AppData\Local\Microsoft\WindowsApps\mspaint.exe
+komut msedge.exe: 
+komut explorer.exe: C:\Windows\explorer.exe
+komut taskmgr.exe: C:\Windows\system32\Taskmgr.exe
+Appx: Microsoft.WindowsCalculator 11.2607.0.0; Microsoft.WindowsNotepad 11.2609.11.0; Microsoft.Paint 11.2609.441.0
+--- bos
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- notdefteri
+  üst pencere süreç=Notepad sınıf=Notepad ad='Untitled - Notepad' çocuk süreçleri=Notepad
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- hesap
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Calculator' çocuk süreçleri=ApplicationFrameHost,CalculatorApp
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- paint
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=mspaint sınıf=MSPaintApp ad='Untitled - Paint' çocuk süreçleri=mspaint
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- ekran
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Ayarlar' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- ses
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Ayarlar' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- tarih
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Ayarlar' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- bluetooth
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Ayarlar' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- update
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=ApplicationFrameHost sınıf=ApplicationFrameWindow ad='Ayarlar' çocuk süreçleri=ApplicationFrameHost,SystemSettings
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- gorevyon
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=Taskmgr sınıf=TaskManagerWindow ad='Görev Yöneticisi' çocuk süreçleri=Taskmgr
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- indirilenler
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=explorer sınıf=CabinetWClass ad='İndirilenler - Dosya Gezgini' çocuk süreçleri=explorer
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer
+--- edge
+  üst pencere süreç=explorer sınıf=Shell_TrayWnd ad='' çocuk süreçleri=explorer
+  üst pencere süreç=WindowsTerminal sınıf=CASCADIA_HOSTING_WINDOW_CLASS ad='C:\Windows\system32\wsl.exe' çocuk süreçleri=WindowsTerminal
+  üst pencere süreç=msedge sınıf=Chrome_WidgetWin_1 ad='Example Domain - Profil 1 - Microsoft​ Edge' çocuk süreçleri=msedge
+  üst pencere süreç=explorer sınıf=CabinetWClass ad='İndirilenler - Dosya Gezgini' çocuk süreçleri=explorer
+  üst pencere süreç=conhost sınıf=ConsoleWindowClass ad='C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' çocuk süreçleri=conhost
+  üst pencere süreç=explorer sınıf=Progman ad='Program Manager' çocuk süreçleri=explorer

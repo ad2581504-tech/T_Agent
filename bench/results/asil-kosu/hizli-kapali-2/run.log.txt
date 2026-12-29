@@ -1,0 +1,37 @@
+[1/10] q-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 19 sn, 3973 token
+[2/10] q-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 46 sn, 10216 token
+[3/10] q-03 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-23T00:08:55.275586Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+[2m2026-12-23T00:08:59.557645Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m tıklanan pencere ön plana alınamadı
+  BAŞARILI | ajan: Completed | 6 tur, 35 sn, 14277 token
+[4/10] q-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 4 tur, 37 sn, 9447 token
+[5/10] q-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 21 sn, 9616 token
+[6/10] q-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 3 tur, 17 sn, 6505 token
+[7/10] q-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 13 sn, 4300 token
+[8/10] q-08 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-23T00:13:24.470872Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m kill switch tetiklendi [3msource[0m[2m=[0m"bench-timeout"
+[2m2026-12-23T00:13:24.470917Z[0m [33m WARN[0m [2magent_windows::input::executor[0m[2m:[0m kill switch etkin — girdi enjeksiyonu kapatıldı
+  BAŞARISIZ | ajan: Timeout | 15 tur, 120 sn, 34300 token
+[9/10] q-09 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 30 sn, 10251 token
+[10/10] q-10 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 9 sn, 3869 token
+q-01: medyan 18.9 sn (18.9-18.9), başarı 1/1
+q-02: medyan 45.5 sn (45.5-45.5), başarı 1/1
+q-03: medyan 35.0 sn (35.0-35.0), başarı 1/1
+q-04: medyan 37.5 sn (37.5-37.5), başarı 0/1
+q-05: medyan 21.0 sn (21.0-21.0), başarı 1/1
+q-06: medyan 17.0 sn (17.0-17.0), başarı 0/1
+q-07: medyan 13.4 sn (13.4-13.4), başarı 1/1
+q-08: medyan 120.1 sn (120.1-120.1), başarı 0/1
+q-09: medyan 29.6 sn (29.6-29.6), başarı 1/1
+q-10: medyan 8.9 sn (8.9-8.9), başarı 1/1
+Toplam medyan 346.9 sn, başarı 7/10; aşamalar (ms): {"action": 33677.7647, "capture": 2972.7722, "encode": 545.5249, "model": 234729.32769999997, "model_first_token": 167064.2371, "parse": 50918.885200000004, "wait": 17299.0173}
+
+10 görev: başarı 7/10 (%70), yanlış başarı 1. Rapor: out\summary.md

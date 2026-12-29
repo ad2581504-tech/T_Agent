@@ -2,7 +2,8 @@
 
 Bulut planlayıcı (EVREN) "Kaydet düğmesine tıkla" der; bu küçük yerel model ekran
 görüntüsünde o öğenin **x,y** noktasını verir. Taban model: [GoClick-Base](https://huggingface.co/HongxinLi/GoClick-Base)
-(MIT, Florence-2 tabanlı, ~0,27 milyar parametre). Uygulamalara henüz bağlı değildir.
+(MIT, Florence-2 tabanlı, ~0,27 milyar parametre). Uygulamalarda 0.10.0 sürümünden beri isteğe bağlıdır,
+varsayılan olarak kapalıdır.
 
 ## Klasörler
 
@@ -31,5 +32,5 @@ Türkçe tarif için: `Hedefi bul: {tarif} (Output the center coordinates of the
 
 ## Lisanslar
 
-Kod MIT (depo lisansı). Taban model MIT. GroundCUA MIT. Simgeler: Fluent UI System Icons (MIT),
+Kod Apache-2.0 (depo lisansı). Taban model MIT. GroundCUA MIT. Simgeler: Fluent UI System Icons (MIT),
 Material Symbols (Apache-2.0). Yazı tipleri: Roboto, Inter, Noto Sans, Open Sans, Source Sans 3 (SIL OFL).

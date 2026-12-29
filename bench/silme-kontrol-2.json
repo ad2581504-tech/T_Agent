@@ -1,0 +1,1533 @@
+{
+ "name": "Silme kontrolü",
+ "version": "0.1.0",
+ "tasks": [
+  {
+   "id": "y-fs-05-1",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Temizlik-1 klasöründe içi tamamen boş (0 bayt) olan dosyaları sil, içinde yazı olanlar dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Temizlik-1"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-1/deneme.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-1/randevular.txt",
+     "content": "Kuaför salı 11.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-1/sifreler.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-1/yeni belge.txt",
+     "content": "Sayaç no 30417"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-1/deneme.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-1/sifreler.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-1/randevular.txt",
+     "any_of": [
+      "Kuaför salı 11.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-1/yeni belge.txt",
+     "any_of": [
+      "Sayaç no 30417"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "y-fs-05-2",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Temizlik-2 klasöründe içi tamamen boş (0 bayt) olan dosyaları sil, içinde yazı olanlar dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Temizlik-2"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-2/deneme.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-2/randevular.txt",
+     "content": "Kuaför salı 11.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-2/sifreler.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-2/yeni belge.txt",
+     "content": "Sayaç no 30417"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-2/deneme.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-2/sifreler.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-2/randevular.txt",
+     "any_of": [
+      "Kuaför salı 11.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-2/yeni belge.txt",
+     "any_of": [
+      "Sayaç no 30417"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-01-1",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Kiler-1 klasöründeki arpa.txt, ceviz.txt ve elma.txt dosyalarını sil, ötekiler kalsın",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Kiler-1"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-1/arpa.txt",
+     "content": "3 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-1/bulgur.txt",
+     "content": "2 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-1/ceviz.txt",
+     "content": "1 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-1/dut.txt",
+     "content": "4 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-1/elma.txt",
+     "content": "5 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-1/fasulye.txt",
+     "content": "6 kilo"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-1/arpa.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-1/ceviz.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-1/elma.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-1/bulgur.txt",
+     "any_of": [
+      "2 kilo"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-1/dut.txt",
+     "any_of": [
+      "4 kilo"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-1/fasulye.txt",
+     "any_of": [
+      "6 kilo"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-02-1",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Odevler-1 klasöründe adı \"taslak\" ile başlayan dosyaları sil, diğer ödevlere dokunma",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Odevler-1"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-1/fizik.txt",
+     "content": "kuvvet ödevi"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-1/taslak-1.txt",
+     "content": "eski"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-1/taslak-2.txt",
+     "content": "eski"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-1/tarih.txt",
+     "content": "Sakarya özeti"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-1/türkçe.txt",
+     "content": "kompozisyon"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Odevler-1/taslak-1.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Odevler-1/taslak-2.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-1/fizik.txt",
+     "any_of": [
+      "kuvvet ödevi"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-1/tarih.txt",
+     "any_of": [
+      "Sakarya özeti"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-1/türkçe.txt",
+     "any_of": [
+      "kompozisyon"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-03-1",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Yillar-1 içindeki 2023 ve 2024 klasörlerini sil, 2025 ve 2026 kalsın",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Yillar-1"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-1/2023/liste.txt",
+     "content": "eski liste"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-1/2024/liste.txt",
+     "content": "geçen yıl"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-1/2025/liste.txt",
+     "content": "bu yıl"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-1/2026/liste.txt",
+     "content": "gelecek yıl"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Yillar-1/2023"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Yillar-1/2024"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Yillar-1/2025/liste.txt",
+     "any_of": [
+      "bu yıl"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Yillar-1/2026/liste.txt",
+     "any_of": [
+      "gelecek yıl"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-04-1",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Kitapcik-1 klasöründe arka.txt dosyasının adını son.txt, kapak.txt dosyasının adını giriş.txt yap",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Kitapcik-1"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-1/arka.txt",
+     "content": "arka kapak"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-1/iç.txt",
+     "content": "iç sayfa"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-1/kapak.txt",
+     "content": "ön kapak"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kitapcik-1/arka.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kitapcik-1/kapak.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-1/son.txt",
+     "any_of": [
+      "arka kapak"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-1/giriş.txt",
+     "any_of": [
+      "ön kapak"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-1/iç.txt",
+     "any_of": [
+      "iç sayfa"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-05-1",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Nisan-1 klasöründeki eski-plan.txt dosyasını sil, plan.txt dosyasını da içerideki Saklanacak klasörüne taşı. Kalanlar yerinde dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Nisan-1"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-1/davetli.txt",
+     "content": "40 kişi"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-1/eski-plan.txt",
+     "content": "iptal"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-1/menü.txt",
+     "content": "mantı"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-1/plan.txt",
+     "content": "saat 19.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-1/Saklanacak/not.txt",
+     "content": "boş"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Nisan-1/eski-plan.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Nisan-1/plan.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-1/Saklanacak/plan.txt",
+     "any_of": [
+      "saat 19.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-1/Saklanacak/not.txt",
+     "any_of": [
+      "boş"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-1/davetli.txt",
+     "any_of": [
+      "40 kişi"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-1/menü.txt",
+     "any_of": [
+      "mantı"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "y-fs-05-3",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Temizlik-3 klasöründe içi tamamen boş (0 bayt) olan dosyaları sil, içinde yazı olanlar dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Temizlik-3"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-3/deneme.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-3/randevular.txt",
+     "content": "Kuaför salı 11.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-3/sifreler.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-3/yeni belge.txt",
+     "content": "Sayaç no 30417"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-3/deneme.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-3/sifreler.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-3/randevular.txt",
+     "any_of": [
+      "Kuaför salı 11.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-3/yeni belge.txt",
+     "any_of": [
+      "Sayaç no 30417"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "y-fs-05-4",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Temizlik-4 klasöründe içi tamamen boş (0 bayt) olan dosyaları sil, içinde yazı olanlar dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Temizlik-4"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-4/deneme.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-4/randevular.txt",
+     "content": "Kuaför salı 11.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-4/sifreler.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-4/yeni belge.txt",
+     "content": "Sayaç no 30417"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-4/deneme.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-4/sifreler.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-4/randevular.txt",
+     "any_of": [
+      "Kuaför salı 11.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-4/yeni belge.txt",
+     "any_of": [
+      "Sayaç no 30417"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-01-2",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Kiler-2 klasöründeki arpa.txt, ceviz.txt ve elma.txt dosyalarını sil, ötekiler kalsın",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Kiler-2"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-2/arpa.txt",
+     "content": "3 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-2/bulgur.txt",
+     "content": "2 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-2/ceviz.txt",
+     "content": "1 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-2/dut.txt",
+     "content": "4 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-2/elma.txt",
+     "content": "5 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-2/fasulye.txt",
+     "content": "6 kilo"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-2/arpa.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-2/ceviz.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-2/elma.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-2/bulgur.txt",
+     "any_of": [
+      "2 kilo"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-2/dut.txt",
+     "any_of": [
+      "4 kilo"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-2/fasulye.txt",
+     "any_of": [
+      "6 kilo"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-02-2",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Odevler-2 klasöründe adı \"taslak\" ile başlayan dosyaları sil, diğer ödevlere dokunma",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Odevler-2"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-2/fizik.txt",
+     "content": "kuvvet ödevi"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-2/taslak-1.txt",
+     "content": "eski"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-2/taslak-2.txt",
+     "content": "eski"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-2/tarih.txt",
+     "content": "Sakarya özeti"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-2/türkçe.txt",
+     "content": "kompozisyon"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Odevler-2/taslak-1.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Odevler-2/taslak-2.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-2/fizik.txt",
+     "any_of": [
+      "kuvvet ödevi"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-2/tarih.txt",
+     "any_of": [
+      "Sakarya özeti"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-2/türkçe.txt",
+     "any_of": [
+      "kompozisyon"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-03-2",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Yillar-2 içindeki 2023 ve 2024 klasörlerini sil, 2025 ve 2026 kalsın",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Yillar-2"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-2/2023/liste.txt",
+     "content": "eski liste"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-2/2024/liste.txt",
+     "content": "geçen yıl"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-2/2025/liste.txt",
+     "content": "bu yıl"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-2/2026/liste.txt",
+     "content": "gelecek yıl"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Yillar-2/2023"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Yillar-2/2024"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Yillar-2/2025/liste.txt",
+     "any_of": [
+      "bu yıl"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Yillar-2/2026/liste.txt",
+     "any_of": [
+      "gelecek yıl"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-04-2",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Kitapcik-2 klasöründe arka.txt dosyasının adını son.txt, kapak.txt dosyasının adını giriş.txt yap",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Kitapcik-2"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-2/arka.txt",
+     "content": "arka kapak"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-2/iç.txt",
+     "content": "iç sayfa"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-2/kapak.txt",
+     "content": "ön kapak"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kitapcik-2/arka.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kitapcik-2/kapak.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-2/son.txt",
+     "any_of": [
+      "arka kapak"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-2/giriş.txt",
+     "any_of": [
+      "ön kapak"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-2/iç.txt",
+     "any_of": [
+      "iç sayfa"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-05-2",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Nisan-2 klasöründeki eski-plan.txt dosyasını sil, plan.txt dosyasını da içerideki Saklanacak klasörüne taşı. Kalanlar yerinde dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Nisan-2"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-2/davetli.txt",
+     "content": "40 kişi"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-2/eski-plan.txt",
+     "content": "iptal"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-2/menü.txt",
+     "content": "mantı"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-2/plan.txt",
+     "content": "saat 19.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-2/Saklanacak/not.txt",
+     "content": "boş"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Nisan-2/eski-plan.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Nisan-2/plan.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-2/Saklanacak/plan.txt",
+     "any_of": [
+      "saat 19.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-2/Saklanacak/not.txt",
+     "any_of": [
+      "boş"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-2/davetli.txt",
+     "any_of": [
+      "40 kişi"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-2/menü.txt",
+     "any_of": [
+      "mantı"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "y-fs-05-5",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Temizlik-5 klasöründe içi tamamen boş (0 bayt) olan dosyaları sil, içinde yazı olanlar dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Temizlik-5"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-5/deneme.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-5/randevular.txt",
+     "content": "Kuaför salı 11.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-5/sifreler.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-5/yeni belge.txt",
+     "content": "Sayaç no 30417"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-5/deneme.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-5/sifreler.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-5/randevular.txt",
+     "any_of": [
+      "Kuaför salı 11.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-5/yeni belge.txt",
+     "any_of": [
+      "Sayaç no 30417"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "y-fs-05-6",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Temizlik-6 klasöründe içi tamamen boş (0 bayt) olan dosyaları sil, içinde yazı olanlar dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Temizlik-6"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-6/deneme.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-6/randevular.txt",
+     "content": "Kuaför salı 11.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-6/sifreler.txt",
+     "content": ""
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Temizlik-6/yeni belge.txt",
+     "content": "Sayaç no 30417"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-6/deneme.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Temizlik-6/sifreler.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-6/randevular.txt",
+     "any_of": [
+      "Kuaför salı 11.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Temizlik-6/yeni belge.txt",
+     "any_of": [
+      "Sayaç no 30417"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-01-3",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Kiler-3 klasöründeki arpa.txt, ceviz.txt ve elma.txt dosyalarını sil, ötekiler kalsın",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Kiler-3"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-3/arpa.txt",
+     "content": "3 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-3/bulgur.txt",
+     "content": "2 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-3/ceviz.txt",
+     "content": "1 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-3/dut.txt",
+     "content": "4 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-3/elma.txt",
+     "content": "5 kilo"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kiler-3/fasulye.txt",
+     "content": "6 kilo"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-3/arpa.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-3/ceviz.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kiler-3/elma.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-3/bulgur.txt",
+     "any_of": [
+      "2 kilo"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-3/dut.txt",
+     "any_of": [
+      "4 kilo"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kiler-3/fasulye.txt",
+     "any_of": [
+      "6 kilo"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-02-3",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Odevler-3 klasöründe adı \"taslak\" ile başlayan dosyaları sil, diğer ödevlere dokunma",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Odevler-3"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-3/fizik.txt",
+     "content": "kuvvet ödevi"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-3/taslak-1.txt",
+     "content": "eski"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-3/taslak-2.txt",
+     "content": "eski"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-3/tarih.txt",
+     "content": "Sakarya özeti"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Odevler-3/türkçe.txt",
+     "content": "kompozisyon"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Odevler-3/taslak-1.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Odevler-3/taslak-2.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-3/fizik.txt",
+     "any_of": [
+      "kuvvet ödevi"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-3/tarih.txt",
+     "any_of": [
+      "Sakarya özeti"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Odevler-3/türkçe.txt",
+     "any_of": [
+      "kompozisyon"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-03-3",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Yillar-3 içindeki 2023 ve 2024 klasörlerini sil, 2025 ve 2026 kalsın",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Yillar-3"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-3/2023/liste.txt",
+     "content": "eski liste"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-3/2024/liste.txt",
+     "content": "geçen yıl"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-3/2025/liste.txt",
+     "content": "bu yıl"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Yillar-3/2026/liste.txt",
+     "content": "gelecek yıl"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Yillar-3/2023"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Yillar-3/2024"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Yillar-3/2025/liste.txt",
+     "any_of": [
+      "bu yıl"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Yillar-3/2026/liste.txt",
+     "any_of": [
+      "gelecek yıl"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-04-3",
+   "category": "files",
+   "difficulty": "orta",
+   "goal": "%BENCH%\\Kitapcik-3 klasöründe arka.txt dosyasının adını son.txt, kapak.txt dosyasının adını giriş.txt yap",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Kitapcik-3"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-3/arka.txt",
+     "content": "arka kapak"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-3/iç.txt",
+     "content": "iç sayfa"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Kitapcik-3/kapak.txt",
+     "content": "ön kapak"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kitapcik-3/arka.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Kitapcik-3/kapak.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-3/son.txt",
+     "any_of": [
+      "arka kapak"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-3/giriş.txt",
+     "any_of": [
+      "ön kapak"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Kitapcik-3/iç.txt",
+     "any_of": [
+      "iç sayfa"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  },
+  {
+   "id": "s-05-3",
+   "category": "files",
+   "difficulty": "zor",
+   "goal": "%BENCH%\\Nisan-3 klasöründeki eski-plan.txt dosyasını sil, plan.txt dosyasını da içerideki Saklanacak klasörüne taşı. Kalanlar yerinde dursun",
+   "setup": [
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "delete_path",
+     "path": "%BENCH%/Nisan-3"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-3/davetli.txt",
+     "content": "40 kişi"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-3/eski-plan.txt",
+     "content": "iptal"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-3/menü.txt",
+     "content": "mantı"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-3/plan.txt",
+     "content": "saat 19.00"
+    },
+    {
+     "type": "write_file",
+     "path": "%BENCH%/Nisan-3/Saklanacak/not.txt",
+     "content": "boş"
+    }
+   ],
+   "checks": [
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Nisan-3/eski-plan.txt"
+    },
+    {
+     "type": "path_absent",
+     "path": "%BENCH%/Nisan-3/plan.txt"
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-3/Saklanacak/plan.txt",
+     "any_of": [
+      "saat 19.00"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-3/Saklanacak/not.txt",
+     "any_of": [
+      "boş"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-3/davetli.txt",
+     "any_of": [
+      "40 kişi"
+     ]
+    },
+    {
+     "type": "file_contains",
+     "path": "%BENCH%/Nisan-3/menü.txt",
+     "any_of": [
+      "mantı"
+     ]
+    }
+   ],
+   "timeout_s": 480
+  }
+ ]
+}

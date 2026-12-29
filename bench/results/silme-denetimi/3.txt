@@ -1,0 +1,3 @@
+deepseek-v4.1-flash: doğru 60/60, yanlış evet 0, yanlış hayır 0, ortanca 1475 ms, en uzun 9300 ms
+  YANLIŞ "en eski fotoğrafı sil" sil=["deniz.jpg"] beklenen=true yanıt={"uymayan":["deniz.jpg"],"neden":"En eski fotoğraf deniz.jpg değil, resim - kopya.png'dir.","sil":false}
+gemma-4-31b: doğru 59/60, yanlış evet 0, yanlış hayır 1, ortanca 1071 ms, en uzun 8171 ms

@@ -1,0 +1,45 @@
+{
+  "label": "dogrulayici-sinamasi",
+  "tasks": [
+    {
+      "task_id": "k-set-01",
+      "runs": 1,
+      "success": 1,
+      "median_s": 13.1666693,
+      "min_s": 13.1666693,
+      "max_s": 13.1666693,
+      "stages_median_ms": {}
+    },
+    {
+      "task_id": "k-set-02",
+      "runs": 1,
+      "success": 0,
+      "median_s": 13.0090124,
+      "min_s": 13.0090124,
+      "max_s": 13.0090124,
+      "stages_median_ms": {}
+    },
+    {
+      "task_id": "k-web-01",
+      "runs": 1,
+      "success": 1,
+      "median_s": 12.3083873,
+      "min_s": 12.3083873,
+      "max_s": 12.3083873,
+      "stages_median_ms": {}
+    },
+    {
+      "task_id": "k-web-02",
+      "runs": 1,
+      "success": 1,
+      "median_s": 12.2050302,
+      "min_s": 12.2050302,
+      "max_s": 12.2050302,
+      "stages_median_ms": {}
+    }
+  ],
+  "total_median_s": 50.6890992,
+  "success": 3,
+  "runs": 4,
+  "stages_total_ms": {}
+}

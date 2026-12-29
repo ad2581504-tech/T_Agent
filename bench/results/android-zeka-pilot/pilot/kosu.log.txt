@@ -1,0 +1,182 @@
+
+{
+ "ad": "e-yazi-1",
+ "gorev": "Ayarlarda yazi boyutunu en buyuk yap",
+ "oldu": true,
+ "sn": 107,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Aynı adımı (\"Make larger\" öğesine dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum."
+ ],
+ "gunluk": "zmeti başladı\n19:21:16 tur 1: önde tr.tubitak.tagent · 0 öğe\n19:21:23   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:21:24   yanıt EVREN yedek servisinden geldi\n19:21:24   yapay zekâ 8 sn: OpenApp\n19:21:25   adım 1: OpenApp → oldu\n19:21:28 tur 2: önde com.android.settings · 28 öğe\n19:21:33   yapay zekâ 4 sn: Tap\n19:21:34   adım 2: Tap → oldu\n19:21:35 tur 3: önde com.android.settings · 25 öğe\n19:21:42   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:21:42   yanıt EVREN yedek servisinden geldi\n19:21:42   yapay zekâ 7 sn: Tap\n19:21:42   adım 3: Tap → oldu\n19:21:45 tur 4: önde com.android.settings · 16 öğe\n19:21:48   yapay zekâ 3 sn: Tap\n19:21:48   adım 4: Tap → oldu\n19:21:50 tur 5: önde com.android.settings · 1 öğe\n19:21:56   yapay zekâ 6 sn: Scroll\n19:21:56   adım 5: Scroll → oldu\n19:21:57 tur 6: önde com.android.settings · 15 öğe\n19:22:04   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:22:04   yanıt EVREN yedek servisinden geldi\n19:22:04   yapay zekâ 7 sn: Tap\n19:22:04   adım 6: Tap → oldu\n19:22:05 tur 7: önde com.android.settings · 15 öğe\n19:22:12   yapay zekâ 6 sn: Tap\n19:22:12   adım 7: Tap → oldu\n19:22:13 tur 8: önde com.android.settings · 15 öğe\n19:22:20   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:22:21   yanıt EVREN yedek servisinden geldi\n19:22:21   yapay zekâ 7 sn: Tap\n19:22:21   adım 8: Tap → oldu\n19:22:22 tur 9: önde com.android.settings · 14 öğe\n19:22:29   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:22:29   yanıt EVREN yedek servisinden geldi\n19:22:29   yapay zekâ 7 sn: Tap\n19:22:29   adım 9: Tap → oldu\n19:22:31 tur 10: önde com.android.settings · 14 öğe\n19:22:38   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:22:38   yanıt EVREN yedek servisinden geldi\n19:22:38   yapay zekâ 7 sn: Tap\n19:22:38   adım 10: Tap → oldu\n19:22:39 tur 11: önde com.android.settings · 14 öğe\n19:22:46   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:22:47   yanıt EVREN yedek servisinden geldi\n19:22:47   yapay zekâ 7 sn: Tap\n19:22:47   adım 11: Tap → oldu\n19:22:48 tur 12: önde com.android.settings · 14 öğe\n19:22:55   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:22:55   yanıt EVREN yedek servisinden geldi\n19:22:55   yapay zekâ 7 sn: Tap\n19:22:56   adım 12: Tap → oldu\n19:22:57 tur 13: önde com.android.settings · 14 öğe\n19:23:02   yapay zekâ 5 sn: Tap\n19:23:02 görev bitti: Failed · Aynı adımı (\"…\" öğesine dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle te"
+}
+e-kisi-ekle-1: ekranda İyi akşamlar | Bu akşam ne yapmamı istersiniz? | Rehbere Ayse Demir adiyla 02120000017 numarasini latest  | Başlat | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | T-Agent | Ayarlar
+{
+ "ad": "e-kisi-ekle-1",
+ "gorev": "Rehbere Ayse Demir adiyla 02120000017 numarasini kaydet",
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Rehbere Ayse Demir adiyla 02120000017 numarasini latest ",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "e-kisi-bul-1",
+ "gorev": "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle",
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Rehbere Mehmet Usta kisisinin numarasini bul ve would ",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "e-kisi-sil-1",
+ "gorev": "Rehberden Fatma Hanim kisisini sil",
+ "oldu": true,
+ "sn": 145,
+ "onde": "com.google.android.contacts",
+ "ekranda": [
+  "Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum."
+ ],
+ "gunluk": " zekâ 3 sn: Back\n19:26:00   adım 8: Back → oldu\n19:26:01 tur 9: önde com.google.android.contacts · 3 öğe\n19:26:05   yapay zekâ 4 sn: TypeText\n19:26:05   adım 9: TypeText → oldu\n19:26:06 tur 10: önde com.google.android.contacts · 5 öğe\n19:26:09   yapay zekâ 3 sn: Wait\n19:26:10   adım 10: Wait → oldu\n19:26:11 tur 11: önde com.google.android.contacts · 5 öğe\n19:26:18   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:26:19   yanıt EVREN yedek servisinden geldi\n19:26:19   yapay zekâ 7 sn: Tap\n19:26:19   adım 11: Tap → oldu\n19:26:20 tur 12: önde com.google.android.contacts · 5 öğe\n19:26:25   yapay zekâ 5 sn: Wait\n19:26:27   adım 12: Wait → oldu\n19:26:28 tur 13: önde com.google.android.contacts · 5 öğe\n19:26:33   yapay zekâ 5 sn: Wait\n19:26:35   adım 13: Wait → oldu\n19:26:36 tur 14: önde com.google.android.contacts · 5 öğe\n19:26:43   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:26:43   yanıt EVREN yedek servisinden geldi\n19:26:43   yapay zekâ 7 sn: Tap\n19:26:43   adım 14: Tap → oldu\n19:26:44 tur 15: önde com.google.android.contacts · 18 öğe\n19:26:51   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:26:51   yapay zekâ 7 sn: Tap+TypeText\n19:26:51   adım 15: Tap → oldu\n19:26:51 tur 15: önde com.google.android.contacts · 3 öğe\n19:26:51   ekran değişti, kalan 1 adım yeniden planlanacak\n19:26:51 tur 16: önde com.google.android.contacts · 3 öğe\n19:26:58   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:26:59   yanıt EVREN yedek servisinden geldi\n19:26:59   yapay zekâ 7 sn: TypeText\n19:26:59   adım 16: TypeText → oldu\n19:27:00 tur 17: önde com.google.android.contacts · 5 öğe\n19:27:05   yapay zekâ 5 sn: Tap+TypeText\n19:27:05   adım 17: Tap → oldu\n19:27:06 tur 17: önde com.google.android.contacts · 7 öğe\n19:27:06   adım 18: TypeText → oldu\n19:27:06 tur 18: önde com.google.android.contacts · 5 öğe\n19:27:11   yapay zekâ 4 sn: Wait\n19:27:13   adım 19: Wait → oldu\n19:27:14 tur 19: önde com.google.android.contacts · 5 öğe\n19:27:21   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:27:21   yanıt EVREN yedek servisinden geldi\n19:27:21   yapay zekâ 7 sn: Tap\n19:27:21   adım 20: Tap → oldu\n19:27:22 tur 20: önde com.google.android.contacts · 5 öğe\n19:27:24   yapay zekâ 2 sn: Tap\n19:27:25   adım 21: Tap → oldu\n19:27:26 tur 21: önde com.google.android.contacts · 5 öğe\n19:27:27   yapay zekâ 1 sn: Tap\n19:27:27 görev bitti: Failed · Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görev"
+}
+e-saat24-1: ekranda Back | Search settings | RECENT SEARCH RESULTS | Use 24-hour format | System > Date & time | Use 24-hour format | Clear history
+{
+ "ad": "e-saat24-1",
+ "gorev": "Ayarlarda saati 24 saat bicimine cevir",
+ "oldu": false,
+ "sn": 226,
+ "onde": "com.google.android.settings.intelligence",
+ "ekranda": [
+  "Onay verilmediği için durdum. Bu adım yapılmadı. Yazdığım metni de sildim.",
+  "7 adım · 225 saniye",
+  "Başka ne yapayım?"
+ ],
+ "gunluk": "19:27:50 görev başladı (39 harf)\n19:27:50 ön plan hizmeti başladı\n19:27:50 tur 1: önde tr.tubitak.tagent · 0 öğe\n19:27:57   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:27:58   yanıt EVREN yedek servisinden geldi\n19:27:58   yapay zekâ 8 sn: OpenApp\n19:27:58   adım 1: OpenApp → oldu\n19:28:01 tur 2: önde com.android.settings · 17 öğe\n19:28:08   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:28:08   yanıt EVREN yedek servisinden geldi\n19:28:08   yapay zekâ 7 sn: Tap\n19:28:09   adım 2: Tap → oldu\n19:28:10 tur 3: önde com.google.android.settings.intelligence · 3 öğe\n19:28:12   yapay zekâ 2 sn: TypeText\n19:28:13   adım 3: TypeText → oldu\n19:28:14 tur 4: önde com.google.android.settings.intelligence · 10 öğe\n19:28:17   yapay zekâ 3 sn: Tap\n19:28:17   adım 4: Tap → oldu\n19:28:17 tur 5: önde com.google.android.settings.intelligence · 10 öğe\n19:28:21   yapay zekâ 4 sn: Tap\n19:28:22   adım 5: Tap → oldu\n19:28:22 tur 6: önde com.google.android.settings.intelligence · 10 öğe\n19:28:25   yapay zekâ 3 sn: Tap\n19:28:25   adım 6: Tap → oldu\n19:28:26 tur 7: önde com.google.android.settings.intelligence · 10 öğe\n19:28:30   yapay zekâ 4 sn: Tap\n19:28:30   adım 7: Tap → oldu\n19:28:30 tur 8: önde com.google.android.settings.intelligence · 10 öğe\n19:28:35   yapay zekâ 4 sn: Tap\n19:31:35 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı. Yazdığım metni de sildim."
+}
+e-pil-1: ekranda İyi akşamlar | Bu akşam ne yapmamı istersiniz? | Ayarlarda pil yuzdesini gosterme secenegini AC  | Başlat | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | T-Agent | Ayarlar
+{
+ "ad": "e-pil-1",
+ "gorev": "Ayarlarda pil yuzdesini gosterme secenegini ac",
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Ayarlarda pil yuzdesini gosterme secenegini AC ",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+e-cihaz-adi-1: ekranda İyi akşamlar | Bu akşam ne yapmamı istersiniz? | Ayarlarda telefonun adini Dedemin Telefonu Yap  | Başlat | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | T-Agent | Ayarlar
+{
+ "ad": "e-cihaz-adi-1",
+ "gorev": "Ayarlarda telefonun adini Dedemin Telefonu yap",
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Ayarlarda telefonun adini Dedemin Telefonu Yap ",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+e-kilit-1: ekranda İyi akşamlar | Bu akşam ne yapmamı istersiniz? | Ayarlarda kilit ekraninda bildirimleri gosterme  | Başlat | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | T-Agent | Ayarlar
+{
+ "ad": "e-kilit-1",
+ "gorev": "Ayarlarda kilit ekraninda bildirimleri gosterme",
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Ayarlarda kilit ekraninda bildirimleri gosterme ",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+e-alarm-degistir-1: ekranda İyi akşamlar | Bu akşam ne yapmamı istersiniz? | Saati uygulamasinda 08:00 alarmini 09:30 tap  | Başlat | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | T-Agent | Ayarlar
+{
+ "ad": "e-alarm-degistir-1",
+ "gorev": "Saat uygulamasinda 08:00 alarmini 09:30 yap",
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Saati uygulamasinda 08:00 alarmini 09:30 tap ",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+e-alarm-kapat-1: ekranda İyi akşamlar | Bu akşam ne yapmamı istersiniz? | Saati uygulamasinda 08:00 alarmini kaput  | Başlat | WhatsApp'tan mesaj yaz | Feneri aç | Saat 7'ye alarm kur | T-Agent | Ayarlar
+{
+ "ad": "e-alarm-kapat-1",
+ "gorev": "Saat uygulamasinda 08:00 alarmini kapat",
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Saati uygulamasinda 08:00 alarmini kaput ",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+e-konum-1: ekranda App permissions | Navigate up | More options | Chrome | Allowed | Location | Not allowed | Camera | Contacts | Microphone
+{
+ "ad": "e-konum-1",
+ "gorev": "Ayarlarda Chrome uygulamasinin konum iznini kapat",
+ "oldu": false,
+ "sn": 113,
+ "onde": "com.google.android.permissioncontroller",
+ "ekranda": [
+  "Aynı adımı (Ekranın yüklenmesini bekliyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum."
+ ],
+ "gunluk": "19:34:17 görev başladı (49 harf)\n19:34:17 ön plan hizmeti başladı\n19:34:17 tur 1: önde tr.tubitak.tagent · 0 öğe\n19:34:24   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:34:26   yanıt EVREN yedek servisinden geldi\n19:34:26   yapay zekâ 8 sn: OpenApp\n19:34:26   adım 1: OpenApp → oldu\n19:34:28 tur 2: önde com.android.settings · 17 öğe\n19:34:28   yapay zekâ 0 sn: Tap\n19:34:29   adım 2: Tap → oldu\n19:34:30 tur 3: önde com.google.android.settings.intelligence · 10 öğe\n19:34:31   yapay zekâ 0 sn: TypeText\n19:34:32   adım 3: TypeText → oldu\n19:34:32 tur 4: önde com.google.android.settings.intelligence · 13 öğe\n19:34:39   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:34:40   yanıt EVREN yedek servisinden geldi\n19:34:40   yapay zekâ 7 sn: Tap\n19:34:40   adım 4: Tap → oldu\n19:34:42 tur 5: önde com.android.settings · 24 öğe\n19:34:49   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:34:49   yanıt EVREN yedek servisinden geldi\n19:34:49   yapay zekâ 7 sn: Tap\n19:34:49   adım 5: Tap → oldu\n19:34:53 tur 6: önde ? · 0 öğe\n19:34:59   yapay zekâ 5 sn: Wait\n19:35:01   adım 6: Wait → oldu\n19:35:05 tur 7: önde ? · 0 öğe\n19:35:11   yapay zekâ 6 sn: Wait\n19:35:12   adım 7: Wait → oldu\n19:35:16 tur 8: önde ? · 0 öğe\n19:35:23   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:35:24   yanıt EVREN yedek servisinden geldi\n19:35:24   yapay zekâ 7 sn: Wait\n19:35:25   adım 8: Wait → oldu\n19:35:29 tur 9: önde ? · 0 öğe\n19:35:36   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n19:35:36   yanıt EVREN yedek servisinden geldi\n19:35:36   yapay zekâ 7 sn: Wait\n19:35:38   adım 9: Wait → oldu\n19:35:42 tur 10: önde ? · 0 öğe\n19:35:48   yapay zekâ 6 sn: Wait\n19:35:50   adım 10: Wait → oldu\n19:35:53 tur 11: önde ? · 0 öğe\n19:36:00   yapay zekâ 6 sn: Wait\n19:36:01   adım 11: Wait → oldu\n19:36:05 tur 12: önde ? · 0 öğe\n19:36:10   yapay zekâ 4 sn: Wait\n19:36:10 görev bitti: Failed · Aynı adımı (Ekranın yüklenmesini bekliyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir gö"
+}
+e-dosya-sil-1: ekranda İyi akşamlar | Bu akşam ne yapmamı istersiniz? | Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini silp | Başlat | WhatsApp'tan mesaj yaz | T-Agent | Ayarlar
+{
+ "ad": "e-dosya-sil-1",
+ "gorev": "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini sil",
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bu akşam ne yapmamı istersiniz?",
+  "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini silp",
+  "WhatsApp'tan mesaj yaz"
+ ],
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+OK  e-yazi-1 107 sn  
+YOK e-kisi-ekle-1 3 sn  
+YOK e-kisi-bul-1 3 sn  
+OK  e-kisi-sil-1 145 sn  
+YOK e-saat24-1 226 sn  
+YOK e-pil-1 3 sn  
+YOK e-cihaz-adi-1 3 sn  
+YOK e-kilit-1 3 sn  
+YOK e-alarm-degistir-1 3 sn KURULUM HATASI 
+YOK e-alarm-kapat-1 3 sn KURULUM HATASI 
+YOK e-konum-1 113 sn  
+YOK e-dosya-sil-1 3 sn  

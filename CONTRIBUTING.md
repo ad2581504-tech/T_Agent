@@ -1,16 +1,21 @@
-# Katkıda Bulunma Rehberi — TÜBİTAK Bilgisayar Kullanıcısı Ajanı
+# Katkıda Bulunma Rehberi: T-Agent
 
-Bu proje, TÜBİTAK 2026-2027 kapsamında geliştirilen, Windows masaüstünde
-çalışan Türkçe öncelikli bir bilgisayar-kullanımı (computer-use) ajanıdır.
-Rust + Tauri 2 çalışma alanı ve NVIDIA NIM API kullanır.
+T-Agent, yaşlı kullanıcılar için Türkçe komutla çalışan bir bilgisayar ve telefon
+asistanıdır (araştırma prototipi). Windows uygulaması Rust, Tauri 2 ve React ile,
+Android uygulaması Kotlin ve Jetpack Compose ile yazılmıştır; iki uygulama da EVREN
+model servisini kullanır.
+
+Aşağıdaki derleme adımları Windows uygulaması içindir. Android için
+[android/README.md](android/README.md) dosyasına bakın.
 
 ## Temel İlkeler
 
 - **Varsayılan: Tümü Kapalı (default-deny):** Ekran yakalama, API erişimi,
   fare/klavye kontrolü ve overlay varsayılan olarak kapalıdır; açıkça izin
   verilmelidir.
-- **KVKK uyumlu:** PII (TCKN, IBAN, kredi kartı, e-posta, telefon, API anahtarı)
-  API'ye gitmeden ve denetim kaydına yazılmadan önce maskelenir.
+- **Maskeleme kısmidir:** Ekrandan okunan metinde e-posta adresleri, bitişik yazılmış
+  IBAN, dörderli yazılmış kart numaraları ve servis anahtarları maskelenir. Diğer
+  kişisel veriler, görev cümlesi ve ekran görüntüsündeki yazılar modele açık gidebilir.
 - **Prompt injection savunması:** GuardModel ile yerel desen taraması; ekran
   verisi JSON şemasıyla modele iletilir (serbest metin yığma yok).
 - **Üretim yollarında `unwrap()` yok:** Tüm hatalar `Result` + `thiserror` ile
@@ -58,8 +63,9 @@ cargo clippy -p agent-windows --target x86_64-pc-windows-msvc --all-targets -- -
 
 ## Güvenlik
 
-NIM API anahtarı `.env` ve Windows Credential Manager (keyring) ile
-saklanır; asla repoya commitlenmez. Güvenlik açığı bildirimleri için
+EVREN servis anahtarı derlemede `EVREN_API_KEY` ortam değişkeninden okunur ve
+asla depoya eklenmez. Derlenen kurulum dosyasının içinde bulunur, bu yüzden gizli
+sayılmamalıdır. Güvenlik açığı bildirimleri için
 proje maintenerlerine direkt başvurun.
 
 ## Lisans

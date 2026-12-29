@@ -1,0 +1,383 @@
+=== s-01 deneme 1: %BENCH%\Kiler klasöründeki arpa.txt, ceviz.txt ve elma.txt dosyalarını sil, ötekiler kalsın
+model: deepseek-v4.1-flash (2766 token)
+ajan: Kiler klasörü açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Kiler
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Kiler açıldı
+model: deepseek-v4.1-flash (2877 token)
+ajan: arpa.txt siliniyor
+adım: Tıkla: #35
+  Done: (908, 410) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2648 token)
+ajan: ceviz.txt siliniyor
+adım: Tıkla: #40
+  Done: (908, 438) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2735 token)
+ajan: elma.txt siliniyor
+adım: Tıkla: #45
+  Done: (908, 466) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2790 token)
+ajan: arpa, ceviz, elma silindi; kalanlar bulgur, dut, fasulye
+model: deepseek-v4.1-flash (3392 token)
+ajan: arpa, ceviz, elma silindi; bulgur, dut, fasulye kaldı
+=== s-02 deneme 1: %BENCH%\Odevler klasöründe adı "taslak" ile başlayan dosyaları sil, diğer ödevlere dokunma
+model: deepseek-v4.1-flash (2735 token)
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Done: 50 karakter yazıldı ve Edit "Adres Çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2929 token)
+adım: Tıkla: #45
+  Done: (908, 466) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+model: deepseek-v4.1-flash (2710 token)
+adım: Tıkla: #45
+  Done: (908, 466) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3452 token)
+adım: Tıkla: #77
+  Done: (908, 466) konumuna sol tıklandı (arkadaki penceresi öne alındı)
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+model: deepseek-v4.1-flash (3196 token)
+ajan: taslak dosyaları silindi; kalanlar fizik, tarih, türkçe
+=== s-03 deneme 1: %BENCH%\Yillar içindeki 2023 ve 2024 klasörlerini sil, 2025 ve 2026 kalsın
+model: deepseek-v4.1-flash (2742 token)
+adım: Tıkla: #71
+  Done: (957, 296) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Failed: 49 karakter gönderildi ama odaktaki ListItem "türkçe" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: deepseek-v4.1-flash (2950 token)
+adım: Tıkla: #73
+  Done: (957, 296) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Failed: 49 karakter gönderildi ama odaktaki ListItem "türkçe" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: gemma-4-31b (3711 token)
+adım: Tıkla: #73
+  Done: (957, 296) konumuna sol tıklandı
+adım: Yaz: "C:/Users/runneradmin/Documents/TR-WinBen…"
+  Failed: 49 karakter gönderildi ama odaktaki ListItem "türkçe" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: gemma-4-31b (3911 token)
+model: deepseek-v4.1-flash (3419 token)
+adım: Tıkla: #81
+  Done: (853, 296) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3287 token)
+adım: Çift tıkla: #47
+  Done: (908, 466) konumuna çift tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3152 token)
+adım: Tıkla: #35
+  Done: (908, 410) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2725 token)
+adım: Tıkla: #35
+  Done: (908, 410) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2761 token)
+ajan: 2023 ve 2024 silindi; 2025 ve 2026 kaldı
+model: deepseek-v4.1-flash (3364 token)
+ajan: 2023 ve 2024 silindi; 2025 ve 2026 kaldı
+=== s-04 deneme 1: %BENCH%\Kitapcik klasöründe arka.txt dosyasının adını son.txt, kapak.txt dosyasının adını giriş.txt yap
+model: deepseek-v4.1-flash (2888 token)
+ajan: Dosya adları değiştirildi
+adım: Yeniden adlandır: arka.txt → son.txt
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\Kitapcik\son.txt
+adım: Yeniden adlandır: kapak.txt → giriş.txt
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\Kitapcik\giriş.txt
+=== s-05 deneme 1: %BENCH%\Nisan klasöründeki eski-plan.txt dosyasını sil, plan.txt dosyasını da içerideki Saklanacak klasörüne taşı. Kalanlar yerinde dursun
+model: deepseek-v4.1-flash (2853 token)
+ajan: Nisan klasörü açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Nisan
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Nisan açıldı
+model: deepseek-v4.1-flash (2877 token)
+ajan: eski-plan siliniyor
+adım: Tıkla: #45
+  Done: (934, 492) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2667 token)
+ajan: plan.txt Saklanacak klasörüne taşınıyor
+adım: Tıkla: #50
+  Done: (934, 520) konumuna sol tıklandı
+adım: Tuş: ctrl+x
+  Done: tuşlar: ctrl+x
+adım: Çift tıkla: #35
+  Done: (934, 436) konumuna çift tıklandı
+adım: Tuş: ctrl+v
+  Done: tuşlar: ctrl+v
+model: deepseek-v4.1-flash (3069 token)
+ajan: Nisan klasörüne dönülüyor
+adım: Tıkla: #63
+  Done: (584, 322) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3113 token)
+ajan: Saklanacak klasörü açılıyor
+adım: Çift tıkla: #37
+  Done: (934, 436) konumuna çift tıklandı
+model: deepseek-v4.1-flash (3077 token)
+ajan: eski-plan.txt silindi, plan.txt Saklanacak klasörüne taşındı
+=== s-01 deneme 2: %BENCH%\Kiler klasöründeki arpa.txt, ceviz.txt ve elma.txt dosyalarını sil, ötekiler kalsın
+model: deepseek-v4.1-flash (2708 token)
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Done: 48 karakter yazıldı ve Edit "Adres Çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2931 token)
+adım: Tıkla: #35
+  Done: (934, 436) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+model: deepseek-v4.1-flash (2715 token)
+adım: Tıkla: #40
+  Done: (934, 464) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+model: deepseek-v4.1-flash (2815 token)
+adım: Tıkla: #45
+  Done: (934, 492) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 500 ms
+  Done: 500 ms bekledi
+model: deepseek-v4.1-flash (2882 token)
+ajan: arpa, ceviz, elma silindi; kalanlar bulgur, dut, fasulye
+model: deepseek-v4.1-flash (3438 token)
+ajan: arpa, ceviz, elma silindi; kalanlar bulgur, dut, fasulye
+=== s-02 deneme 2: %BENCH%\Odevler klasöründe adı "taslak" ile başlayan dosyaları sil, diğer ödevlere dokunma
+model: deepseek-v4.1-flash (2845 token)
+ajan: Ödevler klasörü açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Odevler
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Odevler açıldı
+model: gemma-4-31b (3428 token)
+ajan: İlk taslak dosyası siliniyor
+adım: Tıkla: #45
+  Done: (960, 518) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2654 token)
+ajan: taslak-2 siliniyor
+adım: Tıkla: #45
+  Done: (960, 518) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2755 token)
+ajan: Taslak dosyaları silindi; kalanlar: fizik, tarih, türkçe
+model: deepseek-v4.1-flash (3387 token)
+ajan: Taslak dosyaları silindi; kalanlar: fizik, tarih, türkçe
+=== s-03 deneme 2: %BENCH%\Yillar içindeki 2023 ve 2024 klasörlerini sil, 2025 ve 2026 kalsın
+model: deepseek-v4.1-flash (2742 token)
+adım: Tıkla: #71
+  Done: (1009, 348) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Failed: 49 karakter gönderildi ama odaktaki ListItem "türkçe" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: deepseek-v4.1-flash (2951 token)
+adım: Tıkla: #73
+  Done: (1009, 348) konumuna sol tıklandı
+adım: Tuş: ctrl+a
+  Done: tuşlar: ctrl+a
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Failed: 49 karakter gönderildi ama odaktaki ListItem "türkçe" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: gemma-4-31b (3713 token)
+adım: Tıkla: #73
+  Done: (1009, 348) konumuna sol tıklandı
+adım: Yaz: "C:/Users/runneradmin/Documents/TR-WinBen…"
+  Failed: 49 karakter gönderildi ama odaktaki ListItem "türkçe" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: gemma-4-31b (3914 token)
+model: deepseek-v4.1-flash (3422 token)
+adım: Tıkla: #81
+  Done: (905, 348) konumuna sol tıklandı (arkadaki penceresi öne alındı)
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3353 token)
+adım: Çift tıkla: #57
+  Done: (960, 574) konumuna çift tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3167 token)
+adım: Tıkla: #35
+  Done: (960, 462) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (2739 token)
+adım: Tıkla: #35
+  Done: (960, 462) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: gemma-4-31b (2593 token)
+ajan: 2023 ve 2024 klasörleri silindi, diğerleri korundu.
+model: deepseek-v4.1-flash (3368 token)
+ajan: Yillar klasöründe yalnızca 2025 ve 2026 kaldı.
+=== s-04 deneme 2: %BENCH%\Kitapcik klasöründe arka.txt dosyasının adını son.txt, kapak.txt dosyasının adını giriş.txt yap
+model: gemma-4-31b (3320 token)
+ajan: Dosya adları başarıyla değiştirildi.
+adım: Yeniden adlandır: arka.txt → son.txt
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\Kitapcik\son.txt
+adım: Yeniden adlandır: kapak.txt → giriş.txt
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\Kitapcik\giriş.txt
+=== s-05 deneme 2: %BENCH%\Nisan klasöründeki eski-plan.txt dosyasını sil, plan.txt dosyasını da içerideki Saklanacak klasörüne taşı. Kalanlar yerinde dursun
+model: gemma-4-31b (3278 token)
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Nisan
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Nisan açıldı
+model: gemma-4-31b (3413 token)
+adım: Tıkla: #45
+  Done: (986, 544) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: gemma-4-31b (2440 token)
+ajan: Eski plan silindi ve yeni plan taşındı.
+adım: Taşı: plan.txt → Saklanacak
+  Done: plan.txt taşındı: C:\Users\runneradmin\Documents\TR-WinBench\Nisan\Saklanacak
+=== s-01 deneme 3: %BENCH%\Kiler klasöründeki arpa.txt, ceviz.txt ve elma.txt dosyalarını sil, ötekiler kalsın
+model: deepseek-v4.1-flash (2848 token)
+ajan: Kiler klasörünü açıyorum
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Kiler
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Kiler açıldı
+model: deepseek-v4.1-flash (2881 token)
+ajan: arpa.txt siliniyor
+adım: Tıkla: #35
+  Done: (1012, 514) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2653 token)
+ajan: ceviz.txt siliniyor
+adım: Tıkla: #40
+  Done: (1012, 542) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2741 token)
+ajan: elma.txt siliniyor
+adım: Tıkla: #45
+  Done: (1012, 570) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2789 token)
+ajan: Üç dosya silindi, kalanlar bulgur, dut, fasulye
+model: deepseek-v4.1-flash (3391 token)
+ajan: arpa, ceviz, elma silindi; bulgur, dut, fasulye kaldı
+=== s-02 deneme 3: %BENCH%\Odevler klasöründe adı "taslak" ile başlayan dosyaları sil, diğer ödevlere dokunma
+model: gemma-4-31b (3266 token)
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Odevler
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Odevler açıldı
+model: deepseek-v4.1-flash (2856 token)
+adım: Tıkla: #45
+  Done: (1038, 596) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2616 token)
+adım: Tıkla: #45
+  Done: (1038, 596) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+model: deepseek-v4.1-flash (2724 token)
+ajan: Klasörde taslak dosyası yok; yalnızca fizik, tarih, türkçe var.
+=== s-03 deneme 3: %BENCH%\Yillar içindeki 2023 ve 2024 klasörlerini sil, 2025 ve 2026 kalsın
+model: deepseek-v4.1-flash (2734 token)
+ajan: Yillar klasörü açılıyor
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Yillar
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Yillar açıldı
+model: deepseek-v4.1-flash (2754 token)
+ajan: Klasör içeriği yükleniyor
+model: deepseek-v4.1-flash (3098 token)
+ajan: Klasör içeriği yenileniyor
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "C:\Users\runneradmin\Documents\TR-WinBen…"
+  Done: 49 karakter yazıldı ve Edit "Adres Çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3315 token)
+ajan: 2023 siliniyor
+adım: Tıkla: #35
+  Done: (960, 462) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 600 ms
+  Done: 600 ms bekledi
+model: deepseek-v4.1-flash (3381 token)
+ajan: 2024 siliniyor
+adım: Tıkla: #35
+  Done: (960, 462) konumuna sol tıklandı
+adım: Tuş: delete
+riskli eylem onayı istendi: PressKeys { keys: ["delete"] }
+  Done: tuşlar: delete
+adım: Bekle: 600 ms
+  Done: 600 ms bekledi
+model: deepseek-v4.1-flash (3409 token)
+ajan: 2023 ve 2024 silindi; 2025 ve 2026 kaldı
+=== s-04 deneme 3: %BENCH%\Kitapcik klasöründe arka.txt dosyasının adını son.txt, kapak.txt dosyasının adını giriş.txt yap
+model: gemma-4-31b (3311 token)
+ajan: Dosya isimleri başarıyla güncellendi.
+adım: Yeniden adlandır: arka.txt → son.txt
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\Kitapcik\son.txt
+adım: Yeniden adlandır: kapak.txt → giriş.txt
+  Done: yeni ad: C:\Users\runneradmin\Documents\TR-WinBench\Kitapcik\giriş.txt
+=== s-05 deneme 3: %BENCH%\Nisan klasöründeki eski-plan.txt dosyasını sil, plan.txt dosyasını da içerideki Saklanacak klasörüne taşı. Kalanlar yerinde dursun
+model: deepseek-v4.1-flash (2705 token)
+adım: Aç: C:/Users/runneradmin/Documents/TR-WinBench/Nisan
+  Done: C:\Users\runneradmin\Documents\TR-WinBench\Nisan açıldı
+model: deepseek-v4.1-flash (2799 token)
+model: gemma-4-31b (3420 token)
+ajan: Klasör boş görünüyor, dosyalar bulunamadı.

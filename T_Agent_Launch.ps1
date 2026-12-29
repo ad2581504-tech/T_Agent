@@ -19,12 +19,11 @@ if (Test-Path ".env") {
     }
 }
 
-# NIM_API_KEY kontrolü
-if (-not $env:NIM_API_KEY -or $env:NIM_API_KEY -eq "nvapi-SIZIN_API_ANAHTARINIZ") {
-    Write-Host "⚠️  NIM_API_KEY ayarlanmamış!" -ForegroundColor Yellow
+# EVREN_API_KEY kontrolü
+if (-not $env:EVREN_API_KEY) {
+    Write-Host "⚠️  EVREN_API_KEY ayarlanmamış!" -ForegroundColor Yellow
     Write-Host "   1. .env.example dosyasını .env olarak kopyalayın" -ForegroundColor Gray
-    Write-Host "   2. İçine NVIDIA NIM API anahtarınızı yazın" -ForegroundColor Gray
-    Write-Host "   3. https://build.nvidia.com adresinden alabilirsiniz" -ForegroundColor Gray
+    Write-Host "   2. İçine EVREN servis anahtarınızı yazın" -ForegroundColor Gray
     Read-Host "Devam etmek için Enter'a basın..."
 }
 

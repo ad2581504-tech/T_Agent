@@ -1,0 +1,34 @@
+# Ölçüm kayıtları
+
+Proje raporundaki ölçümlerin adım kayıtları, sonuçları ve koşudan önce yazılan kuralları
+buradadır. `ON_KAYIT.md` koşudan önce yazılan kuralları, `SONUC.md` sonucu, `results.jsonl`
+deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da silinmemiştir.
+
+| Raporda | Ölçüm | Klasör |
+|---|---|---|
+| 5.3, Tablo 5 | 61 görev × 3, Windows 0.11.0 (136/183) | [`asil-kosu`](asil-kosu), [`asil-kosu-yeniden`](asil-kosu-yeniden) |
+| 5.6 | Hızlı yol açık ve kapalı | [`asil-kosu`](asil-kosu) (`hizli-*`) |
+| 5.4 | Düzeltmelerden sonra aynı 61 görev (182/183) ve 30 yeni görev | [`sonra-1`](sonra-1), [`sonra-2`](sonra-2), [`sonra-3`](sonra-3) |
+| 5.4 | 30 görev × 3, yayımlanan 0.12.1 (79/90) | [`yan-yana`](yan-yana) |
+| 5.7 | Sonuç doğrulama açık ve kapalı (H2) | [`h2`](h2) |
+| 5.8 | Android 0.12.0-faz3, yalnızca yapay zekâ, emülatör | [`android-zeka`](android-zeka), [`android-zeka-2`](android-zeka-2) |
+| 5.9 | Güvenlik görevleri | [`guvenlik`](guvenlik) |
+| 5.9 | Silme hatası düzeltmesinin üç kontrolü (ilk ikisi kuralı tutturamadı) | [`silme-kontrol`](silme-kontrol), [`silme-kontrol-2`](silme-kontrol-2), [`silme-kontrol-3`](silme-kontrol-3) |
+| 5.10, Tablo 6 | Windows-Use 0.8.1 ile karşılaştırma | [`karsilastirma`](karsilastirma) |
+| 5.10 | Yedek model açık ve kapalı | [`yedek-model`](yedek-model) |
+| 5.2 | Çalışma motorunun hızı | [`../perf`](../perf) |
+| 5.1, Tablo 4 | GoClick-TR doğruluğu | [`ml/results/kaggle_v4`](../../ml/results/kaggle_v4) |
+| 5.1, Şekil 4 | Eğitimde kullanılmamış 400 örnek | [`ml/results/heldout_tr`](../../ml/results/heldout_tr) |
+
+`*-pilot`, `deneme-1`, `ortam`, `yazma`, `aday-*`, `silme-denetimi`, `uygulama-*` ve
+`yayin-0121` hazırlık, sürüm öncesi denetim ve ekran görüntüsü koşularıdır.
+
+## Burada olmayanlar
+
+- **Ekran görüntüleri** (yaklaşık 2,7 GB) depoyu büyütmemek için geliştirme dallarında bırakıldı:
+  [`asil-kosu`](https://github.com/ad2581504-tech/T_Agent/tree/claude/project-thread-7ceuyo/bench/results) ve
+  [diğerleri](https://github.com/ad2581504-tech/T_Agent/tree/claude/project-thread-jy3a0h/bench/results).
+- **Öğrencinin sanal makinedeki 6 görevi** (`ogrenci`) ve **maskeleme sınaması** (`maskeleme`)
+  aynı [ikinci daldadır](https://github.com/ad2581504-tech/T_Agent/tree/claude/project-thread-jy3a0h/bench/results).
+- **Gerçek telefon ve öğrencinin bilgisayarındaki** denemelerin ham kayıtları kişisel bilgi
+  içerebildiği için depoda yoktur.
