@@ -53,7 +53,7 @@ jobs:
         if: matrix.job.paralel_yedek == 'kapali'
         shell: bash
         run: |
-          sed -i 's/^const HEDGE_AFTER: Duration = Duration::from_secs(6);/const HEDGE_AFTER: Duration = Duration::from_secs(3600);/' agent-core/src/runtime.rs
+          sed -i 's/^const HEDGE_AFTER: Duration = Duration::from_secs([0-9]*);/const HEDGE_AFTER: Duration = Duration::from_secs(3600);/' agent-core/src/runtime.rs
           grep -q 'HEDGE_AFTER: Duration = Duration::from_secs(3600)' agent-core/src/runtime.rs
       - name: Derle
         shell: pwsh

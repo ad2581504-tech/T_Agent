@@ -80,6 +80,9 @@ pub enum Target {
     Point(f64, f64),
     /// Görünür etiket; konumu runtime bulur (UIA adı, yerel konumlandırıcı).
     Query(String),
+    /// Listede olmayan hedef: modelin verdiği nokta ve hedefin kısa adı. Yerel
+    /// konumlandırıcı açıksa nokta onunla inceltilir.
+    Described(f64, f64, String),
     /// Ekran görüntüsündeki numara / öğe listesindeki kimlik.
     Element(String),
 }
@@ -118,6 +121,7 @@ impl DiveStep {
             match target {
                 Target::Query(q) => format!("\"{q}\""),
                 Target::Point(x, y) => format!("({x:.2}, {y:.2})"),
+                Target::Described(_, _, q) => format!("\"{q}\""),
                 Target::Element(id) => format!("#{id}"),
             }
         }
@@ -363,7 +367,7 @@ fn admits_failure(say: &str) -> bool {
 /// Kısa şemanın eylem anahtarları.
 const SHORT_VERBS: &[&str] = &[
     "click", "dclick", "rclick", "type", "key", "scroll", "open", "url", "wait", "mkdir",
-    "newfile", "move", "copy", "rename", "list", "read", "edit", "append", "delete",
+    "newfile", "move", "copy", "rename", "list", "read", "edit", "append", "delete", "settext",
 ];
 
 /// Akışta gelen yarım yanıttan ilk eylem nesnesini çıkarır (tamamlandıysa).
@@ -455,6 +459,10 @@ fn parse_short(obj: &Value) -> Result<DiveReply, String> {
                 Some(t) => ("text", json!({"text": arg, "target": target(t)})),
                 None => ("text", json!({"text": arg})),
             },
+            "settext" => {
+                let place = o.get("in").ok_or("settext: \"in\":ID gerekli")?;
+                ("settext", json!({"text": arg, "target": target(place)}))
+            }
             "key" | "keys" | "press" | "hotkey" => ("key", json!({"chord": arg})),
             "scroll" => (
                 "scroll",
@@ -551,6 +559,14 @@ pub const SHORT_MAX_CALLS: usize = 6;
 fn short_target(v: &Value) -> Value {
     let x = v.get("x").and_then(num);
     let y = v.get("y").and_then(num);
+    if let Some(q) = v.get("q").and_then(Value::as_str) {
+        let mut t = match (x, y) {
+            (Some(x), Some(y)) => short_target(&json!({"x": x, "y": y})),
+            _ => json!({}),
+        };
+        t["query"] = json!(q);
+        return t;
+    }
     match (x, y) {
         // Kesirli ve ≤1 ise eski 0-1 oranı, değilse 0-1000 tam sayı.
         (Some(x), Some(y)) if x > 1.0 || y > 1.0 || (x.fract() == 0.0 && y.fract() == 0.0) => {
@@ -621,9 +637,12 @@ pub fn parse_target(v: &Value) -> Result<Target, String> {
         };
     }
     if let Some(q) = v.get("query").and_then(Value::as_str) {
-        let q = q.trim();
+        let q: String = q.trim().chars().take(80).collect();
         if !q.is_empty() {
-            return Ok(Target::Query(q.to_string()));
+            return Ok(match v.get("point").map(parse_target) {
+                Some(Ok(Target::Point(x, y))) => Target::Described(x, y, q),
+                _ => Target::Query(q),
+            });
         }
     }
     let p = v.get("point").unwrap_or(v);
@@ -834,6 +853,15 @@ pub fn steps_of(call: &DiveCall) -> Result<Vec<DiveStep>, String> {
 
 /// `text` bir `target` taşıyorsa önce o alana tıklanır, sonra yazılır.
 fn expand(name: &str, args: &Value) -> Result<Vec<DiveStep>, String> {
+    // Açık belgenin tamamını yenisiyle değiştirir: tıkla, hepsini seç, yaz.
+    if name == "settext" {
+        let mut steps = expand("text", args)?;
+        if steps.len() != 2 {
+            return Err("settext: \"in\":ID gerekli".into());
+        }
+        steps.insert(1, DiveStep::Key(vec!["ctrl".into(), "a".into()]));
+        return Ok(steps);
+    }
     let step = single(name, args)?;
     match (&step, args.get("target")) {
         (DiveStep::Text(_), Some(t)) => Ok(vec![

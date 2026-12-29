@@ -502,7 +502,7 @@ impl UiAParser {
         // Metin kutusu/belge içeriği: modelin ve doğrulayıcının sonucu
         // görebilmesi için (parola alanları hiç okunmaz).
         let text = if !is_password && has_readable_value(role) {
-            read_element_text(el, 2_000)
+            read_element_text(el, 4_000)
                 .map(|t| mask_text(&t))
                 .unwrap_or_default()
         } else {
