@@ -16,14 +16,20 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | 5.9 | Silme hatası düzeltmesinin üç kontrolü (ilk ikisi kuralı tutturamadı) | [`silme-kontrol`](silme-kontrol), [`silme-kontrol-2`](silme-kontrol-2), [`silme-kontrol-3`](silme-kontrol-3) |
 | 5.10, Tablo 6 | Windows-Use 0.8.1 ile karşılaştırma | [`karsilastirma`](karsilastirma) |
 | 5.10 | Yedek model açık ve kapalı | [`yedek-model`](yedek-model) |
-| henüz yok | Ölçümden önce kilitlenen iki yeni görev seti (A ve B, 30'ar görev) | [`kilitli-setler`](kilitli-setler) |
+| henüz yok | Küçültülmüş GoClick-TR, 400 örnek (174/400) | [`goclick-int8`](goclick-int8) |
+| henüz yok | Hazır komutlar, 50 yeni cümle | [`elli-cumle`](elli-cumle) |
+| henüz yok | Maskeleme: metin (22 yazılış) ve resim (dört ölçüm; ilk üçü kuralı tutturamadı) | [`maskeleme-2`](maskeleme-2) |
+| henüz yok | Ölçümden önce kilitlenen iki yeni görev seti (A ve B, 30'ar görev): kurallar; ham kayıt `aday-0130/kilitli` ve `aday-0130-android` | [`kilitli-setler`](kilitli-setler) |
+| henüz yok | 0.13.0 adayı, Windows: silme, gönderme, gizli talimat, 24, 61 ve 30 görev | [`aday-0130`](aday-0130) |
+| henüz yok | 0.13.0 adayı, kayıtlı yolun tekrarı | [`kayitli-yol`](kayitli-yol) |
+| henüz yok | 0.13.0 adayı, Android, emülatör | [`aday-0130-android`](aday-0130-android) |
 | 5.2 | Eski çalışma motoru, 10 görev × 3 (604 sn) ve GoClick-TR açıkken (891 sn) | [`hata-kapali`](../perf/results/windows/hata-kapali), [`hata-goclick`](../perf/results/windows/hata-goclick) |
 | 5.2 | Yayımlanan 0.11.0 motoru (266,1 sn) | [`hizli-v6-deepseek-v4.1-flash`](../perf/results/windows/hizli-v6-deepseek-v4.1-flash) |
 | 5.2 | Aradaki öteki denemeler | [`../perf/results/windows`](../perf/results/windows) |
 | 5.1, Tablo 4 | GoClick-TR doğruluğu | [`ml/results/kaggle_v4`](../../ml/results/kaggle_v4) |
 | 5.1, Şekil 4 | Eğitimde kullanılmamış 400 örnek | [`ml/results/heldout_tr`](../../ml/results/heldout_tr) |
 
-`*-pilot`, `deneme-1`, `ortam`, `yazma`, `aday-*`, `silme-denetimi`, `uygulama-*` ve
+`*-pilot`, `deneme-1`, `ortam`, `yazma`, `aday-0122*`, `gelistirme-*`, `kilitli-prova-*`, `silme-denetimi`, `uygulama-*` ve
 `yayin-0121` hazırlık, sürüm öncesi denetim ve ekran görüntüsü koşularıdır.
 
 ## Burada olmayanlar
