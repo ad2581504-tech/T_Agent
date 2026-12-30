@@ -1,6 +1,6 @@
 # Değişiklik Günlüğü
 
-T-Agent (Yaşlılar İçin Türkçe Komutla Çalışan Yapay Zekâ Asistanı) için belirgin
+T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
 ## [Windows 0.12.1] - 2026-12-23

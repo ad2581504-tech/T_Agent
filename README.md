@@ -1,4 +1,4 @@
-# T-Agent: Yaşlılar İçin Türkçe Komutla Çalışan Yapay Zekâ Asistanı
+# T-Agent: Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi
 
 Kullanıcı ne istediğini Türkçe yazar, asistan ekrandaki adımları kendisi atar. Örnekler:
 
