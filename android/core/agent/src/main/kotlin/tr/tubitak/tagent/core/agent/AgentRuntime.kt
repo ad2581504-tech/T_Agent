@@ -358,6 +358,13 @@ class AgentRuntime(
                 history += "Yazma yapılmadı: gizli bilgi içeriyor"
                 continue
             }
+            // Yedek model bazen istemdeki örneği ({"type":"metin"}) olduğu gibi yazıyordu.
+            if (typing in EXAMPLE_TEXTS && !goal.contains(typing!!, ignoreCase = true)) {
+                queue.clear()
+                note = "\"$typing\" istemdeki örnektir. Alana yazılacak gerçek yazıyı type içine koy."
+                history += "Yazma yapılmadı: örnek yazı verildi"
+                continue
+            }
             val target = elementOf(action, observation)
             val point = pointOf(action, observation)
             val risk = Risk.classify(action, target, pkg, listOfNotNull(action.targetName(), point?.text, point?.hint).joinToString(" ").trim())
@@ -631,6 +638,9 @@ class AgentRuntime(
     override fun resolveConsent(id: String, decision: ConsentDecision): Boolean = pending[id]?.complete(decision) ?: false
 
     companion object {
+        /** İstemdeki örnek yazılar (Prompts: {"type":"metin","in":ID}). */
+        private val EXAMPLE_TEXTS = setOf("metin", "type")
+
         /** Uygulama açıldıktan sonra ekrana gelmesi için beklenecek en uzun süre. */
         const val OPEN_WAIT_MS = 3_000L
 

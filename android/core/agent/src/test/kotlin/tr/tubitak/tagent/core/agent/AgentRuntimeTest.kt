@@ -593,6 +593,15 @@ class AgentRuntimeTest {
         assertThat(model.prompts.last().last().text).doesNotContain("0532")
     }
 
+    @Test
+    fun `the example text of the prompt is never typed`() = runTest {
+        val device = FakeDevice(screenOf(UiElement(1, "Yazı alanı", "", editable = true, clickable = true, right = 100, bottom = 50)))
+        val model = ScriptedModel("""{"a":[{"type":"metin","in":1}]}""", """{"a":[{"type":"Ayşe","in":1}]}""")
+        approveAll(runtime(device, model), "adı Ayşe yap")
+        assertThat(device.performed).containsExactly(Action.TypeText("Ayşe", "1"))
+        assertThat(model.prompts[1].last().text).contains("örnektir")
+    }
+
     /** 30 Aralık ölçümü: "numarasını bul ve söyle" yanıtında numara yerine etiketi görünüyordu. */
     @Test
     fun `the answer shows the real number, not its tag`() = runTest {
