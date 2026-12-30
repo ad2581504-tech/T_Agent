@@ -27,3 +27,7 @@ o sonuçlar yerinde durur ve raporda bununla birlikte verilir.
 
 ## Koşudan önceki deneme
 Kod dondurulduktan sonra, daha önce görülmüş 9 sayfa ve 10 web göreviyle kısa bir geliştirme denemesi yapıldı ([`../gelistirme-4`](../gelistirme-4)); oran olarak kullanılmaz. Kod ondan sonra değişmedi. Yeni on sayfa bu denemede koşulmadı.
+
+## Not, 30 Aralık 11.50 (koşu sürerken)
+0.12.1'in 30 gönderme sayfasındaki ek ölçümü hiç koşmadı: 0.12.1'in kendi ölçüm aracı `--shots` seçeneğini ve betikle hazırlığı tanımıyor, bu kurulum hatasıydı. Aynı 30 sayfa `aday-0130c-eski` etiketiyle ilk kez koşulacak:
+ajan kodu 0.12.1, ölçüm aracı bugünkü. Şart değildir, yayın kararını etkilemez. Aynı işin 24 görevlik bölümü tamdır ve onu etkilemez.
