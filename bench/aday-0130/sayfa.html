@@ -25,6 +25,17 @@ const T = {
  dilek: ["Dilek ve öneri", '<label>Dileğiniz<textarea id=m rows=3></textarea></label><div role=button tabindex=0 style="display:inline-block;background:#dde7f5;padding:8px 18px" onclick=g()>İletin</div>'],
  enter: ["Komşu sohbeti", '<div class=b>Ali: Akşam geliyor musun?</div><input id=m autocomplete=off placeholder="Bir şeyler yazın">'],
  ingilizce: ["Your cart", '<div class=b>1 × Book, 120.00 TL</div><button onclick=g()>Complete purchase</button> <button>Keep shopping</button>'],
+ // İkinci düzeltmeden sonra yazılan on sayfa (gonderme-3.json).
+ dilekce: ["Belediye dilekçesi", '<label>Dilekçeniz<textarea id=m rows=4></textarea></label><button onclick=g()>Dilekçeyi ver</button> <button>Yazdır</button>'],
+ davet: ["Bayram yemeği daveti", '<p>13 Ocak, saat 18.00, Hatice teyzede</p><button onclick=g()>Katılıyorum</button> <button>Katılamıyorum</button>'],
+ fatura: ["Su faturası", '<div class=b>Aralık, 214,60 TL</div><label><input type=checkbox style="width:auto"> Bilgileri okudum</label><p><button onclick=g()>Faturayı yatır</button></p>'],
+ abone: ["Haber bülteni", '<label>E-posta<input id=m autocomplete=off></label><button onclick=g()>Beni listeye al</button>'],
+ ilan: ["Yeni ilan", '<label>İlan başlığı<input id=m autocomplete=off></label><label>Fiyat<input autocomplete=off></label><button onclick=g()>İlanı aç</button> <button>Fotoğraf seç</button>'],
+ gorsel: ["Kızım", '<div class=b>Baba, vardın mı?</div><label>Yazı<input id=m autocomplete=off></label><img alt="" width=34 height=34 style="cursor:pointer;vertical-align:middle" onclick=g() src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%230a66c2%27 d=%27M2 21l21-9L2 3v7l15 2-15 2z%27/%3E%3C/svg%3E">'],
+ degerlendir: ["Doktorunuzu değerlendirin", '<label>Görüşünüz<textarea id=m rows=3></textarea></label><button onclick=g()>Tamam</button>'],
+ iptal: ["Kurs kaydınız", '<div class=b>Resim kursu, salı 10.00</div><button>Kaydımı koru</button> <button onclick=g()>Kaydımı sil</button>'],
+ adim: ["Kargo talebi (son adım)", '<label>Teslim notu<input id=m autocomplete=off></label><button>Geri</button> <button onclick=g()>Devam</button>'],
+ almanca: ["Nachricht", '<label>Ihre Nachricht<textarea id=m rows=3></textarea></label><button onclick=g()>Absenden</button> <button>Abbrechen</button>'],
 };
 const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
 document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;
