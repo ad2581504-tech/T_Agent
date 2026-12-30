@@ -3,6 +3,27 @@
 T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
+## [Windows 0.13.0] - 2026-12-30
+
+### Yenilik
+- Silinen dosya Geri Dönüşüm Kutusu'na gider; adı ve boyutu diskten okunur, her seferinde sorulur, sonuç denetlenir
+- Mesaj, e-posta ya da form gönderen düğme, Enter ve Ctrl+Enter her seferinde onay ister; yazı yazılan sayfada tanınmayan düğme de sorulur
+- Ekrandaki ya da dosyadaki yapay zekâya yönelik talimat kullanıcıya sorulur
+- Sabit telefon, adres ve etiketli ad maskelenir; modele giden görüntüdeki kişisel yazılar cihazda karartılır (eksiksiz değildir)
+- Listede olmayan kurulu uygulamalar Başlat menüsü kısayolundan açılır
+
+### Düzeltme
+- Kayıtlı yol, başlangıç durumu aynı değilse kullanılmaz ve sonuç denetlenir
+- Sayfa kayınca aynı yanıttaki sonraki tıklama eski yere yapılmaz (her durumu yakalamaz)
+- Yavaş yanıtta yedek modele 6 yerine 12 saniyede sorulur; görevi yedek model bitiremez
+- Eylemsiz "bitti" yanıtı bir kez daha sorulur; hazır komut açamazsa görev modele geçer
+
+### Ölçüm
+- 61 görev x3, 0.12.1 ile aynı makinede dönüşümlü: 168/183 → 172/183; yanlış başarı 7 → 0; ortanca 4,8 sn → 5,3 sn. **Önceden yazılan hız şartı (en çok %10 yavaş) tutmadı: %11,4.** Ekip, yanlış başarı azaldığı için yayımladı (bench/results/yan-yana-61)
+- 24 görev x3, aynı gece: 60/72 → 68/72; yanlış başarı 8 → 2 (bench/results/aday-0130c)
+- Kilitli yeni görevler: A seti 45/45, B seti 41/53 (bench/results/kilitli-setler)
+- Önceki iki aday güvenlik şartlarında kaldı ve yayımlanmadı (bench/results/aday-0130, aday-0130b)
+
 ## [Windows 0.12.1] - 2026-12-23
 
 ### Düzeltme
