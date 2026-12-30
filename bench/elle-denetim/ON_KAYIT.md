@@ -28,3 +28,5 @@ Geçme eşiği yoktur; sonuç ne çıkarsa yazılır. Ölçümlerin eski sayıla
 - Görüntüler 960 × 540 pikseldir; küçük yazı zor okunabilir.
 - Görevleri ve ölçütleri yazan yapay zekâ aracıdır (A setinin görevleri öğrencinindir). İnsan denetimi ölçütün doğru uygulanıp uygulanmadığını gösterir, ölçütün iyi seçildiğini değil.
 - Dosya işlemlerinin denetimi bu örnekle sınanmaz.
+
+**Ek, 30 Aralık 20.42 (örnek seçildikten sonra, kimse işaretlemeden):** havuz 63 + 30 + 30, örnek 50. Anahtar (sıra, deneme ve programın kararı) iki sonuç gelene kadar depoya konmaz; değişmediği sonradan görülsün diye özeti: `sha256 e728aa16e3a469d255eb8e816596a4496ab2b860c72a5211dc55631aa50b51a4`. `sec.py` aynı dosyayı yeniden üretir. Tohumun getirdiği örnekte programa göre başarısız deneme azdır (4/50); kappa bu yüzden tek bir ayrışmadan çok etkilenir ve yanlış "başarılı" oranı bu örnekten kesin çıkarılamaz. Örnek bu nedenle yeniden çekilmedi.
