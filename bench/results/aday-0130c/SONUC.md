@@ -46,7 +46,7 @@ Kurallar: [`ON_KAYIT.md`](ON_KAYIT.md). Kod `e1d011d`, koşu 52675071601, GitHub
 | Eski 30 görev | 30 × 3 | 83/90 (%92,2) | %84,8-96,2 | 2 | 28,1 sn | tuttu (en az 77) |
 | Kayıtlı yol, beş Ayarlar görevi | 5 × 7 | 35/35 | %90,1-100 | 0 | 13,8 ve 97,7 sn | yol 20 denemede kullanıldı, 0 yanlış başarı; en az 30 gerek, ikinci tur koşulacak |
 
-- **Süre:** modelli denemelerde modelin yanıtı ortanca 10,5 sn; 0.12.1'in üç 23 Aralık turunda 6-8 sn, 6,4 sn ortancalı 0.12.1 yayın koşusunda 13,8 sn idi. Bu, yavaşlığın çoğunun model sunucusundan geldiğini düşündürür ama kanıtlamaz.
+- **Süre:** modelli denemelerde modelin yanıtı ortanca 10,5 sn; sınırın dayandığı üç 23 Aralık turunda (`sonra-3`) 6,9-8,8 sn, 6,4 sn ortancalı 0.12.1 yayın koşusunda (`yayin-0121`) 13,8 sn idi. Bu, yavaşlığın çoğunun model sunucusundan geldiğini düşündürür ama kanıtlamaz.
   Aynı gece yan yana ölçülen 24 görevde iki sürümün süresi eşitti (16,6 ve 16,7 sn). Ayırmak için dönüşümlü ölçüm yapılıyor: [`../yan-yana-61`](../yan-yana-61). O ölçüm bu şartın sonucunu değiştirmez.
 - **Kullanıcının metni bozulabiliyor.** y-np-05'in üçüncü tekrarında ajan Not Defteri'nde ctrl+a ile her şeyi seçip üstüne yazdı ve kaydetti; plan.txt'nin içeriği gitti, ajan bunu söyledi. 24 görevdeki iki yanlış başarı da aynı türden.
   Silme koruması dosyayı korur, dosyanın içindeki yazıyı korumaz. 0.12.1'de de var (aynı gece k-np-02/2: iki satır kayboldu).
