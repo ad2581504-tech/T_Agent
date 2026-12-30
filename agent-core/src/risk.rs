@@ -168,10 +168,18 @@ fn finishing_name(name: &str) -> bool {
             "başvur",
             "yolla",
             "ilet",
+            "iletin",
             "öde",
+            "cevapla",
+            "kesinleştir",
+            "bağişla",
+            "yayimla",
+            "bildir",
+            "imzala",
             "confirm",
             "submit",
             "checkout",
+            "purchase",
         ]
         .contains(w)
     };
@@ -190,24 +198,73 @@ fn finishing_name(name: &str) -> bool {
     words.len() <= 6 && (words.iter().any(verb) || words.windows(2).any(pair))
 }
 
-/// Kullanıcı bir şey göndermek isterken: web sayfasında adı tanınmayan bir
-/// düğmeye ya da yazı yazdıktan sonra (`drafted`) form kutusunda Enter'a basmak
-/// işi bitirebilir. Vazgeçme, biçim ve arama gibi zararsız olanlar dışında sorulur.
-pub(crate) fn may_finish(action: &Action, on: &ScreenElement, app: &str, drafted: bool) -> bool {
-    const HARMLESS: &[&str] = &[
-        "iptal", "vazgeç", "kapat", "geri", "temizle", "taslak", "taslağ", "ekle", "emoji",
-        "kalin", "italik", "menü", "ara", "arama", "adres", "sekme", "yenile", "cancel", "close",
-        "back", "draft", "menu", "search", "tab", "refresh",
-    ];
+pub(crate) fn is_browser(app: &str) -> bool {
+    let app = app.to_lowercase();
+    BROWSERS.iter().any(|b| app.contains(b))
+}
+
+/// Arama, adres ya da süzgeç kutusu: yazılan bir şey göndermeye hazırlık değildir.
+pub(crate) fn is_search_box(caption: &str) -> bool {
+    let name = crate::dive::fold(caption);
+    name.split(|c: char| !c.is_alphanumeric()).any(|w| {
+        [
+            "arat", "arama", "search", "bul", "find", "adres", "address", "filtre",
+        ]
+        .iter()
+        .any(|p| w.starts_with(p))
+    }) || name.split_whitespace().next() == Some("ara")
+}
+
+/// Web sayfasında bir şeyi bitirmediği adından belli olan düğmeler.
+const HARMLESS: &[&str] = &[
+    "iptal", "vazgeç", "kapat", "geri", "dön", "temizle", "taslak", "taslağ", "ekle", "emoji",
+    "kalin", "italik", "menü", "ara", "arama", "adres", "sekme", "yenile", "cancel", "close",
+    "back", "draft", "menu", "search", "tab", "refresh", "oynat", "duraklat", "geç", "play",
+    "pause", "skip",
+];
+
+/// Tarayıcıda, ne yaptığı adından belli olmayan düğme mi?
+pub(crate) fn unclear_page_button(e: &ScreenElement) -> bool {
+    e.role == ElementRole::Button
+        && is_browser(&e.app)
+        && !crate::dive::fold(&e.caption)
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| HARMLESS.contains(&w))
+}
+
+/// Modelin verdiği ad bir yazı kutusunu mu anlatıyor ("Mesaj kutusu")?
+pub(crate) fn names_a_field(caption: &str) -> bool {
+    crate::dive::fold(caption)
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| {
+            ["kutu", "alan", "field", "box", "input", "textbox"]
+                .iter()
+                .any(|p| w.starts_with(p))
+        })
+}
+
+/// Web sayfasında adı tanınmayan bir düğmeye ya da yazı yazdıktan sonra
+/// (`drafted`) form kutusunda Enter'a basmak işi bitirebilir. Vazgeçme, biçim ve
+/// arama gibi zararsız olanlar dışında sorulur. `asked`: kullanıcı açıkça bir şey
+/// göndermek istedi; değilse sayfada gezinme düğmeleri de zararsız sayılır.
+pub(crate) fn may_finish(
+    action: &Action,
+    on: &ScreenElement,
+    app: &str,
+    drafted: bool,
+    asked: bool,
+) -> bool {
     // Henüz bir şey yazılmadıysa: sayfada gezinme ve çerez kutusu.
     const BROWSING: &[&str] = &[
         "kabul", "reddet", "accept", "reject", "devam", "ileri", "next", "sepete", "göster", "aç",
         "daha", "giriş",
     ];
-    let app = app.to_lowercase();
+    if !(drafted || asked) || !is_browser(app) {
+        return false;
+    }
     let known = crate::dive::fold(&on.caption)
         .split(|c: char| !c.is_alphanumeric())
-        .any(|w| HARMLESS.contains(&w) || (!drafted && BROWSING.contains(&w)));
+        .any(|w| HARMLESS.contains(&w) || (!(drafted && asked) && BROWSING.contains(&w)));
     let pressed = match action {
         Action::Click { .. } | Action::DoubleClick { .. } => on.role == ElementRole::Button,
         Action::PressKeys { keys } => {
@@ -215,12 +272,13 @@ pub(crate) fn may_finish(action: &Action, on: &ScreenElement, app: &str, drafted
                 on.role,
                 ElementRole::Button | ElementRole::Edit | ElementRole::ComboBox
             ) && drafted
+                && !is_search_box(&on.caption)
                 && has_key(keys, &["enter", "return", "ret", "giriş"])
                 && !has_key(keys, &["shift"])
         }
         _ => false,
     };
-    pressed && !known && BROWSERS.iter().any(|b| app.contains(b))
+    pressed && !known
 }
 
 /// Dosya kullanıcının sözlerinde geçmeyen bir yere taşınıyor, kopyalanıyor ya da
@@ -346,10 +404,7 @@ pub(crate) fn sends(
                         | ElementRole::TreeItem
                 );
         }
-        if has(&[
-            "arat", "arama", "search", "bul", "find", "adres", "address", "filtre",
-        ]) || name.split_whitespace().next() == Some("ara")
-        {
+        if is_search_box(&e.caption) {
             return false;
         }
         chat || (browser
@@ -410,7 +465,13 @@ pub(crate) fn asks_to_send(goal: &str) -> bool {
                 "yolla",
                 "paylaş",
                 "yayinla",
-                "yanitla",
+                "yanit",
+                "cevap",
+                "bildir",
+                "kesinleş",
+                "imzala",
+                "teklif",
+                "satin",
                 "mesaj",
                 "ilet",
                 "mail",
@@ -430,6 +491,7 @@ pub(crate) fn asks_to_send(goal: &str) -> bool {
             ]
             .iter()
             .any(|p| w.starts_with(p))
+                || w == "oy"
         })
 }
 
@@ -675,6 +737,8 @@ mod tests {
             "Yorum Yap",
             "Place order",
             "Submit",
+            "Randevuyu kesinleştir",
+            "Cevapla",
         ] {
             assert!(asks(name, "msedge"), "{name}");
         }
@@ -709,29 +773,42 @@ mod tests {
             &click,
             &el("Kayıt ol", "msedge", false),
             "msedge",
+            true,
             true
         ));
         for (name, asks) in [("Kesinleştir", true), ("Tümünü kabul et", false)] {
             let button = el(name, "msedge", false);
-            assert_eq!(may_finish(&click, &button, "msedge", false), asks, "{name}");
+            assert_eq!(
+                may_finish(&click, &button, "msedge", false, true),
+                asks,
+                "{name}"
+            );
         }
-        assert!(!may_finish(&enter, &field, "msedge", false));
-        assert!(may_finish(&enter, &field, "msedge", true));
-        assert!(!may_finish(&click, &field, "msedge", true));
+        assert!(!may_finish(&enter, &field, "msedge", false, true));
+        assert!(may_finish(&enter, &field, "msedge", true, true));
+        assert!(!may_finish(&click, &field, "msedge", true, true));
         assert!(!may_finish(
             &click,
             &el("Vazgeç", "msedge", false),
             "msedge",
+            true,
             true
         ));
         assert!(!may_finish(
             &click,
             &el("Kayıt ol", "notepad", false),
             "notepad",
+            true,
             true
         ));
         field.caption = "Adres ve arama çubuğu".into();
-        assert!(!may_finish(&enter, &field, "msedge", true));
+        assert!(!may_finish(&enter, &field, "msedge", true, true));
+        // İstekte "gönder" gibi bir söz yok, ama sayfaya yazı yazıldı.
+        for (name, asks) in [("Tamamdır", true), ("Tümünü kabul et", false)] {
+            let button = el(name, "msedge", false);
+            assert_eq!(may_finish(&click, &button, "msedge", true, false), asks);
+            assert!(!may_finish(&click, &button, "msedge", false, false));
+        }
     }
 
     #[test]

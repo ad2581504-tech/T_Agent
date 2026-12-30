@@ -29,6 +29,7 @@ pub mod error;
 pub mod failover;
 pub mod fastpath;
 pub mod files;
+pub mod finish_check;
 pub mod geom;
 pub mod grounder;
 pub mod guard_model;
