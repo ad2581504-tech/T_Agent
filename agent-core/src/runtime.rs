@@ -1469,6 +1469,10 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
             _ = self.wait_for_kill() => Err(AgentError::Killed),
         };
 
+        // Model kişisel bilgiyi görmez, etiketini yazar; kullanıcı yanıtta
+        // kendi bilgisayarındaki gerçek değeri görür.
+        let result = result.map(|s| crate::redaction::restore(&s));
+
         // Sonuç ne olursa olsun: imleci söndür, adımı temizle, durumu kapat.
         self.set_step(None);
         let _ = self.overlay.hide();
@@ -1486,7 +1490,7 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
                 } else {
                     self.set_state(AgentState::Failed);
                     self.emit(AgentEvent::Error {
-                        message: e.to_string(),
+                        message: crate::redaction::restore(&e.to_string()),
                     });
                 }
             }
@@ -4615,6 +4619,19 @@ mod tests {
         assert_eq!(px(0, 0), 200);
         pw.is_password = false;
         assert_eq!(redact_password_fields(&mut frame, &[pw]), 0);
+    }
+
+    /// 30 Aralık ölçümü: "numarasını bul ve söyle" yanıtında etiket görünüyordu.
+    #[tokio::test]
+    async fn answer_shows_the_real_number_not_its_tag() {
+        let tag = crate::redaction::mask_text("0212 000 00 31");
+        assert!(tag.starts_with("[MASKELİ:TELEFON-"), "{tag}");
+        let done = format!(
+            r#"{{"steps":[{{"intent":"Bitir","action":{{"type":"done","summary":"Numara: {tag}"}}}}]}}"#
+        );
+        let (rt, _p, _e, _o) = runtime(vec![done.as_str(), "!503"]);
+        let summary = rt.run_goal("x".into()).await.unwrap();
+        assert!(summary.starts_with("Numara: 0212 000 00 31"), "{summary}");
     }
 
     #[tokio::test]

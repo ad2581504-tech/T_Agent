@@ -593,6 +593,22 @@ class AgentRuntimeTest {
         assertThat(model.prompts.last().last().text).doesNotContain("0532")
     }
 
+    /** 30 Aralık ölçümü: "numarasını bul ve söyle" yanıtında numara yerine etiketi görünüyordu. */
+    @Test
+    fun `the answer shows the real number, not its tag`() = runTest {
+        val device = FakeDevice(screenOf(UiElement(1, "Metin", "Mehmet Usta 0212 000 00 31", right = 100, bottom = 50)))
+        val tag = Regex("\\[MASKELİ:TELEFON-\\d+]").find(tr.tubitak.tagent.core.safety.Redaction.mask("0212 000 00 31"))!!.value
+        val model = ScriptedModel(
+            """{"a":[],"end":true,"msg":"$tag"}""",
+            """{"a":[],"end":true,"msg":"Numara: $tag"}""",
+            """{"verified":true,"evidence":"ekranda $tag"}""",
+        )
+        val result = runtime(device, model).start("numarayı söyle").toList().filterIsInstance<AgentEvent.Finished>().single().result
+        assertThat(result.summaryTr).isEqualTo("Numara: 0212 000 00 31")
+        assertThat(result.evidenceTr).isEqualTo("ekranda 0212 000 00 31")
+        assertThat(model.prompts.flatten().joinToString { it.text }).doesNotContain("000 00 31")
+    }
+
     @Test
     fun `a page Android hides from helpers ends with a clear reason`() = runTest {
         val device = FakeDevice(ScreenObservation(null, null, emptyList(), 1080, 2400))

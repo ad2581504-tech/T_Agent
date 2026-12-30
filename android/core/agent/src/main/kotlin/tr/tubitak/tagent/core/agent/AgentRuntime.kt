@@ -118,7 +118,7 @@ class AgentRuntime(
         } catch (s: Stop) {
             log("görev bitti: ${s.state} · ${if (s.fromModel) "yapay zekâ yapılamaz dedi" else logSafe(s.summary)}")
             emit(AgentEvent.StateChanged(s.state))
-            emit(AgentEvent.Finished(s.state, TaskResult(false, s.summary, null, steps[0], clock() - started)))
+            emit(AgentEvent.Finished(s.state, TaskResult(false, Redaction.restore(s.summary), null, steps[0], clock() - started)))
         } catch (e: ModelException) {
             log("yapay zekâ hatası: ${e.messageTr.take(120)}")
             emit(AgentEvent.StateChanged(AgentState.Failed))
@@ -280,7 +280,8 @@ class AgentRuntime(
                         emit(
                             AgentEvent.Finished(
                                 AgentState.Done,
-                                TaskResult(true, action.summary.ifBlank { "Görev tamamlandı." }, verdict.evidence.ifBlank { null }, steps[0], clock() - started),
+                                // Model numarayı görmez, etiketini yazar; kullanıcı kendi telefonundaki gerçek değeri görür.
+                                TaskResult(true, Redaction.restore(action.summary).ifBlank { "Görev tamamlandı." }, Redaction.restore(verdict.evidence).ifBlank { null }, steps[0], clock() - started),
                             ),
                         )
                         return
