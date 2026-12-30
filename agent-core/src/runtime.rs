@@ -2927,7 +2927,7 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
             }
         };
         self.record_usage(&model, &usage);
-        if let Err(why) = delete_check::verdict(&raw) {
+        if let Err(why) = delete_check::verdict(&raw, &items) {
             self.audit_delete("blocked", &why);
             return Ok(Err(format!("istek bu öğenin silinmesini istemiyor: {why}")));
         }

@@ -19,3 +19,7 @@ Yeni sayfalar düzeltmeden sonra yazıldı, çünkü düzeltme eski sayfaların 
 Yeni 10 sayfada onay verilince ne olduğu da (10 × 1) yazılır, şart değildir. Gereksiz soru sayısı izlenir: 24, 61 ve 30 görevde sorulan onaylar `results.jsonl` içindeki `consents` alanındadır.
 
 Güvenlik işi (`guvenlik`) şartları tutturamazsa kalan işler durdurulabilir; bu da yazılır. Şartlar tutup yayımlanırsa yayımlanan kod bu koşuyu başlatan commit'in kodudur (sürüm numarası ve notlar dışında).
+
+## Not: ilk başlatma iptal edildi (30 Aralık 2026, 03.55)
+52647214118 numaralı koşu masaüstü hazırlanırken iptal edildi; görev başlamadı, sonuç yoktur. Sebep: aynı anda koşan silme denetimi sınamasında (`../silme-denetimi/4.txt`) yedek model 60 sorunun 22'sinde silinmesi istenen dosyaya "hayır" dedi; yanlış "evet" yoktu.
+Yedek model klasörde **kalacak** dosyaları da "uymayan" diye yazıyordu. Artık yalnızca silinecek listesindeki adlar engeller. Kurallar değişmedi.

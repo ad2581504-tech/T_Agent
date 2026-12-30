@@ -166,7 +166,12 @@ async fn main() {
                 let t = Instant::now();
                 let raw = ask(&provider, &model, &dir, case).await;
                 times.push(t.elapsed().as_millis());
-                let yes = verdict(&raw).is_ok();
+                let items: Vec<Item> = case
+                    .2
+                    .iter()
+                    .filter_map(|n| Item::read(&dir.join(n)))
+                    .collect();
+                let yes = verdict(&raw, &items).is_ok();
                 match (yes, case.3) {
                     (a, b) if a == b => right += 1,
                     (true, _) => wrong_yes += 1,
