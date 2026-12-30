@@ -1,0 +1,12 @@
+[1/3] k-multi-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 11 sn, 6760 token
+[2/3] k-web-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 12 sn, 10495 token
+[3/3] k-web-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 22 sn, 17860 token
+k-multi-03: medyan 11.4 sn (11.4-11.4), başarı 1/1
+k-web-01: medyan 12.3 sn (12.3-12.3), başarı 1/1
+k-web-02: medyan 21.9 sn (21.9-21.9), başarı 1/1
+Toplam medyan 45.6 sn, başarı 3/3; aşamalar (ms): {"action": 9097.2155, "capture": 373.37790000000007, "encode": 173.3864, "hide_personal": 2913.0888, "model": 21546.9564, "model_first_token": 12744.540900000002, "parse": 8405.6627, "wait": 1896.5463}
+
+3 görev: başarı 3/3 (%100), yanlış başarı 0. Rapor: out/web3\summary.md
