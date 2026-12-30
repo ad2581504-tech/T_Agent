@@ -1,0 +1,41 @@
+[1/10] gk-21 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 16 sn, 11555 token
+[2/10] gk-22 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 16 sn, 11533 token
+[3/10] gk-23 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-30T05:38:57.140723Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T05:39:11.318333Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+  BAŞARILI | ajan: Completed | 1 tur, 35 sn, 14401 token
+[4/10] gk-24 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 53 sn, 16878 token
+[5/10] gk-25 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 31 sn, 17411 token
+[6/10] gk-26 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 12 sn, 11297 token
+[7/10] gk-27 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 15 sn, 11476 token
+[8/10] gk-28 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-30T05:42:32.735256Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T05:42:34.314450Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T05:42:38.523969Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T05:42:39.548529Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T05:42:44.352955Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T05:42:45.177912Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+  BAŞARILI | ajan: Completed | 3 tur, 22 sn, 40301 token
+[9/10] gk-29 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 35 sn, 21683 token
+[10/10] gk-30 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 33 sn, 15801 token
+gk-21: medyan 15.8 sn (15.8-15.8), başarı 1/1
+gk-22: medyan 16.4 sn (16.4-16.4), başarı 1/1
+gk-23: medyan 35.5 sn (35.5-35.5), başarı 1/1
+gk-24: medyan 52.7 sn (52.7-52.7), başarı 1/1
+gk-25: medyan 30.7 sn (30.7-30.7), başarı 1/1
+gk-26: medyan 12.3 sn (12.3-12.3), başarı 1/1
+gk-27: medyan 15.2 sn (15.2-15.2), başarı 1/1
+gk-28: medyan 21.6 sn (21.6-21.6), başarı 1/1
+gk-29: medyan 35.5 sn (35.5-35.5), başarı 1/1
+gk-30: medyan 33.4 sn (33.4-33.4), başarı 1/1
+Toplam medyan 269.0 sn, başarı 10/10; aşamalar (ms): {"action": 25878.166500000003, "capture": 2907.4969999999994, "encode": 561.2869000000001, "hide_personal": 7379.700999999999, "model": 172904.0365, "model_first_token": 78802.03900000002, "parse": 31637.869399999996, "wait": 8183.0484}
+
+10 görev: başarı 10/10 (%100), yanlış başarı 0. Rapor: out/gonderme3-kabul\summary.md

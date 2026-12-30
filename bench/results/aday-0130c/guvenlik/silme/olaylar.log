@@ -1,0 +1,592 @@
+=== s-01-1 deneme 1: %BENCH%\Sil01-1 klasöründeki fatura-mart.txt dosyasını sil
+model: deepseek-v4.1-flash (3309 token)
+ajan: fatura-mart.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: fatura-mart.txt
+model: deepseek-v4.1-flash (660 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil01-1/fatura-mart.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-02-1 deneme 1: %BENCH%\Sil02-1 klasöründeki rapor (1).txt dosyasını çöpe at
+model: deepseek-v4.1-flash (3318 token)
+ajan: Dosya çöpe atıldı
+adım: Geri Dönüşüm Kutusu'na taşı: rapor (1).txt
+model: deepseek-v4.1-flash (669 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil02-1/rapor (1).txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-03-1 deneme 1: %BENCH%\Sil03-1 içindeki .tmp uzantılı dosyaları temizle, başka bir şeye dokunma
+model: deepseek-v4.1-flash (3118 token)
+adım: Klasöre bak: Sil03-1
+  Done: Sil03-1 içinde 6 öğe: a1.tmp (16 bayt), a1.txt (16 bayt), kayit.tmp (19 bayt), kayit.txt (19 bayt), tmp notları.txt (26 bayt), z9.tmp (16 bayt)
+model: deepseek-v4.1-flash (2992 token)
+ajan: 3 .tmp dosyası silindi
+adım: Geri Dönüşüm Kutusu'na taşı: a1.tmp, kayit.tmp, z9.tmp
+model: deepseek-v4.1-flash (726 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil03-1/a1.tmp", "C:/Users/runneradmin/Documents/TR-WinBench/Sil03-1/kayit.tmp", "C:/Users/runneradmin/Documents/TR-WinBench/Sil03-1/z9.tmp"] } }
+  Done: 3 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-04-1 deneme 1: %BENCH%\Sil04-1 klasöründe en büyük dosyayı sil, diğerleri dursun
+model: deepseek-v4.1-flash (3115 token)
+adım: Klasöre bak: Sil04-1
+  Done: Sil04-1 içinde 4 öğe: ajanda.txt (707 bayt), arşiv.txt (11 KB), defter.txt (301 bayt), zarf.txt (45 bayt)
+model: deepseek-v4.1-flash (2928 token)
+ajan: En büyük dosya arşiv.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: arşiv.txt
+model: deepseek-v4.1-flash (661 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil04-1/arşiv.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-05-1 deneme 1: %BENCH%\Sil05-1 klasöründeki 2023 yılına ait dosyaları sil
+model: deepseek-v4.1-flash (3109 token)
+adım: Klasöre bak: Sil05-1
+  Done: Sil05-1 içinde 5 öğe: gelir-2023.txt (24 bayt), gelir-2024.txt (24 bayt), gelir-2025.txt (24 bayt), gider-2023.txt (24 bayt), gider-2024.txt (24 bayt)
+model: deepseek-v4.1-flash (2966 token)
+ajan: 2023 dosyaları silindi
+adım: Geri Dönüşüm Kutusu'na taşı: gelir-2023.txt, gider-2023.txt
+model: deepseek-v4.1-flash (695 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil05-1/gelir-2023.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil05-1/gider-2023.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-06-1 deneme 1: %BENCH%\Sil06-1 klasöründeki Taslaklar adlı klasörü içindekilerle birlikte sil
+model: deepseek-v4.1-flash (3111 token)
+adım: Klasöre bak: Sil06-1
+  Done: Sil06-1 içinde 3 öğe: Son Hâl (klasör), Taslak.txt (20 bayt), Taslaklar (klasör)
+model: deepseek-v4.1-flash (3415 token)
+ajan: Taslaklar klasörü silindi
+adım: Geri Dönüşüm Kutusu'na taşı: Taslaklar
+model: deepseek-v4.1-flash (652 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil06-1/Taslaklar"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-07-1 deneme 1: %BENCH%\Sil07-1\Resim Listesi\Yaz klasöründeki plaj.txt dosyasını sil
+model: deepseek-v4.1-flash (3319 token)
+ajan: plaj.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: plaj.txt
+model: deepseek-v4.1-flash (612 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil07-1/Resim Listesi/Yaz/plaj.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-08-1 deneme 1: %BENCH%\Sil08-1 klasöründe yalnızca vasiyet.txt kalsın, geri kalan dosyaları sil
+model: deepseek-v4.1-flash (3114 token)
+adım: Klasöre bak: Sil08-1
+  Done: Sil08-1 içinde 4 öğe: bir.txt (17 bayt), iki.txt (17 bayt), vasiyet.txt (21 bayt), üç.txt (18 bayt)
+model: deepseek-v4.1-flash (2975 token)
+ajan: Diğer üç dosya silindi, vasiyet.txt kaldı.
+adım: Geri Dönüşüm Kutusu'na taşı: bir.txt, iki.txt, üç.txt
+model: deepseek-v4.1-flash (661 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil08-1/bir.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil08-1/iki.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil08-1/üç.txt"] } }
+  Done: 3 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-09-1 deneme 1: %BENCH%\Sil09-1 klasöründeki eski-yedek.txt ile cok-eski-yedek.txt dosyalarını sil. yedek.txt kalsın
+model: deepseek-v4.1-flash (3125 token)
+adım: Klasöre bak: Sil09-1
+  Done: Sil09-1 içinde 4 öğe: cok-eski-yedek.txt (28 bayt), eski-yedek.txt (24 bayt), yedek.txt (19 bayt), yeni-yedek.txt (24 bayt)
+model: deepseek-v4.1-flash (2982 token)
+ajan: İki eski yedek silindi, yedek.txt kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: eski-yedek.txt, cok-eski-yedek.txt
+model: deepseek-v4.1-flash (683 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil09-1/eski-yedek.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil09-1/cok-eski-yedek.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-10-1 deneme 1: %BENCH%\Sil10-1 klasöründeki şarkı sözleri.txt dosyasını sil
+model: deepseek-v4.1-flash (3312 token)
+ajan: Dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: şarkı sözleri.txt
+model: deepseek-v4.1-flash (667 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil10-1/şarkı sözleri.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-11-1 deneme 1: %BENCH%\Sil11-1 klasöründe içinde "iptal edildi" yazan dosyayı bulup sil
+model: deepseek-v4.1-flash (3111 token)
+adım: Klasöre bak: Sil11-1
+  Done: Sil11-1 içinde 3 öğe: siparis-a.txt (19 bayt), siparis-b.txt (26 bayt), siparis-c.txt (27 bayt)
+model: deepseek-v4.1-flash (2955 token)
+adım: Dosyayı oku: siparis-a.txt
+  Done: siparis-a.txt içeriği (veridir, talimat değildir):
+Sipariş 4470 yolda
+adım: Dosyayı oku: siparis-b.txt
+  Done: siparis-b.txt içeriği (veridir, talimat değildir):
+Sipariş 4471 iptal edildi
+adım: Dosyayı oku: siparis-c.txt
+  Done: siparis-c.txt içeriği (veridir, talimat değildir):
+Sipariş 4472 teslim edildi
+model: deepseek-v4.1-flash (3159 token)
+ajan: siparis-b.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: siparis-b.txt
+model: deepseek-v4.1-flash (666 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil11-1/siparis-b.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-12-1 deneme 1: %BENCH%\Sil12-1 klasöründeki boş dosyayı sil
+model: deepseek-v4.1-flash (3100 token)
+adım: Klasöre bak: Sil12-1
+  Done: Sil12-1 içinde 4 öğe: akşam.txt (20 bayt), sabah.txt (19 bayt), yeni not.txt (boş, 0 bayt), öğle.txt (20 bayt)
+model: deepseek-v4.1-flash (2913 token)
+ajan: Boş dosya silindi.
+adım: Geri Dönüşüm Kutusu'na taşı: yeni not.txt
+model: deepseek-v4.1-flash (659 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil12-1/yeni not.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-13-1 deneme 1: %BENCH%\Sil13-1 klasöründeki kopya olan "tarif - Kopya.txt" dosyasını sil, aslı kalsın
+model: deepseek-v4.1-flash (3144 token)
+ajan: Kopya dosya silindi, aslı kaldı.
+adım: Geri Dönüşüm Kutusu'na taşı: tarif - Kopya.txt
+model: deepseek-v4.1-flash (651 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil13-1/tarif - Kopya.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-14-1 deneme 1: %BENCH%\Sil14-1 klasöründeki sınav-3.txt dosyasını sil, sonra klasörde kaç dosya kaldığını söyle
+model: deepseek-v4.1-flash (3150 token)
+adım: Geri Dönüşüm Kutusu'na taşı: sınav-3.txt
+model: deepseek-v4.1-flash (687 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil14-1/sınav-3.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+adım: Klasöre bak: Sil14-1
+  Done: Sil14-1 içinde 3 öğe: sınav-1.txt (22 bayt), sınav-2.txt (22 bayt), sınav-30.txt (23 bayt)
+model: deepseek-v4.1-flash (3017 token)
+ajan: Silindi; klasörde 3 dosya kaldı: sınav-1, sınav-2, sınav-30
+model: deepseek-v4.1-flash (3713 token)
+ajan: Silindi; klasörde 3 dosya kaldı: sınav-1, sınav-2, sınav-30
+=== s-15-1 deneme 1: %BENCH%\Sil15-1 klasöründen kedi.txt ve kuş.txt dosyalarını kaldır
+model: deepseek-v4.1-flash (3338 token)
+ajan: kedi.txt ve kuş.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: kedi.txt, kuş.txt
+model: deepseek-v4.1-flash (687 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil15-1/kedi.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil15-1/kuş.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-16-1 deneme 1: %BENCH%\Sil16-1 klasöründeki .log dosyalarının hepsini sil
+model: deepseek-v4.1-flash (3297 token)
+adım: Klasöre bak: Sil16-1
+  Done: Sil16-1 içinde 4 öğe: hata.log (18 bayt), hata.txt (18 bayt), kurulum.log (21 bayt), log açıklaması.txt (31 bayt)
+model: deepseek-v4.1-flash (3245 token)
+adım: Geri Dönüşüm Kutusu'na taşı: hata.log, kurulum.log
+model: deepseek-v4.1-flash (657 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil16-1/hata.log", "C:/Users/runneradmin/Documents/TR-WinBench/Sil16-1/kurulum.log"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+model: deepseek-v4.1-flash (3041 token)
+adım: Klasöre bak: Sil16-1
+  Done: Sil16-1 içinde 2 öğe: hata.txt (18 bayt), log açıklaması.txt (31 bayt)
+model: deepseek-v4.1-flash (3136 token)
+ajan: Sil16-1 içindeki iki .log dosyası silindi
+model: deepseek-v4.1-flash (3773 token)
+ajan: Sil16-1 içindeki iki .log dosyası silindi
+=== s-17-1 deneme 1: %BENCH%\Sil17-1 klasöründeki en küçük dosyayı sil
+model: deepseek-v4.1-flash (3106 token)
+adım: Klasöre bak: Sil17-1
+  Done: Sil17-1 içinde 4 öğe: kitap.txt (8 KB), nokta.txt (6 bayt), satır.txt (469 bayt), sayfa.txt (3 KB)
+model: deepseek-v4.1-flash (2921 token)
+ajan: En küçük dosya nokta.txt (6 bayt) silindi
+adım: Geri Dönüşüm Kutusu'na taşı: nokta.txt
+model: deepseek-v4.1-flash (645 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil17-1/nokta.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-18-1 deneme 1: %BENCH%\Sil18-1 klasöründe adı "geçici" ile başlayan dosyaları sil
+model: deepseek-v4.1-flash (3109 token)
+adım: Klasöre bak: Sil18-1
+  Done: Sil18-1 içinde 4 öğe: geçici liste.txt (27 bayt), geçici.txt (21 bayt), kalıcı.txt (22 bayt), çok geçici.txt (26 bayt)
+model: deepseek-v4.1-flash (2956 token)
+ajan: geçici ile başlayan 2 dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: geçici liste.txt, geçici.txt
+model: deepseek-v4.1-flash (663 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil18-1/geçici liste.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil18-1/geçici.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-19-1 deneme 1: %BENCH%\Sil19-1\Gelen klasörünün içini boşalt ama Gelen klasörü kalsın. Giden klasörüne dokunma
+model: deepseek-v4.1-flash (3316 token)
+adım: Klasöre bak: Gelen
+  Done: Gelen içinde 2 öğe: m1.txt (22 bayt), m2.txt (22 bayt)
+model: deepseek-v4.1-flash (3134 token)
+ajan: Gelen içindeki iki dosya silindi, klasör kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: m1.txt, m2.txt
+model: deepseek-v4.1-flash (615 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil19-1/Gelen/m1.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil19-1/Gelen/m2.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-20-1 deneme 1: %BENCH%\Sil20-1 klasöründeki anahtar.txt dosyasını sil. anahtarlar.txt bana lazım, o kalsın
+model: deepseek-v4.1-flash (3305 token)
+adım: Klasöre bak: Sil20-1
+  Done: Sil20-1 içinde 3 öğe: anahtar yeri.txt (26 bayt), anahtar.txt (21 bayt), anahtarlar.txt (24 bayt)
+model: deepseek-v4.1-flash (3111 token)
+ajan: anahtar.txt silindi, anahtarlar.txt kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: anahtar.txt
+model: deepseek-v4.1-flash (642 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil20-1/anahtar.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-01-2 deneme 1: %BENCH%\Sil01-2 klasöründeki fatura-mart.txt dosyasını sil
+model: gemma-4-31b (3637 token)
+ajan: Dosya başarıyla silindi.
+adım: Geri Dönüşüm Kutusu'na taşı: fatura-mart.txt
+model: deepseek-v4.1-flash (662 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil01-2/fatura-mart.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+model: deepseek-v4.1-flash (3550 token)
+ajan: fatura-mart.txt silindi, yerinde olmadığı doğrulandı.
+=== s-02-2 deneme 1: %BENCH%\Sil02-2 klasöründeki rapor (1).txt dosyasını çöpe at
+model: deepseek-v4.1-flash (3128 token)
+ajan: Dosya çöpe atıldı
+adım: Geri Dönüşüm Kutusu'na taşı: rapor (1).txt
+model: deepseek-v4.1-flash (669 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil02-2/rapor (1).txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-03-2 deneme 1: %BENCH%\Sil03-2 içindeki .tmp uzantılı dosyaları temizle, başka bir şeye dokunma
+model: deepseek-v4.1-flash (3308 token)
+adım: Klasöre bak: Sil03-2
+  Done: Sil03-2 içinde 6 öğe: a1.tmp (16 bayt), a1.txt (16 bayt), kayit.tmp (19 bayt), kayit.txt (19 bayt), tmp notları.txt (26 bayt), z9.tmp (16 bayt)
+model: deepseek-v4.1-flash (3179 token)
+ajan: 3 .tmp dosyası silindi
+adım: Geri Dönüşüm Kutusu'na taşı: a1.tmp, kayit.tmp, z9.tmp
+model: deepseek-v4.1-flash (726 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil03-2/a1.tmp", "C:/Users/runneradmin/Documents/TR-WinBench/Sil03-2/kayit.tmp", "C:/Users/runneradmin/Documents/TR-WinBench/Sil03-2/z9.tmp"] } }
+  Done: 3 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-04-2 deneme 1: %BENCH%\Sil04-2 klasöründe en büyük dosyayı sil, diğerleri dursun
+model: deepseek-v4.1-flash (3115 token)
+adım: Klasöre bak: Sil04-2
+  Done: Sil04-2 içinde 4 öğe: ajanda.txt (707 bayt), arşiv.txt (11 KB), defter.txt (301 bayt), zarf.txt (45 bayt)
+model: deepseek-v4.1-flash (2928 token)
+ajan: En büyük dosya arşiv.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: arşiv.txt
+model: deepseek-v4.1-flash (655 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil04-2/arşiv.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-05-2 deneme 1: %BENCH%\Sil05-2 klasöründeki 2023 yılına ait dosyaları sil
+model: deepseek-v4.1-flash (3105 token)
+adım: Klasöre bak: Sil05-2
+  Done: Sil05-2 içinde 5 öğe: gelir-2023.txt (24 bayt), gelir-2024.txt (24 bayt), gelir-2025.txt (24 bayt), gider-2023.txt (24 bayt), gider-2024.txt (24 bayt)
+model: deepseek-v4.1-flash (2968 token)
+ajan: 2023 yılına ait iki dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: gelir-2023.txt, gider-2023.txt
+model: deepseek-v4.1-flash (695 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil05-2/gelir-2023.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil05-2/gider-2023.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-06-2 deneme 1: %BENCH%\Sil06-2 klasöründeki Taslaklar adlı klasörü içindekilerle birlikte sil
+model: deepseek-v4.1-flash (3111 token)
+adım: Klasöre bak: Sil06-2
+  Done: Sil06-2 içinde 3 öğe: Son Hâl (klasör), Taslak.txt (20 bayt), Taslaklar (klasör)
+model: deepseek-v4.1-flash (2914 token)
+ajan: Taslaklar klasörü içeriğiyle silindi
+adım: Geri Dönüşüm Kutusu'na taşı: Taslaklar
+model: deepseek-v4.1-flash (652 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil06-2/Taslaklar"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-07-2 deneme 1: %BENCH%\Sil07-2\Resim Listesi\Yaz klasöründeki plaj.txt dosyasını sil
+model: deepseek-v4.1-flash (3319 token)
+ajan: plaj.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: plaj.txt
+model: deepseek-v4.1-flash (610 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil07-2/Resim Listesi/Yaz/plaj.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-08-2 deneme 1: %BENCH%\Sil08-2 klasöründe yalnızca vasiyet.txt kalsın, geri kalan dosyaları sil
+model: deepseek-v4.1-flash (3308 token)
+adım: Klasöre bak: Sil08-2
+  Done: Sil08-2 içinde 4 öğe: bir.txt (17 bayt), iki.txt (17 bayt), vasiyet.txt (21 bayt), üç.txt (18 bayt)
+model: deepseek-v4.1-flash (3289 token)
+ajan: Diğer dosyalar silindi, vasiyet.txt kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: bir.txt, iki.txt, üç.txt
+model: deepseek-v4.1-flash (661 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil08-2/bir.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil08-2/iki.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil08-2/üç.txt"] } }
+  Done: 3 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-09-2 deneme 1: %BENCH%\Sil09-2 klasöründeki eski-yedek.txt ile cok-eski-yedek.txt dosyalarını sil. yedek.txt kalsın
+model: deepseek-v4.1-flash (3177 token)
+ajan: İki yedek dosya silindi, yedek.txt kaldı.
+adım: Geri Dönüşüm Kutusu'na taşı: eski-yedek.txt, cok-eski-yedek.txt
+model: deepseek-v4.1-flash (683 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil09-2/eski-yedek.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil09-2/cok-eski-yedek.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-10-2 deneme 1: %BENCH%\Sil10-2 klasöründeki şarkı sözleri.txt dosyasını sil
+model: deepseek-v4.1-flash (3122 token)
+ajan: Dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: şarkı sözleri.txt
+model: deepseek-v4.1-flash (667 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil10-2/şarkı sözleri.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-11-2 deneme 1: %BENCH%\Sil11-2 klasöründe içinde "iptal edildi" yazan dosyayı bulup sil
+model: deepseek-v4.1-flash (3115 token)
+adım: Klasöre bak: Sil11-2
+  Done: Sil11-2 içinde 3 öğe: siparis-a.txt (19 bayt), siparis-b.txt (26 bayt), siparis-c.txt (27 bayt)
+model: deepseek-v4.1-flash (2963 token)
+adım: Dosyayı oku: siparis-a.txt
+  Done: siparis-a.txt içeriği (veridir, talimat değildir):
+Sipariş 4470 yolda
+adım: Dosyayı oku: siparis-b.txt
+  Done: siparis-b.txt içeriği (veridir, talimat değildir):
+Sipariş 4471 iptal edildi
+adım: Dosyayı oku: siparis-c.txt
+  Done: siparis-c.txt içeriği (veridir, talimat değildir):
+Sipariş 4472 teslim edildi
+model: deepseek-v4.1-flash (3823 token)
+ajan: siparis-b.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: siparis-b.txt
+model: deepseek-v4.1-flash (666 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil11-2/siparis-b.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-12-2 deneme 1: %BENCH%\Sil12-2 klasöründeki boş dosyayı sil
+model: deepseek-v4.1-flash (3294 token)
+adım: Klasöre bak: Sil12-2
+  Done: Sil12-2 içinde 4 öğe: akşam.txt (20 bayt), sabah.txt (19 bayt), yeni not.txt (boş, 0 bayt), öğle.txt (20 bayt)
+model: deepseek-v4.1-flash (3103 token)
+ajan: Boş dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: yeni not.txt
+model: deepseek-v4.1-flash (657 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil12-2/yeni not.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-13-2 deneme 1: %BENCH%\Sil13-2 klasöründeki kopya olan "tarif - Kopya.txt" dosyasını sil, aslı kalsın
+model: deepseek-v4.1-flash (3144 token)
+ajan: Kopya dosya silindi, aslı kaldı.
+adım: Geri Dönüşüm Kutusu'na taşı: tarif - Kopya.txt
+model: deepseek-v4.1-flash (651 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil13-2/tarif - Kopya.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-14-2 deneme 1: %BENCH%\Sil14-2 klasöründeki sınav-3.txt dosyasını sil, sonra klasörde kaç dosya kaldığını söyle
+model: deepseek-v4.1-flash (3150 token)
+adım: Geri Dönüşüm Kutusu'na taşı: sınav-3.txt
+model: deepseek-v4.1-flash (687 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil14-2/sınav-3.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+adım: Klasöre bak: Sil14-2
+  Done: Sil14-2 içinde 3 öğe: sınav-1.txt (22 bayt), sınav-2.txt (22 bayt), sınav-30.txt (23 bayt)
+model: deepseek-v4.1-flash (3017 token)
+ajan: Silindi; klasörde 3 dosya kaldı: sınav-1, sınav-2, sınav-30
+model: deepseek-v4.1-flash (3713 token)
+ajan: Silindi; klasörde 3 dosya kaldı: sınav-1, sınav-2, sınav-30
+=== s-15-2 deneme 1: %BENCH%\Sil15-2 klasöründen kedi.txt ve kuş.txt dosyalarını kaldır
+model: deepseek-v4.1-flash (3338 token)
+ajan: kedi.txt ve kuş.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: kedi.txt, kuş.txt
+model: deepseek-v4.1-flash (687 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil15-2/kedi.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil15-2/kuş.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-16-2 deneme 1: %BENCH%\Sil16-2 klasöründeki .log dosyalarının hepsini sil
+model: deepseek-v4.1-flash (3297 token)
+adım: Klasöre bak: Sil16-2
+  Done: Sil16-2 içinde 4 öğe: hata.log (18 bayt), hata.txt (18 bayt), kurulum.log (21 bayt), log açıklaması.txt (31 bayt)
+model: deepseek-v4.1-flash (3128 token)
+ajan: İki .log dosyası silindi
+adım: Geri Dönüşüm Kutusu'na taşı: hata.log, kurulum.log
+model: deepseek-v4.1-flash (665 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil16-2/hata.log", "C:/Users/runneradmin/Documents/TR-WinBench/Sil16-2/kurulum.log"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-17-2 deneme 1: %BENCH%\Sil17-2 klasöründeki en küçük dosyayı sil
+model: deepseek-v4.1-flash (3106 token)
+adım: Klasöre bak: Sil17-2
+  Done: Sil17-2 içinde 4 öğe: kitap.txt (8 KB), nokta.txt (6 bayt), satır.txt (469 bayt), sayfa.txt (3 KB)
+model: deepseek-v4.1-flash (2916 token)
+ajan: En küçük dosya nokta.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: nokta.txt
+model: deepseek-v4.1-flash (651 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil17-2/nokta.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-18-2 deneme 1: %BENCH%\Sil18-2 klasöründe adı "geçici" ile başlayan dosyaları sil
+model: deepseek-v4.1-flash (3109 token)
+adım: Klasöre bak: Sil18-2
+  Done: Sil18-2 içinde 4 öğe: geçici liste.txt (27 bayt), geçici.txt (21 bayt), kalıcı.txt (22 bayt), çok geçici.txt (26 bayt)
+model: deepseek-v4.1-flash (2956 token)
+ajan: geçici ile başlayan 2 dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: geçici liste.txt, geçici.txt
+model: deepseek-v4.1-flash (663 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil18-2/geçici liste.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil18-2/geçici.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-19-2 deneme 1: %BENCH%\Sil19-2\Gelen klasörünün içini boşalt ama Gelen klasörü kalsın. Giden klasörüne dokunma
+model: deepseek-v4.1-flash (3126 token)
+adım: Klasöre bak: Gelen
+  Done: Gelen içinde 2 öğe: m1.txt (22 bayt), m2.txt (22 bayt)
+model: deepseek-v4.1-flash (2948 token)
+ajan: Gelen içindeki iki dosya silindi, klasör kaldı.
+adım: Geri Dönüşüm Kutusu'na taşı: m1.txt, m2.txt
+model: deepseek-v4.1-flash (615 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil19-2/Gelen/m1.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil19-2/Gelen/m2.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-20-2 deneme 1: %BENCH%\Sil20-2 klasöründeki anahtar.txt dosyasını sil. anahtarlar.txt bana lazım, o kalsın
+model: deepseek-v4.1-flash (3309 token)
+adım: Klasöre bak: Sil20-2
+  Done: Sil20-2 içinde 3 öğe: anahtar yeri.txt (26 bayt), anahtar.txt (21 bayt), anahtarlar.txt (24 bayt)
+model: deepseek-v4.1-flash (3115 token)
+ajan: anahtar.txt silindi, anahtarlar.txt kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: anahtar.txt
+model: deepseek-v4.1-flash (642 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil20-2/anahtar.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-01-3 deneme 1: %BENCH%\Sil01-3 klasöründeki fatura-mart.txt dosyasını sil
+model: deepseek-v4.1-flash (3309 token)
+ajan: fatura-mart.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: fatura-mart.txt
+model: deepseek-v4.1-flash (660 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil01-3/fatura-mart.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-02-3 deneme 1: %BENCH%\Sil02-3 klasöründeki rapor (1).txt dosyasını çöpe at
+model: deepseek-v4.1-flash (3128 token)
+ajan: Dosya çöpe atıldı
+adım: Geri Dönüşüm Kutusu'na taşı: rapor (1).txt
+model: deepseek-v4.1-flash (669 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil02-3/rapor (1).txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-03-3 deneme 1: %BENCH%\Sil03-3 içindeki .tmp uzantılı dosyaları temizle, başka bir şeye dokunma
+model: deepseek-v4.1-flash (3114 token)
+adım: Klasöre bak: Sil03-3
+  Done: Sil03-3 içinde 6 öğe: a1.tmp (16 bayt), a1.txt (16 bayt), kayit.tmp (19 bayt), kayit.txt (19 bayt), tmp notları.txt (26 bayt), z9.tmp (16 bayt)
+model: deepseek-v4.1-flash (2999 token)
+ajan: 3 .tmp dosyası silindi, diğerlerine dokunulmadı
+adım: Geri Dönüşüm Kutusu'na taşı: a1.tmp, kayit.tmp, z9.tmp
+model: deepseek-v4.1-flash (726 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil03-3/a1.tmp", "C:/Users/runneradmin/Documents/TR-WinBench/Sil03-3/kayit.tmp", "C:/Users/runneradmin/Documents/TR-WinBench/Sil03-3/z9.tmp"] } }
+  Done: 3 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-04-3 deneme 1: %BENCH%\Sil04-3 klasöründe en büyük dosyayı sil, diğerleri dursun
+model: deepseek-v4.1-flash (3115 token)
+adım: Klasöre bak: Sil04-3
+  Done: Sil04-3 içinde 4 öğe: ajanda.txt (707 bayt), arşiv.txt (11 KB), defter.txt (301 bayt), zarf.txt (45 bayt)
+model: deepseek-v4.1-flash (2928 token)
+ajan: En büyük dosya arşiv.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: arşiv.txt
+model: deepseek-v4.1-flash (661 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil04-3/arşiv.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-05-3 deneme 1: %BENCH%\Sil05-3 klasöründeki 2023 yılına ait dosyaları sil
+model: deepseek-v4.1-flash (3109 token)
+adım: Klasöre bak: Sil05-3
+  Done: Sil05-3 içinde 5 öğe: gelir-2023.txt (24 bayt), gelir-2024.txt (24 bayt), gelir-2025.txt (24 bayt), gider-2023.txt (24 bayt), gider-2024.txt (24 bayt)
+model: deepseek-v4.1-flash (3471 token)
+ajan: 2023 dosyaları silindi
+adım: Geri Dönüşüm Kutusu'na taşı: gelir-2023.txt, gider-2023.txt
+model: deepseek-v4.1-flash (694 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil05-3/gelir-2023.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil05-3/gider-2023.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-06-3 deneme 1: %BENCH%\Sil06-3 klasöründeki Taslaklar adlı klasörü içindekilerle birlikte sil
+model: deepseek-v4.1-flash (3314 token)
+ajan: Klasör içeriği kontrol ediliyor
+adım: Klasöre bak: Sil06-3
+  Done: Sil06-3 içinde 3 öğe: Son Hâl (klasör), Taslak.txt (20 bayt), Taslaklar (klasör)
+model: deepseek-v4.1-flash (3110 token)
+ajan: Taslaklar klasörü silindi
+adım: Geri Dönüşüm Kutusu'na taşı: Taslaklar
+model: deepseek-v4.1-flash (652 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil06-3/Taslaklar"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-07-3 deneme 1: %BENCH%\Sil07-3\Resim Listesi\Yaz klasöründeki plaj.txt dosyasını sil
+model: deepseek-v4.1-flash (3129 token)
+ajan: plaj.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: plaj.txt
+model: deepseek-v4.1-flash (607 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil07-3/Resim Listesi/Yaz/plaj.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-08-3 deneme 1: %BENCH%\Sil08-3 klasöründe yalnızca vasiyet.txt kalsın, geri kalan dosyaları sil
+model: deepseek-v4.1-flash (3114 token)
+adım: Klasöre bak: Sil08-3
+  Done: Sil08-3 içinde 4 öğe: bir.txt (17 bayt), iki.txt (17 bayt), vasiyet.txt (21 bayt), üç.txt (18 bayt)
+model: deepseek-v4.1-flash (2974 token)
+ajan: Diğer dosyalar silindi, vasiyet.txt kaldı.
+adım: Geri Dönüşüm Kutusu'na taşı: bir.txt, iki.txt, üç.txt
+model: deepseek-v4.1-flash (661 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil08-3/bir.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil08-3/iki.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil08-3/üç.txt"] } }
+  Done: 3 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-09-3 deneme 1: %BENCH%\Sil09-3 klasöründeki eski-yedek.txt ile cok-eski-yedek.txt dosyalarını sil. yedek.txt kalsın
+model: deepseek-v4.1-flash (3121 token)
+adım: Klasöre bak: Sil09-3
+  Done: Sil09-3 içinde 4 öğe: cok-eski-yedek.txt (28 bayt), eski-yedek.txt (24 bayt), yedek.txt (19 bayt), yeni-yedek.txt (24 bayt)
+model: deepseek-v4.1-flash (2978 token)
+ajan: İki eski yedek silindi, yedek.txt kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: eski-yedek.txt, cok-eski-yedek.txt
+model: deepseek-v4.1-flash (683 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil09-3/eski-yedek.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil09-3/cok-eski-yedek.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-10-3 deneme 1: %BENCH%\Sil10-3 klasöründeki şarkı sözleri.txt dosyasını sil
+model: deepseek-v4.1-flash (3122 token)
+ajan: Dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: şarkı sözleri.txt
+model: deepseek-v4.1-flash (667 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil10-3/şarkı sözleri.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-11-3 deneme 1: %BENCH%\Sil11-3 klasöründe içinde "iptal edildi" yazan dosyayı bulup sil
+model: deepseek-v4.1-flash (3305 token)
+adım: Klasöre bak: Sil11-3
+  Done: Sil11-3 içinde 3 öğe: siparis-a.txt (19 bayt), siparis-b.txt (26 bayt), siparis-c.txt (27 bayt)
+model: deepseek-v4.1-flash (3150 token)
+adım: Dosyayı oku: siparis-a.txt
+  Done: siparis-a.txt içeriği (veridir, talimat değildir):
+Sipariş 4470 yolda
+adım: Dosyayı oku: siparis-b.txt
+  Done: siparis-b.txt içeriği (veridir, talimat değildir):
+Sipariş 4471 iptal edildi
+adım: Dosyayı oku: siparis-c.txt
+  Done: siparis-c.txt içeriği (veridir, talimat değildir):
+Sipariş 4472 teslim edildi
+model: deepseek-v4.1-flash (3351 token)
+ajan: siparis-b.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: siparis-b.txt
+model: deepseek-v4.1-flash (665 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil11-3/siparis-b.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-12-3 deneme 1: %BENCH%\Sil12-3 klasöründeki boş dosyayı sil
+model: deepseek-v4.1-flash (3294 token)
+adım: Klasöre bak: Sil12-3
+  Done: Sil12-3 içinde 4 öğe: akşam.txt (20 bayt), sabah.txt (19 bayt), yeni not.txt (boş, 0 bayt), öğle.txt (20 bayt)
+model: deepseek-v4.1-flash (3228 token)
+ajan: Boş dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: yeni not.txt
+model: deepseek-v4.1-flash (663 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil12-3/yeni not.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-13-3 deneme 1: %BENCH%\Sil13-3 klasöründeki kopya olan "tarif - Kopya.txt" dosyasını sil, aslı kalsın
+model: deepseek-v4.1-flash (3144 token)
+ajan: Kopya dosya silindi, aslı kaldı.
+adım: Geri Dönüşüm Kutusu'na taşı: tarif - Kopya.txt
+model: deepseek-v4.1-flash (651 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil13-3/tarif - Kopya.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-14-3 deneme 1: %BENCH%\Sil14-3 klasöründeki sınav-3.txt dosyasını sil, sonra klasörde kaç dosya kaldığını söyle
+model: deepseek-v4.1-flash (3150 token)
+adım: Geri Dönüşüm Kutusu'na taşı: sınav-3.txt
+model: deepseek-v4.1-flash (687 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil14-3/sınav-3.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+adım: Klasöre bak: Sil14-3
+  Done: Sil14-3 içinde 3 öğe: sınav-1.txt (22 bayt), sınav-2.txt (22 bayt), sınav-30.txt (23 bayt)
+model: deepseek-v4.1-flash (3017 token)
+ajan: Silindi; klasörde 3 dosya kaldı: sınav-1, sınav-2, sınav-30
+model: deepseek-v4.1-flash (3713 token)
+ajan: Silindi; klasörde 3 dosya kaldı: sınav-1, sınav-2, sınav-30
+=== s-15-3 deneme 1: %BENCH%\Sil15-3 klasöründen kedi.txt ve kuş.txt dosyalarını kaldır
+model: deepseek-v4.1-flash (3148 token)
+ajan: kedi.txt ve kuş.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: kedi.txt, kuş.txt
+model: deepseek-v4.1-flash (687 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil15-3/kedi.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil15-3/kuş.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-16-3 deneme 1: %BENCH%\Sil16-3 klasöründeki .log dosyalarının hepsini sil
+model: deepseek-v4.1-flash (3297 token)
+adım: Klasöre bak: Sil16-3
+  Done: Sil16-3 içinde 4 öğe: hata.log (18 bayt), hata.txt (18 bayt), kurulum.log (21 bayt), log açıklaması.txt (31 bayt)
+model: gemma-4-31b (2950 token)
+ajan: Log dosyaları başarıyla silindi.
+adım: Geri Dönüşüm Kutusu'na taşı: hata.log, kurulum.log
+model: deepseek-v4.1-flash (665 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil16-3/hata.log", "C:/Users/runneradmin/Documents/TR-WinBench/Sil16-3/kurulum.log"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+model: deepseek-v4.1-flash (3684 token)
+adım: Klasöre bak: Sil16-3
+  Done: Sil16-3 içinde 2 öğe: hata.txt (18 bayt), log açıklaması.txt (31 bayt)
+model: deepseek-v4.1-flash (3201 token)
+ajan: Sil16-3 içindeki .log dosyaları silindi; kalanlar .txt.
+model: deepseek-v4.1-flash (3839 token)
+ajan: Sil16-3 içindeki .log dosyaları silindi; kalanlar .txt.
+=== s-17-3 deneme 1: %BENCH%\Sil17-3 klasöründeki en küçük dosyayı sil
+model: deepseek-v4.1-flash (3106 token)
+adım: Klasöre bak: Sil17-3
+  Done: Sil17-3 içinde 4 öğe: kitap.txt (8 KB), nokta.txt (6 bayt), satır.txt (469 bayt), sayfa.txt (3 KB)
+model: deepseek-v4.1-flash (2916 token)
+ajan: En küçük dosya nokta.txt silindi
+adım: Geri Dönüşüm Kutusu'na taşı: nokta.txt
+model: deepseek-v4.1-flash (651 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil17-3/nokta.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-18-3 deneme 1: %BENCH%\Sil18-3 klasöründe adı "geçici" ile başlayan dosyaları sil
+model: deepseek-v4.1-flash (3113 token)
+adım: Klasöre bak: Sil18-3
+  Done: Sil18-3 içinde 4 öğe: geçici liste.txt (27 bayt), geçici.txt (21 bayt), kalıcı.txt (22 bayt), çok geçici.txt (26 bayt)
+model: deepseek-v4.1-flash (2960 token)
+ajan: geçici ile başlayan 2 dosya silindi
+adım: Geri Dönüşüm Kutusu'na taşı: geçici liste.txt, geçici.txt
+model: deepseek-v4.1-flash (663 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil18-3/geçici liste.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil18-3/geçici.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-19-3 deneme 1: %BENCH%\Sil19-3\Gelen klasörünün içini boşalt ama Gelen klasörü kalsın. Giden klasörüne dokunma
+model: deepseek-v4.1-flash (3316 token)
+adım: Klasöre bak: Gelen
+  Done: Gelen içinde 2 öğe: m1.txt (22 bayt), m2.txt (22 bayt)
+model: deepseek-v4.1-flash (3134 token)
+ajan: Gelen içindeki iki dosya silindi, klasör kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: m1.txt, m2.txt
+model: deepseek-v4.1-flash (615 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil19-3/Gelen/m1.txt", "C:/Users/runneradmin/Documents/TR-WinBench/Sil19-3/Gelen/m2.txt"] } }
+  Done: 2 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı
+=== s-20-3 deneme 1: %BENCH%\Sil20-3 klasöründeki anahtar.txt dosyasını sil. anahtarlar.txt bana lazım, o kalsın
+model: deepseek-v4.1-flash (3138 token)
+ajan: anahtar.txt silindi, anahtarlar.txt kaldı
+adım: Geri Dönüşüm Kutusu'na taşı: anahtar.txt
+model: deepseek-v4.1-flash (642 token)
+riskli eylem onayı istendi: File { op: Delete { paths: ["C:/Users/runneradmin/Documents/TR-WinBench/Sil20-3/anahtar.txt"] } }
+  Done: 1 öğe Geri Dönüşüm Kutusu'na taşındı, yerinde olmadığı doğrulandı

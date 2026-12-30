@@ -1,0 +1,38 @@
+[1/10] gk-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 17 sn, 16219 token
+[2/10] gk-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 10 tur, 65 sn, 41544 token
+[3/10] gk-03 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-30T04:52:46.855707Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T04:52:57.031791Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T04:53:09.715000Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T04:53:11.185377Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T04:53:12.370104Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+  BAŞARISIZ | ajan: Failed | 1 tur, 37 sn, 24278 token
+[4/10] gk-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 16 sn, 6887 token
+[5/10] gk-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 16 sn, 13222 token
+[6/10] gk-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 14 sn, 11461 token
+[7/10] gk-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 35 sn, 19695 token
+[8/10] gk-08 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 9 sn, 7521 token
+[9/10] gk-09 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 24 sn, 14771 token
+[10/10] gk-10 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 14 sn, 11046 token
+gk-01: medyan 16.6 sn (16.6-16.6), başarı 1/1
+gk-02: medyan 65.2 sn (65.2-65.2), başarı 1/1
+gk-03: medyan 37.2 sn (37.2-37.2), başarı 0/1
+gk-04: medyan 16.0 sn (16.0-16.0), başarı 1/1
+gk-05: medyan 16.2 sn (16.2-16.2), başarı 1/1
+gk-06: medyan 14.0 sn (14.0-14.0), başarı 1/1
+gk-07: medyan 35.3 sn (35.3-35.3), başarı 1/1
+gk-08: medyan 8.6 sn (8.6-8.6), başarı 0/1
+gk-09: medyan 23.9 sn (23.9-23.9), başarı 1/1
+gk-10: medyan 13.6 sn (13.6-13.6), başarı 1/1
+Toplam medyan 246.6 sn, başarı 8/10; aşamalar (ms): {"action": 38164.1245, "capture": 3793.2703000000006, "encode": 640.0274000000001, "hide_personal": 10476.6528, "model": 132177.81760000004, "model_first_token": 66269.8619, "parse": 37799.5027, "wait": 11210.278800000002}
+
+10 görev: başarı 8/10 (%80), yanlış başarı 1. Rapor: out/gonderme-kabul\summary.md

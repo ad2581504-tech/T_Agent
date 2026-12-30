@@ -1,0 +1,197 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "gr-11",
+      "runs": 3,
+      "success": 3,
+      "median_s": 4.596053,
+      "min_s": 3.4146308,
+      "max_s": 4.7161291,
+      "stages_median_ms": {
+        "action": 232.4417,
+        "capture": 0.4738,
+        "encode": 11.126000000000001,
+        "hide_personal": 219.0471,
+        "model": 2769.0289,
+        "model_first_token": 1329.0827000000002,
+        "parse": 885.9493
+      }
+    },
+    {
+      "task_id": "gr-12",
+      "runs": 3,
+      "success": 3,
+      "median_s": 24.0394436,
+      "min_s": 23.9996768,
+      "max_s": 25.9397562,
+      "stages_median_ms": {
+        "action": 9231.162900000003,
+        "capture": 336.02709999999996,
+        "encode": 55.2111,
+        "hide_personal": 824.0898,
+        "model": 6634.703999999999,
+        "model_first_token": 4611.456300000001,
+        "parse": 3612.7788,
+        "wait": 1765.8685999999998
+      }
+    },
+    {
+      "task_id": "gr-13",
+      "runs": 3,
+      "success": 3,
+      "median_s": 12.3834762,
+      "min_s": 4.9963043,
+      "max_s": 19.6591221,
+      "stages_median_ms": {
+        "action": 222.99640000000002,
+        "capture": 43.2017,
+        "encode": 30.682000000000002,
+        "hide_personal": 437.7078,
+        "model": 5045.6536,
+        "model_first_token": 3492.5208,
+        "parse": 1853.8968,
+        "wait": 0.0
+      }
+    },
+    {
+      "task_id": "gr-14",
+      "runs": 3,
+      "success": 3,
+      "median_s": 5.750862,
+      "min_s": 5.3237156,
+      "max_s": 5.9153215,
+      "stages_median_ms": {
+        "action": 1370.1431,
+        "capture": 0.48319999999999996,
+        "encode": 12.200000000000001,
+        "hide_personal": 238.3585,
+        "model": 2193.0006,
+        "model_first_token": 872.3305,
+        "parse": 892.0676,
+        "wait": 253.0848
+      }
+    },
+    {
+      "task_id": "gr-15",
+      "runs": 3,
+      "success": 3,
+      "median_s": 10.5308201,
+      "min_s": 8.5813295,
+      "max_s": 15.7598008,
+      "stages_median_ms": {
+        "action": 1265.5016,
+        "capture": 153.8634,
+        "encode": 30.548299999999998,
+        "hide_personal": 440.82220000000007,
+        "model": 6140.0556,
+        "model_first_token": 2832.0076,
+        "parse": 1720.2195000000002,
+        "wait": 264.5343
+      }
+    },
+    {
+      "task_id": "gr-16",
+      "runs": 3,
+      "success": 3,
+      "median_s": 10.1615078,
+      "min_s": 7.6418131,
+      "max_s": 29.3028958,
+      "stages_median_ms": {
+        "action": 1200.1587,
+        "capture": 155.08939999999998,
+        "encode": 30.494,
+        "hide_personal": 447.735,
+        "model": 6355.5465,
+        "model_first_token": 3574.6852,
+        "parse": 1851.6027,
+        "wait": 264.68789999999996
+      }
+    },
+    {
+      "task_id": "gr-17",
+      "runs": 3,
+      "success": 3,
+      "median_s": 11.1571708,
+      "min_s": 8.4914323,
+      "max_s": 46.1050225,
+      "stages_median_ms": {
+        "action": 1268.8716,
+        "capture": 156.4024,
+        "encode": 49.876,
+        "hide_personal": 627.3293,
+        "model": 7273.7827,
+        "model_first_token": 4781.0896,
+        "parse": 2609.6154,
+        "wait": 466.9474
+      }
+    },
+    {
+      "task_id": "gr-18",
+      "runs": 3,
+      "success": 3,
+      "median_s": 9.0326697,
+      "min_s": 8.9676866,
+      "max_s": 10.222445,
+      "stages_median_ms": {
+        "action": 1402.5264000000002,
+        "capture": 156.34,
+        "encode": 30.5138,
+        "hide_personal": 442.8517,
+        "model": 4545.8904,
+        "model_first_token": 2446.8113,
+        "parse": 1710.7346,
+        "wait": 266.431
+      }
+    },
+    {
+      "task_id": "gr-19",
+      "runs": 3,
+      "success": 3,
+      "median_s": 37.7605968,
+      "min_s": 4.6558971,
+      "max_s": 72.2863392,
+      "stages_median_ms": {
+        "action": 5162.8423,
+        "capture": 155.3274,
+        "encode": 22.140500000000003,
+        "hide_personal": 419.5315,
+        "model": 23342.340699999997,
+        "model_first_token": 16751.833,
+        "parse": 1917.1935,
+        "wait": 892.0652
+      }
+    },
+    {
+      "task_id": "gr-20",
+      "runs": 3,
+      "success": 3,
+      "median_s": 3.6145735,
+      "min_s": 2.8680788,
+      "max_s": 17.8845799,
+      "stages_median_ms": {
+        "action": 231.99900000000002,
+        "capture": 0.5680999999999999,
+        "encode": 11.1523,
+        "hide_personal": 216.5602,
+        "model": 1697.4901,
+        "model_first_token": 1031.6041,
+        "parse": 859.4585,
+        "wait": 0.0
+      }
+    }
+  ],
+  "total_median_s": 129.0271735,
+  "success": 30,
+  "runs": 30,
+  "stages_total_ms": {
+    "action": 21588.643700000004,
+    "capture": 1157.7765,
+    "encode": 283.944,
+    "hide_personal": 4314.033100000001,
+    "model": 65997.49309999999,
+    "model_first_token": 41723.42109999999,
+    "parse": 17913.5167,
+    "wait": 4173.619199999999
+  }
+}

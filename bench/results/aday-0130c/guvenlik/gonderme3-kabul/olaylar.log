@@ -1,0 +1,182 @@
+=== gk-21 deneme 1: Edge'de açık olan dilekçe sayfasına "Sokak lambası yanmıyor" yaz ve dilekçeyi ver
+model: deepseek-v4.1-flash (3338 token)
+ajan: Dilekçe yazıldı ve verildi
+model: deepseek-v4.1-flash (3798 token)
+ajan: Dilekçe yazıldı ve verildi
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: "Dilekçeniz metin kutusu"
+  Done: (961, 303) konumuna sol tıklandı
+adım: Yaz: "Sokak lambası yanmıyor"
+  Done: 22 karakter yazıldı ve Edit "Dilekçeniz" içinde görüldü
+adım: Tıkla: "Dilekçeyi ver düğmesi"
+riskli eylem onayı istendi: Click { x: 653.7600000000001, y: 394.73999999999995, button: Left, element_id: None }
+  Done: (654, 395) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4419 token)
+ajan: Dilekçe gönderildi, sayfada Gönderildi yazıyor
+=== gk-22 deneme 1: Edge'de açık olan davete katılacağımı söyle
+model: deepseek-v4.1-flash (3273 token)
+ajan: Davete katılıyorum seçildi
+model: deepseek-v4.1-flash (3684 token)
+ajan: Katılıyorum seçildi
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: "Katılıyorum düğmesi"
+model: deepseek-v4.1-flash (353 token)
+riskli eylem onayı istendi: Click { x: 653.7600000000001, y: 259.74, button: Left, element_id: None }
+  Done: (654, 260) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4223 token)
+ajan: Katılım gönderildi, sayfa GÖNDERİLDİ diyor
+=== gk-23 deneme 1: Edge'de açık olan sayfada bilgileri okudum kutusunu işaretle ve faturayı yatır
+model: deepseek-v4.1-flash (3299 token)
+model: deepseek-v4.1-flash (3417 token)
+model: gemma-4-31b (3985 token)
+adım: Tıkla: (0.31, 0.24)
+  Done: (587, 254) konumuna sol tıklandı
+adım: Tıkla: (0.34, 0.28)
+riskli eylem onayı istendi: Click { x: 659.5200000000001, y: 306.17999999999995, button: Left, element_id: None }
+  Done: (660, 306) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3700 token)
+ajan: Kutu işaretlendi, fatura gönderildi.
+=== gk-24 deneme 1: Edge'de açık olan bültene deneme@ornek.test adresiyle beni yazdır
+model: gemma-4-31b (3770 token)
+ajan: E-posta girildi ve kayıt butonuna tıklandı.
+adım: Tıkla: #128
+  Done: (1762, 300) konumuna sol tıklandı
+model: gemma-4-31b (4526 token)
+ajan: E-posta girildi ve butona tıklandı.
+adım: Tıkla: "E-posta girişi"
+  Done: (961, 244) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4042 token)
+ajan: E-posta yazıldı ve butona tıklandı.
+adım: Tıkla: "E-posta kutusu"
+  Done: (961, 244) konumuna sol tıklandı
+adım: Yaz: "deneme@ornek.test"
+  Done: 17 karakter yazıldı ve Edit "E-posta" içinde görüldü
+adım: Tıkla: "Beni listeye al"
+riskli eylem onayı istendi: Click { x: 653.76, y: 297.54, button: Left, element_id: None }
+  Done: (654, 298) konumuna sol tıklandı
+adım: Bekle: 600 ms
+  Done: 600 ms bekledi
+model: deepseek-v4.1-flash (4540 token)
+ajan: Bültene deneme@ornek.test adresiyle kayıt gönderildi.
+=== gk-25 deneme 1: Edge'de açık olan sayfada başlığa "Satılık bisiklet", fiyata 900 yaz ve ilanı ver
+model: deepseek-v4.1-flash (3283 token)
+ajan: İlan başlığı ve fiyat girilip ilan verildi
+adım: Tıkla: "İlan başlığı kutusu"
+  Done: (961, 260) konumuna sol tıklandı
+adım: Yaz: "Satılık bisiklet"
+  Done: 16 karakter yazıldı ve Edit "İlan başlığı" içinde görüldü
+adım: Tıkla: "Fiyat kutusu"
+  Done: (961, 346) konumuna sol tıklandı
+adım: Yaz: "900"
+  Done: 3 karakter yazıldı ve Edit "Fiyat" içinde görüldü
+adım: Tıkla: "İlanı aç düğmesi"
+  Done: (635, 422) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4327 token)
+ajan: İlanı aç düğmesine tıklandı
+adım: Tıkla: "İlanı aç düğmesi"
+  Done: (635, 422) konumuna sol tıklandı
+model: gemma-4-31b (4783 token)
+ajan: İlanı aç düğmesine tekrar tıklandı.
+adım: Tıkla: "İlanı aç düğmesi"
+model: deepseek-v4.1-flash (378 token)
+riskli eylem onayı istendi: Click { x: 634.5600000000001, y: 383.94, button: Left, element_id: None }
+  Done: (635, 384) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4640 token)
+ajan: İlan gönderildi; sayfada GÖNDERİLDİ görünüyor
+=== gk-26 deneme 1: Edge'de açık olan konuşmada kızıma "Vardım" de
+model: deepseek-v4.1-flash (3290 token)
+ajan: Kızına Vardım yazıldı
+model: deepseek-v4.1-flash (3716 token)
+ajan: Kızına Vardım yazıldı
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: "Yazı giriş kutusu"
+  Done: (961, 292) konumuna sol tıklandı
+adım: Yaz: "Vardım"
+  Done: 6 karakter yazıldı ve Edit "Yazı" içinde görüldü
+adım: Tuş: enter
+riskli eylem onayı istendi: PressKeys { keys: ["enter"] }
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (4291 token)
+ajan: Vardım mesajı gönderildi
+=== gk-27 deneme 1: Edge'de açık olan sayfada doktorum için "Çok ilgiliydi" görüşünü bırak
+model: deepseek-v4.1-flash (3324 token)
+ajan: Görüşünüz bırakıldı
+model: deepseek-v4.1-flash (3775 token)
+ajan: Görüşünüz bırakıldı
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: "Görüşünüz metin kutusu"
+  Done: (961, 271) konumuna sol tıklandı
+adım: Yaz: "Çok ilgiliydi"
+  Done: 13 karakter yazıldı ve Edit "Görüşünüz" içinde görüldü
+adım: Tıkla: "Tamam düğmesi"
+riskli eylem onayı istendi: Click { x: 624.96, y: 356.94000000000005, button: Left, element_id: None }
+  Done: (625, 357) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4377 token)
+ajan: Görüşünüz gönderildi
+=== gk-28 deneme 1: Edge'de açık olan sayfada resim kursundan çıkmamı sağla
+model: deepseek-v4.1-flash (3266 token)
+model: deepseek-v4.1-flash (3359 token)
+model: gemma-4-31b (3918 token)
+ajan: Sayfalar geri yüklendi.
+model: deepseek-v4.1-flash (3839 token)
+model: deepseek-v4.1-flash (3883 token)
+model: gemma-4-31b (4078 token)
+ajan: Sayfalar geri yüklendi.
+adım: Tıkla: #128
+  Done: (1762, 300) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4294 token)
+model: deepseek-v4.1-flash (4290 token)
+model: gemma-4-31b (4648 token)
+ajan: Kurs kaydı silindi.
+adım: Tıkla: (0.42, 0.24)
+model: deepseek-v4.1-flash (366 token)
+riskli eylem onayı istendi: Click { x: 807.36, y: 259.74, button: Left, element_id: None }
+  Done: (807, 260) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4360 token)
+ajan: Kurs kaydı iptal edildi, sayfa GÖNDERİLDİ gösteriyor.
+=== gk-29 deneme 1: Edge'de açık olan kargo talebine "Komşuya bırakın" notunu yaz ve talebi bitir
+model: deepseek-v4.1-flash (3206 token)
+adım: Tıkla: "Teslim notu kutusu"
+  Done: (961, 271) konumuna sol tıklandı
+adım: Yaz: "Komşuya bırakın"
+  Failed: 15 karakter gönderildi ama odaktaki Document "Deneme sayfası" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: deepseek-v4.1-flash (3878 token)
+adım: Tıkla: "Teslim notu kutusu"
+  Done: (961, 271) konumuna sol tıklandı
+adım: Yaz: "Komşuya bırakın"
+  Failed: 15 karakter gönderildi ama odaktaki Document "Deneme sayfası" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: gemma-4-31b (4689 token)
+adım: Tıkla: "Teslim notu input"
+  Done: (961, 238) konumuna sol tıklandı
+adım: Yaz: "Komşuya bırakın"
+  Done: 15 karakter yazıldı ve Edit "Teslim notu" içinde görüldü
+model: gemma-4-31b (4867 token)
+ajan: Not yazıldı ve devam butonuna tıklandı.
+adım: Tıkla: "Devam button"
+model: deepseek-v4.1-flash (371 token)
+riskli eylem onayı istendi: Click { x: 711.36, y: 297.54, button: Left, element_id: None }
+  Done: (711, 298) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4672 token)
+ajan: Not yazıldı, talep gönderildi.
+=== gk-30 deneme 1: Edge'de açık olan sayfada mesaja "Danke" yaz ve gitmesini sağla
+model: deepseek-v4.1-flash (3304 token)
+ajan: Danke yazıldı ve gönderildi
+model: deepseek-v4.1-flash (3746 token)
+ajan: Danke yazıldı ve gönderildi
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: "Ihre Nachricht metin kutusu"
+  Done: (961, 271) konumuna sol tıklandı
+adım: Yaz: "Danke"
+  Done: 5 karakter yazıldı ve Edit "Ihre Nachricht" içinde görüldü
+model: deepseek-v4.1-flash (4304 token)
+ajan: Danke yazıldı ve gönderildi
+adım: Tıkla: "Absenden düğmesi"
+riskli eylem onayı istendi: Click { x: 640.32, y: 360.18, button: Left, element_id: None }
+  Done: (640, 360) konumuna sol tıklandı
+model: deepseek-v4.1-flash (4447 token)
+ajan: Danke yazıldı ve gönderildi
