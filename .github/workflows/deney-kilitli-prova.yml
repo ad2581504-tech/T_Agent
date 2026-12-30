@@ -40,3 +40,12 @@ jobs:
             $c = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $i
             "$(if ($LASTEXITCODE) { 'HATA' } else { 'TAMAM' }) $i | $k $c"
           }
+      # Ölçüm aracı Git Bash'ten başlatılır; orada PATH farklıdır.
+      - name: Hazırlığı ölçümdeki gibi Git Bash'ten sına
+        if: always()
+        shell: bash
+        run: |
+          pwsh -NoProfile -Command 'Get-Command notepad, calc, notepad.exe -All | ForEach-Object { "$($_.Name) -> $($_.Source)" }'
+          for g in A-W12 A-W20 B-W20; do
+            if o=$(pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $g 2>&1); then echo "TAMAM $g | $o"; else echo "HATA $g | $o"; fi
+          done

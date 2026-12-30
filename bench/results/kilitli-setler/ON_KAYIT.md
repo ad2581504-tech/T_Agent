@@ -144,3 +144,8 @@ ve ilk sonucun yerine geçmez.
 **30 Aralık 2026, ölçümden önce (Windows provasının sonucu; koşu 52610327869 ve 52614300681, ajansız).**
 - 36 görevin denetimi iş yapılmadan geçmedi, doğrusu yapılınca geçti. (B-W18'in denetimi A-W09 ve A-W16 ile aynıdır; provadaki örnek tuş karekök tuşuna basamadığı için onda "144" okundu.)
 - GitHub'da **ölçülemeyen 4 görev:** A-W05, A-W13, B-W06 (ses aygıtı yok), A-W19 (Windows'un kendi kilitleme çağrısı bu makineyi kilitlemiyor). Ajan bu görevlerde hiç çalıştırılmaz; başarı ya da başarısızlık sayılmaz. Windows'ta A 17, B 19 görev ölçülür.
+
+**30 Aralık 2026, tamamlama koşusundan önce (Windows, koşu 52675071601).** 108 denemenin 10'unda hazırlık betiği iş yapamadı ve ajan hiç başlatılmadı; bunlar ajan başarısızlığı değil ölçüm hatasıdır.
+- A-W12, A-W20, B-W20 (üçer deneme): betik Not Defteri'ni açamadı. Ölçüm aracı Git Bash'ten başlatılıyor; `notepad` adının orada başka bir dosyaya çözüldüğü sanılıyor, prova bunu ajansız sınayacak. Betikte ad `notepad.exe` yapıldı; görev ve ölçüt değişmedi.
+- B-W04 (3. deneme): ajan aynı turda B-W02'de istenmediği halde dosya kaydetti, masaüstünde dördüncü bir .txt kaldı.
+- Yalnız bu 10 deneme aynı ajan koduyla tamamlanır. Çalışmış 98 denemenin hiçbiri yeniden koşulmaz; sonuçları değişmez.

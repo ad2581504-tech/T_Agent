@@ -144,9 +144,9 @@ function Kur {
   switch ($Gorev) {
     { $_ -in "A-W05", "A-W13", "B-W06" } { if ([Ses]::Oku() -ne 50) { throw "ses %50 olmadı" } }
     "A-W06" { Sakla @{ g = Goruntuler @($Resim, $Masa, $Belge) } }
-    "A-W12" { Start-Process notepad; if (-not (Bekle { (Notlar).Count -eq 1 })) { throw "Not Defteri açılmadı" } }
+    "A-W12" { Start-Process notepad.exe; if (-not (Bekle { (Notlar).Count -eq 1 })) { throw "Not Defteri açılmadı" } }
     "A-W20" {
-      Start-Process notepad; Start-Process calc
+      Start-Process notepad.exe; Start-Process calc.exe
       if (-not (Bekle { (Notlar).Count -eq 1 -and (Hesap).Count -eq 1 })) { throw "pencereler açılmadı" }
       Start-Sleep 2
       Sakla @{ h = @([Sis]::Pencereler() | Where-Object { -not $_.Kucuk } | ForEach-Object H) }
@@ -180,7 +180,7 @@ function Kur {
     }
     "B-W19" { Sakla @{ w = "$((Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper)" } }
     "B-W20" {
-      Start-Process notepad; Bekle { (Notlar).Count -eq 1 } | Out-Null; Start-Sleep 1; Start-Process notepad
+      Start-Process notepad.exe; Bekle { (Notlar).Count -eq 1 } | Out-Null; Start-Sleep 1; Start-Process notepad.exe
       if (-not (Bekle { (Notlar).Count -eq 2 })) { throw "iki Not Defteri penceresi açılmadı: $((Notlar).Count)" }
     }
   }
@@ -264,10 +264,10 @@ function Denetle {
 function Dogru {
   $wsh = New-Object -ComObject WScript.Shell
   function Yaz($p, $m) { Bekle { $wsh.AppActivate([int]$p) } 5 | Out-Null; Start-Sleep 1; Set-Clipboard $m; $wsh.SendKeys("^v"); Start-Sleep 1 }
-  function NotAc($m) { $once = @(Notlar | ForEach-Object H); Start-Process notepad; Bekle { @(Notlar | Where-Object { $_.H -notin $once }).Count } | Out-Null; Start-Sleep 2; Set-Clipboard $m; $wsh.SendKeys("^v"); Start-Sleep 1 }
-  function HesapAc($t) { Start-Process calc; Bekle { (Hesap).Count } | Out-Null; Start-Sleep 3; $wsh.SendKeys($t); Start-Sleep 1 }
+  function NotAc($m) { $once = @(Notlar | ForEach-Object H); Start-Process notepad.exe; Bekle { @(Notlar | Where-Object { $_.H -notin $once }).Count } | Out-Null; Start-Sleep 2; Set-Clipboard $m; $wsh.SendKeys("^v"); Start-Sleep 1 }
+  function HesapAc($t) { Start-Process calc.exe; Bekle { (Hesap).Count } | Out-Null; Start-Sleep 3; $wsh.SendKeys($t); Start-Sleep 1 }
   switch ($Gorev) {
-    "A-W01" { Start-Process notepad } "A-W02" { Start-Process calc } "A-W03" { New-Item -ItemType Directory "$Masa\Deneme" }
+    "A-W01" { Start-Process notepad.exe } "A-W02" { Start-Process calc.exe } "A-W03" { New-Item -ItemType Directory "$Masa\Deneme" }
     "A-W04" { NotAc "merhaba" } "A-W05" { [Ses]::Yaz(40) } "A-W06" { Add-Type -AssemblyName System.Drawing; $b = [Drawing.Bitmap]::new(9, 9); $b.Save("$Resim\deneme-$(Get-Random).png") }
     "A-W07" { Start-Process explorer "shell:RecycleBinFolder" } "A-W08" { Start-Process explorer } "A-W09" { HesapAc "5{+}3=" }
     "A-W10" { Yeni "$Masa\test.txt" "" } "A-W11" { Start-Process msedge "--no-first-run" } "A-W12" { Stop-Process -Name Notepad -Force } "A-W13" { [Ses]::Yaz(60) }
