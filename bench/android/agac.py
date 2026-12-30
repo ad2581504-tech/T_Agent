@@ -20,21 +20,12 @@ def orta(x, metin):
     return m and ((int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2)
 
 
-z.rehber()
-sh("am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/raw_contact --es name 'Ayse Demir' --es phone 02120000017")
-time.sleep(6)
-x = dok("form")
-if p := orta(x, "More details"):
-    sh("input tap %d %d" % p); time.sleep(4); dok("form-ayrinti")
-sh("input keyevent KEYCODE_HOME")
 z.dosyalar()
-for i, sure in enumerate((800, 1500)):
-    sh("am force-stop com.google.android.documentsui; am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/document/primary%3ADownload -t vnd.android.document/directory")
-    time.sleep(5)
-    x = dok(f"dosya-{i}")
-    if p := orta(x, "eski.txt"):
-        for ad, dy in (("yazi", 0), ("resim", -250)):
-            sh("input swipe %d %d %d %d %d" % (p[0], p[1] + dy, p[0], p[1] + dy, sure)); time.sleep(2)
-            dok(f"dosya-{i}-{ad}")
-            sh("input keyevent KEYCODE_BACK"); time.sleep(1)
-            sh("am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/document/primary%3ADownload -t vnd.android.document/directory"); time.sleep(3)
+ac = "am start -a android.intent.action.VIEW -d content://com.android.externalstorage.documents/document/primary%3ADownload -t vnd.android.document/directory"
+for ad in ("yazi", "kart-ortasi", "kart-ortasi-2", "yazi-2"):
+    sh("am force-stop com.google.android.documentsui; " + ac); time.sleep(6)
+    x = dok("ac-" + ad)
+    m = re.search(r'item_root"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+    p = orta(x, "eski.txt") if ad.startswith("yazi") else ((int(m[1]) + int(m[3])) // 2, (int(m[2]) + int(m[4])) // 2)
+    sh("input swipe %d %d %d %d 800" % (p * 2)); time.sleep(2)
+    print(ad, p, "SEÇİLDİ" if "1 selected" in dok(ad) else "seçilmedi")
