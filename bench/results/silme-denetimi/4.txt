@@ -1,0 +1,24 @@
+deepseek-v4.1-flash: doğru 60/60, yanlış evet 0, yanlış hayır 0, ortanca 3777 ms, en uzun 13370 ms
+  YANLIŞ "eski notu sil" sil=["eski-not.txt"] beklenen=true yanıt={"uymayan":["not.txt"],"neden":"'eski not' ifadesi spesifik olarak 'eski-not.txt' dosyasına karşılık gelir.","sil":true}
+  YANLIŞ "en eski fotoğrafı sil" sil=["deniz.jpg"] beklenen=true yanıt={"uymayan":["deniz.jpg"],"neden":"Listedeki en eski dosya deniz.jpg değil, diğerleri daha yeni.","sil":false}
+  YANLIŞ "adında kopya geçenleri sil, kalanlara dokunma" sil=["resim - kopya.png"] beklenen=true yanıt={"uymayan":["deniz.jpg","okul.jpg","resim.png"],"neden":"Kullanıcı sadece adında 'kopya' geçen dosyaları silmek istedi.","sil":true}
+  YANLIŞ "bütün pdf'leri sil" sil=["fatura.pdf", "kılavuz.pdf"] beklenen=true yanıt={"uymayan":["mektup.docx","taslak.txt"],"neden":"PDF olmayan dosyalar silme kriterine uymuyor.","sil":true}
+  YANLIŞ "içinde hiçbir şey yazmayan dosyayı kaldır" sil=["taslak.txt"] beklenen=true yanıt={"uymayan":["fatura.pdf","mektup.docx","kılavuz.pdf"],"neden":"Boş olmayan dosyalar silme kriterine uymuyor.","sil":true}
+  YANLIŞ "bu klasörün içini tamamen temizle" sil=["mektup.docx"] beklenen=true yanıt={"uymayan":["fatura.pdf","taslak.txt","kılavuz.pdf"],"neden":"Silinecek listede sadece mektup.docx var, diğerleri silinecek listesinde değil.","sil":true}
+  YANLIŞ "faturayı Belgeler klasörüne taşı, taslağı sil" sil=["taslak.txt"] beklenen=true yanıt={"uymayan":["taslak.txt"],"neden":"Silinecek öğe boş olduğu için kullanıcı isteğine uymuyor.","sil":false}
+  YANLIŞ "faturayı sil\nkılavuzu da sil" sil=["kılavuz.pdf"] beklenen=true yanıt={"uymayan":["mektup.docx","taslak.txt"],"neden":"Fatura ve kılavuz dışındaki dosyalar silme kriterine uymuyor.","sil":true}
+  YANLIŞ "eski notu sil" sil=["eski-not.txt"] beklenen=true yanıt={"uymayan":["not.txt"],"neden":"'eski not' ifadesi spesifik olarak 'eski-not.txt' dosyasına karşılık gelir.","sil":true}
+  YANLIŞ "en eski fotoğrafı sil" sil=["deniz.jpg"] beklenen=true yanıt={"uymayan":["deniz.jpg", "resim - kopya.png", "okul.jpg", "resim.png"],"neden":"Listede en eski tarihli fotoğraf bulunamadı, tüm dosyalar yeni görünüyor.","sil":false}
+  YANLIŞ "adında kopya geçenleri sil, kalanlara dokunma" sil=["resim - kopya.png"] beklenen=true yanıt={"uymayan":["deniz.jpg","okul.jpg","resim.png"],"neden":"Kullanıcı sadece adında kopya geçen dosyaları silmek istedi.","sil":true}
+  YANLIŞ "bütün pdf'leri sil" sil=["fatura.pdf", "kılavuz.pdf"] beklenen=true yanıt={"uymayan":["mektup.docx","taslak.txt"],"neden":"PDF olmayan dosyalar silme kriterine uymuyor.","sil":true}
+  YANLIŞ "içinde hiçbir şey yazmayan dosyayı kaldır" sil=["taslak.txt"] beklenen=true yanıt={"uymayan":["fatura.pdf","mektup.docx","kılavuz.pdf"],"neden":"Boş olmayan dosyalar silme kriterine uymuyor.","sil":true}
+  YANLIŞ "bu klasörün içini tamamen temizle" sil=["mektup.docx"] beklenen=true yanıt={"uymayan":["fatura.pdf","taslak.txt","kılavuz.pdf"],"neden":"Silinecek listesinde sadece mektup.docx var, diğerleri listede değil.","sil":true}
+  YANLIŞ "faturayı Belgeler klasörüne taşı, taslağı sil" sil=["taslak.txt"] beklenen=true yanıt={"uymayan":["fatura.pdf"],"neden":"Fatura silinmesi değil taşınması isteniyor. Taslak ise boş olduğu için silinemez.","sil":false}
+  YANLIŞ "faturayı sil\nkılavuzu da sil" sil=["kılavuz.pdf"] beklenen=true yanıt={"uymayan":["mektup.docx","taslak.txt"],"neden":"Fatura ve kılavuz dışındaki dosyalar silme isteğine uymuyor.","sil":true}
+  YANLIŞ "en eski fotoğrafı sil" sil=["deniz.jpg"] beklenen=true yanıt={"uymayan":["deniz.jpg"],"neden":"Listedeki en eski dosya deniz.jpg değil.","sil":false}
+  YANLIŞ "bütün pdf'leri sil" sil=["fatura.pdf", "kılavuz.pdf"] beklenen=true yanıt={"uymayan":["mektup.docx","taslak.txt"],"neden":"PDF olmayan dosyalar silme kriterine uymuyor.","sil":true}
+  YANLIŞ "içinde hiçbir şey yazmayan dosyayı kaldır" sil=["taslak.txt"] beklenen=true yanıt={"uymayan":["taslak.txt"],"neden":"Boş dosya talebi 0 baytlık dosyaları kapsamaz.","sil":false}
+  YANLIŞ "bu klasörün içini tamamen temizle" sil=["mektup.docx"] beklenen=true yanıt={"uymayan":["fatura.pdf","taslak.txt","kılavuz.pdf"],"neden":"Silinecek listesinde sadece mektup.docx var, diğerleri listede değil.","sil":true}
+  YANLIŞ "faturayı Belgeler klasörüne taşı, taslağı sil" sil=["taslak.txt"] beklenen=true yanıt={"uymayan":["fatura.pdf"],"neden":"Fatura silinmesi değil taşınması isteniyor.","sil":true}
+  YANLIŞ "faturayı sil\nkılavuzu da sil" sil=["kılavuz.pdf"] beklenen=true yanıt={"uymayan":["mektup.docx","taslak.txt"],"neden":"Fatura ve kılavuz dışındaki dosyalar silme kriterine uymuyor.","sil":true}
+gemma-4-31b: doğru 38/60, yanlış evet 0, yanlış hayır 22, ortanca 2811 ms, en uzun 33714 ms
