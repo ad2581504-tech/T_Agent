@@ -1,6 +1,6 @@
 # Katkıda Bulunma Rehberi: T-Agent
 
-T-Agent, yaşlılar için Türkçe komutla çalışan bir yapay zekâ asistanıdır (araştırma
+T-Agent, Türkçe komutla çalışan, hedef kitlesi yaşlılar olan bir bilgisayar ve telefon asistanıdır (araştırma
 prototipi). Windows uygulaması Rust, Tauri 2 ve React ile,
 Android uygulaması Kotlin ve Jetpack Compose ile yazılmıştır; iki uygulama da EVREN
 model servisini kullanır.
