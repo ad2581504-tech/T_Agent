@@ -24,8 +24,7 @@ data class ModelRoute(
  * Kullanıcı hiçbir zaman [deadlineMs]'den uzun beklemez. Hepsi başarısızsa ana servisin hatası döner.
  */
 class ProviderRouter(
-    /** Yedek model görevleri daha sık yarım bıraktı (Windows ölçümü): yalnızca ana servis gerçekten geciktiğinde sorulur. */
-    private val hedgeMs: Long = 12_000,
+    private val hedgeMs: Long = 7_000,
     private val deadlineMs: Long = 45_000,
     private val log: (String) -> Unit = {},
     private val routes: suspend () -> List<ModelRoute>,

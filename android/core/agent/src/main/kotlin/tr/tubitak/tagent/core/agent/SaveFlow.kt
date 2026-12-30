@@ -374,7 +374,8 @@ class SaveFlow(
                 val typed = fields.flatMap { MessageText.fold(it.text).split(' ') }
                 return words.all { it in typed } && fields.none { digits(it.text).length >= 7 && !sameNumber(it.text) }
             }
-            if (waitFor(6_000) { editor(it) && SaveButtonFinder.find(it, allowUnlabelled = true) != null } == null) {
+            // Kapalı duran rehber yavaş telefonda 5-6 saniyede açılıyor.
+            if (waitFor(12_000) { editor(it) && SaveButtonFinder.find(it, allowUnlabelled = true) != null } == null) {
                 log("rehber: dolu form görülmedi, yapay zekâya bırakıldı")
                 checkStop()
                 return null

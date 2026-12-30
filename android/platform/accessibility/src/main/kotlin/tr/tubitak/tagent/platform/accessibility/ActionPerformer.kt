@@ -47,8 +47,14 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         val actionId = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
         val found = node(id)
         if (id != null && found == null) return ActionOutcome(false, GONE)
-        // Uzun basma önce gerçek parmak hareketiyle yapılır: bazı listeler (Dosyalar) ACTION_LONG_CLICK'e "oldu" der ama hiçbir şey seçmez.
-        if (long) found?.let(::center)?.let { (cx, cy) -> gesture(cx, cy, cx, cy, LONG_PRESS_MS).takeIf { it.success }?.let { return it } }
+        // Uzun basma önce uygulamanın bu iş için verdiği eylemle yapılır: Dosyalar, erişilebilirlikten gelen parmak hareketiyle
+        // seçim yapmıyor, düğümün "uzun basılabilir" işaretini de koymuyor; eylem yalnızca listede duruyor. Yoksa parmak hareketi.
+        if (long && found != null) {
+            val holder = generateSequence(found) { it.parent }.take(6).takeWhile { !it.isScrollable }
+                .firstOrNull { n -> n.actionList.any { it.id == actionId } }
+            if (holder?.performAction(actionId) == true) return ActionOutcome(true)
+            center(found)?.let { (cx, cy) -> gesture(cx, cy, cx, cy, LONG_PRESS_MS).takeIf { it.success }?.let { return it } }
+        }
         found?.let { n ->
             var target: AccessibilityNodeInfo? = n
             var hops = 0
