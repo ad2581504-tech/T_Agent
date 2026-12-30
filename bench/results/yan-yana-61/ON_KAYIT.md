@@ -10,3 +10,5 @@ Sınır sabit bir sayıydı; model sunucusunun o anki hızı da bu sayıya girer
 - Modelin yanıt süresi ile geri kalan süre ayrıca verilir. Bölümlerin altısı da yazılır, seçme yapılmaz. Yeniden koşma yalnız ağ, model sunucusu ya da makine arızasında yapılır.
 - Aynı işe, `../kayitli-yol/ON_KAYIT.md` kuralındaki ikinci tur eklendi: ilk turda kayıtlı yol 20 denemede kullanıldı (en az 30 gerekiyordu).
 - İkinci iş (`gonderme-0121`): 0.12.1'in 30 gönderme sayfası; bkz. `../aday-0130c/ON_KAYIT.md` sonundaki not. `aday-0130c-eski` etiketli koşu hiç başlamadan bununla değiştirildi; kayıt bu klasördedir.
+
+**Ek, 30 Aralık 16.12 (koşu başlamadan):** kullanıcı yayın kararını bu ölçüme bağladı. Yukarıdaki üç şart birden tutarsa Windows 0.13.0 yayımlanır; biri tutmazsa yayımlanmaz. 5,0 sn şartının tutmadığı sürüm notunda ve raporda yazılı kalır.
