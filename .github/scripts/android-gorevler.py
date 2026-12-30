@@ -156,7 +156,9 @@ def run(name, goal, check, expect, typed, limit, service=True):
         sh(f"input tap {go['x']} {go['y']}")
     else:
         started = time.time()
-        app(f"-a {PKG}.COMMAND --es command {q(goal)}", "CommandGate")
+        # -W yok: eski Android'de ekran çizilmeden kapanan pencere için 60 sn bekleyip görevi süresi dolmuş gösteriyordu
+        # (T-Agent kapalıyken de oluyor: bench/results/zamanlayici-api26-2).
+        sh(f"am start -n {PKG}/{PKG}.app.CommandGate -a {PKG}.COMMAND --es command {q(goal)}")
     time.sleep(3)
     while running() and time.time() - started < limit:
         approve()
