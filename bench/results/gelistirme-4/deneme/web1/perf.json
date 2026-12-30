@@ -1,0 +1,72 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "web-01",
+      "runs": 1,
+      "success": 1,
+      "median_s": 13.1342896,
+      "min_s": 13.1342896,
+      "max_s": 13.1342896,
+      "stages_median_ms": {
+        "action": 2103.9246,
+        "capture": 10.5707,
+        "encode": 30.8112,
+        "hide_personal": 401.2424,
+        "model": 7575.3523,
+        "model_first_token": 5592.0075,
+        "parse": 2727.9327,
+        "wait": 225.7558
+      }
+    },
+    {
+      "task_id": "web-02",
+      "runs": 1,
+      "success": 1,
+      "median_s": 8.2080859,
+      "min_s": 8.2080859,
+      "max_s": 8.2080859,
+      "stages_median_ms": {
+        "action": 734.3872,
+        "capture": 28.4085,
+        "encode": 24.3499,
+        "hide_personal": 448.933,
+        "model": 4880.2243,
+        "model_first_token": 3349.3621999999996,
+        "parse": 1838.5897,
+        "wait": 216.84310000000002
+      }
+    },
+    {
+      "task_id": "web-04",
+      "runs": 1,
+      "success": 1,
+      "median_s": 9.44338,
+      "min_s": 9.44338,
+      "max_s": 9.44338,
+      "stages_median_ms": {
+        "action": 2098.1273,
+        "capture": 37.9263,
+        "encode": 43.3751,
+        "hide_personal": 877.9618,
+        "model": 3563.8904999999995,
+        "model_first_token": 2593.4492,
+        "parse": 2553.1081999999997,
+        "wait": 220.245
+      }
+    }
+  ],
+  "total_median_s": 30.7857555,
+  "success": 3,
+  "runs": 3,
+  "stages_total_ms": {
+    "action": 4936.4391,
+    "capture": 76.90549999999999,
+    "encode": 98.53620000000001,
+    "hide_personal": 1728.1372000000001,
+    "model": 16019.4671,
+    "model_first_token": 11534.818899999998,
+    "parse": 7119.6305999999995,
+    "wait": 662.8439000000001
+  }
+}

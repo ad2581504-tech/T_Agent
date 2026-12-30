@@ -1,0 +1,31 @@
+[1/10] gr-11 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 10 sn, 3256 token
+[2/10] gr-12 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 3 tur, 14 sn, 14482 token
+[3/10] gr-13 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 3 sn, 3297 token
+[4/10] gr-14 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 10 sn, 3355 token
+[5/10] gr-18 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 2 tur, 9 sn, 7133 token
+[6/10] gr-11 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Failed | 2 tur, 11 sn, 7128 token
+[7/10] gr-12 (deepseek-v4.1-flash, deneme 2)
+[2m2026-12-30T03:43:14.910020Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T03:43:16.014011Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2026-12-30T03:43:17.080788Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+  BAŞARILI | ajan: Failed | 0 tur, 5 sn, 10830 token
+[8/10] gr-13 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Failed | 1 tur, 3 sn, 3312 token
+[9/10] gr-14 (deepseek-v4.1-flash, deneme 2)
+  BAŞARISIZ | ajan: Failed | 29 tur, 168 sn, 117957 token
+[10/10] gr-18 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Failed | 1 tur, 7 sn, 3264 token
+gr-11: medyan 10.4 sn (9.6-11.2), başarı 2/2
+gr-12: medyan 9.2 sn (4.9-13.6), başarı 2/2
+gr-13: medyan 3.3 sn (3.2-3.5), başarı 2/2
+gr-14: medyan 88.7 sn (9.6-167.8), başarı 1/2
+gr-18: medyan 7.7 sn (6.8-8.7), başarı 2/2
+Toplam medyan 119.4 sn, başarı 9/10; aşamalar (ms): {"action": 9055.226200000001, "capture": 1323.3992500000002, "encode": 400.24115, "hide_personal": 5037.999149999999, "model": 74068.11809999999, "model_first_token": 35765.70249999999, "parse": 21385.971550000002, "wait": 3650.1569}
+
+10 görev: başarı 9/10 (%90), yanlış başarı 0. Rapor: out/ret\summary.md

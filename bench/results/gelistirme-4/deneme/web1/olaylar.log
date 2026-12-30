@@ -1,0 +1,36 @@
+=== web-01 deneme 1: Microsoft Edge'i aç ve tubitak.gov.tr adresine git
+model: deepseek-v4.1-flash (3178 token)
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "https://tubitak.gov.tr"
+  Done: 22 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (2954 token)
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3647 token)
+ajan: TÜBİTAK sitesi Edge'de açıldı
+=== web-02 deneme 1: Microsoft Edge'de wikipedia'da Ankara sayfasını aç
+model: deepseek-v4.1-flash (3265 token)
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "https://tr.wikipedia.org/wiki/Ankara"
+  Done: 36 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (3291 token)
+ajan: Ankara sayfası Edge'de açıldı.
+=== web-04 deneme 1: Microsoft Edge'de Bing'de "Ankara hava durumu" ara
+model: deepseek-v4.1-flash (3189 token)
+adım: Tuş: ctrl+l
+  Done: tuşlar: ctrl+l
+adım: Yaz: "Ankara hava durumu"
+  Done: 18 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (3460 token)
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3808 token)
+ajan: Bing'de Ankara hava durumu arandı, sonuçlar görüntülendi.

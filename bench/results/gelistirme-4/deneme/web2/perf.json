@@ -1,0 +1,90 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "y-multi-03",
+      "runs": 1,
+      "success": 1,
+      "median_s": 24.616224,
+      "min_s": 24.616224,
+      "max_s": 24.616224,
+      "stages_median_ms": {
+        "action": 2602.0270000000005,
+        "capture": 26.154300000000003,
+        "encode": 46.982299999999995,
+        "hide_personal": 882.194,
+        "model": 17979.3615,
+        "model_first_token": 6405.2875,
+        "parse": 2485.3077000000003,
+        "wait": 556.205
+      }
+    },
+    {
+      "task_id": "y-web-01",
+      "runs": 1,
+      "success": 1,
+      "median_s": 51.2030118,
+      "min_s": 51.2030118,
+      "max_s": 51.2030118,
+      "stages_median_ms": {
+        "action": 7318.774799999999,
+        "capture": 74.1507,
+        "encode": 89.25319999999999,
+        "hide_personal": 1423.2054999999998,
+        "model": 34478.027200000004,
+        "model_first_token": 14444.3062,
+        "parse": 6154.634300000001,
+        "wait": 1007.0969
+      }
+    },
+    {
+      "task_id": "y-web-02",
+      "runs": 1,
+      "success": 1,
+      "median_s": 7.3709364,
+      "min_s": 7.3709364,
+      "max_s": 7.3709364,
+      "stages_median_ms": {
+        "action": 811.8996000000001,
+        "capture": 156.0732,
+        "encode": 26.518,
+        "hide_personal": 718.925,
+        "model": 3328.8990999999996,
+        "model_first_token": 2488.7407000000003,
+        "parse": 1481.091,
+        "wait": 830.9054
+      }
+    },
+    {
+      "task_id": "y-web-03",
+      "runs": 1,
+      "success": 1,
+      "median_s": 48.4945548,
+      "min_s": 48.4945548,
+      "max_s": 48.4945548,
+      "stages_median_ms": {
+        "action": 7217.5877,
+        "capture": 659.3706,
+        "encode": 106.4918,
+        "hide_personal": 1797.2074000000002,
+        "model": 29143.7921,
+        "model_first_token": 12056.828000000001,
+        "parse": 6983.188099999999,
+        "wait": 1796.7866999999999
+      }
+    }
+  ],
+  "total_median_s": 131.684727,
+  "success": 4,
+  "runs": 4,
+  "stages_total_ms": {
+    "action": 17950.2891,
+    "capture": 915.7488,
+    "encode": 269.2453,
+    "hide_personal": 4821.5319,
+    "model": 84930.07990000001,
+    "model_first_token": 35395.1624,
+    "parse": 17104.221100000002,
+    "wait": 4190.994
+  }
+}
