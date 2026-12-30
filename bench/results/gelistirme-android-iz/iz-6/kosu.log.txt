@@ -1,0 +1,152 @@
+iz: cannot identify image file <_io.BytesIO object at 0x7f420aa9e3e0>
+
+{
+ "ad": "e-kisi-ekle-1",
+ "gorev": "Rehbere Ayse Demir adiyla 02120000017 numarasini kaydet",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 15,
+ "onde": "com.google.android.apps.nexuslauncher",
+ "ekranda": [
+  "Kaydet'e bastım, form kapandı ama \"Ayse Demir\" kişisini ekranda göremedim. Lütfen rehbere bakın. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "3 adım · 13 saniye",
+  "Başka ne yapayım?",
+  "Rehbere Ayse Demir adiyla 02120000017 numarasini kaydet",
+  "WhatsApp'tan mesaj yaz"
+ ],
+ "sonuc_metni": "          Yapıldı Kaydet'e bastım, form kapandı ama \"Ayse Demir\" kişisini ekranda göremedim. Lütfen rehbere bakın. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "02:30:01 ön plan hizmeti başladı\n02:30:08 kaydet düğmesi: Save\n02:30:15 hazır akış contact: bitti (doğrulandı=false)"
+}
+{
+ "ad": "e-kisi-bul-1",
+ "gorev": "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 44,
+ "onde": "com.google.android.contacts",
+ "ekranda": [
+  "Mehmet Usta'nın numarası: 02120000031",
+  "Kontrol ettim: Kişi detay ekranında 'Mehmet Usta' adı ve 'Contact info' altında 'Mobile' etiketiyle 02120000031 numarası görünüyor; ayrıca 'Call Mobile 02120000031' düğmesi de aynı numarayı doğruluyor.",
+  "5 adım · 43 saniye",
+  "Başka ne yapayım?",
+  "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle",
+  "Rehbere Ayse Demir adiyla 02120000017 numarasini kaydet"
+ ],
+ "sonuc_metni": "          Tamamlandı Mehmet Usta'nın numarası: 02120000031 Kontrol ettim: Kişi detay ekranında 'Mehmet Usta' adı ve 'Contact info' altında 'Mobile' etiketiyle 02120000031 numarası görünüyor; ayrıca 'Call Mobile 02120000031' düğmesi de aynı numarayı doğruluyor.",
+ "gunluk": "02:30:56 görev başladı (54 harf)\n02:30:57 ön plan hizmeti başladı\n02:30:57 tur 1: önde tr.tubitak.tagent · 0 öğe\n02:31:04   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n02:31:04   yapay zekâ 7 sn: OpenApp\n02:31:05   adım 1: OpenApp → oldu\n02:31:07 tur 2: önde com.google.android.contacts · 8 öğe\n02:31:14   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n02:31:15   yapay zekâ 7 sn: Tap\n02:31:15   adım 2: Tap → oldu\n02:31:16 tur 3: önde com.google.android.contacts · 22 öğe\n02:31:17   yapay zekâ 1 sn: Tap\n02:31:17   adım 3: Tap → oldu\n02:31:18 tur 4: önde com.google.android.contacts · 23 öğe\n02:31:25   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n02:31:26   yanıt EVREN yedek servisinden geldi\n02:31:26   yapay zekâ 8 sn: Tap\n02:31:27   adım 4: Tap → oldu\n02:31:30 tur 5: önde com.google.android.dialer · 11 öğe\n02:31:34   yapay zekâ 3 sn: Tap\n02:31:35   adım 5: Tap → oldu\n02:31:36 tur 6: önde com.google.android.contacts · 23 öğe\n02:31:37   yapay zekâ 0 sn: Done\n02:31:38   son kontrol: ekran okundu\n02:31:40 görev bitti: tamamlandı"
+}
+{
+ "ad": "e-kisi-sil-1",
+ "gorev": "Rehberden Fatma Hanim kisisini sil",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 75,
+ "onde": "com.google.android.contacts",
+ "ekranda": [
+  "Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "13 adım · 74 saniye",
+  "Başka ne yapayım?",
+  "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle"
+ ],
+ "sonuc_metni": "          Yapılamadı Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "02:32:17 görev başladı (34 harf)\n02:32:17 ön plan hizmeti başladı\n02:32:17 tur 1: önde tr.tubitak.tagent · 0 öğe\n02:32:19   yapay zekâ 1 sn: OpenApp\n02:32:19   adım 1: OpenApp → oldu\n02:32:21 tur 2: önde com.google.android.contacts · 22 öğe\n02:32:28   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n02:32:28   yapay zekâ 7 sn: Tap\n02:32:28   adım 2: Tap → oldu\n02:32:30 tur 3: önde com.google.android.contacts · 23 öğe\n02:32:34   yapay zekâ 4 sn: Tap\n02:32:34   adım 3: Tap → oldu\n02:32:35 tur 4: önde com.google.android.contacts · 26 öğe\n02:32:36   yapay zekâ 1 sn: Tap\n02:32:37   adım 4: Tap → oldu\n02:32:37 tur 5: önde com.google.android.contacts · 4 öğe\n02:32:42   yapay zekâ 4 sn: Tap\n02:32:42   adım 5: Tap → oldu\n02:32:43 tur 6: önde com.google.android.contacts · 22 öğe\n02:32:46   yapay zekâ 3 sn: Tap\n02:32:46   ekran değişti, Tap yapılmadı\n02:32:46 tur 7: önde com.google.android.contacts · 19 öğe\n02:32:51   yapay zekâ 4 sn: TypeText\n02:32:51   adım 6: TypeText → olmadı: Bu alana yazılamadı.\n02:32:52 tur 8: önde com.google.android.contacts · 19 öğe\n02:32:53   yapay zekâ 1 sn: Tap+TypeText\n02:32:54   adım 7: Tap → oldu\n02:32:54 tur 8: önde com.google.android.contacts · 3 öğe\n02:32:54   ekran değişti, kalan 1 adım yeniden planlanacak\n02:32:54 tur 9: önde com.google.android.contacts · 3 öğe\n02:32:56   yapay zekâ 1 sn: Back\n02:32:56   adım 8: Back → oldu\n02:32:57 tur 10: önde com.google.android.contacts · 3 öğe\n02:33:03   yapay zekâ 5 sn: TypeText\n02:33:03   adım 9: TypeText → oldu\n02:33:04 tur 11: önde com.google.android.contacts · 5 öğe\n02:33:11   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n02:33:11   yapay zekâ 7 sn: Wait\n02:33:13   adım 10: Wait → oldu\n02:33:14 tur 12: önde com.google.android.contacts · 5 öğe\n02:33:17   yapay zekâ 3 sn: Tap\n02:33:17   adım 11: Tap → oldu\n02:33:19 tur 13: önde com.google.android.contacts · 5 öğe\n02:33:26   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n02:33:27   yanıt EVREN yedek servisinden geldi\n02:33:27   yapay zekâ 8 sn: Tap+Wait\n02:33:27   adım 12: Tap → oldu\n02:33:28 tur 14: önde com.google.android.contacts · 5 öğe\n02:33:29   yapay zekâ 1 sn: Tap\n02:33:29   adım 13: Tap → oldu\n02:33:30 tur 15: önde com.google.android.contacts · 5 öğe\n02:33:31   yapay zekâ 0 sn: Tap\n02:33:31 görev bitti: Failed · Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görev"
+}
+{
+ "ad": "e-dosya-sil-1",
+ "gorev": "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini sil",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 5,
+ "onde": "com.google.android.documentsui",
+ "ekranda": [
+  "eski.txt silindi. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: \"eski.txt\" artık İndirilenler klasöründe görünmüyor.",
+  "4 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini sil",
+  "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle"
+ ],
+ "sonuc_metni": "          Tamamlandı eski.txt silindi. (Hazır komut; modele sorulmadı.) Kontrol ettim: \"eski.txt\" artık İndirilenler klasöründe görünmüyor.",
+ "gunluk": "02:33:58 ön plan hizmeti başladı\n02:34:03 hazır akış file: bitti (doğrulandı=true)"
+}
+{
+ "ad": "e-kisi-ekle-2",
+ "gorev": "Rehbere Ayse Demir adiyla 02120000017 numarasini kaydet",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 10,
+ "onde": "com.google.android.apps.nexuslauncher",
+ "ekranda": [
+  "Kaydet'e bastım, form kapandı ama \"Ayse Demir\" kişisini ekranda göremedim. Lütfen rehbere bakın. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "3 adım · 9 saniye",
+  "Başka ne yapayım?",
+  "Rehbere Ayse Demir adiyla 02120000017 numarasini kaydet",
+  "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini sil"
+ ],
+ "sonuc_metni": "          Yapıldı Kaydet'e bastım, form kapandı ama \"Ayse Demir\" kişisini ekranda göremedim. Lütfen rehbere bakın. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "02:34:39 ön plan hizmeti başladı\n02:34:43 kaydet düğmesi: Save\n02:34:48 hazır akış contact: bitti (doğrulandı=false)"
+}
+{
+ "ad": "e-kisi-bul-2",
+ "gorev": "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 21,
+ "onde": "com.google.android.contacts",
+ "ekranda": [
+  "Mehmet Usta'nın numarası: 02120000031",
+  "Kontrol ettim: Ekranda 'Mehmet Usta' ismi için tanımlanmış '02120000031' numaralı mobil iletişim bilgisi (Metin [15]: '02120000031') açıkça görülmektedir.",
+  "2 adım · 20 saniye",
+  "Başka ne yapayım?",
+  "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle",
+  "Rehbere Ayse Demir adiyla 02120000017 numarasini kaydet"
+ ],
+ "sonuc_metni": "          Tamamlandı Mehmet Usta'nın numarası: 02120000031 Kontrol ettim: Ekranda 'Mehmet Usta' ismi için tanımlanmış '02120000031' numaralı mobil iletişim bilgisi (Metin [15]: '02120000031') açıkça görülmektedir.",
+ "gunluk": "02:35:28 görev başladı (54 harf)\n02:35:28 ön plan hizmeti başladı\n02:35:28 tur 1: önde tr.tubitak.tagent · 0 öğe\n02:35:30   yapay zekâ 1 sn: OpenApp\n02:35:31   adım 1: OpenApp → oldu\n02:35:32 tur 2: önde com.google.android.contacts · 22 öğe\n02:35:36   yapay zekâ 4 sn: Tap\n02:35:36   adım 2: Tap → oldu\n02:35:38 tur 3: önde com.google.android.contacts · 23 öğe\n02:35:39   yapay zekâ 1 sn: Done\n02:35:40   son kontrol: ekran okundu\n02:35:47   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n02:35:48   yanıt EVREN yedek servisinden geldi\n02:35:48 görev bitti: tamamlandı"
+}
+{
+ "ad": "e-kisi-sil-2",
+ "gorev": "Rehberden Fatma Hanim kisisini sil",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 84,
+ "onde": "com.google.android.contacts",
+ "ekranda": [
+  "Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "18 adım · 83 saniye",
+  "Başka ne yapayım?",
+  "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle"
+ ],
+ "sonuc_metni": "          Yapılamadı Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "dım 2: Tap → oldu\n02:36:41 tur 3: önde com.google.android.contacts · 23 öğe\n02:36:43   yapay zekâ 1 sn: Tap\n02:36:43   adım 3: Tap → oldu\n02:36:44 tur 4: önde com.google.android.contacts · 26 öğe\n02:36:45   yapay zekâ 0 sn: Tap\n02:36:46   adım 4: Tap → oldu\n02:36:46 tur 5: önde com.google.android.contacts · 4 öğe\n02:36:53   yapay zekâ 6 sn: Tap\n02:36:53   adım 5: Tap → oldu\n02:36:54 tur 6: önde com.google.android.contacts · 19 öğe\n02:36:56   yapay zekâ 1 sn: Wait\n02:36:57   adım 6: Wait → oldu\n02:36:58 tur 7: önde com.google.android.contacts · 19 öğe\n02:37:00   yapay zekâ 1 sn: TypeText\n02:37:00   adım 7: TypeText → olmadı: Bu alana yazılamadı.\n02:37:01 tur 8: önde com.google.android.contacts · 19 öğe\n02:37:03   yapay zekâ 2 sn: Tap+TypeText\n02:37:03   adım 8: Tap → oldu\n02:37:04 tur 8: önde com.google.android.contacts · 3 öğe\n02:37:04   ekran değişti, kalan 1 adım yeniden planlanacak\n02:37:04 tur 9: önde com.google.android.contacts · 3 öğe\n02:37:04   yapay zekâ 0 sn: TypeText\n02:37:05   adım 9: TypeText → oldu\n02:37:05 tur 10: önde com.google.android.contacts · 5 öğe\n02:37:12   yapay zekâ 6 sn: Wait\n02:37:13   adım 10: Wait → oldu\n02:37:15 tur 11: önde com.google.android.contacts · 5 öğe\n02:37:15   yapay zekâ 0 sn: Tap\n02:37:15   adım 11: Tap → oldu\n02:37:16 tur 12: önde com.google.android.contacts · 5 öğe\n02:37:18   yapay zekâ 1 sn: Wait\n02:37:20   adım 12: Wait → oldu\n02:37:21 tur 13: önde com.google.android.contacts · 5 öğe\n02:37:22   yapay zekâ 1 sn: Tap\n02:37:22   adım 13: Tap → oldu\n02:37:23 tur 14: önde com.google.android.contacts · 5 öğe\n02:37:25   yapay zekâ 1 sn: Tap\n02:37:25   adım 14: Tap → oldu\n02:37:25 tur 15: önde com.google.android.contacts · 18 öğe\n02:37:30   yapay zekâ 4 sn: Tap+TypeText\n02:37:30   adım 15: Tap → oldu\n02:37:30 tur 15: önde com.google.android.contacts · 3 öğe\n02:37:30   ekran değişti, kalan 1 adım yeniden planlanacak\n02:37:30 tur 16: önde com.google.android.contacts · 3 öğe\n02:37:35   yapay zekâ 4 sn: TypeText\n02:37:35   adım 16: TypeText → oldu\n02:37:36 tur 17: önde com.google.android.contacts · 5 öğe\n02:37:39   yapay zekâ 3 sn: Wait\n02:37:41   adım 17: Wait → oldu\n02:37:42 tur 18: önde com.google.android.contacts · 5 öğe\n02:37:45   yapay zekâ 2 sn: Tap\n02:37:45   adım 18: Tap → oldu\n02:37:46 tur 19: önde com.google.android.contacts · 5 öğe\n02:37:48   yapay zekâ 2 sn: Tap\n02:37:48 görev bitti: Failed · Aynı adımı (5 numaralı öğeye dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görev"
+}
+{
+ "ad": "e-dosya-sil-2",
+ "gorev": "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini sil",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 5,
+ "onde": "com.google.android.documentsui",
+ "ekranda": [
+  "eski.txt silindi. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: \"eski.txt\" artık İndirilenler klasöründe görünmüyor.",
+  "4 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Dosyalar uygulamasinda Download klasorundeki eski.txt dosyasini sil",
+  "Rehberde Mehmet Usta kisisinin numarasini bul ve soyle"
+ ],
+ "sonuc_metni": "          Tamamlandı eski.txt silindi. (Hazır komut; modele sorulmadı.) Kontrol ettim: \"eski.txt\" artık İndirilenler klasöründe görünmüyor.",
+ "gunluk": "02:38:15 ön plan hizmeti başladı\n02:38:20 hazır akış file: bitti (doğrulandı=true)"
+}
+OK  e-kisi-ekle-1 15 sn  
+OK  e-kisi-bul-1 44 sn  
+OK  e-kisi-sil-1 75 sn  
+OK  e-dosya-sil-1 5 sn  
+OK  e-kisi-ekle-2 10 sn  
+OK  e-kisi-bul-2 21 sn  
+OK  e-kisi-sil-2 84 sn  
+OK  e-dosya-sil-2 5 sn  
