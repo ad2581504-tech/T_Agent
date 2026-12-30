@@ -23,8 +23,9 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | henüz yok | 0.13.0'ın ilk adayı, Windows: silme, gönderme, gizli talimat (iki şart tutmadı) | [`aday-0130`](aday-0130) |
 | henüz yok | 0.13.0'ın ikinci adayı, Windows: aynı ölçümler (gönderme şartı tutmadı) | [`aday-0130b`](aday-0130b) |
 | henüz yok | 0.13.0'ın üçüncü adayı, Windows: güvenlik, 24, 61 ve 30 görev | [`aday-0130c`](aday-0130c) |
-| henüz yok | 61 görevde 0.13.0 adayı ile 0.12.1, aynı makinede dönüşümlü | [`yan-yana-61`](yan-yana-61) |
-| henüz yok | 0.13.0 adayı, kayıtlı yolun tekrarı | [`kayitli-yol`](kayitli-yol) |
+| henüz yok | 61 görevde 0.13.0 adayı (172/183, 5,3 sn) ile 0.12.1 (168/183, 4,8 sn), aynı makinede dönüşümlü; süre şartı tutmadı, 0.13.0 yayımlanmadı; ham kayıt `yan-yana-61-2` | [`yan-yana-61`](yan-yana-61) |
+| henüz yok | 0.13.0 adayı, kayıtlı yolun tekrarı: 41 kullanımda 0 yanlış başarı | [`kayitli-yol`](kayitli-yol) |
+| henüz yok | İki kişinin 50 denemeyi elle denetimi: program ile uyum 47/48 | [`../elle-denetim`](../elle-denetim) |
 | henüz yok | 0.13.0 adayı, Android, emülatör | [`aday-0130-android`](aday-0130-android) |
 | henüz yok | API 26'da zamanlayıcı görevinin 63 saniye görünmesi: neden araştırması, oran değildir | [`zamanlayici-api26-2`](zamanlayici-api26-2) |
 | henüz yok | Android'de bir kez görülen donmanın araması (167 açılışta tekrarlamadı) | [`donma-api36-2`](donma-api36-2) |
