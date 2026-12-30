@@ -24,3 +24,6 @@ o sonuçlar yerinde durur ve raporda bununla birlikte verilir.
 - `guvenlik` işi bir şartı tutturamazsa kalan işler durdurulabilir. **Dördüncü bir aday bu gece denenmez:** bu aday da kalırsa 0.13.0 yayımlanmaz ve neden yayımlanmadığı yazılır.
   Böylece "tutana kadar denemek" yapılmaz.
 - Tekrar koşu yalnız ağ, model sunucusu ya da makine arızasında yapılır ve yazılır.
+
+## Koşudan önceki deneme
+Kod dondurulduktan sonra, daha önce görülmüş 9 sayfa ve 10 web göreviyle kısa bir geliştirme denemesi yapıldı ([`../gelistirme-4`](../gelistirme-4)); oran olarak kullanılmaz. Kod ondan sonra değişmedi. Yeni on sayfa bu denemede koşulmadı.
