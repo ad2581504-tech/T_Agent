@@ -27,6 +27,7 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | henüz yok | 0.13.0 adayı, kayıtlı yolun tekrarı: 41 kullanımda 0 yanlış başarı | [`kayitli-yol`](kayitli-yol) |
 | henüz yok | İki kişinin 50 denemeyi elle denetimi: program ile uyum 47/48 | [`../elle-denetim`](../elle-denetim) |
 | henüz yok | 0.13.0'ın ilk adayı, Android, emülatör (24 denemede 2 yanlış "tamamlandı"; şart tutmadı, yayımlanmadı) | [`aday-0130-android`](aday-0130-android) |
+| henüz yok | 0.13.0'ın ikinci adayı, Android, emülatör (ölçülüyor) | [`aday-0130b-android`](aday-0130b-android) |
 | henüz yok | API 26'da zamanlayıcı görevinin 63 saniye görünmesi: neden araştırması, oran değildir | [`zamanlayici-api26-2`](zamanlayici-api26-2) |
 | henüz yok | Android'de bir kez görülen donmanın araması (167 açılışta tekrarlamadı) | [`donma-api36-2`](donma-api36-2) |
 | 5.2 | Eski çalışma motoru, 10 görev × 3 (604 sn) ve GoClick-TR açıkken (891 sn) | [`hata-kapali`](../perf/results/windows/hata-kapali), [`hata-goclick`](../perf/results/windows/hata-goclick) |
