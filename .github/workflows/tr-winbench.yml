@@ -135,6 +135,13 @@ jobs:
             b=./target/release/tr-winbench; case "$d" in out/eski-*) b=./eski.exe;; esac
             "$b" run --allow-kill --out "$d" $p > "$d/run.log.txt" 2>&1 < /dev/null || rc=$?
             cat "$d/run.log.txt"
+            # Biten bölüm hemen dala yazılır: makine yarıda kapanırsa ham kayıt kaybolmasın.
+            if grep -rqF "$EVREN_API_KEY" out; then rm -rf out; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
+            if [ "$d" != out ]; then
+              h="bench/results/${{ needs.plan.outputs.label }}/${{ matrix.job.name }}"; mkdir -p "$h"; cp -r "$d" "$h/"
+              git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+              { git add -f "$h" && git commit -qm "TR-WinBench ham kayıt: ${{ needs.plan.outputs.label }}/${{ matrix.job.name }}/${d#out/} [skip ci]" && git pull -q --rebase --autostash origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"; } < /dev/null || echo "bölüm kaydı itilemedi; iş sonunda yeniden denenecek"
+            fi
           done <<< "${ARGS//;;/$'\n'}"
           if grep -rqF "$EVREN_API_KEY" out; then rm -rf out; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
           exit $rc

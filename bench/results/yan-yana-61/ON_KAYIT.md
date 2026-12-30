@@ -12,3 +12,8 @@ Sınır sabit bir sayıydı; model sunucusunun o anki hızı da bu sayıya girer
 - İkinci iş (`gonderme-0121`): 0.12.1'in 30 gönderme sayfası; bkz. `../aday-0130c/ON_KAYIT.md` sonundaki not. `aday-0130c-eski` etiketli koşu hiç başlamadan bununla değiştirildi; kayıt bu klasördedir.
 
 **Ek, 30 Aralık 16.12 (koşu başlamadan):** kullanıcı yayın kararını bu ölçüme bağladı. Yukarıdaki üç şart birden tutarsa Windows 0.13.0 yayımlanır; biri tutmazsa yayımlanmaz. 5,0 sn şartının tutmadığı sürüm notunda ve raporda yazılı kalır.
+
+**Ek, 30 Aralık 19.16 (makine arızası, yeniden koşu başlamadan):** 52743748961 koşusunun `yan-yana` işi 19.14'te GitHub makinesinin kapanmasıyla ("The runner has received a shutdown signal") yarıda kesildi. Altı bölümden dördü bitmişti (eski-1, yeni-1, yeni-2, eski-2); son iki bölüm ve kayıtlı yolun ikinci turu koşmadı, ham kayıtlar makineyle birlikte silindi, elde yalnız iş günlüğü kaldı.
+- Yukarıdaki "yalnız makine arızasında yeniden koşulur" kuralı uygulanır: ölçüm **baştan, aynı sırayla ve aynı kodla** `yan-yana-61-2` etiketiyle koşulur. Üç şart ve yayın kararı yalnız o tam koşuya bakar; eşikler değişmez.
+- Bu ek yazılırken biten dört bölümün toplamları görülmüştü: başarı eski 52 ve 55, yeni 55 ve 55 (her biri 61 görevde); yanlış başarı eski 8 ve 5, yeni 1 ve 4. Ortancalar henüz hesaplanmamıştı. Yarım koşu, sonucu ne olursa olsun SONUC.md'de ayrıca yazılır; tam koşuyla birleştirilmez.
+- İkinci koşu da makine arızasıyla kesilirse biten bölümler artık dalda kalır (iş akışı her bölümden sonra kaydeder); o durumda yalnız eksik eski-yeni çiftleri tamamlanır.
