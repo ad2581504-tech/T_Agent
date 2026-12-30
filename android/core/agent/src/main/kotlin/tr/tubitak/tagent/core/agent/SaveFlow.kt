@@ -376,7 +376,12 @@ class SaveFlow(
             }
             // Kapalı duran rehber yavaş telefonda 5-6 saniyede açılıyor.
             if (waitFor(12_000) { editor(it) && SaveButtonFinder.find(it, allowUnlabelled = true) != null } == null) {
-                log("rehber: dolu form görülmedi, yapay zekâya bırakıldı")
+                // Tanılama: yalnızca kutu sayısı ve yazı uzunlukları (kişisel içerik değil).
+                val s = device.observeDeep()
+                log(
+                    "rehber: dolu form görülmedi, yapay zekâya bırakıldı · ${s?.packageName} · kaydet ${s?.let { SaveButtonFinder.find(it, allowUnlabelled = true) } != null} · " +
+                        s?.elements.orEmpty().take(30).joinToString(" ") { "${it.role.take(4)}${if (it.editable) "*" else ""}${it.text.length}/${it.hint?.length ?: 0}" },
+                )
                 checkStop()
                 return null
             }
