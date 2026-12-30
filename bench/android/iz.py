@@ -17,6 +17,10 @@ def cek():
             r.resize((360, 360 * r.height // r.width)).save(f"{z.a.OUT}/iz/{time.strftime('%H%M%S')}.jpg", quality=60)
         except Exception as e:
             print("iz:", e)
+        # Ölçüm betiği günlüğün yalnız sonunu saklar; başı da gerekiyor.
+        g = z.sh(f"cat /data/data/{z.a.PKG}/files/gorev-gunlugu.txt")
+        if g[:2].isdigit():
+            open(f"{z.a.OUT}/gunluk-{g[:8].replace(':', '')}.txt", "w").write(g)
         time.sleep(2)
 
 
