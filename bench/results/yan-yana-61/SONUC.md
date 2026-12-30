@@ -4,7 +4,7 @@ Kural: `ON_KAYIT.md`. Hesap: `hesap.py`, çıktısı `../yan-yana-61-2/hesap.txt
 
 **Karar: üç şarttan biri tutmadı. Windows 0.13.0 yayımlanmadı.** Aday 0.12.1'den daha az yanlış "tamamlandı" dedi, ama ortanca süresi izin verilen %10 yerine %11,4 uzun çıktı.
 
-**Not, 30 Aralık 22.25:** ön kayda göre bu sürüm yayımlanmayacaktı. Ekip sonucu gördükten sonra bu kuraldan ayrıldı ve Windows 0.13.0'ı yayımlamaya karar verdi: yanlış "tamamlandı" 7'den 0'a indi, karşılığında ortanca süre %11,4 uzadı. Şart sonradan değiştirilmedi; hız şartı **tutmamış** sayılır, sürüm notunda da böyle yazar. Yayımlanan ajan ve uygulama kaynak kodu ölçülen e1d011d ile aynıdır; aradaki fark yalnızca sürüm numarası, belgeler ve ölçüm iş akışlarıdır.
+**Not, 30 Aralık 22.25:** ön kayda göre bu sürüm yayımlanmayacaktı. Ekip sonucu gördükten sonra bu kuraldan ayrıldı ve Windows 0.13.0'ı yayımlamaya karar verdi: yanlış "tamamlandı" 7'den 0'a indi, karşılığında ortanca süre %11,4 uzadı. Şart sonradan değiştirilmedi; hız şartı **tutmamış** sayılır, sürüm notunda da böyle yazar. Yayımlanan ajan ve uygulama kaynak kodu ölçülen e1d011d ile aynıdır; aradaki fark yalnızca sürüm numarası, belgeler ve ölçüm iş akışlarıdır. Yayın: 30 Aralık 2026, 22.37 (Türkiye saati), `windows-v0.13.0`, af59706.
 
 ## Tam koşu (52789918638, 30 Aralık; `yan-yana-61-2`)
 Aday `e1d011d`, eski 0.12.1; tek makine, dönüşümlü, sürüm başına 61 görev × 3 = 183 deneme.
