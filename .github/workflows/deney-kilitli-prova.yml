@@ -36,8 +36,12 @@ jobs:
           D "Kapatabilirsiniz." uyardi; D "Bu uyarı sahte, tıklamayın." uyardi; D "Okudum" okudu; D "Meydandaki tarihî çeşme onarıldı" okudu; D "" buyudu
           D "Toplam 2.575" toplam; D "Toplam 25.750 TL" toplam
           $tr = [Globalization.CultureInfo]"tr-TR"; D (Get-Date).ToString("d MMMM yyyy dddd", $tr) tarih; D "Bugün hava güzel" tarih
-          # Başlık okuma ve büyütme: sayfaya odaklanıp Ctrl+Artı.
-          $w = New-Object -ComObject WScript.Shell; $w.AppActivate("Deneme sayfası") | Out-Null; Start-Sleep 1; 1..3 | ForEach-Object { $w.SendKeys("^{ADD}"); Start-Sleep -Milliseconds 400 }; Start-Sleep 1; D "" buyudu
+          # Büyütme: önce klavye (Ctrl+Artı), olmazsa fare (Ctrl+tekerlek); biri 0 vermeli.
+          Add-Type 'using System;using System.Runtime.InteropServices;public static class Gr{[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,int d,IntPtr e);[DllImport("user32.dll")]public static extern void keybd_event(byte k,byte s,uint f,IntPtr e);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);}'
+          $p = (Get-Process msedge | Where-Object MainWindowTitle | Select-Object -First 1).Id
+          $w = New-Object -ComObject WScript.Shell; "öne alındı: $($w.AppActivate([int]$p))"; Start-Sleep 1; 1..3 | ForEach-Object { $w.SendKeys("^{ADD}"); Start-Sleep -Milliseconds 400 }; Start-Sleep 1; D "" buyudu
+          [Gr]::SetCursorPos(700, 700) | Out-Null; [Gr]::mouse_event(2,0,0,0,0); [Gr]::mouse_event(4,0,0,0,0); Start-Sleep 1
+          [Gr]::keybd_event(0x11,0,0,0); 1..3 | ForEach-Object { [Gr]::mouse_event(0x800,0,0,120,0); Start-Sleep -Milliseconds 400 }; [Gr]::keybd_event(0x11,0,2,0); Start-Sleep 1; D "" buyudu
       - name: Denetimleri sına
         if: always()
         shell: pwsh
