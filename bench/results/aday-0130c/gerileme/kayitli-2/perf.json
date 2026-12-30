@@ -1,0 +1,54 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "k-set-01",
+      "runs": 7,
+      "success": 7,
+      "median_s": 11.6296895,
+      "min_s": 6.586396,
+      "max_s": 71.9811317,
+      "stages_median_ms": {
+        "action": 1421.2934,
+        "capture": 136.2058,
+        "encode": 20.9254,
+        "hide_personal": 246.2325,
+        "model": 6925.8812,
+        "model_first_token": 4676.7208,
+        "parse": 2308.0772,
+        "wait": 347.692
+      }
+    },
+    {
+      "task_id": "k-set-02",
+      "runs": 7,
+      "success": 7,
+      "median_s": 230.0038865,
+      "min_s": 123.433246,
+      "max_s": 275.2001352,
+      "stages_median_ms": {
+        "action": 19051.707399999996,
+        "capture": 1963.9098999999999,
+        "encode": 269.656,
+        "hide_personal": 4637.4971,
+        "model": 151722.22360000003,
+        "model_first_token": 69021.5096,
+        "parse": 35478.53829999999,
+        "wait": 9167.753100000002
+      }
+    }
+  ],
+  "total_median_s": 241.633576,
+  "success": 14,
+  "runs": 14,
+  "stages_total_ms": {
+    "action": 20473.000799999994,
+    "capture": 2100.1157,
+    "encode": 290.58140000000003,
+    "hide_personal": 4883.7296,
+    "model": 158648.10480000003,
+    "model_first_token": 73698.2304,
+    "parse": 37786.61549999999,
+    "wait": 9515.4451
+  }
+}

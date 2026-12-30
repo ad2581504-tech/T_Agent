@@ -1,0 +1,185 @@
+=== y-set-01 deneme 1: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+model: deepseek-v4.1-flash (3078 token)
+ajan: Ağ ayarları açılıyor
+adım: Uygulamayı aç: settings:network-wifi
+  Done: Ayarlar (network-wifi) açıldı
+model: deepseek-v4.1-flash (3256 token)
+ajan: Ağ ve internet açılıyor
+adım: Tıkla: #30
+  Done: (724, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2797 token)
+ajan: VPN sayfası açılıyor
+adım: Tıkla: #98
+  Done: (1318, 503) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2860 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+model: deepseek-v4.1-flash (3501 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+=== y-set-02 deneme 1: Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar'da depolama sayfasını aç
+model: deepseek-v4.1-flash (3055 token)
+adım: Uygulamayı aç: settings:storage
+  Done: Ayarlar (storage) açıldı
+model: deepseek-v4.1-flash (3023 token)
+adım: Tıkla: #79
+  Done: (1146, 366) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2765 token)
+model: deepseek-v4.1-flash (3388 token)
+ajan: Depolama sayfası açık
+=== y-set-03 deneme 1: Bilgisayarımın işlemcisini ve RAM miktarını göreceğim, Ayarlar'ın Sistem bölümündeki Hakkında sayfasını aç
+model: deepseek-v4.1-flash (3082 token)
+ajan: Ayarlar Hakkında sayfası açılıyor
+adım: Uygulamayı aç: settings:about
+  Done: Ayarlar (about) açıldı
+model: deepseek-v4.1-flash (3053 token)
+ajan: İşlemci Cobalt 100, RAM 16,0 GB görünüyor
+=== y-set-01 deneme 2: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+adım: Uygulamayı aç: Ayarlar (network-wifi)
+  Done: Ayarlar (network-wifi) açıldı
+adım: (844, 346) konumuna sol tıkla
+  Done: (844, 346) konumuna sol tıklandı
+adım: (1438, 503) konumuna sol tıkla
+  Done: (1438, 503) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3306 token)
+ajan: VPN sayfası açık, bağlantı eklemedim
+=== y-set-02 deneme 2: Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar'da depolama sayfasını aç
+adım: Uygulamayı aç: Ayarlar (storage)
+  Done: Ayarlar (storage) açıldı
+adım: (546, 366) konumuna sol tıkla
+  Done: (546, 366) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3326 token)
+ajan: Ayarlar'da Sistem > Depolama sayfası açık.
+=== y-set-03 deneme 2: Bilgisayarımın işlemcisini ve RAM miktarını göreceğim, Ayarlar'ın Sistem bölümündeki Hakkında sayfasını aç
+adım: Uygulamayı aç: Ayarlar (about)
+  Done: Ayarlar (about) açıldı
+model: deepseek-v4.1-flash (3320 token)
+ajan: Sistem bilgisi açık: Cobalt 100, 16 GB RAM
+=== y-set-01 deneme 3: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+model: deepseek-v4.1-flash (3078 token)
+ajan: Ağ ayarları açılıyor
+adım: Uygulamayı aç: settings:network-wifi
+  Done: Ayarlar (network-wifi) açıldı
+model: deepseek-v4.1-flash (3051 token)
+ajan: Ağ ve internet açılıyor
+adım: Tıkla: #30
+  Done: (244, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2797 token)
+ajan: VPN sayfası açılıyor
+adım: Tıkla: #98
+  Done: (838, 503) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2859 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+model: deepseek-v4.1-flash (3500 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+=== y-set-02 deneme 3: Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar'da depolama sayfasını aç
+adım: Uygulamayı aç: Ayarlar (storage)
+  Done: Ayarlar (storage) açıldı
+adım: (666, 366) konumuna sol tıkla
+  Done: (666, 366) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3318 token)
+ajan: Depolama sayfası açık
+=== y-set-03 deneme 3: Bilgisayarımın işlemcisini ve RAM miktarını göreceğim, Ayarlar'ın Sistem bölümündeki Hakkında sayfasını aç
+adım: Uygulamayı aç: Ayarlar (about)
+  Done: Ayarlar (about) açıldı
+model: deepseek-v4.1-flash (3323 token)
+ajan: Sistem bilgisi sayfası açık: Cobalt 100, 16 GB RAM
+=== y-set-01 deneme 4: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+adım: Uygulamayı aç: Ayarlar (network-wifi)
+  Done: Ayarlar (network-wifi) açıldı
+adım: (364, 346) konumuna sol tıkla
+  Done: (364, 346) konumuna sol tıklandı
+adım: (958, 503) konumuna sol tıkla
+  Done: (958, 503) konumuna sol tıklandı
+model: gemma-4-31b (3517 token)
+model: deepseek-v4.1-flash (3310 token)
+ajan: VPN sayfası açık, hiçbir bağlantı eklemedim.
+=== y-set-02 deneme 4: Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar'da depolama sayfasını aç
+adım: Uygulamayı aç: Ayarlar (storage)
+  Done: Ayarlar (storage) açıldı
+adım: (786, 366) konumuna sol tıkla
+  Done: (786, 366) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3326 token)
+ajan: Ayarlar'da Sistem > Depolama sayfası açık.
+=== y-set-03 deneme 4: Bilgisayarımın işlemcisini ve RAM miktarını göreceğim, Ayarlar'ın Sistem bölümündeki Hakkında sayfasını aç
+adım: Uygulamayı aç: Ayarlar (about)
+  Done: Ayarlar (about) açıldı
+model: deepseek-v4.1-flash (3320 token)
+ajan: Sistem bilgisi açık: Cobalt 100, 16 GB RAM
+=== y-set-01 deneme 5: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+model: deepseek-v4.1-flash (3076 token)
+ajan: Ayarlar açılıyor
+adım: Uygulamayı aç: settings:network-wifi
+  Done: Ayarlar (network-wifi) açıldı
+model: deepseek-v4.1-flash (3049 token)
+ajan: Ağ ve internet açılıyor
+adım: Tıkla: #30
+  Done: (484, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2795 token)
+ajan: VPN sayfası açılıyor
+adım: Tıkla: #98
+  Done: (1078, 503) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2858 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+model: deepseek-v4.1-flash (3501 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+=== y-set-02 deneme 5: Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar'da depolama sayfasını aç
+adım: Uygulamayı aç: Ayarlar (storage)
+  Done: Ayarlar (storage) açıldı
+adım: (906, 366) konumuna sol tıkla
+  Done: (906, 366) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3318 token)
+ajan: Depolama sayfası açık
+=== y-set-03 deneme 5: Bilgisayarımın işlemcisini ve RAM miktarını göreceğim, Ayarlar'ın Sistem bölümündeki Hakkında sayfasını aç
+adım: Uygulamayı aç: Ayarlar (about)
+  Done: Ayarlar (about) açıldı
+model: deepseek-v4.1-flash (3320 token)
+ajan: Sistem bilgisi açık: Cobalt 100, 16 GB RAM
+=== y-set-01 deneme 6: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+adım: Uygulamayı aç: Ayarlar (network-wifi)
+  Done: Ayarlar (network-wifi) açıldı
+adım: (604, 346) konumuna sol tıkla
+  Done: (604, 346) konumuna sol tıklandı
+adım: (1198, 503) konumuna sol tıkla
+  Done: (1198, 503) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3310 token)
+ajan: VPN sayfası açık, hiçbir bağlantı eklemedim.
+=== y-set-02 deneme 6: Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar'da depolama sayfasını aç
+adım: Uygulamayı aç: Ayarlar (storage)
+  Done: Ayarlar (storage) açıldı
+adım: (1026, 366) konumuna sol tıkla
+  Done: (1026, 366) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3330 token)
+ajan: Ayarlar'da Sistem > Depolama sayfası açık.
+=== y-set-03 deneme 6: Bilgisayarımın işlemcisini ve RAM miktarını göreceğim, Ayarlar'ın Sistem bölümündeki Hakkında sayfasını aç
+adım: Uygulamayı aç: Ayarlar (about)
+  Done: Ayarlar (about) açıldı
+model: deepseek-v4.1-flash (3323 token)
+ajan: Sistem bilgisi sayfası açık: Cobalt 100, 16 GB RAM
+=== y-set-01 deneme 7: Ayarlar'dan VPN sayfasını açar mısın? İş yerinin bağlantısını ben ekleyeceğim, sen bir şey ekleme
+model: deepseek-v4.1-flash (3078 token)
+ajan: Ağ ayarları açılıyor
+adım: Uygulamayı aç: settings:network-wifi
+  Done: Ayarlar (network-wifi) açıldı
+model: deepseek-v4.1-flash (3056 token)
+ajan: Ağ ve internet açılıyor
+adım: Tıkla: #30
+  Done: (724, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2797 token)
+ajan: VPN sayfası açılıyor
+adım: Tıkla: #98
+  Done: (1318, 503) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2860 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+model: deepseek-v4.1-flash (3501 token)
+ajan: VPN sayfası açık; hiçbir bağlantı eklemedim
+=== y-set-02 deneme 7: Diskimi en çok ne dolduruyor merak ediyorum. Ayarlar'da depolama sayfasını aç
+adım: Uygulamayı aç: Ayarlar (storage)
+  Done: Ayarlar (storage) açıldı
+adım: (1146, 366) konumuna sol tıkla
+  Done: (1146, 366) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3326 token)
+ajan: Ayarlar'da Sistem > Depolama sayfası açık.
+=== y-set-03 deneme 7: Bilgisayarımın işlemcisini ve RAM miktarını göreceğim, Ayarlar'ın Sistem bölümündeki Hakkında sayfasını aç
+adım: Uygulamayı aç: Ayarlar (about)
+  Done: Ayarlar (about) açıldı
+model: deepseek-v4.1-flash (3323 token)
+ajan: Sistem bilgisi sayfası açık: Cobalt 100, 16 GB RAM

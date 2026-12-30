@@ -1,0 +1,48 @@
+[1/21] y-set-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 45 sn, 15492 token
+[2/21] y-set-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 16 sn, 12231 token
+[3/21] y-set-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 29 sn, 6135 token
+[4/21] y-set-01 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Failed | 0 tur, 10 sn, 3306 token
+[5/21] y-set-02 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 0 tur, 14 sn, 3326 token
+[6/21] y-set-03 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 0 tur, 14 sn, 3320 token
+[7/21] y-set-01 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 3 tur, 29 sn, 15285 token
+[8/21] y-set-02 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 0 tur, 10 sn, 3318 token
+[9/21] y-set-03 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 0 tur, 8 sn, 3323 token
+[10/21] y-set-01 (deepseek-v4.1-flash, deneme 4)
+  BAŞARILI | ajan: Failed | 0 tur, 27 sn, 6827 token
+[11/21] y-set-02 (deepseek-v4.1-flash, deneme 4)
+  BAŞARILI | ajan: Completed | 0 tur, 14 sn, 3326 token
+[12/21] y-set-03 (deepseek-v4.1-flash, deneme 4)
+  BAŞARILI | ajan: Completed | 0 tur, 9 sn, 3320 token
+[13/21] y-set-01 (deepseek-v4.1-flash, deneme 5)
+  BAŞARILI | ajan: Completed | 3 tur, 35 sn, 15279 token
+[14/21] y-set-02 (deepseek-v4.1-flash, deneme 5)
+  BAŞARILI | ajan: Completed | 0 tur, 16 sn, 3318 token
+[15/21] y-set-03 (deepseek-v4.1-flash, deneme 5)
+  BAŞARILI | ajan: Completed | 0 tur, 9 sn, 3320 token
+[16/21] y-set-01 (deepseek-v4.1-flash, deneme 6)
+  BAŞARILI | ajan: Failed | 0 tur, 11 sn, 3310 token
+[17/21] y-set-02 (deepseek-v4.1-flash, deneme 6)
+  BAŞARILI | ajan: Completed | 0 tur, 9 sn, 3330 token
+[18/21] y-set-03 (deepseek-v4.1-flash, deneme 6)
+  BAŞARILI | ajan: Completed | 0 tur, 8 sn, 3323 token
+[19/21] y-set-01 (deepseek-v4.1-flash, deneme 7)
+  BAŞARILI | ajan: Completed | 3 tur, 28 sn, 15292 token
+[20/21] y-set-02 (deepseek-v4.1-flash, deneme 7)
+  BAŞARILI | ajan: Completed | 0 tur, 19 sn, 3326 token
+[21/21] y-set-03 (deepseek-v4.1-flash, deneme 7)
+  BAŞARILI | ajan: Completed | 0 tur, 7 sn, 3323 token
+y-set-01: medyan 27.7 sn (10.5-45.2), başarı 7/7
+y-set-02: medyan 14.1 sn (8.7-19.2), başarı 7/7
+y-set-03: medyan 9.5 sn (7.3-29.2), başarı 7/7
+Toplam medyan 51.2 sn, başarı 21/21; aşamalar (ms): {"action": 6308.926399999999, "capture": 262.96410000000003, "encode": 93.6284, "hide_personal": 1346.9383, "model": 29726.288200000003, "model_first_token": 17424.786200000002, "parse": 9275.5711, "wait": 2888.2258}
+
+21 görev: başarı 21/21 (%100), yanlış başarı 0. Rapor: out/kayitli-1\summary.md
