@@ -1,0 +1,362 @@
+[
+ {
+  "tur": 1,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:12:52.388  1094  1231 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.\n12-30 07:12:52.492  1409  1409 I Choreographer: Skipped 91 frames!  The application may be doing too much work on its main thread.\n12-30 07:12:52.579  1373  1373 D WifiHotspotRepository: onStateChanged(), state:11, failureReason:0\n12-30 07:12:53.054  3595  3595 I Choreographer: Skipped 36 frames!  The application may be doing too much work on its main thread.\n12-30 07:12:53.338   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +1s695ms\n12-30 07:12:53.420  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: ACTIVATE. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:12:53.851  1444  1886 I HeterodyneSyncer: Sync completed. fetchReason: NEW_APPLICATION_SYNC, fetchPackageName: com.google.android.gms, syncErrorType: UNSET, individual sync errors: . [CONTEXT service_id=51 ]\n12-30 07:12:54.212  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: UPDATE_STATUS. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:12:54.390  3595  3595 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.\n12-30 07:12:54.799   670  2232 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n12-30 07:12:57.708  1686  1686 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.google.android.gms. Reason: package android.intent.action.PACKAGE_CHANGED\n12-30 07:12:58.812  1409  1443 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.google.android.nfc] removedComponents=[]]\n12-30 07:12:59.050  1444  1691 I HeterodyneSyncer: Sync completed. fetchReason: NEW_APPLICATION_SYNC, fetchPackageName: com.google.android.gms.esim, syncErrorType: UNSET, individual sync errors: . [CONTEXT service_id=51 ]\n12-30 07:12:59.480  3769  3917 I Bugle   : MergingForwardSyncWorkOrganizer: New sync request received. syncId: f4cf1b7c-b6b8-4147-a656-23242ec48d85, syncReason: DATABASE_CREATED\n12-30 07:12:59.883   670  1372 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.apps.messaging; callingUid: 10146; uidState: TRNB; uidBFSL: n/a; intent: Intent { xflg=0x4 cmp=com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_FGS_PERMISSION; tempAllowListReason:<null>; allowWiu:-1; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n12-30 07:13:00.245  3769  3917 I Bugle   : SyncReason: [DATABASE_CREATED]\n12-30 07:13:00.475  3769  3917 I Bugle   : MergingForwardSyncWorkOrganizer: New sync request received. syncId: 3b876f78-9837-44c4-b390-84fbeef63f5b, syncReason: REDESIGN_FLAG_FLIP\n12-30 07:13:00.847  3769  3919 I Bugle   : SyncReason: [REDESIGN_FLAG_FLIP]\n"
+ },
+ {
+  "tur": 1,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:13:04.000  1444  1886 I HeterodyneSyncer: Sync completed. fetchReason: NEW_APPLICATION_SYNC, fetchPackageName: com.google.android.googlequicksearchbox, syncErrorType: UNSET, individual sync errors: . [CONTEXT service_id=51 ]\n12-30 07:13:06.461   670  1205 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.apps.messaging; callingUid: 10146; uidState: FGS ; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.messaging/com.google.apps.tiktok.concurrent.InternalForegroundService }; code:PROC_STATE_FGS; tempAllowListReason:<null>; allowWiu:-1; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:1; bindFromPackage:null: isBindService:false] (Called on SHORT_SERVICE)\n12-30 07:13:06.678  4113  4113 I Choreographer: Skipped 61 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:07.062  4207  4207 I Choreographer: Skipped 51 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:07.246  4113  4113 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:08.253  1686  1686 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.google.android.gms. Reason: package android.intent.action.PACKAGE_CHANGED\n12-30 07:13:08.765  1409  1443 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.android.devicelockcontroller] removedComponents=[]]\n12-30 07:13:08.875  4113  4113 I Choreographer: Skipped 48 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 1,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:13:13.950  4207  4207 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:14.536   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.CommandGate for user 0: +1s333ms\n12-30 07:13:15.376  4474  4474 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:15.796   670   757 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n12-30 07:13:16.250  1444  1691 I HeterodyneSyncer: Sync completed. fetchReason: NEW_REGISTER_OTHER_SYNC, fetchPackageName: com.google.android.googlequicksearchbox, syncErrorType: UNSET, individual sync errors: . [CONTEXT service_id=51 ]\n12-30 07:13:17.314  1094  1094 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:18.511   670   700 D AmbientContextManagerPerUserService: Trying to cancel the remote request. Reason: Service destroyed.\n12-30 07:13:18.528  1444  1646 I HeterodyneSyncer: Sync completed. fetchReason: NEW_APPLICATION, fetchPackageName: assistant_auto_tng_libraries_user#com.google.android.googlequicksearchbox, syncErrorType: UNSET, individual sync errors: . [CONTEXT service_id=51 ]\n12-30 07:13:18.860  1686  1686 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.google.android.gms. Reason: package android.intent.action.PACKAGE_CHANGED\n12-30 07:13:23.016  1444  4359 I HeterodyneSyncer: Sync completed. fetchReason: NEW_APPLICATION, fetchPackageName: com.google.android.gms.castauth#com.google.android.gms, syncErrorType: UNSET, individual sync errors: . [CONTEXT service_id=51 ]\n"
+ },
+ {
+  "tur": 2,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:13:24.204  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: ACTIVATE. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:13:24.708  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: UPDATE_STATUS. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:13:24.817   670  1904 D TextToSpeechManagerPerUserService: Unbinding TTS engine: com.google.android.tts. Reason: client disconnection request\n12-30 07:13:25.014   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +981ms\n12-30 07:13:25.827  4704  4704 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:26.239   670  1856 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n12-30 07:13:29.463   670   700 D AmbientContextManagerPerUserService: Trying to cancel the remote request. Reason: Service destroyed.\n12-30 07:13:31.801  1686  1686 I MediaProvider: Invalidating LocalCallingIdentity cache for package com.google.android.gms. Reason: package android.intent.action.PACKAGE_CHANGED\n"
+ },
+ {
+  "tur": 2,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:13:35.496   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +548ms\n12-30 07:13:36.266  4914  4914 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.\n12-30 07:13:38.108  4207  4207 I Choreographer: Skipped 44 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 2,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:13:44.380   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +607ms\n12-30 07:13:45.508   670   765 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 3,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:13:52.453   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +325ms\n12-30 07:13:53.573   670  1856 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 3,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:14:00.326  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:14:00.518   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +342ms\n12-30 07:14:03.501  5379  5379 I Choreographer: Skipped 39 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 3,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:14:09.070   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +356ms\n12-30 07:14:09.774  5476  5476 I Choreographer: Skipped 32 frames!  The application may be doing too much work on its main thread.\n12-30 07:14:10.177   670  1907 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 4,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:14:17.124   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +299ms\n12-30 07:14:18.233   670  1885 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n12-30 07:14:24.302  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: ACTIVATE. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:14:24.776  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: UPDATE_STATUS. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n"
+ },
+ {
+  "tur": 4,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:14:25.725   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +312ms\n12-30 07:14:30.431  2996  3179 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n"
+ },
+ {
+  "tur": 4,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:14:34.257   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +327ms\n12-30 07:14:35.344   670  1372 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 5,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:14:42.297   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +320ms\n12-30 07:14:43.401   670  1496 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 5,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:14:50.355   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +304ms\n"
+ },
+ {
+  "tur": 5,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:14:58.815   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +259ms\n12-30 07:14:59.910   670  1893 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 6,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:15:06.818   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +235ms\n12-30 07:15:07.920   670  1885 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 6,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:15:14.837   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +252ms\n"
+ },
+ {
+  "tur": 6,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:15:23.297   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +332ms\n12-30 07:15:24.130   670  1496 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 7,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:15:31.035   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +282ms\n12-30 07:15:32.136   670  1893 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 7,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:15:39.017   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +235ms\n12-30 07:15:41.142  4207  4207 I Choreographer: Skipped 45 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 7,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:15:47.458   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +263ms\n12-30 07:15:48.566   670  1885 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 8,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:15:55.621   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +294ms\n12-30 07:15:56.717   670  1204 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 8,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:16:03.782   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +238ms\n12-30 07:16:05.851  4207  4207 I Choreographer: Skipped 42 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 8,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:16:12.357   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +281ms\n12-30 07:16:13.446   670  1898 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 9,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:16:20.407   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +258ms\n12-30 07:16:21.504   670   756 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 9,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:16:28.439  2996  3179 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.execute:294 Recoverable VVM error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}\n12-30 07:16:28.564   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +284ms\n12-30 07:16:28.628  2996  3154 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: UPDATE_STATUS. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:16:28.666  2996  3179 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n"
+ },
+ {
+  "tur": 9,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:16:37.267   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +380ms\n12-30 07:16:38.354   670   687 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 10,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:16:45.392   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +249ms\n12-30 07:16:46.488   670  1893 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 10,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:16:53.442   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +263ms\n12-30 07:16:55.937  4207  4207 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 10,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:17:01.985   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +300ms\n12-30 07:17:03.082   670  1898 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 11,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:17:10.032   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +261ms\n12-30 07:17:11.133   670  1205 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 11,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:17:18.093   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +280ms\n12-30 07:17:20.134  4207  4207 I Choreographer: Skipped 43 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 11,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:17:26.652   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +311ms\n12-30 07:17:27.745   670  1876 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 12,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:17:34.742   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +253ms\n12-30 07:17:35.862   670   756 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 12,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:17:42.793   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +222ms\n12-30 07:17:45.328  4207  4207 I Choreographer: Skipped 31 frames!  The application may be doing too much work on its main thread.\n12-30 07:17:46.065  8326  8326 I Choreographer: Skipped 35 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 12,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:17:51.645   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +282ms\n12-30 07:17:52.747   670  1897 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 13,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:17:59.713   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +221ms\n12-30 07:18:00.821   670  1876 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n12-30 07:18:05.706   670  1876 I ActivityManager: Background started FGS: Allowed [callingPackage: com.google.android.deskclock; callingUid: 10170; uidState: RCVR; uidBFSL: n/a; intent: Intent { act=com.android.deskclock.action.FIRE_TIMER xflg=0x4 cmp=com.google.android.deskclock/com.android.deskclock.timer.TimerService (has extras) }; code:ALARM_MANAGER_WHILE_IDLE; tempAllowListReason:<5770910 com.android.deskclock.action.TIMER_EXPIRED/u0,reasonCode:ALARM_MANAGER_WHILE_IDLE,duration:10000,callingUid:10170>; allowWiu:-1; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 13,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:18:07.932   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +309ms\n12-30 07:18:10.278  4207  4207 I Choreographer: Skipped 34 frames!  The application may be doing too much work on its main thread.\n12-30 07:18:10.763  8651  8651 I Choreographer: Skipped 56 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 13,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:18:16.563   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +347ms\n12-30 07:18:17.664   670  1239 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 14,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:18:24.663   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +270ms\n12-30 07:18:25.765   670  2244 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 14,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:18:32.528  2996  3179 W DialerVvmExecutorImpl: com.android.dialer.voicemail.service.impl.scheduler.VvmExecutorImpl.executeWorkOnCarrierService:444 Could not complete vvm work with action: SYNC. Error: [GeneralFailureReason: UNSPECIFIED, RestFailureReason: GBA_AUTHENTICATION_FAILURE_FEATURE_NOT_SUPPORTED, OmtpFailureReason: OMTP_UNSPECIFIED] for ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} [CONTEXT disable_client_error_logging=true enable_persistent_logger=true ]\n12-30 07:18:32.837   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +320ms\n"
+ },
+ {
+  "tur": 14,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:18:41.481   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +332ms\n12-30 07:18:42.605   670   756 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 15,
+  "gorev": "Hesap makinesinde 125x8 işlemini yap",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:18:49.679   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +266ms\n12-30 07:18:50.791   670  1856 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ },
+ {
+  "tur": 15,
+  "gorev": "5 dakikalık zamanlayıcı kur",
+  "sn": 3,
+  "onde": "com.google.android.deskclock",
+  "dondu": false,
+  "gunluk": "12-30 07:18:57.788   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +268ms\n12-30 07:18:59.906  9221  9221 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.\n"
+ },
+ {
+  "tur": 15,
+  "gorev": "Sabah 7'ye alarm kur",
+  "sn": 3,
+  "onde": "tr.tubitak.tagent",
+  "dondu": false,
+  "gunluk": "12-30 07:19:06.508   670   692 I ActivityTaskManager: Displayed tr.tubitak.tagent/.app.MainActivity for user 0: +258ms\n12-30 07:19:07.603   670  1497 I ActivityManager: Background started FGS: Allowed [callingPackage: tr.tubitak.tagent; callingUid: 10216; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=tr.tubitak.tagent/.app.agent.AgentTaskService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; allowWiu:12; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]\n"
+ }
+]

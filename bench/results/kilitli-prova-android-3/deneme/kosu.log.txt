@@ -1,0 +1,150 @@
+
+sürüm     versionCode=2 minSdk=15 targetSdk=33
+    versionName=2.0
+    signatures=PackageSignatures{fc63386 version:2, signatures:[e7c1affd], past signatures:[]}
+
+Input method com.android.adbkeyboard/.AdbIME: now enabled for user #0
+Input method com.android.adbkeyboard/.AdbIME selected for user #0
+com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME
+com.google.android.tts/com.google.android.apps.speech.tts.googletts.settings.asr.voiceime.VoiceInputMethodService
+com.android.adbkeyboard/.AdbIME
+
+giriş:       fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@55636b8
+      fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@4fff7f7
+      fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@45160cd
+      fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@9321c93
+      fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@8354fce
+      fallbackInputConnection=com.android.internal.inputmethod.IRemoteInputConnection$Stub$Proxy@2e6dc85
+        packageName=tr.tubitak.tagent autofillId=1073741824 fieldId=-1 fieldName=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x0 imeOptions=0x0 fieldId=0x0 fieldName=null actionId=0 actionLabel=null
+      inputType=0x2c001 imeOptions=0x2000002 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+      inputType=0x2c001 imeOptions=0x2000002 fieldId=0xffffffff fieldName=null actionId=0 actionLabel=null
+      editorInfo: inputType=0 privateImeOptions=null fieldId (viewId)=0
+      editorInfo: inputType=0 privateImeOptions=null fieldId (viewId)=0
+      mInputShown=true
+            packageName=com.google.android.tts
+              packageName=com.google.android.tts
+            packageName=com.google.android.inputmethod.latin
+              packageName=com.google.android.inputmethod.latin
+            packageName=com.android.adbkeyboard
+              packageName=com.android.adbkeyboard
+  mFallbackInputConnection=RemoteInputConnectionImpl{connection=android.view.inputmethod.BaseInputConnection@ef02c61 mDeactivateRequested=false mServedView=null}
+    packageName=tr.tubitak.tagent autofillId=1073741824 fieldId=-1 fieldName=null
+  mServedInputConnection=RemoteInputConnectionImpl{connection=androidx.compose.ui.text.input.NullableInputConnectionWrapperApi34@2c7c474 mDeactivateRequested=false mServedView=androidx.compose.ui.platform.AndroidComposeView{f8304a5 VFED..... .F...... 0,0-720,1600 aid=1073741824}}
+  mServedInputConnectionHandler=null
+
+süreç: 4077
+    #313: act=android.intent.action.PACKAGE_UNSTOPPED dat=package:com.android.adbkeyboard flg=0x44000010 (has extras)
+      +49ms dispatch +453ms finish
+      enq=2026-12-30 00:15:42.687 disp=2026-12-30 00:15:42.736 fin=2026-12-30 00:15:43.189
+      extras: Bundle[{android.intent.extra.UID=10217, android.intent.extra.TIME=54199, android.intent.extra.user_handle=0}]
+--
+    #516: act=android.intent.action.PACKAGE_CHANGED dat=package:com.android.adbkeyboard flg=0x5000010 (has extras)
+      +112ms dispatch +1s237ms finish
+      enq=2026-12-30 00:15:28.415 disp=2026-12-30 00:15:28.527 fin=2026-12-30 00:15:29.764
+      extras: Bundle[{android.intent.extra.changed_component_name=com.android.adbkeyboard, android.intent.extra.DONT_KILL_APP=true, android.intent.extra.UID=10217, android.intent.extra.changed_component_name_list=[com.android.adbkeyboard], android.intent.extra.user_handle=0, android.intent.extra.REASON=android.intent.action.OVERLAY_CHANGED}]
+    #517: act=android.net.wifi.WIFI_STATE_CHANGED flg=0x4000010 xflg=0x4 (has extras)
+      +1s544ms dispatch +1ms finish
+      enq=2026-12-30 00:15:28.134 disp=2026-12-30 00:15:29.678 fin=2026-12-30 00:15:29.679
+--
+    #518: act=android.intent.action.PACKAGE_ADDED dat=package:com.android.adbkeyboard flg=0x4000010 (has extras)
+      -20816d21h15m27s880ms dispatch +20816d21h15m29s678ms finish
+      enq=2026-12-30 00:15:27.880 disp=1970-01-01 02:00:00.000 fin=2026-12-30 00:15:29.678
+      extras: Bundle[{android.intent.extra.UID=10217, android.content.pm.extra.DATA_LOADER_TYPE=0, android.intent.extra.user_handle=0}]
+--
+    #549: act=android.intent.action.PACKAGE_ADDED dat=package:com.android.adbkeyboard flg=0x5000010 pkg=com.google.android.packageinstaller (has extras)
+      +1s192ms dispatch +2ms finish
+Failed to write while dumping service activity: Broken pipe
+
+== b64 Broadcasting: Intent { act=ADB_INPUT_B64 flg=0x400000 (has extras) }
+Broadcast completed: result=0
+   kutu: 
+== b64 paket Broadcasting: Intent { act=ADB_INPUT_B64 flg=0x10400000 pkg=com.android.adbkeyboard (has extras) }
+Broadcast completed: result=0
+   kutu: 
+== metin Broadcasting: Intent { act=ADB_INPUT_TEXT flg=0x400000 pkg=com.android.adbkeyboard (has extras) }
+Broadcast completed: result=0
+   kutu: 
+== harf Broadcasting: Intent { act=ADB_INPUT_CHARS flg=0x400000 pkg=com.android.adbkeyboard (has extras) }
+Broadcast completed: result=0
+   kutu: 
+12-30 00:15:53.227  1683  1683 I PhenotypeBackgroundRecv: Skipping com.google.android.inputmethod.latin#com.google.android.inputmethod.latin which doesn't use ProcessStable flags.
+12-30 00:15:53.415   679   739 I AppsFilter: interaction: PackageSetting{7e8a208 com.android.adbkeyboard/10217} -> PackageSetting{8f48d22 com.google.android.apps.messaging/10146} BLOCKED
+12-30 00:15:53.415   679   739 I AppsFilter: interaction: PackageSetting{7e8a208 com.android.adbkeyboard/10217} -> PackageSetting{d6ca3b3 com.google.android.as/10145} BLOCKED
+12-30 00:15:53.415   679   739 I AppsFilter: interaction: PackageSetting{7e8a208 com.android.adbkeyboard/10217} -> PackageSetting{946d70 com.google.android.photopicker/10200} BLOCKED
+12-30 00:15:57.016  4605  4605 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-30 00:15:57.020  4605  4605 I AndroidRuntime: Using default boot image
+12-30 00:15:57.020  4605  4605 I AndroidRuntime: Leaving lock profiling enabled
+12-30 00:15:57.169  4605  4605 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 00:15:57.173  4605  4605 I AconfigPackage: android.view.inputmethod is mapped to system
+12-30 00:15:58.280  4605  4605 D AndroidRuntime: Shutting down VM
+12-30 00:15:59.182   679   997 I ActivityManager: Broadcasting: Intent { act=ADB_INPUT_B64 flg=0x10400000 pkg=com.android.adbkeyboard (has extras) }
+12-30 00:15:59.182   679   997 I ActivityManager: Enqueued broadcast Intent { act=ADB_INPUT_B64 flg=0x10400000 pkg=com.android.adbkeyboard (has extras) }: 0
+12-30 00:15:59.642  1683  2047 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=6fd4320c-5cff-49a8-88cc-18fd18fcdb37, tags={ com.google.android.libraries.inputmethod.mdd.ForegroundDownloadTaskWorker,foreground_download_work } ]
+12-30 00:16:03.258  4656  4656 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-30 00:16:03.261  4656  4656 I AndroidRuntime: Using default boot image
+12-30 00:16:03.261  4656  4656 I AndroidRuntime: Leaving lock profiling enabled
+12-30 00:16:03.336  4656  4656 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 00:16:03.341  4656  4656 I AconfigPackage: android.view.inputmethod is mapped to system
+12-30 00:16:04.367  4656  4656 D AndroidRuntime: Shutting down VM
+12-30 00:16:05.234   679  2082 I ActivityManager: Broadcasting: Intent { act=ADB_INPUT_TEXT flg=0x400000 pkg=com.android.adbkeyboard (has extras) }
+12-30 00:16:05.234   679  2082 I ActivityManager: Enqueued broadcast Intent { act=ADB_INPUT_TEXT flg=0x400000 pkg=com.android.adbkeyboard (has extras) }: 0
+12-30 00:16:05.510   679   739 I AppsFilter: interaction: PackageSetting{7e8a208 com.android.adbkeyboard/10217} -> PackageSetting{1197ec1 com.google.android.apps.messaging/10146} BLOCKED
+12-30 00:16:09.302  4693  4693 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-30 00:16:09.304  4693  4693 I AndroidRuntime: Using default boot image
+12-30 00:16:09.304  4693  4693 I AndroidRuntime: Leaving lock profiling enabled
+12-30 00:16:09.368  4693  4693 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 00:16:09.372  4693  4693 I AconfigPackage: android.view.inputmethod is mapped to system
+12-30 00:16:10.397  4693  4693 D AndroidRuntime: Shutting down VM
+12-30 00:16:11.243   679  2082 I ActivityManager: Broadcasting: Intent { act=ADB_INPUT_CHARS flg=0x400000 pkg=com.android.adbkeyboard (has extras) }
+12-30 00:16:11.243   679  2082 I ActivityManager: Enqueued broadcast Intent { act=ADB_INPUT_CHARS flg=0x400000 pkg=com.android.adbkeyboard (has extras) }: 0
+12-30 00:16:15.244  4077  4082 W oid.adbkeyboard: Cleared Reference was only reachable from finalizer (only reported once)
+12-30 00:16:15.306  4717  4717 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-30 00:16:15.308  4717  4717 I AndroidRuntime: Using default boot image
+12-30 00:16:15.308  4717  4717 I AndroidRuntime: Leaving lock profiling enabled
+12-30 00:16:15.371  4717  4717 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-30 00:16:15.377  4717  4717 I AconfigPackage: android.view.inputmethod is mapped to system
+12-30 00:16:16.395  4717  4717 D AndroidRuntime: Shutting down VM
+12-30 00:16:16.938   679   784 D ActivityManager: freezing 1683 com.google.android.inputmethod.latin
+
+pano: No shell command implementation.
+No shell command implementation.
+No shell command implementation.
+
+qs: Silent@99,456 | Android System@221,563 | •@318,563 | now@352,563 | Expand@617,564 | 2@593,564 | AT Translated Set 2 keyboard configured@391,623 | Keyboard layout set to English (US). Tap to change.@655,623 | Serial console enabled@280,677 | Performance is impacted. To disable, check bootloader.@544,677 | Manage@154,804 | Internet, AndroidWifi@192,156 | Internet@196,156 | Bluetooth, On@528,156 | Bluetooth@532,156 | Flashlight, Off@192,292 | Flashlight@216,292 | Modes, No active modes@528,292 | Modes@532,292 | 9:16@62,36 | Dec 29@152,23 | Wifi signal full.@535,24 | T-Mobile, one bar.@565,24 | Battery charging, 100 percent.@633,23 | 100%@641,23
+fener önce:       android.flash.torchStrengthDefaultLevel (4000a): int32[1]
+      android.flash.torchStrengthMaxLevel (40009): int32[1]
+    FlashlightControllerImpl:
+    FlashlightController state:
+      mFlashlightEnabled=false
+      mTorchAvailable=true
+    CRITICAL dump took 0ms -- FlashlightControllerImpl
+        FlashlightTile:    QSTile$BooleanState[spec=flashlight,icon=ResourceIcon[resId=0x7f080b96],iconSupplier=null,label=Flashlight,secondaryLabel=,contentDescription=Flashlight,stateDescription=,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,value=false,forceExpandIcon=false]
+    FlashlightTile:    QSTile$BooleanState[spec=flashlight,icon=ResourceIcon[resId=0x7f080b96],iconSupplier=null,label=Flashlight,secondaryLabel=,contentDescription=Flashlight,stateDescription=,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=1,sideViewCustomDrawable=null,value=false,forceExpandIcon=false]
+        FlashlightTile:    QSTile$BooleanState[spec=flashlight,icon=ResourceIcon[resId=0x7f080b96],iconSupplier=null,label=Flashlight,secondaryLabel=,contentDescription=Flashlight,stateDescription=,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false
+fener sonra:   12-30 00:16:24 : Torch for camera id 1 turned on for client PID 1096
+      android.flash.torchStrengthDefaultLevel (4000a): int32[1]
+      android.flash.torchStrengthMaxLevel (40009): int32[1]
+    FlashlightControllerImpl:
+    FlashlightController state:
+      mFlashlightEnabled=true
+      mTorchAvailable=true
+    CRITICAL dump took 0ms -- FlashlightControllerImpl
+        FlashlightTile:    QSTile$BooleanState[spec=flashlight,icon=ResourceIcon[resId=0x7f080b97],iconSupplier=null,label=Flashlight,secondaryLabel=,contentDescription=Flashlight,stateDescription=,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,value=true,forceExpandIcon=false]
+    FlashlightTile:    QSTile$BooleanState[spec=flashlight,icon=ResourceIcon[resId=0x7f080b97],iconSupplier=null,label=Flashlight,secondaryLabel=,contentDescription=Flashlight,stateDescription=,dualLabelContentDescription=null,expandedAccessibilityClassName=android.widget.Switch,disabledByPolicy=false,dualTarget=false,isTransient=false,handlesSecondaryClick=false,state=2,sideViewCustomDrawable=null,value=true,forceExpandIcon=false]
+        FlashlightTile:    QSTile$BooleanState[spec=flashlight,icon=ResourceIcon[resId=0x7f080b97],iconSupplier=null,label=Flashlight,secondaryLabel=,contentDescription=Flashlight,stateDescription=,dualLabelContentDescription=null,expandedAccessibilityCla
+qs: Flashlight, On | Flashlight
+12-30 00:16:24.035   611  2252 I CameraProviderManager: Camera device device@1.1/internal/1 torch status is now AVAILABLE_ON
+12-30 00:16:24.035   611  2252 I CameraService: onTorchStatusChangedLocked: Torch status changed for cameraId=1, newStatus=2
+12-30 00:16:24.037   611  2252 I CameraService: Torch for camera id 1 turned on for client PID 1096
+12-30 00:16:24.037  1096  1289 D FlashlightController: dispatchModeChanged(true)
+12-30 00:16:24.041  1786  2412 I AiAiEcho: Settings changed for uri: content://settings/secure/flashlight_available
+12-30 00:16:24.042  1786  2412 I AiAiEcho: Settings changed for uri: content://settings/secure/flashlight_enabled
+

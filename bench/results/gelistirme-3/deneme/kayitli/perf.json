@@ -1,0 +1,36 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "y-set-01",
+      "runs": 2,
+      "success": 2,
+      "median_s": 37.092095,
+      "min_s": 28.9093222,
+      "max_s": 45.2748678,
+      "stages_median_ms": {
+        "action": 3852.1369999999997,
+        "capture": 53.06165,
+        "encode": 31.484450000000002,
+        "hide_personal": 150.38189999999997,
+        "model": 27410.40825,
+        "model_first_token": 25872.148999999998,
+        "parse": 3886.2512500000003,
+        "wait": 1285.1596
+      }
+    }
+  ],
+  "total_median_s": 37.092095,
+  "success": 2,
+  "runs": 2,
+  "stages_total_ms": {
+    "action": 3852.1369999999997,
+    "capture": 53.06165,
+    "encode": 31.484450000000002,
+    "hide_personal": 150.38189999999997,
+    "model": 27410.40825,
+    "model_first_token": 25872.148999999998,
+    "parse": 3886.2512500000003,
+    "wait": 1285.1596
+  }
+}

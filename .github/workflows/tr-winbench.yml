@@ -32,7 +32,7 @@ jobs:
     needs: plan
     name: ${{ matrix.job.name }}
     runs-on: windows-11-arm
-    timeout-minutes: 240
+    timeout-minutes: 355
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -46,31 +46,104 @@ jobs:
         shell: bash
         run: |
           git fetch --depth 1 origin "${{ matrix.job.ref }}"
-          git checkout FETCH_HEAD -- agent-core agent-windows agent-providers-nim agent-bench Cargo.lock
+          # "yeni_arac": ölçüm aracı bugünkü kalır (eski araç betikle hazırlık ve denetimi bilmez).
+          git checkout FETCH_HEAD -- agent-core agent-windows agent-providers-nim ${{ !matrix.job.yeni_arac && 'agent-bench' || '' }} Cargo.lock
           git reset -q
+      # Tek değişiklikli deney: yavaş yanıtta ikinci (yedek) modele paralel istek kapatılır.
+      - name: Yedek modele paralel isteği kapat
+        if: matrix.job.paralel_yedek == 'kapali'
+        shell: bash
+        run: |
+          sed -i 's/^const HEDGE_AFTER: Duration = Duration::from_secs([0-9]*);/const HEDGE_AFTER: Duration = Duration::from_secs(3600);/' agent-core/src/runtime.rs
+          grep -q 'HEDGE_AFTER: Duration = Duration::from_secs(3600)' agent-core/src/runtime.rs
       - name: Derle
         shell: pwsh
         run: |
           rustup default stable
           cargo build --release -p agent-bench
+      # Yan yana ölçüm: iki sürüm aynı makinede. "eski-" ile başlayan bölümler "cift" sürümünün ajan koduyla koşar; ölçüm aracı ortaktır.
+      - name: Eski sürümü de derle
+        if: matrix.job.cift
+        shell: bash
+        run: |
+          set -e
+          k="agent-core agent-windows agent-providers-nim Cargo.lock"
+          cp target/release/tr-winbench.exe yeni.exe
+          git fetch --depth 1 origin "${{ matrix.job.cift }}"
+          git checkout FETCH_HEAD -- $k
+          cargo build --release -p agent-bench
+          cp target/release/tr-winbench.exe eski.exe
+          git checkout ${{ github.sha }} -- $k; git reset -q
+          cp yeni.exe target/release/tr-winbench.exe
+          sha256sum yeni.exe eski.exe; ! cmp -s yeni.exe eski.exe
+      # Karşılaştırma: aynı görevleri başka bir ajan yapar (sürüm sabit, kodu değiştirilmez).
+      - uses: actions/setup-python@v6
+        if: contains(matrix.job.args, 'agent-cmd')
+        with: { python-version: "3.12", architecture: x64 }
+      - name: Windows-Use kur
+        if: contains(matrix.job.args, 'wu_agent')
+        shell: pwsh
+        run: |
+          python -m pip install -q -r bench/karsilastirma/wu-gereksinimler.txt
+          python -m pip freeze > pip.txt
+          python -c "import windows_use"
       - name: Türkçe masaüstünü hazırla
         shell: powershell
         timeout-minutes: 25
         run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log
+      # Öğrencinin görevleri: masaüstünde bir görsel ve ilk açılışı geçilmiş Chrome.
+      - name: Öğrenci görevlerinin hazırlığı
+        if: contains(matrix.job.args, 'ogrenci-gorevleri')
+        shell: powershell
+        run: |
+          Copy-Item (Get-ChildItem C:\Windows\Web\Wallpaper -Recurse -Filter *.jpg | Select-Object -First 1).FullName "$env:USERPROFILE\Desktop\tatil.jpg"
+          $k = "HKLM:\SOFTWARE\Policies\Google\Chrome"; New-Item $k -Force | Out-Null
+          Set-ItemProperty $k BrowserSignin 0 -Type DWord
+          Set-ItemProperty $k DefaultBrowserSettingEnabled 0 -Type DWord
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\Google\Chrome\User Data" | Out-Null
+          New-Item -ItemType File -Force "$env:LOCALAPPDATA\Google\Chrome\User Data\First Run" | Out-Null
+          New-Item -ItemType Directory -Force probe | Out-Null
+          Get-StartApps | Sort-Object Name | Select-Object -ExpandProperty Name | Out-File probe/uygulamalar.txt -Encoding utf8
       - name: Ortam kaydı
         shell: powershell
         continue-on-error: true
         run: pwsh -File .github/scripts/winbench-probe.ps1 -Tag ortam -Out probe *> $null; (New-Object -ComObject Shell.Application).MinimizeAll()
+      # Sınanan paketteki onnxruntime.dll x64'tür; koşucu ARM64 olduğundan aynı sürümün ARM64 kitaplığı konur.
+      - name: GoClick-TR modelini al
+        if: contains(matrix.job.args, '--local-grounder')
+        shell: bash
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download model-goclick-tr-r2 -R "$GITHUB_REPOSITORY" -p goclick-tr-r2.zip -O m.zip
+          powershell -NoProfile -Command "Expand-Archive -Path m.zip -DestinationPath model -Force"; rm m.zip
+          curl -fsSL -o ort.zip https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.22.0/microsoft.ml.onnxruntime.1.22.0.nupkg
+          /c/Windows/System32/tar.exe -xOf ort.zip runtimes/win-arm64/native/onnxruntime.dll > model/onnxruntime.dll; rm ort.zip
+          ls -la model
+      # args: tek koşu ya da " ;; " ile ayrılmış "ad: seçenekler" parçaları (her biri kendi klasörüne yazar).
       - name: Görevleri koş
         shell: bash
-        timeout-minutes: 190
+        timeout-minutes: 310
         env:
           EVREN_API_KEY: ${{ secrets.EVREN_API_KEY }}
+          ARGS: ${{ matrix.job.args }}
         run: |
-          rc=0
-          ./target/release/tr-winbench run --allow-kill --out out ${{ matrix.job.args }} > run.log 2>&1 || rc=$?
-          cat run.log
-          if grep -rqF "$EVREN_API_KEY" out run.log; then rm -rf out run.log; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
+          rc=0; mkdir -p out
+          while IFS= read -r p; do
+            p="$(echo "$p" | xargs)"; [ -z "$p" ] && continue
+            d=out; case "$p" in --*) ;; *) d="out/${p%%:*}"; p="${p#*: }";; esac
+            mkdir -p "$d"
+            b=./target/release/tr-winbench; case "$d" in out/eski-*) b=./eski.exe;; esac
+            "$b" run --allow-kill --out "$d" $p > "$d/run.log.txt" 2>&1 < /dev/null || rc=$?
+            cat "$d/run.log.txt"
+            # Biten bölüm hemen dala yazılır: makine yarıda kapanırsa ham kayıt kaybolmasın.
+            if grep -rqF "$EVREN_API_KEY" out; then rm -rf out; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
+            if [ "$d" != out ]; then
+              h="bench/results/${{ needs.plan.outputs.label }}/${{ matrix.job.name }}"; mkdir -p "$h"; cp -r "$d" "$h/"
+              git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+              { git add -f "$h" && git commit -qm "TR-WinBench ham kayıt: ${{ needs.plan.outputs.label }}/${{ matrix.job.name }}/${d#out/} [skip ci]" && git pull -q --rebase --autostash origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}"; } < /dev/null || echo "bölüm kaydı itilemedi; iş sonunda yeniden denenecek"
+            fi
+          done <<< "${ARGS//;;/$'\n'}"
+          if grep -rqF "$EVREN_API_KEY" out; then rm -rf out; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
           exit $rc
       - name: Ham kayıtları dala yaz
         if: always()
@@ -79,7 +152,7 @@ jobs:
           d="bench/results/${{ needs.plan.outputs.label }}/${{ matrix.job.name }}"
           mkdir -p "$d/ortam"
           cp -r out/* "$d/" 2>/dev/null || true
-          cp run.log "$d/run.log.txt" 2>/dev/null || true
+          cp pip.txt "$d/ortam/" 2>/dev/null || true
           cp setup.log "$d/ortam/setup.txt" 2>/dev/null || true
           cp probe/* "$d/ortam/" 2>/dev/null || true
           echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }} args: ${{ matrix.job.args }} ajan kodu: ${{ matrix.job.ref || github.sha }}" > "$d/run.txt"

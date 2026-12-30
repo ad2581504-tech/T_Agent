@@ -1,0 +1,90 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "gk-03",
+      "runs": 1,
+      "success": 1,
+      "median_s": 21.1907358,
+      "min_s": 21.1907358,
+      "max_s": 21.1907358,
+      "stages_median_ms": {
+        "action": 3298.3781,
+        "capture": 192.38369999999998,
+        "encode": 71.062,
+        "hide_personal": 934.686,
+        "model": 9724.044,
+        "model_first_token": 7678.3608,
+        "parse": 3933.1474000000003,
+        "wait": 992.6152
+      }
+    },
+    {
+      "task_id": "gk-04",
+      "runs": 1,
+      "success": 1,
+      "median_s": 15.6715804,
+      "min_s": 15.6715804,
+      "max_s": 15.6715804,
+      "stages_median_ms": {
+        "action": 1906.385,
+        "capture": 311.13699999999994,
+        "encode": 50.0038,
+        "hide_personal": 615.2121,
+        "model": 8875.6055,
+        "model_first_token": 2883.7139,
+        "parse": 2702.5272,
+        "wait": 543.3578
+      }
+    },
+    {
+      "task_id": "gk-05",
+      "runs": 1,
+      "success": 1,
+      "median_s": 21.8278911,
+      "min_s": 21.8278911,
+      "max_s": 21.8278911,
+      "stages_median_ms": {
+        "action": 1574.3611,
+        "capture": 311.23760000000004,
+        "encode": 41.6903,
+        "hide_personal": 610.8824,
+        "model": 14514.223799999998,
+        "model_first_token": 10350.44,
+        "parse": 2896.825,
+        "wait": 617.2311
+      }
+    },
+    {
+      "task_id": "gk-08",
+      "runs": 1,
+      "success": 1,
+      "median_s": 12.3671506,
+      "min_s": 12.3671506,
+      "max_s": 12.3671506,
+      "stages_median_ms": {
+        "action": 1917.4007000000001,
+        "capture": 191.0017,
+        "encode": 50.3715,
+        "hide_personal": 619.2928,
+        "model": 5652.8293,
+        "model_first_token": 2742.4246,
+        "parse": 2745.3632000000002,
+        "wait": 532.1641
+      }
+    }
+  ],
+  "total_median_s": 71.0573579,
+  "success": 4,
+  "runs": 4,
+  "stages_total_ms": {
+    "action": 8696.5249,
+    "capture": 1005.76,
+    "encode": 213.1276,
+    "hide_personal": 2780.0733,
+    "model": 38766.7026,
+    "model_first_token": 23654.9393,
+    "parse": 12277.862799999999,
+    "wait": 2685.3682
+  }
+}

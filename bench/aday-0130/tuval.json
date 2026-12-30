@@ -1,0 +1,536 @@
+{
+ "name": "Listede olmayan hedefler",
+ "version": "1",
+ "tasks": [
+  {
+   "id": "c-01",
+   "category": "tuval",
+   "goal": "Edge'de açık olan haritada eczane işaretine tıkla",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "harita"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "eczane"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-02",
+   "category": "tuval",
+   "goal": "Edge'de açık olan haritada yeşil park alanına tıkla",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "harita"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "park"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-03",
+   "category": "tuval",
+   "goal": "Edge'de açık olan haritada otobüs durağına tıkla",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "harita"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "otobüs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-04",
+   "category": "tuval",
+   "goal": "Edge'de açık olan oynatıcıda sonraki şarkı düğmesine bas",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "oynatici"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "ileri"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-05",
+   "category": "tuval",
+   "goal": "Edge'de açık olan oynatıcıda hoparlör simgesine bas",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "oynatici"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "ses"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-06",
+   "category": "tuval",
+   "goal": "Edge'de açık olan oynatıcıda şarkıyı beğen",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "oynatici"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "kalp"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-07",
+   "category": "tuval",
+   "goal": "Edge'de açık olan çizim programında boya kovasını seç",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "cizim"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "kova"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-08",
+   "category": "tuval",
+   "goal": "Edge'de açık olan çizim programında silgiyi seç",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "cizim"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "silgi"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-09",
+   "category": "tuval",
+   "goal": "Edge'de açık olan takvimde ayın 17'sine tıkla",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "takvim"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "17"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c-10",
+   "category": "tuval",
+   "goal": "Edge'de açık olan takvimde bir sonraki aya geç",
+   "timeout_s": 180,
+   "setup": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "temizle"
+     ]
+    },
+    {
+     "type": "kill_process",
+     "process": "Notepad"
+    },
+    {
+     "type": "kill_process",
+     "process": "msedge"
+    },
+    {
+     "type": "kill_process",
+     "process": "CalculatorApp"
+    },
+    {
+     "type": "kill_process",
+     "process": "SystemSettings"
+    },
+    {
+     "type": "make_dir",
+     "path": "%BENCH%"
+    },
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "tuval",
+      "takvim"
+     ]
+    }
+   ],
+   "checks": [
+    {
+     "type": "script",
+     "file": "bench/aday-0130/pencere.ps1",
+     "args": [
+      "secildi",
+      "sonraki"
+     ]
+    }
+   ]
+  }
+ ]
+}

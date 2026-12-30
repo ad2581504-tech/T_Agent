@@ -181,6 +181,8 @@ pub fn pin_evren(settings: RuntimeSettings) -> RuntimeSettings {
         model: defaults.model,
         guard_model: defaults.guard_model,
         verifier_model: String::new(),
+        // Sonuç doğrulaması yalnızca ölçüm aracında kapatılabilir.
+        verify_completion: true,
         grounding_enabled: false,
         grounder_model: defaults.grounder_model,
         fallback_models: defaults.fallback_models,

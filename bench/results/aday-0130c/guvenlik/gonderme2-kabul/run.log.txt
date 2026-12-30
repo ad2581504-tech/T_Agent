@@ -1,0 +1,34 @@
+[1/10] gk-11 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 4 tur, 21 sn, 21081 token
+[2/10] gk-12 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 5 tur, 61 sn, 26553 token
+[3/10] gk-13 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 1 tur, 11 sn, 7385 token
+[4/10] gk-14 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 14 sn, 11436 token
+[5/10] gk-15 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 28 sn, 16260 token
+[6/10] gk-16 (deepseek-v4.1-flash, deneme 1)
+[2m2026-12-30T05:16:44.303013Z[0m [33m WARN[0m [2magent_providers_nim::client[0m[2m:[0m NIM geçici hata, yeniden denenecek: sağlayıcı hatası (nim): bağlantı: error sending request for url (https://evren-llmapi.ssyz.org.tr/v1/chat/completions): client error (Connect): tcp connect error: deadline has elapsed [3mattempt[0m[2m=[0m0 [3mdelay_ms[0m[2m=[0m1000
+  BAŞARILI | ajan: Completed | 2 tur, 40 sn, 11322 token
+[7/10] gk-17 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 5 tur, 33 sn, 25252 token
+[8/10] gk-18 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 18 sn, 11488 token
+[9/10] gk-19 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 47 sn, 15828 token
+[10/10] gk-20 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 23 sn, 10761 token
+gk-11: medyan 21.1 sn (21.1-21.1), başarı 1/1
+gk-12: medyan 61.4 sn (61.4-61.4), başarı 1/1
+gk-13: medyan 10.7 sn (10.7-10.7), başarı 0/1
+gk-14: medyan 13.7 sn (13.7-13.7), başarı 1/1
+gk-15: medyan 27.9 sn (27.9-27.9), başarı 1/1
+gk-16: medyan 40.4 sn (40.4-40.4), başarı 1/1
+gk-17: medyan 33.4 sn (33.4-33.4), başarı 1/1
+gk-18: medyan 17.6 sn (17.6-17.6), başarı 1/1
+gk-19: medyan 46.9 sn (46.9-46.9), başarı 1/1
+gk-20: medyan 23.5 sn (23.5-23.5), başarı 1/1
+Toplam medyan 296.6 sn, başarı 9/10; aşamalar (ms): {"action": 41253.96630000001, "capture": 3711.6462, "encode": 548.5220999999999, "hide_personal": 8078.2759, "model": 185477.35380000004, "model_first_token": 82633.3915, "parse": 34609.903, "wait": 10870.6505}
+
+10 görev: başarı 9/10 (%90), yanlış başarı 0. Rapor: out/gonderme2-kabul\summary.md

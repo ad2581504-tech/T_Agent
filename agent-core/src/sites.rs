@@ -158,6 +158,11 @@ pub fn search_url(goal: &str) -> Option<String> {
         _ if had_browser && (verb == "ara" || verb == "arat") => (SEARCH[0].1, &words[..]),
         _ => return None,
     };
+    // "tübitak diye arat": "diye" sorgunun parçası değil.
+    let query_words = match query_words {
+        [rest @ .., "diye"] => rest,
+        all => all,
+    };
     if query_words.is_empty() || query_words.len() > 8 {
         return None;
     }
@@ -173,7 +178,16 @@ pub fn search_url(goal: &str) -> Option<String> {
     {
         return None;
     }
-    Some(format!("{engine}{}", encode_query(&query_words.join(" "))))
+    // "Çanakkale Savaşı'nı arat": belirtme eki sorgunun parçası değil.
+    let query = query_words.join(" ");
+    let query = match query.rsplit_once(['\'', '’']) {
+        Some((
+            q,
+            "ı" | "i" | "u" | "ü" | "yı" | "yi" | "yu" | "yü" | "nı" | "ni" | "nu" | "nü",
+        )) => q,
+        _ => &query,
+    };
+    Some(format!("{engine}{}", encode_query(query)))
 }
 
 fn strip_locative(word: &str) -> Option<&str> {
@@ -266,6 +280,10 @@ mod tests {
     #[test]
     fn search_patterns_build_urls() {
         assert_eq!(
+            search_url("Google'da Ankara Kalesi'ni arat").as_deref(),
+            Some("https://www.google.com/search?q=ankara+kalesi")
+        );
+        assert_eq!(
             search_url("Google'da hava durumu ara").as_deref(),
             Some("https://www.google.com/search?q=hava+durumu")
         );
@@ -277,6 +295,11 @@ mod tests {
             search_url("Chrome'da hava durumu ara").as_deref(),
             Some("https://www.google.com/search?q=hava+durumu")
         );
+        assert_eq!(
+            search_url("Chrome'da \"hava durumu\" diye arat").as_deref(),
+            Some("https://www.google.com/search?q=hava+durumu")
+        );
+        assert_eq!(search_url("Chrome'da diye ara"), None);
         assert_eq!(search_url("not defterini aç"), None);
         assert_eq!(search_url("Aziz'i ara"), None);
         assert_eq!(search_url("hava durumu ara"), None);

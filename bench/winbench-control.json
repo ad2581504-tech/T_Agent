@@ -1,13 +1,11 @@
 {
-  "label": "yayin-0121",
+  "label": "yan-yana-61-2",
   "jobs": [
     {
-      "name": "liste",
-      "args": "--tasks bench/tr-winbench-yeni.json --only y-calc-03,y-calc-04,y-multi-01,y-set-01,y-set-02,y-set-03 --repeat 3"
-    },
-    {
-      "name": "tam-1",
-      "args": ""
+      "name": "yan-yana",
+      "cift": "windows-v0.12.1",
+      "args": "eski-1: --tasks bench/tr-winbench.json ;; yeni-1: --tasks bench/tr-winbench.json ;; yeni-2: --tasks bench/tr-winbench.json ;; eski-2: --tasks bench/tr-winbench.json ;; eski-3: --tasks bench/tr-winbench.json ;; yeni-3: --tasks bench/tr-winbench.json ;; kayitli-1: --tasks bench/tr-winbench-yeni.json --only y-set-01,y-set-02,y-set-03 --repeat 7 --macros ;; kayitli-2: --tasks bench/tr-winbench-karsilastirma-a.json --only k-set-01,k-set-02 --repeat 7 --macros"
     }
-  ]
+  ],
+  "not": "52743748961 makine arızasıyla kesildi; baştan koşu. Kurallar: bench/results/yan-yana-61/ON_KAYIT.md"
 }

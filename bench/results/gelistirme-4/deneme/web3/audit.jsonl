@@ -1,0 +1,28 @@
+{"ts_ms":1798602935107,"event":"permission.grant","capability":"screen_capture","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798602935121,"event":"permission.grant","capability":"api_access","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798602935121,"event":"permission.grant","capability":"mouse","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798602935121,"event":"permission.grant","capability":"keyboard","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798602935122,"event":"permission.grant","capability":"overlay","target":null,"outcome":"allowed","detail":"remember=false"}
+{"ts_ms":1798602942481,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3321 cost_usd=0.000000"}
+{"ts_ms":1798602943624,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Adresi aç: https://tr.wikipedia.org/wiki/Neşet_Ertaş"}
+{"ts_ms":1798602948611,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3439 cost_usd=0.000000"}
+{"ts_ms":1798602948619,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Metin dosyası oluştur: neset-ertas.txt"}
+{"ts_ms":1798602958668,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3101 cost_usd=0.000000"}
+{"ts_ms":1798602959406,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Adresi aç: https://tr.wikipedia.org/wiki/Kapadokya"}
+{"ts_ms":1798602960781,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798602962042,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3652 cost_usd=0.000000"}
+{"ts_ms":1798602962042,"event":"verify.dive","capability":null,"target":null,"outcome":"rejected","detail":"son kontrolde iş sürdü"}
+{"ts_ms":1798602963551,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1500 ms bekle"}
+{"ts_ms":1798602967448,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3742 cost_usd=0.000000"}
+{"ts_ms":1798602980749,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3084 cost_usd=0.000000"}
+{"ts_ms":1798602981477,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"Adresi aç: https://meb.gov.tr"}
+{"ts_ms":1798602982932,"event":"verify.dive","capability":null,"target":null,"outcome":"asked","detail":"eylemden sonra"}
+{"ts_ms":1798602984188,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3619 cost_usd=0.000000"}
+{"ts_ms":1798602984189,"event":"verify.dive","capability":null,"target":null,"outcome":"rejected","detail":"son kontrolde iş sürdü"}
+{"ts_ms":1798602985704,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"1500 ms bekle"}
+{"ts_ms":1798602987886,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3703 cost_usd=0.000000"}
+{"ts_ms":1798602988595,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(1790, 104) konumuna sol tıkla"}
+{"ts_ms":1798602991143,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3707 cost_usd=0.000000"}
+{"ts_ms":1798602992007,"event":"action.execute","capability":null,"target":"msedge","outcome":"ok","detail":"(56, 60) konumuna sol tıkla"}
+{"ts_ms":1798602995018,"event":"action.execute","capability":null,"target":null,"outcome":"ok","detail":"3000 ms bekle"}
+{"ts_ms":1798602997664,"event":"api.call","capability":null,"target":null,"outcome":"ok","detail":"model=deepseek-v4.1-flash tokens=3747 cost_usd=0.000000"}

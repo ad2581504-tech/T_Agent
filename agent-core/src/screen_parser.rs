@@ -43,6 +43,12 @@ pub trait ScreenParser: Send + Sync {
     /// Kareyi ayrıştır. `capture` izni verilmiş olmalıdır (çağran taraf kontrol eder).
     fn parse(&self, frame: &CapturedFrame) -> Result<ScreenParseResult>;
 
+    /// Karedeki yazıları cihaz içinde okur (OCR): satır satır (sözcük, yeri).
+    /// Resim olarak görünen kişisel veriyi karartmak içindir. Yoksa `None`.
+    fn read_lines(&self, _frame: &CapturedFrame) -> Option<Vec<Vec<(String, crate::types::BBox)>>> {
+        None
+    }
+
     /// Arka ad ("uia", "omniparser", "ocr").
     fn backend_name(&self) -> &str;
 }
@@ -70,14 +76,29 @@ pub struct CompactElement {
 /// (yazılan metin genellikle sondadır).
 const MAX_VALUE_CHARS: usize = 300;
 
+/// Açık belgenin üst sınırı: satır düzeltmek için model metnin tamamını
+/// görmelidir. Daha uzunu `settext` ile yeniden yazılamaz.
+pub const MAX_DOCUMENT_CHARS: usize = 1500;
+
 fn clip_value(v: &str) -> String {
+    clip_tail(v, MAX_VALUE_CHARS)
+}
+
+fn clip_tail(v: &str, max: usize) -> String {
     let n = v.chars().count();
-    if n <= MAX_VALUE_CHARS {
+    if n <= max {
         v.to_string()
     } else {
-        let tail: String = v.chars().skip(n - MAX_VALUE_CHARS).collect();
+        let tail: String = v.chars().skip(n - max).collect();
         format!("…{tail}")
     }
+}
+
+/// Belgenin satır sonları modele "⏎" olarak görünür; yoksa satırlar tek satır
+/// sanılıyor ve yanlış satır siliniyordu (ölçüldü).
+fn document_value(v: &str) -> String {
+    let lines = v.replace("\r\n", "\n").replace('\r', "\n");
+    clip_tail(lines.trim_end_matches('\n'), MAX_DOCUMENT_CHARS).replace('\n', "⏎")
 }
 
 /// Modelin tıklayabileceği öğeler önce gelir; adsız kaplar en sona kalır.
@@ -205,7 +226,15 @@ pub fn screen_lines(result: &ScreenParseResult, limit: usize) -> String {
         let value = if e.is_password {
             String::new()
         } else {
-            clean(&clip_value(&mask_text(e.text.trim())))
+            let text = mask_text(e.text.trim());
+            if matches!(
+                e.role,
+                crate::types::ElementRole::Document | crate::types::ElementRole::Edit
+            ) {
+                clean(&document_value(&text))
+            } else {
+                clean(&clip_value(&text))
+            }
         };
         if name.is_empty() && value.is_empty() {
             continue;

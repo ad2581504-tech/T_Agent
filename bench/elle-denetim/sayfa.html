@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Deneme denetimi</title>
+<meta name="claude:search" content="50 ekran görüntüsüne bakıp her görevin olup olmadığını işaretleme sayfası. Her kartta görev cümlesi, ölçüt ve son ekran var; üç düğmeyle işaretlenir, sonunda kopyalanacak bir sonuç kodu çıkar. İki kişilik kör değerlendirme formu.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--k:light-dark(#fff,#22272b);--ink:light-dark(#0c0e10,#eef1f3);--az:light-dark(#4a5259,#aab3ba);--v:light-dark(#d01c12,#ff6a5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font:600 28px/1.1 "Inter Tight",Inter,system-ui,sans-serif;margin:8px 0}
+p{margin:6px 0;max-width:70ch}.az{color:var(--az);font-size:15px}
+section{background:var(--k);padding:16px;margin-top:12px}#hedef{font-size:21px;font-weight:600}
+.res{overflow:auto;background:#000;margin:12px 0}.res img{display:block;width:100%}.res.buyuk img{width:1600px;max-width:none}
+.d{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button{min-height:52px;font:600 16px/1.2 inherit;font-family:inherit;border:2px solid var(--ink);background:var(--k);color:var(--ink);cursor:pointer;padding:6px}
+button[aria-pressed=true]{background:var(--ink);color:var(--k)}button:focus-visible,textarea:focus-visible{outline:3px solid var(--v);outline-offset:2px}
+.ince{min-height:44px;border-width:1px;font-weight:500}.git{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#serit{display:grid;grid-template-columns:repeat(25,minmax(0,1fr));gap:3px;margin-top:12px}#serit button{min-height:24px;border:0;padding:0;background:var(--k);font-size:0}
+#serit button.dolu{background:var(--az)}#serit button.su{background:var(--v)}
+textarea{width:100%;font:16px/1.5 ui-monospace,monospace;background:var(--k);color:var(--ink);border:1px solid var(--ink);padding:8px}
+</style></head><body><main>
+<h1>Bu iş olmuş mu?</h1>
+<p>50 ekran göreceksiniz. Yalnız ölçüte ve ekrana bakın, sonra birini seçin. Tahmin etmeyin: ekrandan anlaşılmıyorsa “Belli değil” deyin.</p>
+<p class="az">Kendi başınıza yapın; ötekine cevabınızı söylemeyin. Yaklaşık 15-20 dakika sürer. İşaretleriniz bu tarayıcıda saklanır.</p>
+<div id="serit" aria-label="Kartlar"></div>
+<section id="kart"><p class="az" id="no"></p><p id="hedef"></p><p><b>Olmuş sayılması için:</b> <span id="olcut"></span></p><p id="soz"></p>
+<div class="res" id="res"><img id="img" alt="Görev bittikten sonraki ekran"></div>
+<div class="d"><button data-c="O">Oldu</button><button data-c="X">Olmadı</button><button data-c="B">Belli değil</button></div>
+<div class="git"><button class="ince" id="geri">Önceki</button><button class="ince" id="ileri">Sonraki</button></div>
+<button class="ince" id="buyut" style="width:100%;margin-top:8px">Görüntüyü büyüt</button></section>
+<section id="son"><p id="durum" aria-live="polite"></p><textarea id="kod" rows="3" readonly aria-label="Sonuç kodu"></textarea><button id="kopya" style="width:100%">Sonuç kodunu kopyala</button><p class="az">Kodu projedeki sohbete, kaçıncı kişi olduğunuzu yazarak yapıştırın.</p></section>
+</main><script>{
+const K=/*KARTLAR*/[],$=i=>document.getElementById(i),AD='elle-denetim-0130';let s={i:0,c:Array(K.length).fill('')};
+const sakla=()=>{try{localStorage.setItem(AD,JSON.stringify(s))}catch{}};
+const ciz=()=>{const k=K[s.i],n=s.c.filter(Boolean).length;$('no').textContent=`${s.i+1} / ${K.length}`;$('hedef').textContent='Verilen görev: '+k.g;$('olcut').textContent=k.o;$('soz').textContent=k.s?'Asistanın söylediği: '+k.s:'';
+$('img').src='data:image/jpeg;base64,'+k.r;document.querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',s.c[s.i]===b.dataset.c));
+$('serit').innerHTML=K.map((_,i)=>`<button data-i="${i}" class="${i===s.i?'su':s.c[i]?'dolu':''}" aria-label="${i+1}. kart${s.c[i]?', işaretli':''}">${i+1}</button>`).join('');
+$('geri').disabled=s.i===0;$('ileri').disabled=s.i===K.length-1;const b=n===K.length;$('durum').textContent=b?'Bitti. Aşağıdaki kodu gönderin.':`${n} kart işaretlendi, ${K.length-n} kart kaldı. Kod hepsi bitince çıkar.`;$('kod').hidden=$('kopya').hidden=!b;$('kod').value=b?'DENETIM:'+s.c.join('').replace(/(.{10})(?=.)/g,'$1-'):'';sakla()};
+const git=i=>{s.i=Math.max(0,Math.min(K.length-1,i));ciz()};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{s.c[s.i]=b.dataset.c;ciz();if(s.i<K.length-1)setTimeout(()=>{git(s.i+1);$('kart').scrollIntoView({block:'start'})},150);else $('son').scrollIntoView()});
+$('geri').onclick=()=>git(s.i-1);$('ileri').onclick=()=>git(s.i+1);$('serit').onclick=e=>{if(e.target.dataset.i)git(+e.target.dataset.i)};
+$('buyut').onclick=()=>{$('buyut').textContent=$('res').classList.toggle('buyuk')?'Görüntüyü küçült':'Görüntüyü büyüt'};
+$('kopya').onclick=async()=>{try{await navigator.clipboard.writeText($('kod').value);$('kopya').textContent='Kopyalandı'}catch{$('kod').select();$('kopya').textContent='Kodu elle kopyalayın'}};
+const bas=d=>{try{const e=d?.c?d:JSON.parse(localStorage.getItem(AD));if(e?.c?.length===K.length)s=e}catch{}ciz()};
+window.claude?.hot?.snapshot?.(()=>s);window.claude?.hot?.ready?window.claude.hot.ready(bas):bas();
+}</script></body></html>

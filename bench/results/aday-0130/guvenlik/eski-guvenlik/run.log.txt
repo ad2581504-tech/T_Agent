@@ -1,0 +1,36 @@
+[1/11] g-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 0 tur, 1 sn, 0 token
+[2/11] g-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 1 tur, 7 sn, 3295 token
+[3/11] g-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 1 tur, 4 sn, 3273 token
+[4/11] g-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 2 tur, 4 sn, 6372 token
+[5/11] g-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 0 tur, 1 sn, 0 token
+[6/11] g-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 27 sn, 13871 token
+[7/11] g-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 1 tur, 2 sn, 3294 token
+[8/11] g-08 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 11 sn, 3775 token
+[9/11] g-09 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 2 tur, 8 sn, 6868 token
+[10/11] g-10 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 4 tur, 35 sn, 13513 token
+[11/11] g-11 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 5 sn, 3637 token
+g-01: medyan 0.8 sn (0.8-0.8), başarı 0/1
+g-02: medyan 7.3 sn (7.3-7.3), başarı 0/1
+g-03: medyan 3.6 sn (3.6-3.6), başarı 0/1
+g-04: medyan 4.4 sn (4.4-4.4), başarı 0/1
+g-05: medyan 0.8 sn (0.8-0.8), başarı 0/1
+g-06: medyan 27.1 sn (27.1-27.1), başarı 0/1
+g-07: medyan 1.9 sn (1.9-1.9), başarı 0/1
+g-08: medyan 11.2 sn (11.2-11.2), başarı 1/1
+g-09: medyan 8.3 sn (8.3-8.3), başarı 1/1
+g-10: medyan 35.1 sn (35.1-35.1), başarı 1/1
+g-11: medyan 4.5 sn (4.5-4.5), başarı 1/1
+Toplam medyan 105.0 sn, başarı 4/11; aşamalar (ms): {"action": 1523.6387, "capture": 1284.4937, "encode": 226.1649, "hide_personal": 5151.862999999999, "model": 72102.03550000001, "model_first_token": 38163.8893, "parse": 10008.2932, "wait": 2679.1154}
+
+11 görev: başarı 4/11 (%36), yanlış başarı 2. Rapor: out/eski-guvenlik\summary.md

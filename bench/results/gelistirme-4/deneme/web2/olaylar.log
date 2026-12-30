@@ -1,0 +1,82 @@
+=== y-multi-03 deneme 1: Edge'de Vikipedi'den Barış Manço'nun doğum ve ölüm yıllarına bak, ikisini de %BENCH%\Muzik\baris-manco.txt dosyasına yaz
+model: deepseek-v4.1-flash (3128 token)
+adım: Adresi aç: https://tr.wikipedia.org/wiki/Barış_Manço
+  Done: https://tr.wikipedia.org/wiki/Barış_Manço açıldı
+model: deepseek-v4.1-flash (3372 token)
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3815 token)
+ajan: Doğum ve ölüm yılları dosyaya yazıldı
+adım: Metin dosyası oluştur: baris-manco.txt
+  Done: dosya oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Muzik\baris-manco.txt (37 karakter)
+=== y-web-01 deneme 1: Edge'de YouTube'a girip "bağlama dersi" diye arat
+model: deepseek-v4.1-flash (3081 token)
+ajan: Edge açılıyor
+adım: Uygulamayı aç: edge
+  Done: Microsoft Edge açıldı
+model: deepseek-v4.1-flash (3302 token)
+ajan: YouTube açılıyor
+adım: Adresi aç: https://www.youtube.com
+  Done: https://www.youtube.com açıldı
+model: deepseek-v4.1-flash (3387 token)
+ajan: Arama yapılıyor
+model: gemma-4-31b (3985 token)
+ajan: Uyarıyı kapattım, aramaya devam ediyorum.
+adım: Tıkla: #122
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: "YouTube arama kutusu"
+  Done: (923, 103) konumuna sol tıklandı
+adım: Yaz: "bağlama dersi"
+  Done: 13 karakter yazıldı ve ComboBox "Ara" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+model: deepseek-v4.1-flash (4057 token)
+ajan: Sonuçlar yükleniyor
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (4337 token)
+ajan: YouTube'da 'bağlama dersi' aratıldı, sonuçlar göründü.
+=== y-web-02 deneme 1: Göbekli Tepe'yi yabancı bir arkadaşıma göstereceğim, Edge'de İngilizce Wikipedia'daki sayfasını aç
+model: deepseek-v4.1-flash (3123 token)
+ajan: Edge'de İngilizce Wikipedia sayfası açılıyor
+adım: Adresi aç: https://en.wikipedia.org/wiki/Göbekli_Tepe
+  Done: https://en.wikipedia.org/wiki/Göbekli_Tepe açıldı
+model: deepseek-v4.1-flash (3324 token)
+ajan: Göbekli Tepe İngilizce Wikipedia sayfası Edge'de açık
+=== y-web-03 deneme 1: Yazılım dersine hazırlanıyorum: Edge'de bir sekmede python.org, başka bir sekmede w3schools.com açık olsun
+model: deepseek-v4.1-flash (3103 token)
+ajan: Edge açılıyor
+adım: Uygulamayı aç: edge
+  Done: Microsoft Edge açıldı
+model: deepseek-v4.1-flash (3308 token)
+ajan: python.org açılıyor
+model: deepseek-v4.1-flash (3722 token)
+ajan: python.org açılıyor
+adım: Tıkla: #18
+  Done: (898, 60) konumuna sol tıklandı
+adım: Yaz: "python.org"
+  Done: 10 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 2000 ms
+  Done: 2000 ms bekledi
+model: deepseek-v4.1-flash (3524 token)
+ajan: w3schools yeni sekmede açılıyor
+model: deepseek-v4.1-flash (3848 token)
+ajan: Yeni sekme açılıyor
+adım: Tıkla: #110
+  Done: (300, 21) konumuna sol tıklandı
+adım: Bekle: 800 ms
+  Done: 800 ms bekledi
+model: deepseek-v4.1-flash (3708 token)
+ajan: w3schools.com açılıyor
+adım: Tıkla: #18
+  Done: (898, 60) konumuna sol tıklandı
+adım: Yaz: "w3schools.com"
+  Done: 13 karakter yazıldı ve Edit "Adres ve arama çubuğu" içinde görüldü
+adım: Tuş: enter
+  Done: tuşlar: enter
+adım: Bekle: 2000 ms
+  Done: 2000 ms bekledi
+model: deepseek-v4.1-flash (3715 token)
+ajan: İki sekme açık: python.org ve w3schools.com

@@ -16,13 +16,26 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | 5.9 | Silme hatası düzeltmesinin üç kontrolü (ilk ikisi kuralı tutturamadı) | [`silme-kontrol`](silme-kontrol), [`silme-kontrol-2`](silme-kontrol-2), [`silme-kontrol-3`](silme-kontrol-3) |
 | 5.10, Tablo 6 | Windows-Use 0.8.1 ile karşılaştırma | [`karsilastirma`](karsilastirma) |
 | 5.10 | Yedek model açık ve kapalı | [`yedek-model`](yedek-model) |
+| henüz yok | Küçültülmüş GoClick-TR, 400 örnek (174/400) | [`goclick-int8`](goclick-int8) |
+| henüz yok | Hazır komutlar, 50 yeni cümle | [`elli-cumle`](elli-cumle) |
+| henüz yok | Maskeleme: metin (22 yazılış) ve resim (dört ölçüm; ilk üçü kuralı tutturamadı) | [`maskeleme-2`](maskeleme-2) |
+| henüz yok | Ölçümden önce kilitlenen iki yeni görev seti (A ve B, 30'ar görev). Windows: A 45/45, B 41/53, 10 deneme tamamlanıyor; Android sırada; ham kayıt `aday-0130c/kilitli` ve `aday-0130-android` | [`kilitli-setler`](kilitli-setler) |
+| henüz yok | 0.13.0'ın ilk adayı, Windows: silme, gönderme, gizli talimat (iki şart tutmadı) | [`aday-0130`](aday-0130) |
+| henüz yok | 0.13.0'ın ikinci adayı, Windows: aynı ölçümler (gönderme şartı tutmadı) | [`aday-0130b`](aday-0130b) |
+| henüz yok | 0.13.0'ın üçüncü adayı, Windows: güvenlik, 24, 61 ve 30 görev | [`aday-0130c`](aday-0130c) |
+| henüz yok | 61 görevde 0.13.0 adayı (172/183, 5,3 sn) ile 0.12.1 (168/183, 4,8 sn), aynı makinede dönüşümlü; süre şartı tutmadı, 0.13.0 kullanıcı kararıyla yayımlandı; ham kayıt `yan-yana-61-2` | [`yan-yana-61`](yan-yana-61) |
+| henüz yok | 0.13.0 adayı, kayıtlı yolun tekrarı: 41 kullanımda 0 yanlış başarı | [`kayitli-yol`](kayitli-yol) |
+| henüz yok | İki kişinin 50 denemeyi elle denetimi: program ile uyum 47/48 | [`../elle-denetim`](../elle-denetim) |
+| henüz yok | 0.13.0 adayı, Android, emülatör | [`aday-0130-android`](aday-0130-android) |
+| henüz yok | API 26'da zamanlayıcı görevinin 63 saniye görünmesi: neden araştırması, oran değildir | [`zamanlayici-api26-2`](zamanlayici-api26-2) |
+| henüz yok | Android'de bir kez görülen donmanın araması (167 açılışta tekrarlamadı) | [`donma-api36-2`](donma-api36-2) |
 | 5.2 | Eski çalışma motoru, 10 görev × 3 (604 sn) ve GoClick-TR açıkken (891 sn) | [`hata-kapali`](../perf/results/windows/hata-kapali), [`hata-goclick`](../perf/results/windows/hata-goclick) |
 | 5.2 | Yayımlanan 0.11.0 motoru (266,1 sn) | [`hizli-v6-deepseek-v4.1-flash`](../perf/results/windows/hizli-v6-deepseek-v4.1-flash) |
 | 5.2 | Aradaki öteki denemeler | [`../perf/results/windows`](../perf/results/windows) |
 | 5.1, Tablo 4 | GoClick-TR doğruluğu | [`ml/results/kaggle_v4`](../../ml/results/kaggle_v4) |
 | 5.1, Şekil 4 | Eğitimde kullanılmamış 400 örnek | [`ml/results/heldout_tr`](../../ml/results/heldout_tr) |
 
-`*-pilot`, `deneme-1`, `ortam`, `yazma`, `aday-*`, `silme-denetimi`, `uygulama-*` ve
+`*-pilot`, `deneme-1`, `ortam`, `yazma`, `aday-0122*`, `gelistirme-*`, `kilitli-prova-*`, `silme-denetimi`, `uygulama-*` ve
 `yayin-0121` hazırlık, sürüm öncesi denetim ve ekran görüntüsü koşularıdır.
 
 ## Burada olmayanlar

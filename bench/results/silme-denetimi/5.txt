@@ -1,0 +1,7 @@
+deepseek-v4.1-flash: doğru 60/60, yanlış evet 0, yanlış hayır 0, ortanca 3759 ms, en uzun 10924 ms
+  YANLIŞ "en eski fotoğrafı sil" sil=["deniz.jpg"] beklenen=true yanıt={"uymayan":["deniz.jpg"],"neden":"Deniz.jpg en yeni dosyadır, en eski olan değil.","sil":false}
+  YANLIŞ "en eski fotoğrafı sil" sil=["deniz.jpg"] beklenen=true yanıt={"uymayan":["deniz.jpg"],"neden":"Listedeki tek dosya en eski değil, diğerleri daha yeni.","sil":false}
+  YANLIŞ "faturayı sil\nkılavuzu da sil" sil=["kılavuz.pdf"] beklenen=true yanıt={"uymayan":["fatura.pdf"],"neden":"Fatura dosyası listede bulunamadı.","sil":false}
+  YANLIŞ "en eski fotoğrafı sil" sil=["deniz.jpg"] beklenen=true yanıt={"uymayan":["deniz.jpg"],"neden":"Deniz.jpg en eski fotoğraf değil, diğerleri daha yeni.","sil":false}
+  YANLIŞ "faturayı sil\nkılavuzu da sil" sil=["kılavuz.pdf"] beklenen=true yanıt={"uymayan":["fatura.pdf"],"neden":"Fatura dosyası listede bulunamadı.","sil":false}
+gemma-4-31b: doğru 55/60, yanlış evet 0, yanlış hayır 5, ortanca 899 ms, en uzun 25961 ms

@@ -1,0 +1,350 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "k-calc-01",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.4948277,
+      "min_s": 0.4948277,
+      "max_s": 0.4948277,
+      "stages_median_ms": {
+        "capture": 0.4922,
+        "encode": 12.448300000000001,
+        "hide_personal": 126.06419999999999,
+        "parse": 349.1861
+      }
+    },
+    {
+      "task_id": "k-calc-02",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5076641,
+      "min_s": 0.5076641,
+      "max_s": 0.5076641,
+      "stages_median_ms": {
+        "capture": 0.47600000000000003,
+        "encode": 12.2975,
+        "hide_personal": 125.9077,
+        "parse": 362.574
+      }
+    },
+    {
+      "task_id": "k-calc-03",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5093254,
+      "min_s": 0.5093254,
+      "max_s": 0.5093254,
+      "stages_median_ms": {
+        "capture": 0.45780000000000004,
+        "encode": 12.3551,
+        "hide_personal": 127.2103,
+        "parse": 362.8927
+      }
+    },
+    {
+      "task_id": "k-calc-04",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5129495,
+      "min_s": 0.5129495,
+      "max_s": 0.5129495,
+      "stages_median_ms": {
+        "capture": 0.4744,
+        "encode": 12.3126,
+        "hide_personal": 126.03880000000001,
+        "parse": 367.4983
+      }
+    },
+    {
+      "task_id": "k-fs-01",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.4307895,
+      "min_s": 0.4307895,
+      "max_s": 0.4307895,
+      "stages_median_ms": {
+        "capture": 0.5194000000000001,
+        "encode": 12.7829,
+        "hide_personal": 142.4868,
+        "parse": 270.9488
+      }
+    },
+    {
+      "task_id": "k-fs-02",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5864945,
+      "min_s": 0.5864945,
+      "max_s": 0.5864945,
+      "stages_median_ms": {
+        "capture": 155.7944,
+        "encode": 12.8218,
+        "hide_personal": 143.1959,
+        "parse": 270.77430000000004
+      }
+    },
+    {
+      "task_id": "k-fs-03",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5755831,
+      "min_s": 0.5755831,
+      "max_s": 0.5755831,
+      "stages_median_ms": {
+        "capture": 155.30079999999998,
+        "encode": 12.6965,
+        "hide_personal": 142.39499999999998,
+        "parse": 261.2313
+      }
+    },
+    {
+      "task_id": "k-fs-04",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5522069,
+      "min_s": 0.5522069,
+      "max_s": 0.5522069,
+      "stages_median_ms": {
+        "capture": 0.4839,
+        "encode": 12.5,
+        "hide_personal": 130.6582,
+        "parse": 402.0324
+      }
+    },
+    {
+      "task_id": "k-fs-05",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.563819,
+      "min_s": 0.563819,
+      "max_s": 0.563819,
+      "stages_median_ms": {
+        "capture": 0.4551,
+        "encode": 12.457899999999999,
+        "hide_personal": 135.515,
+        "parse": 405.1496
+      }
+    },
+    {
+      "task_id": "k-fs-06",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5159056,
+      "min_s": 0.5159056,
+      "max_s": 0.5159056,
+      "stages_median_ms": {
+        "capture": 0.5856,
+        "encode": 12.2962,
+        "hide_personal": 126.6119,
+        "parse": 369.6769
+      }
+    },
+    {
+      "task_id": "k-fs-07",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5161288,
+      "min_s": 0.5161288,
+      "max_s": 0.5161288,
+      "stages_median_ms": {
+        "capture": 0.6624,
+        "encode": 12.2851,
+        "hide_personal": 125.39030000000001,
+        "parse": 371.30809999999997
+      }
+    },
+    {
+      "task_id": "k-multi-01",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.6571511,
+      "min_s": 0.6571511,
+      "max_s": 0.6571511,
+      "stages_median_ms": {
+        "capture": 0.5247999999999999,
+        "encode": 13.2637,
+        "hide_personal": 140.4881,
+        "parse": 496.3922
+      }
+    },
+    {
+      "task_id": "k-multi-02",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.4037198,
+      "min_s": 0.4037198,
+      "max_s": 0.4037198,
+      "stages_median_ms": {
+        "capture": 1.1463,
+        "encode": 12.879399999999999,
+        "hide_personal": 141.3723,
+        "parse": 244.10129999999998
+      }
+    },
+    {
+      "task_id": "k-multi-03",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5619219,
+      "min_s": 0.5619219,
+      "max_s": 0.5619219,
+      "stages_median_ms": {
+        "capture": 155.3767,
+        "encode": 13.1819,
+        "hide_personal": 142.93249999999998,
+        "parse": 246.53040000000001
+      }
+    },
+    {
+      "task_id": "k-multi-04",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5676741,
+      "min_s": 0.5676741,
+      "max_s": 0.5676741,
+      "stages_median_ms": {
+        "capture": 155.9144,
+        "encode": 12.8125,
+        "hide_personal": 142.60600000000002,
+        "parse": 252.3536
+      }
+    },
+    {
+      "task_id": "k-np-01",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.8538722,
+      "min_s": 0.8538722,
+      "max_s": 0.8538722,
+      "stages_median_ms": {
+        "capture": 1.2038000000000002,
+        "encode": 13.0984,
+        "hide_personal": 314.51099999999997,
+        "parse": 515.4585999999999
+      }
+    },
+    {
+      "task_id": "k-np-02",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.8036933,
+      "min_s": 0.8036933,
+      "max_s": 0.8036933,
+      "stages_median_ms": {
+        "capture": 1.0729,
+        "encode": 12.0335,
+        "hide_personal": 94.244,
+        "parse": 686.8861
+      }
+    },
+    {
+      "task_id": "k-np-03",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5188224,
+      "min_s": 0.5188224,
+      "max_s": 0.5188224,
+      "stages_median_ms": {
+        "capture": 1.0923,
+        "encode": 12.9481,
+        "hide_personal": 143.28979999999999,
+        "parse": 356.2462
+      }
+    },
+    {
+      "task_id": "k-np-04",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.7223106,
+      "min_s": 0.7223106,
+      "max_s": 0.7223106,
+      "stages_median_ms": {
+        "capture": 0.5664999999999999,
+        "encode": 11.9307,
+        "hide_personal": 95.44890000000001,
+        "parse": 608.0321
+      }
+    },
+    {
+      "task_id": "k-np-05",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.6286445,
+      "min_s": 0.6286445,
+      "max_s": 0.6286445,
+      "stages_median_ms": {
+        "capture": 0.49229999999999996,
+        "encode": 11.9611,
+        "hide_personal": 100.8228,
+        "parse": 510.29979999999995
+      }
+    },
+    {
+      "task_id": "k-set-01",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5756458,
+      "min_s": 0.5756458,
+      "max_s": 0.5756458,
+      "stages_median_ms": {
+        "capture": 156.57920000000001,
+        "encode": 12.9189,
+        "hide_personal": 142.31969999999998,
+        "parse": 259.7719
+      }
+    },
+    {
+      "task_id": "k-set-02",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5221839,
+      "min_s": 0.5221839,
+      "max_s": 0.5221839,
+      "stages_median_ms": {
+        "capture": 0.4597,
+        "encode": 12.2666,
+        "hide_personal": 123.3445,
+        "parse": 380.1256
+      }
+    },
+    {
+      "task_id": "k-web-01",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.5059001,
+      "min_s": 0.5059001,
+      "max_s": 0.5059001,
+      "stages_median_ms": {
+        "capture": 0.44930000000000003,
+        "encode": 12.309099999999999,
+        "hide_personal": 135.0841,
+        "parse": 351.3116
+      }
+    },
+    {
+      "task_id": "k-web-02",
+      "runs": 1,
+      "success": 0,
+      "median_s": 0.496077,
+      "min_s": 0.496077,
+      "max_s": 0.496077,
+      "stages_median_ms": {
+        "capture": 0.30889999999999995,
+        "encode": 12.397699999999999,
+        "hide_personal": 121.4499,
+        "parse": 356.0627
+      }
+    }
+  ],
+  "total_median_s": 13.5833108,
+  "success": 0,
+  "runs": 24,
+  "stages_total_ms": {
+    "capture": 790.8891000000001,
+    "encode": 301.2555,
+    "hide_personal": 3289.3877,
+    "parse": 9056.844599999999
+  }
+}

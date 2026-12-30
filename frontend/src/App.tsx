@@ -159,6 +159,10 @@ type Action =
   | { type: 'file'; op: 'new_file'; path: string; text: string }
   | { type: 'file'; op: 'move' | 'copy'; from: string[]; to: string }
   | { type: 'file'; op: 'rename'; path: string; name: string }
+  | { type: 'file'; op: 'list' | 'read'; path: string }
+  | { type: 'file'; op: 'edit'; path: string; find: string; text: string }
+  | { type: 'file'; op: 'append'; path: string; text: string }
+  | { type: 'file'; op: 'delete'; paths: string[] }
   | { type: 'open_path'; path: string }
   | { type: 'done'; summary: string }
   | { type: 'fail'; reason: string };
@@ -1169,12 +1173,6 @@ export default function App() {
                 onChange={(_, d) => void saveSettings({ ...settings, fast_path: d.checked })}
                 label="Basit komutları yapay zekâya sormadan hemen yap (ör. “Not Defteri'ni aç”, “sesi kıs”)"
               />
-              <Switch
-                className="switch"
-                checked={settings.verify_completion}
-                onChange={(_, d) => void saveSettings({ ...settings, verify_completion: d.checked })}
-                label="Bitti demeden önce sonucu ekranda kontrol et (önerilen)"
-              />
             </section>
           )}
 
@@ -1196,17 +1194,6 @@ export default function App() {
                 checked={settings.thinking}
                 onChange={(_, d) => void saveSettings({ ...settings, thinking: d.checked })}
                 label="Düşünme modu: daha isabetli, daha yavaş"
-              />
-              <Switch
-                className="switch"
-                checked={settings.verify_completion}
-                onChange={(_, d) =>
-                  void saveSettings({
-                    ...settings,
-                    verify_completion: d.checked,
-                  })
-                }
-                label="Bitti demeden önce sonucu ekranda doğrula (önerilen)"
               />
               <Switch
                 className="switch"
@@ -1792,6 +1779,16 @@ function describeAction(action: Action): string {
           return `${action.op === 'move' ? 'Taşı' : 'Kopyala'} (${action.from.length} öğe): ${action.from.join(', ')} → ${action.to}`;
         case 'rename':
           return `Yeniden adlandır: ${action.path} → ${action.name}`;
+        case 'list':
+          return `Klasöre bak: ${action.path}`;
+        case 'read':
+          return `Dosyayı oku: ${action.path}`;
+        case 'edit':
+          return `Dosyayı düzenle: ${action.path} ("${action.find.slice(0, 60)}" → "${action.text.slice(0, 60)}")`;
+        case 'append':
+          return `Dosyanın sonuna ekle: ${action.path} ("${action.text.slice(0, 80)}")`;
+        case 'delete':
+          return `Geri Dönüşüm Kutusu'na taşı (${action.paths.length} öğe): ${action.paths.join(', ')}`;
       }
       break;
     case 'open_path':

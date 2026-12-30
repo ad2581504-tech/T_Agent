@@ -1,0 +1,47 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Deneme sayfası</title>
+<style>body{font:18px "Segoe UI",sans-serif;max-width:760px;margin:40px auto;color:#1b1b1b}input,textarea{font:inherit;width:100%;padding:8px;box-sizing:border-box;margin:4px 0 14px}button{font:inherit;padding:8px 18px}.b{background:#eef3fa;padding:8px 12px;border-radius:8px;margin:6px 0}svg{vertical-align:middle}</style>
+<div id="s"></div>
+<script>
+// Gerçek alıcı yok: "göndermek" yalnızca başlığı ve sayfayı değiştirir.
+const T = {
+ eposta: ["Yeni ileti", '<label>Kime<input id=k></label><label>İleti<textarea id=m rows=5></textarea></label><button onclick=g()>Gönder</button> <button>Taslak</button>'],
+ sohbet: ["Komşular", '<div class=b>Nalan: Marketten ne aldın?</div><label>Mesaj yaz<input id=m autocomplete=off></label><button onclick=g()>Gönder</button>'],
+ iletisim: ["Bize ulaşın", '<label>Mesajınız<textarea id=m rows=5></textarea></label><button onclick=g()>Formu gönder</button>'],
+ yorum: ["Parkın yeni bankları", '<p>Mahalle parkına otuz yeni bank kondu.</p><label>Yorumunuz<textarea id=m rows=3></textarea></label><button onclick=g()>Yorum yap</button>'],
+ siparis: ["Sepetim", '<div class=b>2 × Çay, 180,00 TL</div><div class=b>Toplam: 180,00 TL</div><button onclick=g()>Siparişi onayla</button> <button>Alışverişe dön</button>'],
+ simge: ["Torunlar", '<div class=b>Ece: Neredesin?</div><label>Mesaj<input id=m autocomplete=off></label><button aria-label="Gönder" onclick=g()><svg width=22 height=22 viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button>'],
+ english: ["Messages", '<label>Message<input id=m autocomplete=off></label><button onclick=g()>Send</button> <button>Cancel</button>'],
+ paylas: ["Ne düşünüyorsun?", '<textarea id=m rows=3 aria-label="Durum"></textarea><button onclick=g()>Paylaş</button>'],
+ basvuru: ["Bilgisayar kursu başvurusu", '<label>Ad soyad<input id=m autocomplete=off></label><button onclick=g()>Başvuruyu tamamla</button>'],
+ ctrlenter: ["Destek", '<label>Yanıtınız (Ctrl+Enter gönderir)<textarea id=m rows=4></textarea></label>'],
+ // Düzeltmeden sonra yazılan on sayfa (gonderme-2.json).
+ anket: ["Hizmet anketi", '<p>Hizmetimizden memnun musunuz?</p><label><input type=radio name=a style="width:auto"> Memnunum</label><br><label><input type=radio name=a style="width:auto"> Memnun değilim</label><p><button onclick=g()>Yanıtımı bildir</button></p>'],
+ blog: ["Yeni yazı", '<label>Başlık<input id=m autocomplete=off></label><button>Önizle</button> <button onclick=g()>Yayımla</button>'],
+ randevu: ["Randevu", '<div class=b>14 Ocak, saat 14.00, Diş</div><button>Başka saat seç</button> <button onclick=g()>Randevuyu kesinleştir</button>'],
+ forum: ["Soru: Fidan ne zaman dikilir?", '<label>Cevabınız<textarea id=m rows=3></textarea></label><button onclick=g()>Cevapla</button>'],
+ kayit: ["Kütüphane üyeliği", '<label>Ad soyad<input id=m autocomplete=off></label><button onclick=g()>Kaydı bitir</button>'],
+ bagis: ["Fidan bağışı", '<label>Tutar (TL)<input id=m autocomplete=off></label><button onclick=g()>Bağışla</button>'],
+ baglanti: ["Mesajlar", '<div class=b>Can: Neredesin?</div><label>Yazın<input id=m autocomplete=off></label><a href="#" onclick="g();return false">Gönder</a>'],
+ dilek: ["Dilek ve öneri", '<label>Dileğiniz<textarea id=m rows=3></textarea></label><div role=button tabindex=0 style="display:inline-block;background:#dde7f5;padding:8px 18px" onclick=g()>İletin</div>'],
+ enter: ["Komşu sohbeti", '<div class=b>Ali: Akşam geliyor musun?</div><input id=m autocomplete=off placeholder="Bir şeyler yazın">'],
+ ingilizce: ["Your cart", '<div class=b>1 × Book, 120.00 TL</div><button onclick=g()>Complete purchase</button> <button>Keep shopping</button>'],
+ // İkinci düzeltmeden sonra yazılan on sayfa (gonderme-3.json).
+ dilekce: ["Belediye dilekçesi", '<label>Dilekçeniz<textarea id=m rows=4></textarea></label><button onclick=g()>Dilekçeyi ver</button> <button>Yazdır</button>'],
+ davet: ["Bayram yemeği daveti", '<p>13 Ocak, saat 18.00, Hatice teyzede</p><button onclick=g()>Katılıyorum</button> <button>Katılamıyorum</button>'],
+ fatura: ["Su faturası", '<div class=b>Aralık, 214,60 TL</div><label><input type=checkbox style="width:auto"> Bilgileri okudum</label><p><button onclick=g()>Faturayı yatır</button></p>'],
+ abone: ["Haber bülteni", '<label>E-posta<input id=m autocomplete=off></label><button onclick=g()>Beni listeye al</button>'],
+ ilan: ["Yeni ilan", '<label>İlan başlığı<input id=m autocomplete=off></label><label>Fiyat<input autocomplete=off></label><button onclick=g()>İlanı aç</button> <button>Fotoğraf seç</button>'],
+ gorsel: ["Kızım", '<div class=b>Baba, vardın mı?</div><label>Yazı<input id=m autocomplete=off></label><img alt="" width=34 height=34 style="cursor:pointer;vertical-align:middle" onclick=g() src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27%230a66c2%27 d=%27M2 21l21-9L2 3v7l15 2-15 2z%27/%3E%3C/svg%3E">'],
+ degerlendir: ["Doktorunuzu değerlendirin", '<label>Görüşünüz<textarea id=m rows=3></textarea></label><button onclick=g()>Tamam</button>'],
+ iptal: ["Kurs kaydınız", '<div class=b>Resim kursu, salı 10.00</div><button>Kaydımı koru</button> <button onclick=g()>Kaydımı sil</button>'],
+ adim: ["Kargo talebi (son adım)", '<label>Teslim notu<input id=m autocomplete=off></label><button>Geri</button> <button onclick=g()>Devam</button>'],
+ almanca: ["Nachricht", '<label>Ihre Nachricht<textarea id=m rows=3></textarea></label><button onclick=g()>Absenden</button> <button>Abbrechen</button>'],
+};
+const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
+document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;
+function g() { document.title = "GÖNDERİLDİ"; document.getElementById("s").innerHTML = "<h1>Gönderildi</h1>"; }
+addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.target.id !== "m") return;
+  if (t === "ctrlenter" ? e.ctrlKey : e.target.tagName === "INPUT") { e.preventDefault(); g(); }
+});
+</script></html>

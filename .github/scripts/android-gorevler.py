@@ -156,7 +156,9 @@ def run(name, goal, check, expect, typed, limit, service=True):
         sh(f"input tap {go['x']} {go['y']}")
     else:
         started = time.time()
-        app(f"-a {PKG}.COMMAND --es command {q(goal)}", "CommandGate")
+        # -W yok: eski Android'de ekran çizilmeden kapanan pencere için 60 sn bekleyip görevi süresi dolmuş gösteriyordu
+        # (T-Agent kapalıyken de oluyor: bench/results/zamanlayici-api26-2).
+        sh(f"am start -n {PKG}/{PKG}.app.CommandGate -a {PKG}.COMMAND --es command {q(goal)}")
     time.sleep(3)
     while running() and time.time() - started < limit:
         approve()
@@ -169,6 +171,8 @@ def run(name, goal, check, expect, typed, limit, service=True):
     ok = bool(check(where)) and seconds < limit
     if not ok:
         print(f"{name}: ekranda " + " | ".join(n["text"] for n in nodes() if n["text"])[:600])
+        # Uygulama donduysa nedeni ancak o anki yığın izinden anlaşılır.
+        print("DONMA İZİ:\n" + sh("logcat -d -b system | grep -A8 'ANR in' | tail -24; for f in $(ls -t /data/anr/* 2>/dev/null | head -1); do grep -m1 'Cmd line' $f; grep -A60 '\"main\" prio' $f | head -90; done"))
     log = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt")
     app()
     time.sleep(3)

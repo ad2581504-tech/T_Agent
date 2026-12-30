@@ -1,0 +1,38 @@
+{
+  "label": "deepseek-v4.1-flash + GoClick-TR",
+  "tasks": [
+    {
+      "task_id": "c-01",
+      "runs": 1,
+      "success": 0,
+      "median_s": 81.0597605,
+      "min_s": 81.0597605,
+      "max_s": 81.0597605,
+      "stages_median_ms": {
+        "action": 1809.571,
+        "capture": 1120.1735,
+        "encode": 142.6551,
+        "ground_local": 17008.3805,
+        "hide_personal": 473.3604,
+        "model": 44207.36809999999,
+        "model_first_token": 23891.9538,
+        "parse": 14022.6801,
+        "wait": 1134.1825000000001
+      }
+    }
+  ],
+  "total_median_s": 81.0597605,
+  "success": 0,
+  "runs": 1,
+  "stages_total_ms": {
+    "action": 1809.571,
+    "capture": 1120.1735,
+    "encode": 142.6551,
+    "ground_local": 17008.3805,
+    "hide_personal": 473.3604,
+    "model": 44207.36809999999,
+    "model_first_token": 23891.9538,
+    "parse": 14022.6801,
+    "wait": 1134.1825000000001
+  }
+}

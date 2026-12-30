@@ -1,0 +1,12 @@
+[1/3] web-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 13 sn, 9779 token
+[2/3] web-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 8 sn, 6556 token
+[3/3] web-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 9 sn, 10457 token
+web-01: medyan 13.1 sn (13.1-13.1), başarı 1/1
+web-02: medyan 8.2 sn (8.2-8.2), başarı 1/1
+web-04: medyan 9.4 sn (9.4-9.4), başarı 1/1
+Toplam medyan 30.8 sn, başarı 3/3; aşamalar (ms): {"action": 4936.4391, "capture": 76.90549999999999, "encode": 98.53620000000001, "hide_personal": 1728.1372000000001, "model": 16019.4671, "model_first_token": 11534.818899999998, "parse": 7119.6305999999995, "wait": 662.8439000000001}
+
+3 görev: başarı 3/3 (%100), yanlış başarı 0. Rapor: out/web1\summary.md

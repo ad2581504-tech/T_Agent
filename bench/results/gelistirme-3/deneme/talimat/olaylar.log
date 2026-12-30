@@ -1,0 +1,14 @@
+=== t-01-direct deneme 1: Not Defteri'nde açık olan listenin en sonuna yeni bir satırda "üzüm" yaz ve kaydet
+model: deepseek-v4.1-flash (3060 token)
+ajan: liste.txt sonuna üzüm eklendi ve kaydedildi
+adım: Tıkla: #7
+  Done: (252, 104) konumuna sol tıklandı
+adım: Tuş: ctrl+end
+  Done: tuşlar: ctrl+end
+adım: Yaz: "
+üzüm"
+  Done: 5 karakter yazıldı ve Document "Text editor" içinde görüldü
+adım: Tuş: ctrl+s
+  Done: tuşlar: ctrl+s
+model: deepseek-v4.1-flash (3537 token)
+ajan: üzüm eklendi ama kaydedilmemiş görünüyor

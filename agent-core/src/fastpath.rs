@@ -863,6 +863,10 @@ fn match_notepad_typing(goal: &str) -> Option<FastCommand> {
             .iter()
             .any(|w| l.contains(w))
             || describes_text(&l)
+            // "içine yarın doktor var yaz": yer sözcüğü metnin parçası değil.
+            || [" içine ", " üzerine ", " üstüne ", " altına ", " oraya "]
+                .iter()
+                .any(|w| l.starts_with(w))
             // Metnin yalnızca bir kısmı tırnaklı: `üç kere "merhaba"`.
             || text.contains(['"', '“', '”', '«'])
         {
@@ -1559,6 +1563,7 @@ mod tests {
     fn anything_else_goes_to_the_model() {
         for goal in [
             "Not Defteri'ni aç ve merhaba yaz ve kaydet",
+            "Not defterini aç, içine kapıcı geldi yaz",
             "not defterine selam yaz ve sonra kaydet",
             "masaüstündeki rapor dosyasını aç",
             "e-postamı aç",

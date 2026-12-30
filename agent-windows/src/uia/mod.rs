@@ -5,6 +5,8 @@
 //! [`mask_text`](agent_core::redaction::mask_text) ile maskelenir; elemanlar
 //! yalnızca JSON yükü olarak planlayıcıya gider (prompt injection savunması).
 
+pub mod ocr;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
@@ -209,13 +211,12 @@ pub fn focused_info() -> Option<FocusInfo> {
     })
 }
 
-/// Klavye odağındaki öğe (risk denetimi için); ad ve değer maskelenir.
-pub fn focused_element() -> Option<ScreenElement> {
-    let el = automation()?.get_focused_element().ok()?;
+/// Risk denetimine giden öğe; ad maskelenir.
+fn described(el: &UIElement, id: &str) -> ScreenElement {
     let ct = el.get_control_type().unwrap_or(ControlType::Custom);
     let class_name = el.get_classname().unwrap_or_default();
-    Some(ScreenElement {
-        id: "odak".into(),
+    ScreenElement {
+        id: id.into(),
         bbox: BBox::new(0.0, 0.0, 0.0, 0.0),
         role: map_control_type(ct, &class_name),
         caption: mask_text(&sanitize(&el.get_name().unwrap_or_default())),
@@ -225,7 +226,57 @@ pub fn focused_element() -> Option<ScreenElement> {
         automation_id: el.get_automation_id().unwrap_or_default(),
         class_name,
         app: process_name(el.get_process_id().unwrap_or(0)),
-    })
+    }
+}
+
+/// Klavye odağındaki öğe (risk denetimi için).
+pub fn focused_element() -> Option<ScreenElement> {
+    Some(described(
+        &automation()?.get_focused_element().ok()?,
+        "odak",
+    ))
+}
+
+/// O anda noktada duran denetim: düğmenin içindeki yazı ya da simgeyse
+/// düğmenin kendisi. T-Agent'ın kendi penceresiyse `None`.
+pub fn element_at(x: f64, y: f64) -> Option<ScreenElement> {
+    const PARENTS: usize = 4;
+    let automation = automation()?;
+    let point = uiautomation::types::Point::new(x.round() as i32, y.round() as i32);
+    let el = automation.element_from_point(point).ok()?;
+    if el.get_process_id().ok()? == std::process::id() {
+        return None;
+    }
+    let first = described(&el, "nokta");
+    let inner = |r: ElementRole| {
+        matches!(
+            r,
+            ElementRole::Text | ElementRole::Image | ElementRole::Group | ElementRole::Unknown
+        )
+    };
+    let walker = automation.get_control_view_walker().ok()?;
+    let mut at = el;
+    let mut role = first.role;
+    for _ in 0..PARENTS {
+        if !inner(role) {
+            break;
+        }
+        let Ok(parent) = walker.get_parent(&at) else {
+            break;
+        };
+        at = parent;
+        role = described(&at, "nokta").role;
+    }
+    Some(
+        if matches!(
+            role,
+            ElementRole::Button | ElementRole::MenuItem | ElementRole::Hyperlink
+        ) {
+            described(&at, "nokta")
+        } else {
+            first
+        },
+    )
 }
 
 /// Yazmadan önce odağın durumu.
@@ -500,7 +551,7 @@ impl UiAParser {
         // Metin kutusu/belge içeriği: modelin ve doğrulayıcının sonucu
         // görebilmesi için (parola alanları hiç okunmaz).
         let text = if !is_password && has_readable_value(role) {
-            read_element_text(el, 2_000)
+            read_element_text(el, 4_000)
                 .map(|t| mask_text(&t))
                 .unwrap_or_default()
         } else {
@@ -617,9 +668,11 @@ pub fn window_list() -> Vec<String> {
 /// sürecin (biz) açtığı pencereyi çoğu zaman öne getirmez; o zaman yazı eski
 /// pencereye giderdi.
 pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::Input::KeyboardAndMouse::{SendInput, INPUT, INPUT_MOUSE};
     use windows::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, IsIconic, SetForegroundWindow, ShowWindowAsync, SW_RESTORE,
+        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, IsIconic,
+        SetForegroundWindow, ShowWindowAsync, SW_RESTORE,
     };
     unsafe {
         if IsIconic(hwnd).as_bool() {
@@ -633,8 +686,43 @@ pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) -> bool {
         };
         SendInput(&[nudge], std::mem::size_of::<INPUT>() as i32);
         let _ = SetForegroundWindow(hwnd);
+        if GetForegroundWindow() == hwnd {
+            return true;
+        }
+        // Ön plan kilidi reddettiyse öndeki pencerenin girdi kuyruğuna bağlanıp
+        // bir kez daha denenir.
+        let me = GetCurrentThreadId();
+        let other = GetWindowThreadProcessId(GetForegroundWindow(), None);
+        let attached = other != 0 && AttachThreadInput(me, other, true).as_bool();
+        let _ = BringWindowToTop(hwnd);
+        let _ = SetForegroundWindow(hwnd);
+        if attached {
+            let _ = AttachThreadInput(me, other, false);
+        }
         GetForegroundWindow() == hwnd
     }
+}
+
+/// Pencere simge durumuna indiyse geri açıp öne alır.
+pub fn restore_if_minimized(hwnd: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::IsIconic;
+    let hwnd = windows::Win32::Foundation::HWND(hwnd as *mut core::ffi::c_void);
+    // SAFETY: kapanmış pencere tutamacı için yalnızca `false` döner.
+    let minimized = unsafe { IsIconic(hwnd) }.as_bool();
+    if minimized {
+        bring_to_front(hwnd);
+    }
+    minimized
+}
+
+/// Masaüstünün kendisi mi (simgelerin durduğu pencere)?
+pub fn is_desktop(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    matches!(window_class(hwnd).as_str(), "Progman" | "WorkerW")
+}
+
+/// Pencerenin süreç adı; bilinmiyorsa "başka bir uygulama".
+pub fn process_of(hwnd: windows::Win32::Foundation::HWND) -> String {
+    window_process_name(hwnd.0 as isize).unwrap_or_else(|| "başka bir uygulama".into())
 }
 
 pub fn window_class(hwnd: windows::Win32::Foundation::HWND) -> String {
@@ -701,6 +789,20 @@ fn title_names(title: &str, name: &str) -> bool {
         })
 }
 
+/// Dosya Not Defteri'nin görünen sekmesinde açık mı? (Başlık: "ad.txt - Not
+/// Defteri", kaydedilmemişse başında "*".)
+pub fn open_in_notepad(path: &str) -> bool {
+    let full = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let stem = full.rsplit_once('.').map_or(full, |(s, _)| s);
+    top_windows().into_iter().any(|h| {
+        let title = window_title(h);
+        let title = title.trim_start_matches('*').trim_start();
+        let shown = title.split(" - ").next().unwrap_or(title).trim();
+        window_class(h) == "Notepad"
+            && (shown.eq_ignore_ascii_case(full) || shown.eq_ignore_ascii_case(stem))
+    })
+}
+
 /// Başlığında `name` geçen pencere öndeyse ya da öne alınabildiyse `true`.
 /// Belge `Rapor.docx`, açık duran `Rapor` klasörüyle ya da açmadan önce önde
 /// olan (`before`) "Rapor - …" penceresiyle karıştırılmaz.
@@ -729,6 +831,10 @@ fn handle_of(el: &UIElement) -> Option<isize> {
 }
 
 impl ScreenParser for UiAParser {
+    fn read_lines(&self, frame: &CapturedFrame) -> Option<Vec<Vec<(String, BBox)>>> {
+        ocr::read_lines(frame)
+    }
+
     fn parse(&self, frame: &CapturedFrame) -> Result<ScreenParseResult> {
         let automation = UIAutomation::new()
             .or_else(|_| UIAutomation::new_direct())

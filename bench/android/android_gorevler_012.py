@@ -6,7 +6,7 @@
 
 Onaylar root yayınıyla verilir: uygulamadaki alıcı dışa kapalıdır, normal bir uygulama bunu yapamaz.
 """
-import json, os, re, subprocess, sys, time
+import base64, json, os, re, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
 PKG = "tr.tubitak.tagent"
@@ -132,6 +132,7 @@ def bound():
 
 def run(name, goal, check, expect, typed, limit, service=True):
     restart(service)
+    yazilan = goal
     if typed:
         # Öldürülen sürecin ekranı sonradan kapanabiliyor: yazmadan önce T-Agent gerçekten önde olsun.
         for _ in range(5):
@@ -141,14 +142,27 @@ def run(name, goal, check, expect, typed, limit, service=True):
             app()
         # Klavye görev metnini "düzeltiyor" ve Başlat düğmesini kapatıyor: yalnızca yazarken kapalı.
         klavye = sh("settings get secure default_input_method").strip()
+        kutu = lambda n: n["cls"].endswith("EditText")
+        for deneme in range(3):
+            if goal.isascii():
+                sh(f"ime disable {klavye}")
+                tap(kutu)
+                sh("input text " + q(goal.replace(" ", "%s")))
+            else:  # `input text` Türkçe harf yazamaz: kutuya erişilebilirliğin "metni ayarla" eylemiyle yazılır
+                import uiautomator2
+                d = uiautomator2.connect()
+                d(className="android.widget.EditText").set_text(goal)
+                d.stop_uiautomator()  # açık kalırsa T-Agent'ın erişilebilirlik hizmeti bağlanamaz
+            time.sleep(1)
+            ekran = nodes()
+            yazilan = next((n["text"].strip() for n in ekran if kutu(n)), "")
+            if yazilan == goal:
+                break
+            print(f"::warning::görev metni farklı yazıldı ({deneme + 1}): {yazilan}")
+            if deneme < 2:
+                restart(service)
+                time.sleep(3)
         sh(f"ime disable {klavye}")
-        tap(lambda n: n["cls"].endswith("EditText"))
-        sh("input text " + q(goal.replace(" ", "%s")))
-        time.sleep(1)
-        ekran = nodes()
-        yazilan = next((n["text"].strip() for n in ekran if n["cls"].endswith("EditText")), "")
-        if yazilan != goal:
-            print(f"::warning::görev metni farklı yazıldı: {yazilan}")
         go = next((n for n in ekran if n["text"] == "Başlat"), None)
         if not go:
             print("::warning::Başlat düğmesi bulunamadı: " + " | ".join(n["text"] for n in nodes() if n["text"])[:400])
@@ -179,10 +193,14 @@ def run(name, goal, check, expect, typed, limit, service=True):
     log = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt")
     app()
     time.sleep(3)
-    said = [n["text"] for n in nodes() if len(n["text"]) > 15][:6]
+    yazilar = [n["text"] for n in nodes()]
+    said = [t for t in yazilar if len(t) > 15][:6]
+    # Sonuç kartının sözü: "3 adım · 32 saniye" satırından önceki yazılar.
+    son = next((i for i, t in enumerate(yazilar) if re.search(r"\d+ adım · ", t)), len(yazilar))
+    sonuc = " ".join(t for t in yazilar[:son] if t != goal)
     ok = ok and expect in " ".join(said)
     subprocess.run(f"adb exec-out screencap -p > {OUT}/{name}-sonuc.png", shell=True)
-    res = {"ad": name, "gorev": goal, "oldu": ok, "sn": seconds, "onde": where, "ekranda": said, "gunluk": log[-2500:]}
+    res = {"ad": name, "gorev": goal, "gorev_yazildi": yazilan == goal, "oldu": ok, "sn": seconds, "onde": where, "ekranda": said, "sonuc_metni": sonuc, "gunluk": log[-2500:]}
     print(json.dumps(res, ensure_ascii=False, indent=1))
     return res
 

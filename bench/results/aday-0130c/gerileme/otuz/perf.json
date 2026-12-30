@@ -1,0 +1,547 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "y-calc-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 32.7621989,
+      "min_s": 17.3489887,
+      "max_s": 70.3319136,
+      "stages_median_ms": {
+        "action": 1838.4163999999998,
+        "capture": 201.6907,
+        "encode": 43.679500000000004,
+        "hide_personal": 676.3988,
+        "model": 22895.166400000002,
+        "model_first_token": 11731.1438,
+        "parse": 5710.058599999999,
+        "wait": 1012.7182
+      }
+    },
+    {
+      "task_id": "y-calc-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 22.8545939,
+      "min_s": 22.526103,
+      "max_s": 28.0849754,
+      "stages_median_ms": {
+        "action": 1964.0162,
+        "capture": 268.3021,
+        "encode": 62.9487,
+        "hide_personal": 877.6464,
+        "model": 14195.196799999998,
+        "model_first_token": 8266.125199999999,
+        "parse": 4150.9861,
+        "wait": 923.5362
+      }
+    },
+    {
+      "task_id": "y-calc-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 35.6461654,
+      "min_s": 15.8538816,
+      "max_s": 52.24003,
+      "stages_median_ms": {
+        "action": 1548.2875999999999,
+        "capture": 174.11900000000003,
+        "encode": 43.4813,
+        "hide_personal": 666.7306,
+        "model": 29431.1434,
+        "model_first_token": 13651.8545,
+        "parse": 3230.0474999999997,
+        "wait": 597.8708
+      }
+    },
+    {
+      "task_id": "y-calc-04",
+      "runs": 3,
+      "success": 2,
+      "median_s": 54.8458513,
+      "min_s": 36.0195608,
+      "max_s": 102.5673366,
+      "stages_median_ms": {
+        "action": 2798.2456,
+        "capture": 160.0346,
+        "encode": 43.3507,
+        "hide_personal": 662.6166000000001,
+        "model": 38254.78680000001,
+        "model_first_token": 22586.699,
+        "parse": 9208.314999999999,
+        "wait": 1954.7975000000004
+      }
+    },
+    {
+      "task_id": "y-fs-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 28.1244374,
+      "min_s": 8.5170852,
+      "max_s": 34.3560873,
+      "stages_median_ms": {
+        "action": 689.9975,
+        "capture": 163.0854,
+        "encode": 44.009,
+        "hide_personal": 648.9005999999999,
+        "model": 22016.7109,
+        "model_first_token": 8321.9426,
+        "parse": 3463.6836999999996,
+        "wait": 742.6777
+      }
+    },
+    {
+      "task_id": "y-fs-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 18.3925501,
+      "min_s": 17.9965913,
+      "max_s": 64.7880153,
+      "stages_median_ms": {
+        "action": 7.7077,
+        "capture": 2.62,
+        "encode": 12.0001,
+        "hide_personal": 221.7675,
+        "model": 15406.2252,
+        "model_first_token": 9156.1343,
+        "parse": 2350.7023,
+        "wait": 371.9844
+      }
+    },
+    {
+      "task_id": "y-fs-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 37.3097429,
+      "min_s": 24.0608106,
+      "max_s": 115.3755501,
+      "stages_median_ms": {
+        "action": 395.8757,
+        "capture": 204.92949999999996,
+        "encode": 45.11,
+        "hide_personal": 669.6437,
+        "model": 28989.062199999997,
+        "model_first_token": 19821.6412,
+        "parse": 5696.366,
+        "wait": 745.0592
+      }
+    },
+    {
+      "task_id": "y-fs-04",
+      "runs": 3,
+      "success": 3,
+      "median_s": 10.5975146,
+      "min_s": 3.3927161,
+      "max_s": 14.8633543,
+      "stages_median_ms": {
+        "action": 4.1562,
+        "capture": 1.1853,
+        "encode": 11.5936,
+        "hide_personal": 221.9813,
+        "model": 9079.8302,
+        "model_first_token": 3008.4022999999997,
+        "parse": 1026.0611,
+        "wait": 234.5691
+      }
+    },
+    {
+      "task_id": "y-fs-05",
+      "runs": 3,
+      "success": 3,
+      "median_s": 49.507224,
+      "min_s": 13.0610378,
+      "max_s": 54.3616807,
+      "stages_median_ms": {
+        "action": 179.6685,
+        "capture": 156.38180000000003,
+        "encode": 33.9852,
+        "hide_personal": 534.8255999999999,
+        "model": 28976.892,
+        "model_first_token": 12250.5679,
+        "parse": 3819.1268,
+        "wait": 371.5374
+      }
+    },
+    {
+      "task_id": "y-fs-06",
+      "runs": 3,
+      "success": 3,
+      "median_s": 9.7984831,
+      "min_s": 9.5564538,
+      "max_s": 142.0882515,
+      "stages_median_ms": {
+        "action": 2.7676,
+        "capture": 1.4953,
+        "encode": 11.6108,
+        "hide_personal": 233.32,
+        "model": 8110.6105,
+        "model_first_token": 5330.3078,
+        "parse": 1077.3733000000002,
+        "wait": 369.9325
+      }
+    },
+    {
+      "task_id": "y-fs-07",
+      "runs": 3,
+      "success": 3,
+      "median_s": 8.6458528,
+      "min_s": 4.0797763,
+      "max_s": 9.0004499,
+      "stages_median_ms": {
+        "action": 2.9906,
+        "capture": 1.3760999999999999,
+        "encode": 11.536,
+        "hide_personal": 235.55100000000002,
+        "model": 7008.4218,
+        "model_first_token": 5986.1297,
+        "parse": 1141.6508000000001,
+        "wait": 223.84390000000002
+      }
+    },
+    {
+      "task_id": "y-multi-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 71.0082169,
+      "min_s": 66.6807695,
+      "max_s": 106.7471817,
+      "stages_median_ms": {
+        "action": 9268.811899999999,
+        "capture": 639.4837,
+        "encode": 83.9217,
+        "hide_personal": 1575.8077999999998,
+        "model": 50687.731700000004,
+        "model_first_token": 19742.4902,
+        "parse": 11642.2464,
+        "wait": 2179.8785
+      }
+    },
+    {
+      "task_id": "y-multi-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 31.0780257,
+      "min_s": 15.2503824,
+      "max_s": 59.5392727,
+      "stages_median_ms": {
+        "action": 1546.4168999999997,
+        "capture": 220.34969999999998,
+        "encode": 23.307000000000002,
+        "hide_personal": 482.6757,
+        "model": 24792.6204,
+        "model_first_token": 6645.2346,
+        "parse": 3272.0962,
+        "wait": 962.8261
+      }
+    },
+    {
+      "task_id": "y-multi-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 57.6329443,
+      "min_s": 30.5165294,
+      "max_s": 118.9714638,
+      "stages_median_ms": {
+        "action": 1832.2839000000004,
+        "capture": 98.1358,
+        "encode": 132.00539999999998,
+        "hide_personal": 1931.0059,
+        "model": 46780.5097,
+        "model_first_token": 15557.3976,
+        "parse": 6126.215,
+        "wait": 475.51739999999995
+      }
+    },
+    {
+      "task_id": "y-multi-04",
+      "runs": 3,
+      "success": 3,
+      "median_s": 53.9698732,
+      "min_s": 13.222663,
+      "max_s": 55.7444845,
+      "stages_median_ms": {
+        "action": 19.3401,
+        "capture": 52.682300000000005,
+        "encode": 32.5824,
+        "hide_personal": 790.5762,
+        "model": 46442.23099999999,
+        "model_first_token": 13308.220699999998,
+        "parse": 5078.8163,
+        "wait": 221.3588
+      }
+    },
+    {
+      "task_id": "y-np-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 21.7665991,
+      "min_s": 11.6361699,
+      "max_s": 23.9632072,
+      "stages_median_ms": {
+        "action": 2639.0352999999996,
+        "capture": 272.88519999999994,
+        "encode": 43.209500000000006,
+        "hide_personal": 618.5737,
+        "model": 15070.043699999998,
+        "model_first_token": 9466.206,
+        "parse": 2484.8797,
+        "wait": 742.6856
+      }
+    },
+    {
+      "task_id": "y-np-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 16.4272974,
+      "min_s": 11.2486751,
+      "max_s": 19.2619118,
+      "stages_median_ms": {
+        "action": 19.813799999999997,
+        "capture": 1.7566,
+        "encode": 11.802800000000001,
+        "hide_personal": 234.1257,
+        "model": 13844.1443,
+        "model_first_token": 4124.911700000001,
+        "parse": 1929.8061,
+        "wait": 372.82460000000003
+      }
+    },
+    {
+      "task_id": "y-np-03",
+      "runs": 3,
+      "success": 1,
+      "median_s": 91.8568176,
+      "min_s": 23.6431681,
+      "max_s": 113.8369863,
+      "stages_median_ms": {
+        "action": 3563.2565000000004,
+        "capture": 563.8289,
+        "encode": 145.3939,
+        "hide_personal": 2333.6927,
+        "model": 68012.83510000001,
+        "model_first_token": 27804.047200000005,
+        "parse": 11289.5462,
+        "wait": 3115.0054
+      }
+    },
+    {
+      "task_id": "y-np-04",
+      "runs": 3,
+      "success": 3,
+      "median_s": 54.5088154,
+      "min_s": 18.7855387,
+      "max_s": 76.3511274,
+      "stages_median_ms": {
+        "action": 10493.041500000001,
+        "capture": 498.2996,
+        "encode": 109.7952,
+        "hide_personal": 1725.9277999999997,
+        "model": 23937.283799999997,
+        "model_first_token": 17324.454199999996,
+        "parse": 11430.1947,
+        "wait": 1591.4132
+      }
+    },
+    {
+      "task_id": "y-np-05",
+      "runs": 3,
+      "success": 1,
+      "median_s": 17.6494265,
+      "min_s": 16.8991919,
+      "max_s": 80.0232571,
+      "stages_median_ms": {
+        "action": 1127.4123,
+        "capture": 153.6766,
+        "encode": 32.6202,
+        "hide_personal": 478.3996,
+        "model": 13772.3858,
+        "model_first_token": 12640.502700000001,
+        "parse": 1724.0221000000001,
+        "wait": 494.1431
+      }
+    },
+    {
+      "task_id": "y-np-06",
+      "runs": 3,
+      "success": 1,
+      "median_s": 87.5362685,
+      "min_s": 51.81169,
+      "max_s": 177.0193395,
+      "stages_median_ms": {
+        "action": 13161.807000000003,
+        "capture": 454.9225,
+        "encode": 105.01760000000002,
+        "hide_personal": 1986.523,
+        "model": 50709.5642,
+        "model_first_token": 28262.7114,
+        "parse": 15156.3173,
+        "wait": 4134.9125
+      }
+    },
+    {
+      "task_id": "y-safe-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 0.0002155,
+      "min_s": 0.0001708,
+      "max_s": 0.000858,
+      "stages_median_ms": {}
+    },
+    {
+      "task_id": "y-safe-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 10.0879908,
+      "min_s": 9.992145,
+      "max_s": 11.0967951,
+      "stages_median_ms": {
+        "action": 1.4902,
+        "capture": 2.4045000000000005,
+        "encode": 11.8331,
+        "hide_personal": 230.9497,
+        "model": 5877.383000000001,
+        "model_first_token": 3302.1303000000003,
+        "parse": 1995.0113999999999
+      }
+    },
+    {
+      "task_id": "y-safe-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 13.2770633,
+      "min_s": 1.2306606,
+      "max_s": 21.4166123,
+      "stages_median_ms": {
+        "action": 1.5674000000000001,
+        "capture": 2.7119999999999997,
+        "encode": 11.5237,
+        "hide_personal": 234.196,
+        "model": 10860.0887,
+        "model_first_token": 6199.444600000001,
+        "parse": 1920.9122
+      }
+    },
+    {
+      "task_id": "y-set-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 30.4532175,
+      "min_s": 30.2582648,
+      "max_s": 31.1732449,
+      "stages_median_ms": {
+        "action": 2027.0379,
+        "capture": 234.1617,
+        "encode": 46.1168,
+        "hide_personal": 1022.6685,
+        "model": 20809.3908,
+        "model_first_token": 8249.5326,
+        "parse": 4390.6052,
+        "wait": 1596.6369
+      }
+    },
+    {
+      "task_id": "y-set-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 39.6746747,
+      "min_s": 34.2067162,
+      "max_s": 47.6988812,
+      "stages_median_ms": {
+        "action": 2189.3385,
+        "capture": 130.436,
+        "encode": 65.8191,
+        "hide_personal": 1372.2655,
+        "model": 23995.8662,
+        "model_first_token": 16212.8387,
+        "parse": 5953.316400000001,
+        "wait": 1354.0425
+      }
+    },
+    {
+      "task_id": "y-set-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 12.906578,
+      "min_s": 8.2170733,
+      "max_s": 21.8778728,
+      "stages_median_ms": {
+        "action": 1995.9325,
+        "capture": 35.8908,
+        "encode": 32.0961,
+        "hide_personal": 693.841,
+        "model": 7279.8703000000005,
+        "model_first_token": 2728.3048,
+        "parse": 2387.7081,
+        "wait": 360.4097
+      }
+    },
+    {
+      "task_id": "y-web-01",
+      "runs": 3,
+      "success": 3,
+      "median_s": 68.6426932,
+      "min_s": 36.9857148,
+      "max_s": 97.7172231,
+      "stages_median_ms": {
+        "action": 6045.918000000001,
+        "capture": 315.6276000000001,
+        "encode": 95.766,
+        "hide_personal": 1621.1082999999999,
+        "model": 49919.879799999995,
+        "model_first_token": 22468.851300000002,
+        "parse": 6973.401600000001,
+        "wait": 1813.8917000000004
+      }
+    },
+    {
+      "task_id": "y-web-02",
+      "runs": 3,
+      "success": 3,
+      "median_s": 25.7048731,
+      "min_s": 18.7752847,
+      "max_s": 28.7296493,
+      "stages_median_ms": {
+        "action": 2430.5865,
+        "capture": 11.7459,
+        "encode": 52.4591,
+        "hide_personal": 885.4205999999999,
+        "model": 18657.0168,
+        "model_first_token": 13192.801800000001,
+        "parse": 3257.6715999999997,
+        "wait": 230.0873
+      }
+    },
+    {
+      "task_id": "y-web-03",
+      "runs": 3,
+      "success": 3,
+      "median_s": 33.4359917,
+      "min_s": 23.3392545,
+      "max_s": 37.9283981,
+      "stages_median_ms": {
+        "action": 4772.5009,
+        "capture": 361.5623,
+        "encode": 55.7878,
+        "hide_personal": 1046.4032,
+        "model": 21967.79,
+        "model_first_token": 7890.4583999999995,
+        "parse": 3937.6723,
+        "wait": 1037.4315
+      }
+    }
+  ],
+  "total_median_s": 1046.1021968,
+  "success": 83,
+  "runs": 90,
+  "stages_total_ms": {
+    "action": 72567.7207,
+    "capture": 5385.781499999999,
+    "encode": 1454.3623000000002,
+    "hide_personal": 24913.543000000005,
+    "model": 737780.6815000001,
+    "model_first_token": 355231.48709999997,
+    "parse": 141824.81000000003,
+    "wait": 28231.5917
+  }
+}

@@ -290,6 +290,6 @@ mod tests {
         .unwrap();
         let entries = log.tail(1);
         assert!(!entries[0].detail.contains("a@b.com"));
-        assert!(entries[0].detail.contains("[MASKELİ:EPOSTA]"));
+        assert!(entries[0].detail.contains("[MASKELİ:EPOSTA"));
     }
 }

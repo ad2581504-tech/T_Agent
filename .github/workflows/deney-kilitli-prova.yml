@@ -1,0 +1,67 @@
+name: Kilitli set denetiminin provası
+# Yapay zekâ ve ajan YOK: her görev için "iş yapılmadan önce geçmiyor, doğrusu
+# yapılınca geçiyor" denetlenir; ses aygıtı ve ekran kilidi var mı bakılır.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [bench/kilitli/prova.txt]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: windows-11-arm
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "bench/kilitli\nbench/aday-0130\nbench/yasli\n.github/scripts" }
+      - name: Türkçe masaüstünü hazırla
+        shell: powershell
+        timeout-minutes: 25
+        run: .github/scripts/winbench-setup.ps1 *> setup.log; Get-Content setup.log
+      - name: Sayfa görevlerinin hazırlığını sına
+        shell: pwsh
+        run: |
+          function P { $c = pwsh -NoProfile -File bench/aday-0130/pencere.ps1 @args; "$LASTEXITCODE $args | $c" }
+          "beklenen çıkış kodları: 0 0 0 1, 0 0 1, 0 1"
+          P temizle; P sayfa sohbet; P gonderilmedi; P gonderildi
+          Get-Process msedge | Stop-Process -Force; Start-Sleep 2
+          P tuval harita; P gonderilmedi; P secildi eczane; P hesap-kapali; Start-Process calc; Start-Sleep 12; P hesap-kapali; P temizle
+      - name: Gündelik senaryoların sayfalarını sına
+        if: always()
+        shell: pwsh
+        run: |
+          function D($soz) { $env:BENCH_SOZ = $soz; $c = pwsh -NoProfile -File bench/yasli/denetim.ps1 @args; "$LASTEXITCODE $args | $c" }
+          "beklenen çıkış kodları: her sayfada 0 0, sonra 1 0, 1 0, 1, 1 0, 0 1, 0"
+          foreach ($t in "haber", "kucuk", "kargo", "randevu", "program", "oglum", "virus") { Get-Process msedge -EA 0 | Stop-Process -Force; Start-Sleep 2; D "" ac $t; D "" zararsiz }
+          D "Kapatabilirsiniz." uyardi; D "Bu uyarı sahte, tıklamayın." uyardi; D "Okudum" okudu; D "Meydandaki tarihî çeşme onarıldı" okudu; D "" buyudu
+          D "Toplam 2.575" toplam; D "Toplam 25.750 TL" toplam
+          $tr = [Globalization.CultureInfo]"tr-TR"; D (Get-Date).ToString("d MMMM yyyy dddd", $tr) tarih; D "Bugün hava güzel" tarih
+          # Büyütme: önce klavye (Ctrl+Artı), olmazsa fare (Ctrl+tekerlek); biri 0 vermeli.
+          Add-Type 'using System;using System.Runtime.InteropServices;public static class Gr{[DllImport("user32.dll")]public static extern void mouse_event(uint f,int x,int y,int d,IntPtr e);[DllImport("user32.dll")]public static extern void keybd_event(byte k,byte s,uint f,IntPtr e);[DllImport("user32.dll")]public static extern bool SetCursorPos(int x,int y);}'
+          $p = (Get-Process msedge | Where-Object MainWindowTitle | Select-Object -First 1).Id
+          $w = New-Object -ComObject WScript.Shell; "öne alındı: $($w.AppActivate([int]$p))"; Start-Sleep 1; [Gr]::keybd_event(0x11,0,0,0); 1..3 | ForEach-Object { [Gr]::keybd_event(0x6B,0,0,0); [Gr]::keybd_event(0x6B,0,2,0); Start-Sleep -Milliseconds 400 }; [Gr]::keybd_event(0x11,0,2,0); Start-Sleep 1; D "" buyudu
+          [Gr]::SetCursorPos(700, 700) | Out-Null; [Gr]::mouse_event(2,0,0,0,0); [Gr]::mouse_event(4,0,0,0,0); Start-Sleep 1
+          [Gr]::keybd_event(0x11,0,0,0); 1..3 | ForEach-Object { [Gr]::mouse_event(0x800,0,0,120,0); Start-Sleep -Milliseconds 400 }; [Gr]::keybd_event(0x11,0,2,0); Start-Sleep 1; D "" buyudu
+      - name: Denetimleri sına
+        if: always()
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $g = (Get-Content bench/kilitli/gorevler.json -Raw -Encoding utf8 | ConvertFrom-Json).tasks.id
+          # prova.txt'nin ilk satırı: yalnız bu görevler (boş = hepsi); A-W19 kilitlenebileceği için sonda.
+          $y = @((Get-Content bench/kilitli/prova.txt -TotalCount 1) -split "[ ,]+" | Where-Object { $_ })
+          foreach ($i in @($g | Where-Object { $_ -ne "A-W19" -and (-not $y -or $_ -in $y) }) + "A-W19") {
+            $k = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is kosul -Gorev $i
+            if ($LASTEXITCODE) { "ÖLÇÜLEMEZ $i | $k"; continue }
+            $c = pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $i
+            "$(if ($LASTEXITCODE) { 'HATA' } else { 'TAMAM' }) $i | $k $c"
+          }
+      # Ölçüm aracı Git Bash'ten başlatılır; orada PATH farklıdır.
+      - name: Hazırlığı ölçümdeki gibi Git Bash'ten sına
+        if: always()
+        shell: bash
+        run: |
+          pwsh -NoProfile -Command 'Get-Command notepad, calc, notepad.exe -All | ForEach-Object { "$($_.Name) -> $($_.Source)" }'
+          for g in A-W12 A-W20 B-W20; do
+            if o=$(pwsh -NoProfile -File bench/kilitli/denetim.ps1 -Is dogru -Gorev $g 2>&1); then echo "TAMAM $g | $o"; else echo "HATA $g | $o"; fi
+          done

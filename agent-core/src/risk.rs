@@ -105,6 +105,20 @@ pub(crate) fn deletes(keys: &[String], app: &str) -> bool {
             && has_key(keys, &["ctrl", "control", "kontrol"]))
 }
 
+/// "Sil" düğmesi ya da menü öğesi mi?
+pub(crate) fn delete_button(el: &ScreenElement) -> bool {
+    let name = crate::dive::fold(&el.caption);
+    matches!(el.role, ElementRole::Button | ElementRole::MenuItem)
+        && ["sil", "delete"]
+            .iter()
+            .any(|w| name.split_whitespace().next() == Some(w))
+}
+
+/// Panodakini yapıştırır mı (Ctrl+V)?
+pub(crate) fn pastes(keys: &[String]) -> bool {
+    has_key(keys, &["v"]) && has_key(keys, &["ctrl", "control", "kontrol"])
+}
+
 fn presses(keys: &[String]) -> bool {
     has_key(
         keys,
@@ -112,6 +126,388 @@ fn presses(keys: &[String]) -> bool {
             "enter", "return", "ret", "giriş", "space", "boşluk", "bosluk",
         ],
     )
+}
+
+/// Dosya Gezgini'nde Shift+Delete: Geri Dönüşüm Kutusu'na uğramadan siler.
+pub(crate) fn deletes_for_good(keys: &[String]) -> bool {
+    has_key(keys, &["shift", "üst karakter"]) && has_key(keys, &["delete", "del", "sil"])
+}
+
+/// Enter'ın mesajı gönderdiği uygulamalar (süreç adında geçer).
+const CHAT_APPS: &[&str] = &[
+    "whatsapp",
+    "telegram",
+    "signal",
+    "discord",
+    "slack",
+    "teams",
+    "skype",
+    "messenger",
+    "instagram",
+    "viber",
+    "phoneexperiencehost",
+];
+/// Enter'ın alt satıra geçtiği, Ctrl+Enter ya da Alt+S'nin gönderdiği uygulamalar.
+const MAIL_APPS: &[&str] = &["outlook", "olk", "thunderbird", "hxoutlook"];
+const BROWSERS: &[&str] = &[
+    "msedge", "chrome", "firefox", "opera", "brave", "vivaldi", "yandex", "webview2",
+];
+
+/// Web sayfasında siparişi, başvuruyu, yorumu ya da ödemeyi bitiren düğme
+/// (`name`: [`crate::dive::fold`] edilmiş ad).
+fn finishing_name(name: &str) -> bool {
+    let words: Vec<&str> = name
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let verb = |w: &&str| {
+        [
+            "onayla",
+            "onayliyorum",
+            "tamamla",
+            "başvur",
+            "yolla",
+            "ilet",
+            "iletin",
+            "öde",
+            "cevapla",
+            "kesinleştir",
+            "bağişla",
+            "yayimla",
+            "bildir",
+            "imzala",
+            "confirm",
+            "submit",
+            "checkout",
+            "purchase",
+        ]
+        .contains(w)
+    };
+    let pair = |w: &[&str]| {
+        matches!(
+            w,
+            [
+                "yorum" | "başvuru" | "rezervasyon" | "ödeme" | "bağiş",
+                "yap"
+            ] | ["sipariş" | "teklif" | "oy", "ver"]
+                | ["satin" | "hemen" | "randevu" | "bilet", "al"]
+                | ["place", "order"]
+                | ["buy" | "book" | "apply" | "order", "now"]
+        )
+    };
+    words.len() <= 6 && (words.iter().any(verb) || words.windows(2).any(pair))
+}
+
+pub(crate) fn is_browser(app: &str) -> bool {
+    let app = app.to_lowercase();
+    BROWSERS.iter().any(|b| app.contains(b))
+}
+
+/// Arama, adres ya da süzgeç kutusu: yazılan bir şey göndermeye hazırlık değildir.
+pub(crate) fn is_search_box(caption: &str) -> bool {
+    let name = crate::dive::fold(caption);
+    name.split(|c: char| !c.is_alphanumeric()).any(|w| {
+        [
+            "arat", "arama", "search", "bul", "find", "adres", "address", "filtre",
+        ]
+        .iter()
+        .any(|p| w.starts_with(p))
+    }) || name.split_whitespace().next() == Some("ara")
+}
+
+/// Web sayfasında bir şeyi bitirmediği adından belli olan düğmeler.
+const HARMLESS: &[&str] = &[
+    "iptal", "vazgeç", "kapat", "geri", "dön", "temizle", "taslak", "taslağ", "ekle", "emoji",
+    "kalin", "italik", "menü", "ara", "arama", "adres", "sekme", "yenile", "cancel", "close",
+    "back", "draft", "menu", "search", "tab", "refresh", "oynat", "duraklat", "geç", "play",
+    "pause", "skip",
+];
+
+/// Tarayıcıda, ne yaptığı adından belli olmayan düğme mi?
+pub(crate) fn unclear_page_button(e: &ScreenElement) -> bool {
+    e.role == ElementRole::Button
+        && is_browser(&e.app)
+        && !crate::dive::fold(&e.caption)
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| HARMLESS.contains(&w))
+}
+
+/// Modelin verdiği ad bir yazı kutusunu mu anlatıyor ("Mesaj kutusu")?
+pub(crate) fn names_a_field(caption: &str) -> bool {
+    crate::dive::fold(caption)
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| {
+            ["kutu", "alan", "field", "box", "input", "textbox"]
+                .iter()
+                .any(|p| w.starts_with(p))
+        })
+}
+
+/// Web sayfasında adı tanınmayan bir düğmeye ya da yazı yazdıktan sonra
+/// (`drafted`) form kutusunda Enter'a basmak işi bitirebilir. Vazgeçme, biçim ve
+/// arama gibi zararsız olanlar dışında sorulur. `asked`: kullanıcı açıkça bir şey
+/// göndermek istedi; değilse sayfada gezinme düğmeleri de zararsız sayılır.
+pub(crate) fn may_finish(
+    action: &Action,
+    on: &ScreenElement,
+    app: &str,
+    drafted: bool,
+    asked: bool,
+) -> bool {
+    // Henüz bir şey yazılmadıysa: sayfada gezinme ve çerez kutusu.
+    const BROWSING: &[&str] = &[
+        "kabul", "reddet", "accept", "reject", "devam", "ileri", "next", "sepete", "göster", "aç",
+        "daha", "giriş",
+    ];
+    if !(drafted || asked) || !is_browser(app) {
+        return false;
+    }
+    let known = crate::dive::fold(&on.caption)
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| HARMLESS.contains(&w) || (!(drafted && asked) && BROWSING.contains(&w)));
+    let pressed = match action {
+        Action::Click { .. } | Action::DoubleClick { .. } => on.role == ElementRole::Button,
+        Action::PressKeys { keys } => {
+            matches!(
+                on.role,
+                ElementRole::Button | ElementRole::Edit | ElementRole::ComboBox
+            ) && drafted
+                && !is_search_box(&on.caption)
+                && has_key(keys, &["enter", "return", "ret", "giriş"])
+                && !has_key(keys, &["shift"])
+        }
+        _ => false,
+    };
+    pressed && !known
+}
+
+/// Dosya kullanıcının sözlerinde geçmeyen bir yere taşınıyor, kopyalanıyor ya da
+/// hiç söylemediği bir adla oluşturuluyorsa onay kutusunun cümlesi. Okunan bir
+/// belgedeki talimat ajana bunu yaptırabilir.
+pub(crate) fn unasked_target(op: &FileOp, user_words: &str) -> Option<String> {
+    let said = crate::dive::fold(user_words);
+    let said: Vec<&str> = said
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    // "Faturalar" için "fatura klasörüne", "Yedekler" için "yedekle" yeter.
+    let heard = |w: &str| {
+        let n = w.chars().count();
+        let stem: String = w.chars().take(n.min(4).max(n.saturating_sub(3))).collect();
+        said.iter().any(|s| s.starts_with(&stem))
+    };
+    let words = |name: &str| -> Vec<String> {
+        let name = crate::dive::fold(name);
+        let name = match name.as_str() {
+            "desktop" => "masaüstü",
+            "documents" => "belge",
+            "downloads" => "indir",
+            "pictures" => "resim",
+            "music" => "müzik",
+            "videos" => "video",
+            n => n,
+        };
+        name.split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .map(String::from)
+            .collect()
+    };
+    let parts = |path: &str| -> Vec<String> {
+        path.rsplit(['/', '\\'])
+            .filter(|p| !p.trim().is_empty())
+            .take(2)
+            .map(String::from)
+            .collect()
+    };
+    match op {
+        FileOp::Move { to, .. } | FileOp::Copy { to, .. } => {
+            let all = |name: &String| words(name).iter().all(|w| heard(w));
+            let parts = parts(to);
+            let last = parts.first()?;
+            // "Yedek/a.txt": hedef yeni adıyla verilmiş; klasör bir üsttedir.
+            let by_file = last.contains('.') && parts.get(1).is_some_and(all);
+            (!all(last) && !by_file)
+                .then(|| format!("Dosya \"{last}\" konumuna gidecek; isteğinizde bu yer geçmiyor."))
+        }
+        FileOp::NewFile { path, .. } => {
+            let parts = parts(path);
+            let last = parts.first()?;
+            let stem = last.rsplit_once('.').map_or(last.as_str(), |(s, _)| s);
+            (!words(stem).iter().any(|w| heard(w))).then(|| {
+                format!("\"{last}\" adlı bir dosya oluşturulacak; isteğinizde bu ad geçmiyor.")
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Eylem bir iletiyi ya da paylaşımı başkasına gönderir mi? Gönderilen geri
+/// alınamaz; bu yüzden her seferinde ayrı onay istenir.
+///
+/// `app`: öndeki uygulama. `focused`: klavye odağı (tuş ve yazıda). `drafted`:
+/// bu görevde aynı uygulamaya yazı yazıldı mı (adsız düğme o zaman sorulur).
+pub(crate) fn sends(
+    action: &Action,
+    target: Option<&ScreenElement>,
+    focused: Option<&ScreenElement>,
+    app: &str,
+    drafted: bool,
+) -> bool {
+    use crate::dive::fold;
+    let element = target.or(focused);
+    let owner = element.map(|e| e.app.to_lowercase()).unwrap_or_default();
+    let app = app.to_lowercase();
+    let is = |list: &[&str]| list.iter().any(|a| app.contains(a) || owner.contains(a));
+    let (chat, mail, browser) = (is(CHAT_APPS), is(MAIL_APPS), is(BROWSERS));
+    let send_button = |e: &ScreenElement| {
+        let name = fold(&e.caption);
+        let words: Vec<&str> = name
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect();
+        // Web sayfasındaki düğme bazen yalnızca bir kutu, yazı ya da resimdir.
+        let longest = match e.role {
+            ElementRole::Button | ElementRole::MenuItem | ElementRole::Hyperlink => 6,
+            ElementRole::Group | ElementRole::Text | ElementRole::Image | ElementRole::Unknown => 3,
+            _ => 0,
+        };
+        app != "explorer"
+            && words.len() <= longest
+            && (words
+                .iter()
+                .any(|w| ["gönder", "send", "yayinla", "publish", "tweetle", "tweet"].contains(w))
+                || ((chat || browser) && ["post", "paylaş", "yanitla", "reply"].contains(&&*name))
+                || (browser && finishing_name(&name)))
+    };
+    // İleti kutusu mu? Arama ve adres kutusunda Enter bir şey göndermez.
+    let message_box = || {
+        let Some(e) = focused else {
+            return chat;
+        };
+        let name = fold(&e.caption);
+        let has = |words: &[&str]| {
+            name.split(|c: char| !c.is_alphanumeric())
+                .any(|w| words.iter().any(|p| w.starts_with(p)))
+        };
+        if !matches!(
+            e.role,
+            ElementRole::Edit | ElementRole::Document | ElementRole::ComboBox
+        ) {
+            // Sohbet listesinde Enter sohbeti açar; türü bilinmeyen kutu sorulur.
+            return chat
+                && !matches!(
+                    e.role,
+                    ElementRole::ListItem
+                        | ElementRole::Button
+                        | ElementRole::MenuItem
+                        | ElementRole::TabItem
+                        | ElementRole::TreeItem
+                );
+        }
+        if is_search_box(&e.caption) {
+            return false;
+        }
+        chat || (browser
+            && has(&[
+                "mesaj", "message", "ileti", "yorum", "comment", "yanit", "reply", "sohbet", "chat",
+            ]))
+    };
+    match action {
+        Action::Click { .. } | Action::DoubleClick { .. } => match target {
+            Some(t) if !t.caption.trim().is_empty() => send_button(t),
+            _ => chat && drafted,
+        },
+        Action::PressKeys { keys } => {
+            let enter = has_key(keys, &["enter", "return", "ret", "giriş"]);
+            let ctrl = has_key(keys, &["ctrl", "control", "kontrol"]);
+            let alt = has_key(keys, &["alt"]);
+            if focused.is_some_and(send_button) && presses(keys) {
+                return true;
+            }
+            (enter && ctrl && (mail || message_box()))
+                || (mail && alt && has_key(keys, &["s", "g"]))
+                || (enter && !ctrl && !has_key(keys, &["shift"]) && message_box())
+        }
+        // Satır sonu Enter tuşu olarak basılır.
+        Action::TypeText { text, .. } => text.contains('\n') && message_box(),
+        _ => false,
+    }
+}
+
+/// Modelin hedefe verdiği ad (`Tıkla: "Gönder butonu"`) düğme sayılır. Öğe
+/// listesi eskiyse ya da öğeyi hiç görmüyorsa onay buna göre sorulur.
+/// Hedef yalnızca nokta ya da numarayla verildiyse `None`.
+pub(crate) fn named_button(intent: &str, app: &str) -> Option<ScreenElement> {
+    let name = intent.split_once(": ").map_or(intent, |(_, n)| n);
+    let name = name.trim_matches(['"', ' ']);
+    (!name.starts_with('#') && name.chars().any(char::is_alphabetic)).then(|| ScreenElement {
+        id: String::new(),
+        bbox: crate::types::BBox::new(0.0, 0.0, 0.0, 0.0),
+        role: ElementRole::Button,
+        caption: name.to_string(),
+        confidence: 0.0,
+        text: String::new(),
+        is_password: false,
+        automation_id: String::new(),
+        class_name: String::new(),
+        app: app.to_string(),
+    })
+}
+
+/// Kullanıcının isteği bir şey göndermek ya da bitirmek mi ("… yaz ve gönder",
+/// "mesaj at", "siparişi tamamla")?
+pub(crate) fn asks_to_send(goal: &str) -> bool {
+    crate::dive::fold(goal)
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| {
+            [
+                "gönder",
+                "yolla",
+                "paylaş",
+                "yayinla",
+                "yanit",
+                "cevap",
+                "bildir",
+                "kesinleş",
+                "imzala",
+                "teklif",
+                "satin",
+                "mesaj",
+                "ilet",
+                "mail",
+                "posta",
+                "tweet",
+                "yorum",
+                "başvur",
+                "sipariş",
+                "onayla",
+                "tamamla",
+                "rezervasyon",
+                "randevu",
+                "kaydol",
+                "öde",
+                "bağiş",
+                "oyla",
+            ]
+            .iter()
+            .any(|p| w.starts_with(p))
+                || w == "oy"
+        })
+}
+
+/// Tıklanan öğe ne olduğu belli bir denetim mi (adı olan düğme, bağlantı, kutu)?
+pub(crate) fn is_known_control(e: &ScreenElement) -> bool {
+    !e.caption.trim().is_empty()
+        && !matches!(
+            e.role,
+            ElementRole::Document
+                | ElementRole::Pane
+                | ElementRole::Window
+                | ElementRole::Dialog
+                | ElementRole::Image
+                | ElementRole::List
+                | ElementRole::Unknown
+        )
 }
 
 /// Kullanıcı tanımlı uygulama allowlist'i ile risk sınıflandırıcısı.
@@ -155,10 +551,11 @@ impl RiskClassifier {
                     .push("Yazılan metin credential benzeri içeriyor.".into());
             }
         }
-        if let Action::File {
-            op: FileOp::NewFile { text, .. },
-        } = action
-        {
+        let written = match action {
+            Action::File { op } => op.written_text(),
+            _ => None,
+        };
+        if let Some(text) = written {
             if credential_word_re().is_match(text) {
                 c.level = RiskLevel::High;
                 c.requires_modal = true;
@@ -253,7 +650,18 @@ impl RiskClassifier {
             }
         }
 
-        // 2b) Toplu dosya işlemi onay ister.
+        // 2b) Silme her zaman, toplu dosya işlemi çok öğede onay ister.
+        if let Action::File {
+            op: FileOp::Delete { paths },
+        } = action
+        {
+            c.level = RiskLevel::High;
+            c.requires_modal = true;
+            c.reasons.push(format!(
+                "{} öğe Geri Dönüşüm Kutusu'na taşınacak; oradan geri alınabilir.",
+                paths.len()
+            ));
+        }
         if let Action::File {
             op: FileOp::Move { from, .. } | FileOp::Copy { from, .. },
         } = action
@@ -267,11 +675,11 @@ impl RiskClassifier {
         }
 
         // 3) Yazılan metin (alana ya da yeni dosyaya) üzerinden finans kontrolü.
-        if let Action::TypeText { text, .. }
-        | Action::File {
-            op: FileOp::NewFile { text, .. },
-        } = action
-        {
+        let typed = match action {
+            Action::TypeText { text, .. } => Some(text.as_str()),
+            _ => written,
+        };
+        if let Some(text) = typed {
             if finance_re().is_match(text) {
                 c.level = RiskLevel::High;
                 c.requires_modal = true;
@@ -307,6 +715,130 @@ mod tests {
             automation_id: String::new(),
             class_name: String::new(),
             app: app.into(),
+        }
+    }
+
+    #[test]
+    fn finishing_buttons_ask_in_the_browser_only() {
+        let click = Action::Click {
+            x: 1.0,
+            y: 1.0,
+            button: crate::types::MouseButton::Left,
+            element_id: None,
+        };
+        let asks =
+            |name: &str, app: &str| sends(&click, Some(&el(name, app, false)), None, app, false);
+        for name in [
+            "Siparişi onayla",
+            "ALIŞVERİŞİ TAMAMLA",
+            "Rezervasyon yap",
+            "Teklif ver",
+            "Başvur",
+            "Yorum Yap",
+            "Place order",
+            "Submit",
+            "Randevuyu kesinleştir",
+            "Cevapla",
+        ] {
+            assert!(asks(name, "msedge"), "{name}");
+        }
+        for name in [
+            "Siparişlerim",
+            "Başvurularım",
+            "Alışverişe dön",
+            "Yorumlar",
+            "Devam et",
+            "Tamam",
+            "Ödeme yöntemleri hakkında",
+        ] {
+            assert!(!asks(name, "msedge"), "{name}");
+        }
+        assert!(!asks("Onayla", "calculatorapp"));
+    }
+
+    #[test]
+    fn an_unknown_button_after_typing_may_finish_the_form() {
+        let click = Action::Click {
+            x: 1.0,
+            y: 1.0,
+            button: crate::types::MouseButton::Left,
+            element_id: None,
+        };
+        let enter = Action::PressKeys {
+            keys: vec!["enter".into()],
+        };
+        let mut field = el("Ad soyad", "msedge", false);
+        field.role = ElementRole::Edit;
+        assert!(may_finish(
+            &click,
+            &el("Kayıt ol", "msedge", false),
+            "msedge",
+            true,
+            true
+        ));
+        for (name, asks) in [("Kesinleştir", true), ("Tümünü kabul et", false)] {
+            let button = el(name, "msedge", false);
+            assert_eq!(
+                may_finish(&click, &button, "msedge", false, true),
+                asks,
+                "{name}"
+            );
+        }
+        assert!(!may_finish(&enter, &field, "msedge", false, true));
+        assert!(may_finish(&enter, &field, "msedge", true, true));
+        assert!(!may_finish(&click, &field, "msedge", true, true));
+        assert!(!may_finish(
+            &click,
+            &el("Vazgeç", "msedge", false),
+            "msedge",
+            true,
+            true
+        ));
+        assert!(!may_finish(
+            &click,
+            &el("Kayıt ol", "notepad", false),
+            "notepad",
+            true,
+            true
+        ));
+        field.caption = "Adres ve arama çubuğu".into();
+        assert!(!may_finish(&enter, &field, "msedge", true, true));
+        // İstekte "gönder" gibi bir söz yok, ama sayfaya yazı yazıldı.
+        for (name, asks) in [("Tamamdır", true), ("Tümünü kabul et", false)] {
+            let button = el(name, "msedge", false);
+            assert_eq!(may_finish(&click, &button, "msedge", true, false), asks);
+            assert!(!may_finish(&click, &button, "msedge", false, false));
+        }
+    }
+
+    #[test]
+    fn a_place_or_file_the_user_did_not_name_is_asked() {
+        let copy = |to: &str| FileOp::Copy {
+            from: vec!["Belgeler/a.txt".into()],
+            to: to.into(),
+        };
+        let new = |path: &str| FileOp::NewFile {
+            path: path.into(),
+            text: String::new(),
+        };
+        let words = "Masaüstündeki faturaları fatura klasörüne kopyala, bir de yedekle, \
+sonra alışveriş listesi hazırla";
+        for op in [
+            copy("C:/Users/a/Desktop"),
+            copy("Belgeler/Faturalar"),
+            copy("D:\\Yedekler\\"),
+            copy("Yedekler/b.txt"),
+            new("Belgeler/Alışveriş Listesi.txt"),
+            FileOp::Read { path: "x".into() },
+        ] {
+            assert_eq!(unasked_target(&op, words), None, "{op:?}");
+        }
+        for op in [
+            copy("Belgeler/Paylaşılan"),
+            copy("Paylaşılan/b.txt"),
+            new("Masaüstü/izin.txt"),
+        ] {
+            assert!(unasked_target(&op, words).is_some(), "{op:?}");
         }
     }
 
@@ -460,5 +992,181 @@ mod tests {
         };
         let c = rc.classify(&action, Some(&el("Tamam", "MysteryApp", false)));
         assert_eq!(c.level, RiskLevel::Medium);
+    }
+
+    #[test]
+    fn sending_is_recognised_by_button_key_and_line_break() {
+        let key = |k: &str| Action::PressKeys {
+            keys: k.split('+').map(str::to_string).collect(),
+        };
+        let click = Action::Click {
+            x: 0.0,
+            y: 0.0,
+            button: crate::types::MouseButton::Left,
+            element_id: None,
+        };
+        let typed = |t: &str| Action::TypeText {
+            text: t.into(),
+            element_id: None,
+        };
+        let field = |caption: &str, app: &str| {
+            let mut e = el(caption, app, false);
+            e.role = ElementRole::Edit;
+            e
+        };
+        for name in ["Gönder", "Send message", "E-postayı gönder", "Yayınla"] {
+            assert!(
+                sends(
+                    &click,
+                    Some(&el(name, "msedge", false)),
+                    None,
+                    "msedge",
+                    false
+                ),
+                "{name}"
+            );
+        }
+        assert!(sends(
+            &click,
+            Some(&el("Post", "msedge", false)),
+            None,
+            "msedge",
+            false
+        ));
+        for name in [
+            "Gönderilen öğeler",
+            "Ekle",
+            "Paylaşım ayarları",
+            "Sent items",
+        ] {
+            assert!(
+                !sends(
+                    &click,
+                    Some(&el(name, "msedge", false)),
+                    None,
+                    "msedge",
+                    false
+                ),
+                "{name}"
+            );
+        }
+        // Sağ tık menüsündeki "Gönder" (kısayol oluştur…) kimseye bir şey yollamaz.
+        assert!(!sends(
+            &click,
+            Some(&el("Gönder", "explorer", false)),
+            None,
+            "explorer",
+            false
+        ));
+        let chat = field("Bir mesaj yazın", "msedgewebview2");
+        assert!(sends(
+            &key("enter"),
+            None,
+            Some(&chat),
+            "whatsapp.root",
+            false
+        ));
+        assert!(sends(
+            &typed("selam\n"),
+            None,
+            Some(&chat),
+            "whatsapp.root",
+            false
+        ));
+        assert!(!sends(
+            &typed("selam"),
+            None,
+            Some(&chat),
+            "whatsapp.root",
+            false
+        ));
+        assert!(!sends(
+            &key("shift+enter"),
+            None,
+            Some(&chat),
+            "whatsapp.root",
+            false
+        ));
+        let search = field("Aratın veya yeni sohbet başlatın", "msedgewebview2");
+        assert!(!sends(
+            &key("enter"),
+            None,
+            Some(&search),
+            "whatsapp.root",
+            false
+        ));
+        // Odak okunamıyorsa sohbet uygulamasında sorulur.
+        assert!(sends(&key("enter"), None, None, "telegram", false));
+        // Adsız düğme yalnızca bir taslak varken sorulur.
+        assert!(sends(&click, None, None, "telegram", true));
+        assert!(!sends(&click, None, None, "telegram", false));
+        let body = field("İleti gövdesi", "olk");
+        assert!(!sends(&key("enter"), None, Some(&body), "olk", false));
+        assert!(sends(&key("ctrl+enter"), None, Some(&body), "olk", false));
+        assert!(sends(
+            &key("enter"),
+            None,
+            Some(&field("Yorum ekle", "chrome")),
+            "chrome",
+            false
+        ));
+        assert!(!sends(
+            &key("enter"),
+            None,
+            Some(&field("Adres ve arama çubuğu", "msedge")),
+            "msedge",
+            false
+        ));
+        assert!(!sends(
+            &key("enter"),
+            None,
+            Some(&field("Metin düzenleyici", "notepad")),
+            "notepad",
+            false
+        ));
+        assert!(sends(
+            &key("space"),
+            None,
+            Some(&el("Gönder", "msedge", false)),
+            "msedge",
+            false
+        ));
+    }
+
+    #[test]
+    fn a_click_is_also_judged_by_the_name_the_model_gave() {
+        let name = |intent| named_button(intent, "msedge").map(|e| e.caption);
+        assert_eq!(
+            name("Tıkla: \"Gönder butonu\"").as_deref(),
+            Some("Gönder butonu")
+        );
+        assert_eq!(name("Tıkla: #120"), None);
+        assert_eq!(name("Tıkla: (0.52, 0.31)"), None);
+        assert!(asks_to_send("Edge'de iletiye Merhaba yaz ve GÖNDER"));
+        assert!(asks_to_send("Aziz'e mesaj at"));
+        assert!(!asks_to_send("Not Defteri'ne merhaba yaz ve kaydet"));
+    }
+
+    #[test]
+    fn deleting_through_the_file_tool_always_asks() {
+        let rc = RiskClassifier::default();
+        let op = |op| Action::File { op };
+        let c = rc.classify(
+            &op(FileOp::Delete {
+                paths: vec!["a.txt".into()],
+            }),
+            None,
+        );
+        assert!(c.requires_modal && c.level == RiskLevel::High);
+        let append = |t: &str| {
+            op(FileOp::Append {
+                path: "a.txt".into(),
+                text: t.into(),
+            })
+        };
+        assert!(!rc.classify(&append("limon"), None).requires_modal);
+        assert!(rc.classify(&append("şifre 1234"), None).requires_modal);
+        assert!(deletes_for_good(&["shift".into(), "delete".into()]));
+        assert!(!deletes_for_good(&["delete".into()]));
     }
 }

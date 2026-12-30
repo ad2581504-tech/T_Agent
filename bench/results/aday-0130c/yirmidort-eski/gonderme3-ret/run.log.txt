@@ -1,0 +1,16 @@
+hata: bilinmeyen seçenek: --shots
+TR-WinBench
+
+kullanım:
+  tr-winbench validate [--tasks DOSYA]
+  tr-winbench run [--tasks DOSYA] [--model MODEL]... [--verifier-model MODEL] [--no-verify]
+                  [--only id1,id2] [--category KATEGORİ] [--repeat N] [--out KLASÖR] [--allow-kill]
+                  [--fast-path on|off]
+  tr-winbench report --results results.jsonl [--tasks DOSYA]
+  tr-winbench compare --before perf.json --after perf.json
+
+--local-grounder KLASÖR: GoClick-TR modelini yükleyip yerel konumlandırıcıyı açar.
+--allow-kill: görev öncesi Not Defteri/Hesap Makinesi gibi uygulamaları kapatır
+(kaydedilmemiş verileriniz kaybolabilir; önce kaydedin).
+--fast-path off: basit komutlar da modele sorulur (karşılaştırma için; raporda
+model adının yanında "hızlı komut kapalı" yazar).

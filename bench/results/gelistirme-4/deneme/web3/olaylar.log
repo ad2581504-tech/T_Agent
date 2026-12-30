@@ -1,0 +1,36 @@
+=== k-multi-03 deneme 1: Edge'de Vikipedi'den Neşet Ertaş'ın doğum yılına bak, %BENCH%\Muzik3\neset-ertas.txt dosyasına yaz
+model: deepseek-v4.1-flash (3321 token)
+adım: Adresi aç: https://tr.wikipedia.org/wiki/Neşet_Ertaş
+  Done: https://tr.wikipedia.org/wiki/Neşet_Ertaş açıldı
+model: deepseek-v4.1-flash (3439 token)
+ajan: Doğum yılı 1938 dosyaya yazıldı
+adım: Metin dosyası oluştur: neset-ertas.txt
+  Done: dosya oluşturuldu: C:\Users\runneradmin\Documents\TR-WinBench\Muzik3\neset-ertas.txt (4 karakter)
+=== k-web-01 deneme 1: Edge'de Türkçe Vikipedi'de Kapadokya sayfasını aç
+model: deepseek-v4.1-flash (3101 token)
+ajan: Kapadokya sayfası Edge'de açılıyor
+adım: Adresi aç: https://tr.wikipedia.org/wiki/Kapadokya
+  Done: https://tr.wikipedia.org/wiki/Kapadokya açıldı
+model: deepseek-v4.1-flash (3652 token)
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3742 token)
+ajan: Kapadokya sayfası Edge'de açık
+=== k-web-02 deneme 1: Edge'de meb.gov.tr adresine gir
+model: deepseek-v4.1-flash (3084 token)
+ajan: Edge'de meb.gov.tr açılıyor
+adım: Adresi aç: https://meb.gov.tr
+  Done: https://meb.gov.tr açıldı
+model: deepseek-v4.1-flash (3619 token)
+adım: Bekle: 1500 ms
+  Done: 1500 ms bekledi
+model: deepseek-v4.1-flash (3703 token)
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3707 token)
+adım: Tıkla: #14
+  Done: (56, 60) konumuna sol tıklandı
+adım: Bekle: 3000 ms
+  Done: 3000 ms bekledi
+model: deepseek-v4.1-flash (3747 token)
+ajan: meb.gov.tr Edge'de açıldı

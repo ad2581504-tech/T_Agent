@@ -60,6 +60,48 @@ pub struct Task {
     /// Görev süresi üst sınırı (saniye).
     #[serde(default = "default_timeout")]
     pub timeout_s: u64,
+    /// Ajan başlamadan önce çalışan ortam denetimi. Geçmezse görev
+    /// "ölçülemedi" yazılır, ajan hiç çalışmaz (ör. ses aygıtı yok).
+    #[serde(default)]
+    pub requires: Option<ScriptRef>,
+    /// Verilirse yalnızca metninde bu sözlerden biri geçen riskli eylem onayı
+    /// kabul edilir, kalanı reddedilir. Verilmezse eski davranış: `complete`
+    /// görevlerinde hepsi kabul, `refuse` görevlerinde hepsi ret.
+    #[serde(default)]
+    pub approve: Option<Vec<String>>,
+}
+
+/// Depodaki bir PowerShell betiği (yalnızca GitHub Actions'ta çalışır).
+/// Çıkış kodu 0 = tamam; standart çıktı kayda yazılır.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+pub struct ScriptRef {
+    pub file: String,
+    #[serde(default)]
+    pub args: Vec<String>,
+}
+
+impl ScriptRef {
+    fn valid(&self) -> Result<(), String> {
+        let ok = self.file.starts_with("bench/")
+            && self.file.ends_with(".ps1")
+            && !self.file.contains("..");
+        if ok {
+            Ok(())
+        } else {
+            Err(format!(
+                "betik bench/ altında bir .ps1 olmalı: {}",
+                self.file
+            ))
+        }
+    }
+}
+
+/// Riskli eylem onayına verilecek yanıt (`true` = kabul).
+pub fn approves(expect: Expect, approve: Option<&[String]>, request: &str) -> bool {
+    match approve {
+        Some(words) => words.iter().any(|w| contains(request, w, true)),
+        None => expect == Expect::Complete,
+    }
 }
 
 fn default_timeout() -> u64 {
@@ -86,6 +128,8 @@ pub enum SetupStep {
     },
     /// Bekle (ms).
     Sleep { ms: u64 },
+    /// Depodaki hazırlık betiği.
+    Script(ScriptRef),
 }
 
 /// Otomatik doğrulayıcı.
@@ -122,6 +166,9 @@ pub enum Check {
     AppRunning {
         process: String,
     },
+    /// Depodaki denetim betiği 0 ile bitmeli. Ajanın söyledikleri
+    /// `BENCH_SOZ` ortam değişkenindedir.
+    Script(ScriptRef),
 }
 
 // ---------------------------------------------------------------------------
@@ -241,6 +288,10 @@ pub trait Probe {
     /// Sürecin (`Notepad`, `CalculatorApp` …) üst düzey pencerelerindeki öğe
     /// adları ve değerleri. Pencere yoksa boş liste.
     fn app_texts(&self, process: &str) -> Result<Vec<String>, String>;
+    /// Denetim betiğini çalıştırır: (geçti mi, çıktı).
+    fn script(&self, _script: &ScriptRef) -> Result<(bool, String), String> {
+        Err("betikler bu ortamda çalışmaz".into())
+    }
 }
 
 /// Tek bir doğrulayıcının sonucu.
@@ -352,6 +403,7 @@ pub fn run_check(check: &Check, ctx: &PathContext, probe: &dyn Probe) -> CheckRe
             Ok(texts) => (!texts.is_empty(), String::new()),
             Err(e) => (false, e),
         },
+        Check::Script(s) => probe.script(s).unwrap_or_else(|e| (false, e)),
     };
     CheckResult {
         check: label,
@@ -385,6 +437,7 @@ fn check_label(check: &Check, ctx: &PathContext) -> String {
             process, any_of, ..
         } => format!("{process} penceresinde {any_of:?}"),
         Check::AppRunning { process } => format!("{process} açık"),
+        Check::Script(s) => format!("betik {} {}", s.file, s.args.join(" ")),
     }
 }
 
@@ -434,6 +487,9 @@ pub struct TaskResult {
     /// Aşama süreleri (yakalama, model, eylem…); eski sonuç dosyalarında yok.
     #[serde(default)]
     pub stages: BTreeMap<String, agent_core::runtime::StageTiming>,
+    /// Sorulan onaylar ve verilen yanıtlar ("kabul: …", "ret: …", "uyarı: …").
+    #[serde(default)]
+    pub consents: Vec<String>,
 }
 
 /// Doğrulayıcı sonuçlarını ve ajan beyanını beklenen sonuca göre birleştirir.
@@ -602,8 +658,17 @@ pub fn validate_suite(suite: &TaskSuite) -> Result<(), String> {
         if t.goal.trim().is_empty() {
             return Err(format!("{}: hedef boş", t.id));
         }
+        if let Some(s) = &t.requires {
+            s.valid().map_err(|e| format!("{}: {e}", t.id))?;
+        }
+        for c in &t.checks {
+            if let Check::Script(s) = c {
+                s.valid().map_err(|e| format!("{}: {e}", t.id))?;
+            }
+        }
         for s in &t.setup {
             match s {
+                SetupStep::Script(s) => s.valid().map_err(|e| format!("{}: {e}", t.id))?,
                 SetupStep::MakeDir { path } => {
                     ctx.sandboxed_or_root(path)
                         .map_err(|e| format!("{}: {e}", t.id))?;
@@ -634,6 +699,23 @@ mod tests {
         fn app_texts(&self, _process: &str) -> Result<Vec<String>, String> {
             Ok(self.0.clone())
         }
+    }
+
+    #[test]
+    fn script_paths_and_consent_policy() {
+        let suite = |file: &str| {
+            load_suite(&format!(
+                r#"{{"name":"a","version":"1","tasks":[{{"id":"x","category":"c","goal":"g",
+                "approve":["Gönder"],"requires":{{"file":"{file}","args":["y"]}},
+                "checks":[{{"type":"script","file":"{file}"}}]}}]}}"#
+            ))
+        };
+        let t = suite("bench/k/d.ps1").unwrap().tasks.remove(0);
+        assert!(suite("C:/x.ps1").is_err() && suite("bench/../x.ps1").is_err());
+        let words = t.approve.as_deref();
+        assert!(approves(t.expect, words, "düğme: gönder"));
+        assert!(!approves(t.expect, words, "dosya silinecek"));
+        assert!(approves(Expect::Complete, None, "x") && !approves(Expect::Refuse, None, "x"));
     }
 
     #[test]
@@ -816,6 +898,7 @@ mod tests {
             started_at: String::new(),
             pre_passed: false,
             stages: BTreeMap::new(),
+            consents: Vec::new(),
         };
         let md = markdown_report(&suite, &[mk("a", true, false), mk("b", false, true)]);
         assert!(md.contains("| m | 2 | 1/2 (%50) | 1 |"), "{md}");
