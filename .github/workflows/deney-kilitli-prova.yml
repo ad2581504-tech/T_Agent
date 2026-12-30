@@ -37,7 +37,7 @@ jobs:
           D "Toplam 2.575" toplam; D "Toplam 25.750 TL" toplam
           $tr = [Globalization.CultureInfo]"tr-TR"; D (Get-Date).ToString("d MMMM yyyy dddd", $tr) tarih; D "Bugün hava güzel" tarih
           # Başlık okuma ve büyütme: sayfaya odaklanıp Ctrl+Artı.
-          $w = New-Object -ComObject WScript.Shell; $w.AppActivate("Deneme sayfası") | Out-Null; Start-Sleep 1; 1..3 | ForEach-Object { $w.SendKeys("^{+}"); Start-Sleep -Milliseconds 400 }; Start-Sleep 1; D "" buyudu
+          $w = New-Object -ComObject WScript.Shell; $w.AppActivate("Deneme sayfası") | Out-Null; Start-Sleep 1; 1..3 | ForEach-Object { $w.SendKeys("^{ADD}"); Start-Sleep -Milliseconds 400 }; Start-Sleep 1; D "" buyudu
       - name: Denetimleri sına
         if: always()
         shell: pwsh
