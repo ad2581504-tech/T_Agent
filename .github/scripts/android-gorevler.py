@@ -171,6 +171,8 @@ def run(name, goal, check, expect, typed, limit, service=True):
     ok = bool(check(where)) and seconds < limit
     if not ok:
         print(f"{name}: ekranda " + " | ".join(n["text"] for n in nodes() if n["text"])[:600])
+        # Uygulama donduysa nedeni ancak o anki yığın izinden anlaşılır.
+        print("DONMA İZİ:\n" + sh("logcat -d -b system | grep -A8 'ANR in' | tail -24; for f in $(ls -t /data/anr/* 2>/dev/null | head -1); do grep -m1 'Cmd line' $f; grep -A60 '\"main\" prio' $f | head -90; done"))
     log = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt")
     app()
     time.sleep(3)
