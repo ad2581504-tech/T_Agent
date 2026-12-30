@@ -26,6 +26,7 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | henüz yok | 0.13.0 adayı, kayıtlı yolun tekrarı | [`kayitli-yol`](kayitli-yol) |
 | henüz yok | 0.13.0 adayı, Android, emülatör | [`aday-0130-android`](aday-0130-android) |
 | henüz yok | API 26'da zamanlayıcı görevinin 63 saniye görünmesi: neden araştırması, oran değildir | [`zamanlayici-api26-2`](zamanlayici-api26-2) |
+| henüz yok | Android'de bir kez görülen donmanın araması (167 açılışta tekrarlamadı) | [`donma-api36-2`](donma-api36-2) |
 | 5.2 | Eski çalışma motoru, 10 görev × 3 (604 sn) ve GoClick-TR açıkken (891 sn) | [`hata-kapali`](../perf/results/windows/hata-kapali), [`hata-goclick`](../perf/results/windows/hata-goclick) |
 | 5.2 | Yayımlanan 0.11.0 motoru (266,1 sn) | [`hizli-v6-deepseek-v4.1-flash`](../perf/results/windows/hizli-v6-deepseek-v4.1-flash) |
 | 5.2 | Aradaki öteki denemeler | [`../perf/results/windows`](../perf/results/windows) |
