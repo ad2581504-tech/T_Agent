@@ -1,7 +1,11 @@
 {
-  "label": "kilitli-setler",
+  "label": "yan-yana-61-2",
   "jobs": [
-    {"name": "tamamlama", "args": "uc-gorev: --tasks bench/kilitli/gorevler.json --shots --repeat 3 --only A-W12,A-W20,B-W20 ;; b-w04: --tasks bench/kilitli/gorevler.json --shots --repeat 1 --only B-W04"}
+    {
+      "name": "yan-yana",
+      "cift": "windows-v0.12.1",
+      "args": "eski-1: --tasks bench/tr-winbench.json ;; yeni-1: --tasks bench/tr-winbench.json ;; yeni-2: --tasks bench/tr-winbench.json ;; eski-2: --tasks bench/tr-winbench.json ;; eski-3: --tasks bench/tr-winbench.json ;; yeni-3: --tasks bench/tr-winbench.json ;; kayitli-1: --tasks bench/tr-winbench-yeni.json --only y-set-01,y-set-02,y-set-03 --repeat 7 --macros ;; kayitli-2: --tasks bench/tr-winbench-karsilastirma-a.json --only k-set-01,k-set-02 --repeat 7 --macros"
+    }
   ],
-  "not": "52675071601 koşusunda hazırlık betiği yüzünden başlamayan 10 deneme (bkz. bench/results/kilitli-setler/ON_KAYIT.md)."
+  "not": "52743748961 makine arızasıyla kesildi; baştan koşu. Kurallar: bench/results/yan-yana-61/ON_KAYIT.md"
 }
