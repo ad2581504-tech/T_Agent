@@ -442,6 +442,18 @@ class SaveFlowTest {
         assertThat(events.end().result.verified).isTrue()
     }
 
+    /** Emülatörde görüldü: Google Kişiler ad kutularını yardımcı uygulamalara vermiyor. */
+    @Test
+    fun `a form whose name boxes are hidden from helpers is recognised by its number`() = runTest {
+        var saved = false
+        val form = screen("com.google.android.contacts", button(1, "Save", 950, 150), field(4, "02120000099", 900))
+        val phone = Phone().apply { onExecute = { front = form; FastOutcome(true) } }
+        phone.onPerform = { saved = true; phone.front = screen("com.google.android.contacts", label(1, "Kişi")) }
+        val (events, _) = run(phone, "Rehbere Zeynep Kaya adıyla 02120000099 numarasını kaydet", contactSaved = { _, _ -> saved })
+        assertThat(events.asked()).containsExactly("Rehbere kaydedeyim mi?")
+        assertThat((events.last() as AgentEvent.Finished).state).isEqualTo(AgentState.Done)
+    }
+
     @Test
     fun `another contact's open form is never saved`() = runTest {
         for (form in listOf(contactForm("Ali Kaya", "0212 000 00 99"), contactForm("Zeynep Kaya", "0212 111 11 11"))) {

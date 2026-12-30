@@ -1,7 +1,6 @@
 package tr.tubitak.tagent.platform.accessibility
 
 import android.accessibilityservice.AccessibilityService
-import android.accessibilityservice.AccessibilityServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
@@ -32,7 +31,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
 
     suspend fun observe(includeScreenshot: Boolean): ScreenObservation {
         val metrics = service.resources.displayMetrics
-        val root = appRoot().let { r -> if (readHiddenIn(r?.packageName?.toString())) appRoot() else r }
+        val root = appRoot()
         val pkg = root?.packageName?.toString()
         val own = pkg == service.packageName
         val elements = mutableListOf<UiElement>()
@@ -58,23 +57,6 @@ internal class ScreenReader(private val service: AccessibilityService) {
     }
 
     /**
-     * Google Kişiler, formdaki ad ve soyad kutularını erişilebilirlik için "önemsiz" işaretliyor; bu bayrak olmadan ağaçta
-     * hiç görünmüyorlar ve dolu form boş sanılıyordu. Ayar değiştiyse `true` döner.
-     * shortcut: yalnızca rehber uygulamalarında açılır, çünkü diğer uygulamaların akışları bu bayraksız ağaçla denendi;
-     * başka bir uygulamada da görünmeyen kutu çıkarsa genelleştirilir.
-     */
-    private fun readHiddenIn(pkg: String?): Boolean {
-        if (pkg == null) return false
-        val info = service.serviceInfo ?: return false
-        val flag = AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
-        val flags = if ("contacts" in pkg) info.flags or flag else info.flags and flag.inv()
-        if (flags == info.flags) return false
-        info.flags = flags
-        service.serviceInfo = info
-        return true
-    }
-
-    /**
      * Ajanın okuyacağı pencere. Sıra: açık bildirim paneli gibi odaktaki sistem penceresi, sonra odaktaki uygulama,
      * sonra içi dolu en üstteki uygulama penceresi. İçi boş pencereler atlanır: bazı telefonlarda (ör. HyperOS 3)
      * uygulamanın üstünde görünmez, boş bir pencere durur ve ekran "boş" sanılırdı.
@@ -97,7 +79,6 @@ internal class ScreenReader(private val service: AccessibilityService) {
      * Uzun sohbetlerde yazı alanı ve Gönder düğmesi ağacın en sonunda kalır; [MAX_NODES] sınırında kesilmesin.
      */
     fun observeDeep(): ScreenObservation {
-        readHiddenIn(appRoot()?.packageName?.toString())
         val metrics = service.resources.displayMetrics
         val own = service.packageName
         val windows = runCatching { service.windows }.getOrDefault(emptyList())

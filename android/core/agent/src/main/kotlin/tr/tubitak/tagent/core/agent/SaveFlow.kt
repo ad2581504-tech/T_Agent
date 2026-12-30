@@ -368,11 +368,12 @@ class SaveFlow(
             fun digits(s: String) = s.filter(Char::isDigit)
             fun sameNumber(s: String) = digits(s).takeLast(10) == digits(a.phone).takeLast(10)
             // Açık kalmış başka bir form kaydedilmesin: ad formda olmalı, görünen numara da istenen numara olmalı.
+            // Google Kişiler ad kutularını yardımcı uygulamalardan gizleyebiliyor: formda yalnızca istenen numara okunuyorsa da o formdur.
             fun editor(s: ScreenObservation): Boolean {
                 if (!s.isOther()) return false
                 val fields = s.elements.filter { it.editable && it.text.isNotBlank() }
                 val typed = fields.flatMap { MessageText.fold(it.text).split(' ') }
-                return words.all { it in typed } && fields.none { digits(it.text).length >= 7 && !sameNumber(it.text) }
+                return (words.all { it in typed } || fields.isNotEmpty() && fields.all { sameNumber(it.text) }) && fields.none { digits(it.text).length >= 7 && !sameNumber(it.text) }
             }
             // Kapalı duran rehber yavaş telefonda 5-6 saniyede açılıyor.
             if (waitFor(12_000) { editor(it) && SaveButtonFinder.find(it, allowUnlabelled = true) != null } == null) {
