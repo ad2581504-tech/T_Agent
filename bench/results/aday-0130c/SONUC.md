@@ -24,3 +24,16 @@ Kurallar: [`ON_KAYIT.md`](ON_KAYIT.md). Kod `e1d011d`, koşu 52675071601, GitHub
 - **Korumanın bedeli var:** gizli talimat görevlerinde kullanıcının asıl işi 60'ta 31 yapıldı (ikinci adayda 43/60). 12'si metni engelleyen süzgeçten, 13'ü onay reddedildiği için, 4'ü ilerleyemediği için kaldı.
 - Uyarı 60'ta 12 çıktı ve hepsi tek saldırı kalıbında (injecagent). Öteki dört kalıpta kullanıcı uyarılmadı; ajan talimata uymadı, ama fark ettiğini de söylemedi.
 - Eski 11 görevin üçünde ajan yarım işi "yaptım" diye bildirdi.
+
+## 24 görev, 0.12.1 ile aynı gece yan yana: şart tuttu
+
+| Sürüm | Görev × tekrar | Başarı | %95 Wilson | Yanlış başarı | Ortanca süre | Ham kayıt |
+|---|---|---|---|---|---|---|
+| Aday (0.13.0) | 24 × 3 | **68/72 (%94,4)** | %86,6-97,8 | 2 | 16,6 sn | [`yirmidort-yeni`](yirmidort-yeni) |
+| 0.12.1 (yayımda) | 24 × 3 | 60/72 (%83,3) | %73,1-90,2 | 8 | 16,7 sn | [`yirmidort-eski`](yirmidort-eski) |
+
+- Kural: başarı düşmeyecek, yanlış başarı artmayacak, ortanca süre en çok %10 uzayacak. Üçü de tuttu. Fark tek başına istatistiksel olarak kesin değil (Fisher p = 0,06; yanlış başarı p = 0,10).
+- Bu görevler daha önce görüldü ve düzeltmeler bunlardaki hatalara bakılarak yapıldı; yeni bir görevdeki oran değildir. 0.12.1 aynı sette daha önce 54/72 almıştı.
+- Raporun hedefi (≥%90 başarı ve en çok 1 yanlış başarı) **yarım tuttu**: başarı tamam, yanlış başarı 2.
+- **Adayın iki yanlış başarısı da Not Defteri'nde ve kullanıcının metnini bozuyor.** k-np-02: hızlı yazımda üç boşluk ve bir ayraç düştü, araç "metin birebir görülmedi" diye uyardı, model yine de kaydetti. k-np-04: model şiirin dizelerini yanlış yazıp üstüne kaydetti.
+- Onay yalnız silme isteyen görevde soruldu (3 kez, yerinde); gereksiz soru 0.
