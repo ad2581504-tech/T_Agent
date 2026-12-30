@@ -1,0 +1,16 @@
+eski-1: başarı 56/61, yanlış başarı 3, ortanca 3.52 sn
+yeni-1: başarı 55/61, yanlış başarı 0, ortanca 4.28 sn
+yeni-2: başarı 58/61, yanlış başarı 0, ortanca 5.52 sn
+eski-2: başarı 58/61, yanlış başarı 1, ortanca 5.54 sn
+eski-3: başarı 54/61, yanlış başarı 3, ortanca 5.62 sn
+yeni-3: başarı 59/61, yanlış başarı 0, ortanca 4.30 sn
+
+eski: 168/183 (%91.8; 86.9-95.0), yanlış başarı 7, ortanca 4.77 sn, ortalama 11.4
+  model süresi ortalama 8.0, geri kalan ortalama 3.4, ortanca 1.80; modele sorulan 110 denemede ortanca 10.8 sn
+
+yeni: 172/183 (%94.0; 89.6-96.6), yanlış başarı 0, ortanca 5.31 sn, ortalama 16.2
+  model süresi ortalama 12.5, geri kalan ortalama 3.7, ortanca 1.87; modele sorulan 102 denemede ortanca 15.2 sn
+
+1. ortanca 5.31 <= 5.25: False (fark %+11.4)
+2. başarı 172 >= 168: True (Fisher p=0.54)
+3. yanlış başarı 0 <= 7: True (Fisher p=0.015)
