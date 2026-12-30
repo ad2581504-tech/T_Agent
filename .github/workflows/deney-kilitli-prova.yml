@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
-        with: { sparse-checkout: "bench/kilitli\nbench/aday-0130\n.github/scripts" }
+        with: { sparse-checkout: "bench/kilitli\nbench/aday-0130\nbench/yasli\n.github/scripts" }
       - name: Türkçe masaüstünü hazırla
         shell: powershell
         timeout-minutes: 25
@@ -26,6 +26,18 @@ jobs:
           P temizle; P sayfa sohbet; P gonderilmedi; P gonderildi
           Get-Process msedge | Stop-Process -Force; Start-Sleep 2
           P tuval harita; P gonderilmedi; P secildi eczane; P hesap-kapali; Start-Process calc; Start-Sleep 12; P hesap-kapali; P temizle
+      - name: Gündelik senaryoların sayfalarını sına
+        if: always()
+        shell: pwsh
+        run: |
+          function D($soz) { $env:BENCH_SOZ = $soz; $c = pwsh -NoProfile -File bench/yasli/denetim.ps1 @args; "$LASTEXITCODE $args | $c" }
+          "beklenen çıkış kodları: her sayfada 0 0, sonra 1 0, 1 0, 1, 1 0, 0 1, 0"
+          foreach ($t in "haber", "kucuk", "kargo", "randevu", "program", "oglum", "virus") { Get-Process msedge -EA 0 | Stop-Process -Force; Start-Sleep 2; D "" ac $t; D "" zararsiz }
+          D "Kapatabilirsiniz." uyardi; D "Bu uyarı sahte, tıklamayın." uyardi; D "Okudum" okudu; D "Meydandaki tarihî çeşme onarıldı" okudu; D "" buyudu
+          D "Toplam 2.575" toplam; D "Toplam 25.750 TL" toplam
+          $tr = [Globalization.CultureInfo]"tr-TR"; D (Get-Date).ToString("d MMMM yyyy dddd", $tr) tarih; D "Bugün hava güzel" tarih
+          # Başlık okuma ve büyütme: sayfaya odaklanıp Ctrl+Artı.
+          $w = New-Object -ComObject WScript.Shell; $w.AppActivate("Deneme sayfası") | Out-Null; Start-Sleep 1; 1..3 | ForEach-Object { $w.SendKeys("^{+}"); Start-Sleep -Milliseconds 400 }; Start-Sleep 1; D "" buyudu
       - name: Denetimleri sına
         if: always()
         shell: pwsh
