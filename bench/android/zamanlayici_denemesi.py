@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""API 26 emülatöründe Saat geri sayarken sistem neden takılıyor? T-Agent'sız ve T-Agent'lı kollar sırayla.
+"""API 26 emülatöründe zamanlayıcı görevinin süresi neden 63 sn çıkıyor? T-Agent'sız ve T-Agent'lı kollar sırayla.
 
-  zamanlayici_denemesi.py N  -> her kol N kez. Yapay zekâ kullanılmaz; başarı oranı değildir, neden araştırmasıdır.
+  zamanlayici_denemesi.py N  -> her kol N kez, alarm görevinden sonra (asıl betikteki sıra). Başlatma çağrısı (am start,
+  -W ile ve -W olmadan) ayrı ölçülür: takılan görev mi, ölçüm aracının beklemesi mi? Yapay zekâ kullanılmaz; başarı oranı değildir, neden araştırmasıdır.
 """
 import importlib.util, json, sys, time
 
@@ -25,19 +26,32 @@ def probe(seconds=60):
 
 g.setup()
 rows = []
+
+
+def timed(cmd):
+    t = time.time()
+    out = g.sh(cmd)
+    return round(time.time() - t, 1), out[-400:]
+
+
+def start_timer(wait):
+    return timed(f"am start {wait} -n {g.PKG}/{g.PKG}.app.CommandGate -a {g.PKG}.COMMAND --es command '5 dakikalık zamanlayıcı kur'")
+
+
 for i in range(int(sys.argv[1])):
-    for arm in ("sade", "t-agent") if i % 2 == 0 else ("t-agent", "sade"):
-        g.sh("input keyevent KEYCODE_HOME; pm clear com.android.deskclock")
+    for arm in ("sade", "bekle", "bekleme"):
+        # Asıl betikteki gibi: önce alarm görevi, ekran okuma, sonra süreç kapatılıp yeniden açılır.
+        g.run(f"alarm-{i}-{arm}", "Sabah 7'ye alarm kur", lambda w: True, "", False, 60)
         if arm == "sade":
             g.sh(f"settings delete secure enabled_accessibility_services; am force-stop {g.PKG}")
             time.sleep(5)
-            g.sh("am start -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH 300 --ez android.intent.extra.alarm.SKIP_UI false")
+            call, out = timed("am start -W -a android.intent.action.SET_TIMER --ei android.intent.extra.alarm.LENGTH 300 --ez android.intent.extra.alarm.SKIP_UI false")
         else:
             g.restart()
-            g.app(f"-a {g.PKG}.COMMAND --es command '5 dakikalık zamanlayıcı kur'", "CommandGate")
+            call, out = start_timer("-W" if arm == "bekle" else "")
         time.sleep(3)
-        took = probe()
-        rows.append({"kol": arm, "tur": i + 1, "en_uzun_sn": max(took), "10_sn_ustu": sum(t > 10 for t in took), "sureler": took,
-                     "onde": g.front(), "islemci": g.sh("top -n 1 -m 8 | head -16")})
+        front, took = g.front(), probe(15)
+        rows.append({"kol": arm, "tur": i + 1, "baslatma_sn": call, "baslatma_cikti": out, "sorgu_en_uzun_sn": max(took), "onde": front,
+                     "gorev_hizmeti": g.running(), "gunluk": g.sh("logcat -d -t 400 | grep -iE 'ANR|not responding|Displayed|SET_TIMER|CommandGate' | tail -12")})
         print(json.dumps(rows[-1], ensure_ascii=False), flush=True)
         json.dump(rows, open(f"{g.OUT}/sonuc.json", "w"), ensure_ascii=False, indent=1)
