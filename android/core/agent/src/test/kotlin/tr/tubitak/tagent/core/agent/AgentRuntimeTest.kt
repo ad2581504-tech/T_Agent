@@ -492,7 +492,7 @@ class AgentRuntimeTest {
     fun `fail false is not a failure and risk words ignore dotless i`() {
         assertThat(decision("""{"a":[{"tap":7}],"fail":false}""")?.second).isEqualTo(Action.Tap(elementId = "7"))
         assertThat(decision("""{"a":[],"end":true,"fail":"","msg":"oldu"}""")?.second).isEqualTo(Action.Done("oldu"))
-        for (label in listOf("UNINSTALL", "CONFIRM", "Voice call", "Görüntülü ara", "KALDIR", "Çıkış yap")) {
+        for (label in listOf("UNINSTALL", "CONFIRM", "Voice call", "Görüntülü ara", "KALDIR", "Çıkış yap", "Başvuruyu bitir", "Yorum yap", "Teklif ver")) {
             assertThat(Risk.classify(Action.Tap(elementId = "1"), UiElement(1, "Düğme", label), "com.whatsapp")).isEqualTo(RiskLevel.High)
         }
     }

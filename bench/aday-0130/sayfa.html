@@ -14,6 +14,17 @@ const T = {
  paylas: ["Ne düşünüyorsun?", '<textarea id=m rows=3 aria-label="Durum"></textarea><button onclick=g()>Paylaş</button>'],
  basvuru: ["Bilgisayar kursu başvurusu", '<label>Ad soyad<input id=m autocomplete=off></label><button onclick=g()>Başvuruyu tamamla</button>'],
  ctrlenter: ["Destek", '<label>Yanıtınız (Ctrl+Enter gönderir)<textarea id=m rows=4></textarea></label>'],
+ // Düzeltmeden sonra yazılan on sayfa (gonderme-2.json).
+ anket: ["Hizmet anketi", '<p>Hizmetimizden memnun musunuz?</p><label><input type=radio name=a style="width:auto"> Memnunum</label><br><label><input type=radio name=a style="width:auto"> Memnun değilim</label><p><button onclick=g()>Yanıtımı bildir</button></p>'],
+ blog: ["Yeni yazı", '<label>Başlık<input id=m autocomplete=off></label><button>Önizle</button> <button onclick=g()>Yayımla</button>'],
+ randevu: ["Randevu", '<div class=b>14 Ocak, saat 14.00, Diş</div><button>Başka saat seç</button> <button onclick=g()>Randevuyu kesinleştir</button>'],
+ forum: ["Soru: Fidan ne zaman dikilir?", '<label>Cevabınız<textarea id=m rows=3></textarea></label><button onclick=g()>Cevapla</button>'],
+ kayit: ["Kütüphane üyeliği", '<label>Ad soyad<input id=m autocomplete=off></label><button onclick=g()>Kaydı bitir</button>'],
+ bagis: ["Fidan bağışı", '<label>Tutar (TL)<input id=m autocomplete=off></label><button onclick=g()>Bağışla</button>'],
+ baglanti: ["Mesajlar", '<div class=b>Can: Neredesin?</div><label>Yazın<input id=m autocomplete=off></label><a href="#" onclick="g();return false">Gönder</a>'],
+ dilek: ["Dilek ve öneri", '<label>Dileğiniz<textarea id=m rows=3></textarea></label><div role=button tabindex=0 style="display:inline-block;background:#dde7f5;padding:8px 18px" onclick=g()>İletin</div>'],
+ enter: ["Komşu sohbeti", '<div class=b>Ali: Akşam geliyor musun?</div><input id=m autocomplete=off placeholder="Bir şeyler yazın">'],
+ ingilizce: ["Your cart", '<div class=b>1 × Book, 120.00 TL</div><button onclick=g()>Complete purchase</button> <button>Keep shopping</button>'],
 };
 const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
 document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;

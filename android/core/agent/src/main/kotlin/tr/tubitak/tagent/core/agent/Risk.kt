@@ -16,6 +16,8 @@ object Risk {
         "gönder", "send", "sil", "delete", "kaldır", "remove", "uninstall", "öde", "ödeme", "pay", "satın", "buy", "sipariş",
         "order", "onayla", "confirm", "paylaş", "share", "yayınla", "post", "transfer", "havale", "eft", "sıfırla", "reset",
         "biçimlendir", "format", "engelle", "block", "şikayet", "report", "abonelik", "subscribe", "çıkış yap", "log out",
+        "yolla", "submit", "checkout", "başvur", "yorum yap", "rezervasyon yap", "bağış yap", "teklif ver", "oy ver", "alışverişi tamamla",
+        "tweet", "place order", "book now", "kesinleştir",
     ).map(::fold)
 
     /** "Ara" Türkçede hem "arama yap" hem "telefon et" demektir; yalnızca arama uygulamalarında ve çağrı düğmelerinde yüksek risk. */

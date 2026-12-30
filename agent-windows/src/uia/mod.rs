@@ -211,13 +211,12 @@ pub fn focused_info() -> Option<FocusInfo> {
     })
 }
 
-/// Klavye odağındaki öğe (risk denetimi için); ad ve değer maskelenir.
-pub fn focused_element() -> Option<ScreenElement> {
-    let el = automation()?.get_focused_element().ok()?;
+/// Risk denetimine giden öğe; ad maskelenir.
+fn described(el: &UIElement, id: &str) -> ScreenElement {
     let ct = el.get_control_type().unwrap_or(ControlType::Custom);
     let class_name = el.get_classname().unwrap_or_default();
-    Some(ScreenElement {
-        id: "odak".into(),
+    ScreenElement {
+        id: id.into(),
         bbox: BBox::new(0.0, 0.0, 0.0, 0.0),
         role: map_control_type(ct, &class_name),
         caption: mask_text(&sanitize(&el.get_name().unwrap_or_default())),
@@ -227,7 +226,57 @@ pub fn focused_element() -> Option<ScreenElement> {
         automation_id: el.get_automation_id().unwrap_or_default(),
         class_name,
         app: process_name(el.get_process_id().unwrap_or(0)),
-    })
+    }
+}
+
+/// Klavye odağındaki öğe (risk denetimi için).
+pub fn focused_element() -> Option<ScreenElement> {
+    Some(described(
+        &automation()?.get_focused_element().ok()?,
+        "odak",
+    ))
+}
+
+/// O anda noktada duran denetim: düğmenin içindeki yazı ya da simgeyse
+/// düğmenin kendisi. T-Agent'ın kendi penceresiyse `None`.
+pub fn element_at(x: f64, y: f64) -> Option<ScreenElement> {
+    const PARENTS: usize = 4;
+    let automation = automation()?;
+    let point = uiautomation::types::Point::new(x.round() as i32, y.round() as i32);
+    let el = automation.element_from_point(point).ok()?;
+    if el.get_process_id().ok()? == std::process::id() {
+        return None;
+    }
+    let first = described(&el, "nokta");
+    let inner = |r: ElementRole| {
+        matches!(
+            r,
+            ElementRole::Text | ElementRole::Image | ElementRole::Group | ElementRole::Unknown
+        )
+    };
+    let walker = automation.get_control_view_walker().ok()?;
+    let mut at = el;
+    let mut role = first.role;
+    for _ in 0..PARENTS {
+        if !inner(role) {
+            break;
+        }
+        let Ok(parent) = walker.get_parent(&at) else {
+            break;
+        };
+        at = parent;
+        role = described(&at, "nokta").role;
+    }
+    Some(
+        if matches!(
+            role,
+            ElementRole::Button | ElementRole::MenuItem | ElementRole::Hyperlink
+        ) {
+            described(&at, "nokta")
+        } else {
+            first
+        },
+    )
 }
 
 /// Yazmadan önce odağın durumu.

@@ -38,6 +38,12 @@ pub trait ActionExecutor: Send + Sync {
         None
     }
 
+    /// O anda bu noktada duran öğe. Ekran okunduktan sonra pencereler yer
+    /// değiştirebilir; tıklamadan önce neye basılacağı buradan sorulur.
+    fn at(&self, _x: f64, _y: f64) -> Option<ScreenElement> {
+        None
+    }
+
     /// Dosya eylemiyle silinecek öğelerin gerçek yolları; silmeden önce sorulur.
     fn deletable(&self, _paths: &[String]) -> std::result::Result<Vec<std::path::PathBuf>, String> {
         Err("silme bu platformda yok".into())

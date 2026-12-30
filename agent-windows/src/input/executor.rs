@@ -870,6 +870,10 @@ impl ActionExecutor for WindowsExecutor {
         self.focus_target().then(uia::focused_element).flatten()
     }
 
+    fn at(&self, x: f64, y: f64) -> Option<ScreenElement> {
+        uia::element_at(x, y)
+    }
+
     fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
         // Kullanıcı onay verince öne T-Agent geçmiş olabilir.
         self.focus_target()

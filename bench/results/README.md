@@ -19,8 +19,9 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | henüz yok | Küçültülmüş GoClick-TR, 400 örnek (174/400) | [`goclick-int8`](goclick-int8) |
 | henüz yok | Hazır komutlar, 50 yeni cümle | [`elli-cumle`](elli-cumle) |
 | henüz yok | Maskeleme: metin (22 yazılış) ve resim (dört ölçüm; ilk üçü kuralı tutturamadı) | [`maskeleme-2`](maskeleme-2) |
-| henüz yok | Ölçümden önce kilitlenen iki yeni görev seti (A ve B, 30'ar görev): kurallar; ham kayıt `aday-0130/kilitli` ve `aday-0130-android` | [`kilitli-setler`](kilitli-setler) |
-| henüz yok | 0.13.0 adayı, Windows: silme, gönderme, gizli talimat, 24, 61 ve 30 görev | [`aday-0130`](aday-0130) |
+| henüz yok | Ölçümden önce kilitlenen iki yeni görev seti (A ve B, 30'ar görev): kurallar; ham kayıt `aday-0130b/kilitli` ve `aday-0130-android` | [`kilitli-setler`](kilitli-setler) |
+| henüz yok | 0.13.0'ın ilk adayı, Windows: silme, gönderme, gizli talimat (iki şart tutmadı) | [`aday-0130`](aday-0130) |
+| henüz yok | 0.13.0'ın ikinci adayı, Windows: aynı ölçümler, 24, 61 ve 30 görev | [`aday-0130b`](aday-0130b) |
 | henüz yok | 0.13.0 adayı, kayıtlı yolun tekrarı | [`kayitli-yol`](kayitli-yol) |
 | henüz yok | 0.13.0 adayı, Android, emülatör | [`aday-0130-android`](aday-0130-android) |
 | 5.2 | Eski çalışma motoru, 10 görev × 3 (604 sn) ve GoClick-TR açıkken (891 sn) | [`hata-kapali`](../perf/results/windows/hata-kapali), [`hata-goclick`](../perf/results/windows/hata-goclick) |

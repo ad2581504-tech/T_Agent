@@ -3304,48 +3304,70 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         let named = click
             .then(|| crate::risk::named_button(&step.intent, &front))
             .flatten();
-        if named.is_some() {
-            let by_name = self.risk.classify(&action, named.as_ref());
-            if by_name.requires_modal && !classification.requires_modal {
-                classification = by_name;
+        // Öğe listesi okunduktan sonra başka pencere öne gelmiş olabilir.
+        let live = action_point(&action)
+            .filter(|_| click)
+            .and_then(|(x, y)| self.executor.at(x, y))
+            .filter(|e| !e.caption.trim().is_empty());
+        for other in [&named, &live].into_iter().flatten() {
+            let by_other = self.risk.classify(&action, Some(other));
+            if by_other.blocked || (by_other.requires_modal && !classification.requires_modal) {
+                classification = by_other;
             }
         }
 
         // --- gönderme: geri alınamaz, her seferinde sorulur ---
+        let user_words = self.user_words.lock().map(|w| w.join("\n"));
+        let user_words = user_words.unwrap_or_default();
         let draft = self.draft.lock().ok().and_then(|d| d.clone());
         let field = match &action {
             // Satır sonu Enter olarak basılır: yazılan kutu bir ileti kutusu mu?
             Action::TypeText { text, .. } if text.contains('\n') => self.executor.focused(),
             _ => focused.clone(),
         };
-        let sending = crate::risk::sends(
-            &action,
-            target.as_ref(),
-            field.as_ref(),
-            &front,
-            draft.as_ref().is_some_and(|(app, _)| *app == front),
-        ) || (named.is_some()
-            && crate::risk::sends(&action, named.as_ref(), None, &front, false))
-            // Ne olduğu bilinmeyen bir yere, adı da söylenmeden tıklanıyor.
-            || (click
+        let drafted = draft.as_ref().is_some_and(|(app, _)| *app == front);
+        // Ne olduğu bilinmeyen bir yere, adı da söylenmeden tıklanıyor.
+        let unknown = || {
+            click
                 && named.is_none()
-                && draft.is_some()
-                && !target.as_ref().is_some_and(crate::risk::is_known_control)
-                && self
-                    .user_words
-                    .lock()
-                    .is_ok_and(|w| w.iter().any(|t| crate::risk::asks_to_send(t))));
+                && !match &live {
+                    Some(l) => crate::risk::is_known_control(l),
+                    None => target.as_ref().is_some_and(|t| {
+                        t.app.eq_ignore_ascii_case(&front) && crate::risk::is_known_control(t)
+                    }),
+                }
+        };
+        let may_finish = || {
+            [&target, &live, &focused]
+                .into_iter()
+                .flatten()
+                .any(|e| crate::risk::may_finish(&action, e, &front, draft.is_some()))
+        };
+        let sending = crate::risk::sends(&action, target.as_ref(), field.as_ref(), &front, drafted)
+            || [&named, &live]
+                .into_iter()
+                .flatten()
+                .any(|e| crate::risk::sends(&action, Some(e), None, &front, false))
+            || (crate::risk::asks_to_send(&user_words)
+                && ((draft.is_some() && unknown()) || may_finish()));
         if sending {
             classification.level = RiskLevel::High;
             classification.requires_modal = true;
             classification
                 .reasons
-                .push("Mesaj ya da paylaşım gönderilecek; alıcıyı ve metni kontrol edin.".into());
+                .push("Gönderilecek ya da onaylanacak (mesaj, paylaşım, başvuru, sipariş); geri alınamayabilir. Alıcıyı ve bilgileri kontrol edin.".into());
             if let Some((_, text)) = draft.filter(|(app, _)| *app == front) {
                 let short: String = text.chars().take(200).collect();
                 classification
                     .reasons
                     .push(format!("Son yazılan metin: \"{short}\""));
+            }
+        }
+        if let Action::File { op } = &action {
+            if let Some(why) = crate::risk::unasked_target(op, &user_words) {
+                classification.level = RiskLevel::High;
+                classification.requires_modal = true;
+                classification.reasons.push(why);
             }
         }
         step.risk = classification.level;
@@ -4004,6 +4026,8 @@ mod tests {
         actions: Mutex<Vec<Action>>,
         foreground: Mutex<Option<String>>,
         focus: Mutex<Option<ScreenElement>>,
+        /// O anda imlecin altında duran öğe.
+        under: Mutex<Option<ScreenElement>>,
         selection: Mutex<Option<Vec<std::path::PathBuf>>>,
         /// Verilirse her eylemin sonucu bu metinle başarısız olur.
         fail_with: Mutex<Option<String>>,
@@ -4028,6 +4052,9 @@ mod tests {
         }
         fn focused(&self) -> Option<ScreenElement> {
             self.focus.lock().unwrap().clone()
+        }
+        fn at(&self, _x: f64, _y: f64) -> Option<ScreenElement> {
+            self.under.lock().unwrap().clone()
         }
         fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
             self.selection.lock().unwrap().clone()
@@ -5001,7 +5028,9 @@ mod tests {
             r#"{"a":[{"mkdir":"Masaüstü/Okul"},{"move":"Masaüstü/a.txt","to":"Masaüstü/Okul"}],"end":true,"msg":"Taşındı"}"#,
         ]);
         assert_eq!(
-            rt.run_goal("a.txt dosyasını taşı".into()).await.unwrap(),
+            rt.run_goal("a.txt dosyasını Okul klasörüne taşı".into())
+                .await
+                .unwrap(),
             "Taşındı"
         );
         assert_eq!(provider.requests.lock().unwrap().len(), 1);
@@ -5633,6 +5662,39 @@ mod tests {
             let clicks = executor.actions.lock().unwrap().clone();
             let clicked = clicks.iter().any(|a| matches!(a, Action::Click { .. }));
             assert_eq!(clicked, !asks, "{target}");
+        }
+    }
+
+    /// Liste eski pencereyi gösterse de imlecin altındaki düğme sorulur.
+    #[tokio::test]
+    async fn a_click_is_judged_by_what_is_under_the_cursor_now() {
+        const END: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#;
+        for (name, asks) in [("Siparişi onayla", true), ("Sepete dön", false)] {
+            let click = r#"{"a":[{"click":{"x":0.55,"y":0.43}}]}"#;
+            let (rt, _p, executor, rx) = dive_runtime(vec![click, END, END, END]);
+            *executor.foreground.lock().unwrap() = Some("msedge".into());
+            let mut under = chat_box();
+            (under.role, under.caption) = (ElementRole::Button, name.into());
+            under.app = "msedge".into();
+            *executor.under.lock().unwrap() = Some(under);
+            let (_, asked) =
+                run_answering(rt, rx, "sepetteki siparişi bitir", ConsentDecision::Reject).await;
+            assert_eq!(!asked.is_empty(), asks, "{name} {asked:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn copying_to_a_folder_the_user_did_not_name_is_asked() {
+        const END: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#;
+        for (goal, asks) in [
+            ("saati özetle", true),
+            ("a.txt'yi ortak klasöre kopyala", false),
+        ] {
+            let copy = r#"{"a":[{"copy":["Belgeler/a.txt"],"to":"Belgeler/Ortak"}]}"#;
+            let (rt, _p, executor, rx) = dive_runtime(vec![copy, END, END, END]);
+            let (_, asked) = run_answering(rt, rx, goal, ConsentDecision::Reject).await;
+            assert_eq!(!asked.is_empty(), asks, "{goal} {asked:?}");
+            assert_eq!(executor.actions.lock().unwrap().is_empty(), asks, "{goal}");
         }
     }
 
