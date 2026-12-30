@@ -1,6 +1,6 @@
 name: Android emülatör ölçümü
 
-# Yayımlanan APK ile yalnızca yapay zekâ görevleri. Tetik: bench/android/control.json {label, surum, isler:[{ad, args, betik?, kamera?, api?}]}.
+# Yayımlanan APK ile yalnızca yapay zekâ görevleri. Tetik: bench/android/control.json {label, surum, isler:[{ad, args, betik?, kamera?, api?, surum?}]}.
 # Her iş taze bir emülatördür; işler sırayla koşar. Ham kayıtlar dala yazılır.
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v5
       # surum: yayımlanan sürümün etiketi ya da dalın taslak sürümü (onizleme-android-apk).
       - run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]|select(.tag_name=="${{ fromJson(needs.plan.outputs.c).surum }}")|.body, (.assets[]|select(.name|endswith(".apk"))|"APK \(.id) \(.name)")' | tee surum.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[]|select(.tag_name=="${{ matrix.is.surum || fromJson(needs.plan.outputs.c).surum }}")|.body, (.assets[]|select(.name|endswith(".apk"))|"APK \(.id) \(.name)")' | tee surum.txt
           mkdir -p dist; read -r _ id ad <<< "$(grep '^APK ' surum.txt | head -1)"
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "dist/$ad"
           (grep -o '@ .*' surum.txt || true; sha256sum dist/*.apk) | tee dist/sha.txt

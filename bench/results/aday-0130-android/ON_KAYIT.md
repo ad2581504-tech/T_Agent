@@ -18,3 +18,5 @@ Kilitli A ve B setleri (Android) × 3, kurallar `../kilitli-setler/ON_KAYIT.md`.
 - Yeniden koşma yalnızca ağ, model sunucusu ya da emülatör arızasında; ilk kayıt silinmez. En iyi koşu seçilmez.
 - 12 görev düzeltmeler yapılırken görülmüştü. Düzeltmeler uygulamanın genel davranışındadır ama sonuç "yeni görevde başarı" diye yazılmaz.
 - Google Messages'ta SMS gönderme düğmesine basma, gerçek WhatsApp ve gerçek kişilere mesaj denenmez.
+
+**Ek, 30 Aralık 19.30 (hiçbir ölçüm başlamadan):** ölçülen APK `635993b`; o günden beri `android/` klasöründe değişiklik yok. Üç tekrar tek emülatörde art arda değil, altı ayrı taze emülatörde dönüşümlü koşar: aday, eski, eski, aday, aday, eski (her biri 12 `e-*` ve 5 `z-*` görev, birer kez). Neden: model sunucusunun hızı saat içinde değişiyor; Windows'ta aynı kodun iki bölümü 4,6 ve 8,3 sn ortanca verdi. Görevler, tekrar sayısı ve eşikler aynıdır.
