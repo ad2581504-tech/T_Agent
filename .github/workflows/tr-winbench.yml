@@ -61,6 +61,21 @@ jobs:
         run: |
           rustup default stable
           cargo build --release -p agent-bench
+      # Yan yana ölçüm: iki sürüm aynı makinede. "eski-" ile başlayan bölümler "cift" sürümünün ajan koduyla koşar; ölçüm aracı ortaktır.
+      - name: Eski sürümü de derle
+        if: matrix.job.cift
+        shell: bash
+        run: |
+          set -e
+          k="agent-core agent-windows agent-providers-nim Cargo.lock"
+          cp target/release/tr-winbench.exe yeni.exe
+          git fetch --depth 1 origin "${{ matrix.job.cift }}"
+          git checkout FETCH_HEAD -- $k
+          cargo build --release -p agent-bench
+          cp target/release/tr-winbench.exe eski.exe
+          git checkout ${{ github.sha }} -- $k; git reset -q
+          cp yeni.exe target/release/tr-winbench.exe
+          sha256sum yeni.exe eski.exe; ! cmp -s yeni.exe eski.exe
       # Karşılaştırma: aynı görevleri başka bir ajan yapar (sürüm sabit, kodu değiştirilmez).
       - uses: actions/setup-python@v6
         if: contains(matrix.job.args, 'agent-cmd')
@@ -117,7 +132,8 @@ jobs:
             p="$(echo "$p" | xargs)"; [ -z "$p" ] && continue
             d=out; case "$p" in --*) ;; *) d="out/${p%%:*}"; p="${p#*: }";; esac
             mkdir -p "$d"
-            ./target/release/tr-winbench run --allow-kill --out "$d" $p > "$d/run.log.txt" 2>&1 < /dev/null || rc=$?
+            b=./target/release/tr-winbench; case "$d" in out/eski-*) b=./eski.exe;; esac
+            "$b" run --allow-kill --out "$d" $p > "$d/run.log.txt" 2>&1 < /dev/null || rc=$?
             cat "$d/run.log.txt"
           done <<< "${ARGS//;;/$'\n'}"
           if grep -rqF "$EVREN_API_KEY" out; then rm -rf out; echo "anahtar sızıntısı: çıktı silindi"; exit 1; fi
