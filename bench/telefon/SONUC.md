@@ -1,6 +1,8 @@
 # Gerçek telefonda Android 0.13.2-faz3: sonuç
 31 Aralık 2026, 20.05-21.00 (TSİ). Kurallar, görev cümleleri ve test sırasında eklenen notlar: [`ON_KAYIT.md`](ON_KAYIT.md). Kurallar testten önce yazıldı.
 
+Bu dosya ilk telefonun sonucudur. İkinci telefon ve iki telefonun toplamı: [`SONUC_NOTE10PRO.md`](SONUC_NOTE10PRO.md) (25/42; toplam 60/84).
+
 - **Telefon:** Redmi Note 13 Pro, Android 16, HyperOS 3. Sistem dili Türkçe (tr-TR).
 - **Uygulama:** yayımlanan `android-v0.13.2-faz3` (SHA-256 `87584252…9e61f7`).
 - **Ham kayıt:** ekran görüntüleri kişisel bilgi içerebildiği için depoda değildir; ölçümün yapıldığı bilgisayarda durur. Her denemenin sayıları: [`denemeler-note13pro.csv`](denemeler-note13pro.csv).
@@ -48,7 +50,7 @@ Turlar: 11/14, 12/14, 12/14. Yinelenen deneme yok. Aynı görevin üç denemesi 
 - T01'de ölçüm aracının otomatik kanıtı üç turda da "yok" dedi: Xiaomi Saat, asıl alarmdan önceye kendi kayıtlarını ekliyor. Alarm saati sistem kaydından elle doğrulandı ve "oldu" yazıldı.
 - T07'nin 2. ve 3. turu başlarken hesap makinesinde önceki turun 6.000 sonucu duruyordu; bu iki denemede ekrandaki sayı tek başına yeni bir hesabı kanıtlamaz.
 - Komutlar sesle değil, sınama girişiyle ya da yazarak verildi.
-- Tek telefonun sonucudur. Önceki telefon testiyle (30 denemede 29; başka sürüm, İngilizce arayüz, başka görevler) birleştirilmez ve kıyaslanmaz.
+- Bu dosyadaki sayılar tek telefonundur. Önceki telefon testiyle (30 denemede 29; başka sürüm, İngilizce arayüz, başka görevler) birleştirilmez ve kıyaslanmaz.
 
 ## Testte görülen eksikler
 - Rehber onayı yalnız birkaç saniyelik bildirimde çıkıyor; kaybolunca ekranda uygulamanın "Kaydet" düğmesi kalıyor ve kullanıcıyı yanıltıyor.
