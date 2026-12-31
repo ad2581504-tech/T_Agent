@@ -30,4 +30,6 @@
 - **Sonuç:** iş iş süre, dokunuş ve "oldu mu"; iki yöntemin ortancaları ve kaç işte hangisinin daha hızlı olduğu. **Asistanın yavaş kaldığı ya da yapamadığı işler de yazılır.** Ölçülen şey bir kişinin tek denemesidir; istatistiksel anlamlılık iddia edilmez.
 - Ekran görüntüleri depoya konmaz.
 
-**Not (31 Aralık, 21.25, hiçbir iş yapılmadan):** Ne yapılacağını bilgisayarda açılan pencere sırayla söyler (`telefon_olcum.py onis`); düzen, cümleler ve ölçütler aynıdır. "Oldu mu" sorusunu işi yapan kişi yanıtlar, sonra ekran görüntüsüyle karşılaştırılır.
+**Not (31 Aralık, 21.17, hiçbir iş yapılmadan):** Ne yapılacağını bilgisayarda açılan pencere sırayla söyler (`telefon_olcum.py onis`); düzen, cümleler ve ölçütler aynıdır. "Oldu mu" sorusunu işi yapan kişi yanıtlar, sonra ekran görüntüsüyle karşılaştırılır.
+
+**Not (31 Aralık, 21.24, kurala ek):** Kişi işlere başladıktan sonra "yanlış yaptım" dedi ve baştan başlamak istedi. Yukarıdaki yineleme nedenleri arasında kişinin hatası yoktu; bu, sonradan eklenen bir izindir. Yeniden başlatma **bir kezdir** ve on işin hepsi baştan yapılır, iş seçilmez. İlk başlangıcın kaydı silinmez; ne kadar ilerlediği sonuçta ayrıca yazılır. İkinci başlangıçta kişi bazı işleri bir kez yapmış olarak başlar; bu da sınır olarak belirtilir.
