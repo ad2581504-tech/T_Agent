@@ -5,7 +5,8 @@
   dene T01 1                  hazır görevin 1. turu: hazırla, komutu ver, süreyi ölç, görüntü al
   yaz T11 1 X Y               yapay zekâ görevini (X, Y)'deki kutuya yazar ve görüntü alır
   dene T11 1 X Y              yazılmış görevi (X, Y)'deki gönder düğmesiyle başlatır
-  sonuc T01 1 basarili|basarisiz tamamlandi|yapildi|olmadi [not]   görüntüye bakıp yazılan karar
+  ekran                       T-Agent'ı açar ve görüntü alır (kutunun yerini bulmak için)
+  sonuc T01 1 basarili|basarisiz tamamlandi|yapildi|olmadi KARTTAKİ_SN [not]   görüntüye bakıp yazılan karar
   is 3 elle | is 3 asistan    on iş karşılaştırması: süre ve dokunuş (ses kısma tuşu başlatır ve bitirir)
   issonuc 3 elle oldu|olmadi [not]
   geri                        Wi-Fi, zil, parlaklık ve ekran zaman aşımını eski değerine döndürür
@@ -70,7 +71,10 @@ BAK = lambda: None
 
 # ---- Denemeden önceki hazırlık ----
 def parlak20(): sh("settings put system screen_brightness_mode 0; settings put system screen_brightness 40"); time.sleep(1)
-def zilac(): sh("cmd audio set-ringer-mode NORMAL"); time.sleep(1)
+def zilac():
+    sh("cmd audio set-ringer-mode NORMAL")
+    if oku("global", "mode_ringer") != "2": sh("cmd media_session volume --stream 2 --set 5")  # eski Android'de ilk komut yok
+    time.sleep(1)
 def wifiyap(a): return lambda: (sh(f"svc wifi {'enable' if a else 'disable'}"), time.sleep(8))
 def fenerson():
     if fener(): sh(f"am start -n {PKG}/{PKG}.app.CommandGate -a {PKG}.COMMAND --es command 'Feneri kapat'"); time.sleep(6)
@@ -102,7 +106,7 @@ G = {
 # Telefonda çalışır: başlatır, görev hizmetini ve onay bildirimini izler. $1 üst sınır (sn)
 IZLE = f"""
 log -t OLCUM basla
-sh /data/local/tmp/ta-baslat.sh >/dev/null 2>&1
+sh /data/local/tmp/ta-baslat.sh >/dev/null 2>&1 &
 S=$SECONDS; seen=0; gone=0; onay=0
 while [ $((SECONDS - S)) -lt $1 ]; do
   if dumpsys activity services {PKG}/.app.agent.AgentTaskService | grep -q 'ServiceRecord{{'; then log -t OLCUM var; seen=1; gone=0; else gone=$((gone + 1)); fi
@@ -166,7 +170,7 @@ def dene(no, tur, xy):
     d[anahtar] = {"cumle": cumle(tur), "hazir": hazir, "sn": round(top - bekle, 1) if top is not None else None, "toplam_sn": top, "onay_sn": bekle, "onay_sayisi": n, "sure_doldu": doldu,
                   "basladi": basladi, "kanit": k, "saat": time.strftime("%H:%M:%S")}
     sakla("sonuc", d); print(anahtar, json.dumps(d[anahtar], ensure_ascii=False))
-    if not basladi: print("UYARI: görev hizmeti görülmedi; komut ulaşmamış olabilir.")
+    if not basladi: print("UYARI: görev hizmeti görülmedi. Kartta bu görevin sonucu varsa çok kısa sürmüştür; yoksa komut ulaşmamıştır.")
 
 
 def yaz(no, tur, xy):
@@ -178,13 +182,14 @@ def yaz(no, tur, xy):
     time.sleep(1); goruntu(f"{no}-{tur}-yazi"); print("Kutuda aynen bu yazmalı:", metin)
 
 
-def sonuc(no, tur, karar, kart, notu):
+def sonuc(no, tur, karar, kart, kart_sn, notu):
     d = yukle("sonuc"); k = [x for x in d if x.split("#")[0] == f"{no}-{tur}"][-1]
     assert karar in ("basarili", "basarisiz") and kart in ("tamamlandi", "yapildi", "olmadi")
     ok = karar == "basarili"; kn = d[k]["kanit"]
     if kn is not None and kn != ok: print(f"UYARI: telefonun kaydı ({kn}) ile karar farklı; nedeni nota yaz.")
     if d[k]["sure_doldu"] and ok: sys.exit("Süresi dolan deneme başarılı yazılamaz.")
-    d[k].update(oldu=ok, kart=kart, yanlis_tamam=kart == "tamamlandi" and not ok, notu=notu); sakla("sonuc", d); print(k, karar, kart)
+    if d[k]["toplam_sn"] is None: d[k]["sn"] = float(kart_sn)  # izleyicinin göremeyeceği kadar kısa görev
+    d[k].update(oldu=ok, kart=kart, kart_sn=float(kart_sn), yanlis_tamam=kart == "tamamlandi" and not ok, notu=notu); sakla("sonuc", d); print(k, karar, kart)
 
 
 # ---- On iş: gerçek parmak dokunuşları getevent'ten sayılır; adb'nin yaptığı dokunuşlar buraya düşmez ----
@@ -210,7 +215,7 @@ def isle(no, yol):
     if ad in d and "--yinele" not in sys.argv: sys.exit(f"{ad} zaten yapıldı (--yinele)")
     sh("cmd statusbar collapse; input keyevent KEYCODE_HOME")
     print("Hazır: ses kısma tuşuna bas, işi yap, bitince yine ses kısma tuşuna bas.", flush=True)
-    p = subprocess.Popen(ADB + ["shell", "-tt", "getevent -lt"], stdout=subprocess.PIPE, stdin=subprocess.DEVNULL)  # -tt: satırlar beklemeden gelsin
+    p = subprocess.Popen(ADB + ["shell", "-tt", "getevent -lt"], stdout=subprocess.PIPE, stdin=subprocess.PIPE)  # -tt: satırlar beklemeden gelsin; stdin açık kalmazsa adb kapanır
     r = olaylar(s.decode("utf-8", "replace") for s in p.stdout); p.kill()
     if not r: sys.exit("Tuş olayı okunamadı")
     goruntu(ad); d.setdefault("eski", []).append({ad: d[ad]}) if ad in d else None
@@ -241,8 +246,10 @@ def bilgi():
 
 def geri():
     i = yukle("bilgi")["ilk"]
-    sh(f"svc wifi {'disable' if i['wifi'] == '0' else 'enable'}; cmd audio set-ringer-mode {({'0': 'SILENT', '1': 'VIBRATE'}).get(i['zil'], 'NORMAL')}; settings put system screen_brightness {i['parlaklik']}; "
+    sh(f"svc wifi {'disable' if i['wifi'] == '0' else 'enable'}; settings put system screen_brightness {i['parlaklik']}; "
        f"settings put system screen_brightness_mode {i['parlaklik_modu']}; settings put system screen_off_timeout {i['zaman_asimi']}")
+    if i["zil"] == "2": zilac()
+    else: sh(f"cmd audio set-ringer-mode {'SILENT' if i['zil'] == '0' else 'VIBRATE'}")
     fenerson(); print({"wifi": oku("global", "wifi_on"), "zil": oku("global", "mode_ringer"), "parlaklik": oku("system", "screen_brightness"), "zaman_asimi": oku("system", "screen_off_timeout")}, "ilk:", i)
     print("Telefonda kalan: 23:41, 23:44, 23:47 alarmları; Ayşe/Fatma/Mehmet Deneme kişileri; 2 Ocak'ta üç 'deneme toplantısı'; Tokyo, Paris, Londra; zamanlayıcı. Kullanıcıya söyle.")
 
@@ -288,7 +295,7 @@ if __name__ == "__main__":
     if not a: sys.exit(__doc__)
     if a[0] == "dene": dene(a[1], int(a[2]), a[3:5])
     elif a[0] == "yaz": yaz(a[1], int(a[2]), a[3:5])
-    elif a[0] == "sonuc": sonuc(a[1], int(a[2]), a[3], a[4], " ".join(a[5:]))
+    elif a[0] == "sonuc": sonuc(a[1], int(a[2]), a[3], a[4], a[5], " ".join(a[6:]))
     elif a[0] == "is": isle(a[1], a[2])
     elif a[0] == "issonuc": issonuc(a[1], a[2], a[3], " ".join(a[4:]))
-    else: {"bilgi": bilgi, "geri": geri, "ozet": ozet, "sinama": sinama}[a[0]]()
+    else: {"bilgi": bilgi, "geri": geri, "ozet": ozet, "sinama": sinama, "ekran": lambda: (sh(f"am start -n {PKG}/{PKG}.app.MainActivity"), time.sleep(3), goruntu("ekran"))}[a[0]]()

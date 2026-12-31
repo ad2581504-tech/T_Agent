@@ -11,6 +11,8 @@ for _ in range(60):
     if a.sh("getprop sys.boot_completed").strip() == "1" and "mCurrentFocus" in a.sh("dumpsys window | grep mCurrentFocus"): break
     time.sleep(3)
 time.sleep(15); a.sh("svc power stayon true; input keyevent 82; pm grant tr.tubitak.tagent android.permission.READ_CONTACTS")
+if sys.argv[1] == "agac":
+    import agac; sys.exit()
 a.app(); time.sleep(5)
 kutu = next((n for n in a.nodes() if n["cls"].endswith("EditText")), None); print("kutu", kutu)
 gonder = None

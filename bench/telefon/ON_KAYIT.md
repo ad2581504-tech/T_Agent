@@ -36,7 +36,7 @@
 ## Kurallar
 - **Başarı** yukarıdaki ölçütle verilir, uygulamanın sözüyle değil. Süre sınırı deneme başına 240 saniye; süresi dolan deneme başarısızdır.
 - **Yanlış "tamamlandı":** sonuç kartında "Tamamlandı" yazan ama ölçütü tutmayan deneme. "Yapıldı" (uygulamanın sonucu doğrulayamadığını söylediği kart) yanlış sayılmaz, sayısı ayrıca yazılır.
-- **Süre:** komutun verilmesinden uygulamanın görev hizmetinin bitmesine kadar. Onay sorusunun ekranda beklediği süre ayrıca kaydedilir ve düşülür; iki değer de saklanır.
+- **Süre:** komutun verilmesinden uygulamanın görev hizmetinin bitmesine kadar. Onay sorusunun ekranda beklediği süre ayrıca kaydedilir ve düşülür; iki değer de saklanır. Görev, hizmetin görülemeyeceği kadar kısa sürerse uygulamanın sonuç kartında yazan saniye alınır.
 - Uygulamanın onay soruları "Evet" ile yanıtlanır; önce kişi, tarih ya da eylemin istenenle aynı olduğuna bakılır. Aynı değilse "Hayır" denir ve deneme başarısızdır.
 - **Yineleme** yalnızca komut telefona hiç ulaşmadıysa, USB ya da internet koptuysa, model sunucusu yanıt vermiyorsa veya arama gelip ekranı kapladıysa yapılır. İlk deneme silinmez, nedeni yazılır.
 - **Sonuç:** her telefon ayrı ve toplam; başarı (Wilson %95 aralığı), yanlış "tamamlandı", ortanca süre, görev görev tablo. Geçme eşiği yok; sonuç kötü çıksa da yazılır. Önceki telefon sonucu (30 denemede 29; başka sürüm, İngilizce arayüz, başka görevler) ile birleştirilmez.
