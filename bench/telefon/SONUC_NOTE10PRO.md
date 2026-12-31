@@ -3,7 +3,7 @@
 
 - **Telefon:** Redmi Note 10 Pro (M2101K6G), Android 13, MIUI 14. Sistem dili Türkçe (tr-TR). SIM kartı ve Google hesabı yok.
 - **Uygulama:** aynı `android-v0.13.2-faz3` dosyası; eski bir sürümün üstüne, verisi silinmeden kuruldu.
-- **Ham kayıt:** kişisel bilgi içerdiği için depoda değil, ölçümün yapıldığı bilgisayardadır. Her denemenin sayıları: [`denemeler-note10pro.csv`](denemeler-note10pro.csv).
+- **Ham kayıt:** kişisel bilgi içerdiği için depoda değil, ölçümün yapıldığı bilgisayardadır. Her denemenin sayıları: [`denemeler-note10pro.csv`](denemeler-note10pro.csv). Oradaki `toplam_sn`, süre ile onay beklemesinin toplamıdır.
 
 | 14 görev × 3 | Başarı | %95 aralık (Wilson) | Yanlış "tamamlandı" | "Yapıldı" | Ortanca süre |
 |---|---|---|---|---|---|
