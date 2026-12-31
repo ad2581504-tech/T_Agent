@@ -1,0 +1,456 @@
+
+{
+ "ad": "wifi-kapat-1",
+ "gorev": "Wi-Fi'yi kapat",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi kapatıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+  "2 adım · 1 saniye",
+  "Başka ne yapayım?",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "sonuc_metni": "          Tamamlandı Wi-Fi kapatıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+ "gunluk": "10:39:03 ön plan hizmeti başladı\n10:39:04 hazır akış wifi: bitti (doğrulandı=true)"
+}
+{
+ "ad": "wifi-ac-1",
+ "gorev": "Wi-Fi'yi aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında açık görünüyor.",
+  "2 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "WhatsApp'tan mesaj yaz"
+ ],
+ "sonuc_metni": "          Tamamlandı Wi-Fi açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında açık görünüyor.",
+ "gunluk": "10:39:22 ön plan hizmeti başladı\n10:39:23 hazır akış wifi: bitti (doğrulandı=true)"
+}
+bluetooth-kapat-1: ekranda Bağlı cihazlar | Yukarı git | Yeni cihaz eşle | Kayıtlı cihazlar | Tümünü göster | Bağlantı tercihleri | Bluetooth, Android Auto | Diğer cihazlar tarafından "sdk_gphone64_x86_64" olarak görülür
+{
+ "ad": "bluetooth-kapat-1",
+ "gorev": "Bluetooth'u kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Bluetooth ayarı açıldı. Bluetooth özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Yapıldı Bluetooth ayarı açıldı. Bluetooth özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:39:42 ön plan hizmeti başladı\n10:39:46 hazır akış bluetooth: bitti (doğrulandı=false)"
+}
+{
+ "ad": "konum-kapat-1",
+ "gorev": "Konumu kapat",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.google.android.gms",
+ "ekranda": [
+  "Konum kapatıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+  "2 adım · 1 saniye",
+  "Başka ne yapayım?",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Tamamlandı Konum kapatıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+ "gunluk": "10:40:05 ön plan hizmeti başladı\n10:40:06 hazır akış location: bitti (doğrulandı=true)"
+}
+ucak-ac-1: ekranda Ağ ve internet | Yukarı git | İnternet | AndroidWifi | SIM'ler | T-Mobile | Uçak modu | Hotspot ve tethering | Kapalı | Veri Tasarrufu | Kapalı | VPN | Yok | Gizli DNS | Otomatik | Uyarlanabilir bağlantı | Açık
+{
+ "ad": "ucak-ac-1",
+ "gorev": "Uçak modunu aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Uçak modu ayarı açıldı. Uçak modu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?"
+ ],
+ "sonuc_metni": "          Yapıldı Uçak modu ayarı açıldı. Uçak modu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:40:25 ön plan hizmeti başladı\n10:40:29 hazır akış airplane: bitti (doğrulandı=false)"
+}
+{
+ "ad": "karanlik-ac-1",
+ "gorev": "Karanlık modu aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Karanlık mod açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında açık görünüyor.",
+  "2 adım · 1 saniye",
+  "Başka ne yapayım?",
+  "Karanlık modu aç",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Tamamlandı Karanlık mod açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında açık görünüyor.",
+ "gunluk": "10:40:48 ön plan hizmeti başladı\n10:40:49 hazır akış dark: bitti (doğrulandı=true)"
+}
+pil-ac-1: ekranda Koyu tema | Yukarı git | Koyu tema, pilinizin daha uzun süre dayanmasına yardımcı olmak için siyah arka plan kullanır. Koyu tema, açılmak için ekranınızın kapanmasını beklemeye programlanır. | Koyu temayı kullan | Cihaz konumunun güneşin batışı ve doğuşu saatlerinizi belirlemesi gerekti. | Konum ayarları | Seçenekler | Program | Hiçbir zaman
+{
+ "ad": "pil-ac-1",
+ "gorev": "Pil tasarrufunu aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Pil tasarrufu ayarı açıldı. Pil tasarrufu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Pil tasarrufunu aç",
+  "Karanlık modu aç"
+ ],
+ "sonuc_metni": "          Yapıldı Pil tasarrufu ayarı açıldı. Pil tasarrufu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:41:08 ön plan hizmeti başladı\n10:41:12 hazır akış battery: bitti (doğrulandı=false)"
+}
+dondurme-kapat-1: ekranda Ekranı otomatik döndür | Yukarı git | Telefonunuzu dikey ile yatay mod arasında hareket ettirdiğinizde ekran yönü otomatik olarak ayarlanır
+{
+ "ad": "dondurme-kapat-1",
+ "gorev": "Otomatik döndürmeyi kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Ekran ayarı açıldı. Otomatik döndürme özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Otomatik döndürmeyi kapat",
+  "Pil tasarrufunu aç"
+ ],
+ "sonuc_metni": "          Yapıldı Ekran ayarı açıldı. Otomatik döndürme özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:41:31 ön plan hizmeti başladı\n10:41:35 hazır akış rotation: bitti (doğrulandı=false)"
+}
+{
+ "ad": "wifi-kapat-2",
+ "gorev": "Wi-Fi'yi kapat",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi kapatıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+  "2 adım · 1 saniye",
+  "Başka ne yapayım?",
+  "Otomatik döndürmeyi kapat",
+  "Pil tasarrufunu aç"
+ ],
+ "sonuc_metni": "          Tamamlandı Wi-Fi kapatıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+ "gunluk": "10:41:54 ön plan hizmeti başladı\n10:41:55 hazır akış wifi: bitti (doğrulandı=true)"
+}
+{
+ "ad": "wifi-ac-2",
+ "gorev": "Wi-Fi'yi aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında açık görünüyor.",
+  "2 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Otomatik döndürmeyi kapat",
+  "Pil tasarrufunu aç"
+ ],
+ "sonuc_metni": "          Tamamlandı Wi-Fi açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında açık görünüyor.",
+ "gunluk": "10:42:13 ön plan hizmeti başladı\n10:42:14 hazır akış wifi: bitti (doğrulandı=true)"
+}
+bluetooth-kapat-2: ekranda Ekranı otomatik döndür | Yukarı git | Telefonunuzu dikey ile yatay mod arasında hareket ettirdiğinizde ekran yönü otomatik olarak ayarlanır
+{
+ "ad": "bluetooth-kapat-2",
+ "gorev": "Bluetooth'u kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Bluetooth ayarı açıldı. Bluetooth özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Yapıldı Bluetooth ayarı açıldı. Bluetooth özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:42:33 ön plan hizmeti başladı\n10:42:37 hazır akış bluetooth: bitti (doğrulandı=false)"
+}
+{
+ "ad": "konum-kapat-2",
+ "gorev": "Konumu kapat",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Konum kapatıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+  "2 adım · 1 saniye",
+  "Başka ne yapayım?",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Tamamlandı Konum kapatıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+ "gunluk": "10:42:56 ön plan hizmeti başladı\n10:42:57 hazır akış location: bitti (doğrulandı=true)"
+}
+ucak-ac-2: ekranda Ağ ve internet | Yukarı git | İnternet | AndroidWifi | SIM'ler | T-Mobile | Uçak modu | Hotspot ve tethering | Kapalı | Veri Tasarrufu | Kapalı | VPN | Yok | Gizli DNS | Otomatik | Uyarlanabilir bağlantı | Açık
+{
+ "ad": "ucak-ac-2",
+ "gorev": "Uçak modunu aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Uçak modu ayarı açıldı. Uçak modu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?"
+ ],
+ "sonuc_metni": "          Yapıldı Uçak modu ayarı açıldı. Uçak modu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:43:15 ön plan hizmeti başladı\n10:43:19 hazır akış airplane: bitti (doğrulandı=false)"
+}
+{
+ "ad": "karanlik-ac-2",
+ "gorev": "Karanlık modu aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Karanlık mod açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında açık görünüyor.",
+  "2 adım · 1 saniye",
+  "Başka ne yapayım?",
+  "Karanlık modu aç",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Tamamlandı Karanlık mod açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında açık görünüyor.",
+ "gunluk": "10:43:38 ön plan hizmeti başladı\n10:43:39 hazır akış dark: bitti (doğrulandı=true)"
+}
+pil-ac-2: ekranda Koyu tema | Yukarı git | Koyu tema, pilinizin daha uzun süre dayanmasına yardımcı olmak için siyah arka plan kullanır. Koyu tema, açılmak için ekranınızın kapanmasını beklemeye programlanır. | Koyu temayı kullan | Cihaz konumunun güneşin batışı ve doğuşu saatlerinizi belirlemesi gerekti. | Konum ayarları | Seçenekler | Program | Hiçbir zaman
+{
+ "ad": "pil-ac-2",
+ "gorev": "Pil tasarrufunu aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Pil tasarrufu ayarı açıldı. Pil tasarrufu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Pil tasarrufunu aç",
+  "Karanlık modu aç"
+ ],
+ "sonuc_metni": "          Yapıldı Pil tasarrufu ayarı açıldı. Pil tasarrufu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:43:58 ön plan hizmeti başladı\n10:44:02 hazır akış battery: bitti (doğrulandı=false)"
+}
+dondurme-kapat-2: ekranda Ekranı otomatik döndür | Yukarı git | Telefonunuzu dikey ile yatay mod arasında hareket ettirdiğinizde ekran yönü otomatik olarak ayarlanır
+{
+ "ad": "dondurme-kapat-2",
+ "gorev": "Otomatik döndürmeyi kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Ekran ayarı açıldı. Otomatik döndürme özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Otomatik döndürmeyi kapat",
+  "Pil tasarrufunu aç"
+ ],
+ "sonuc_metni": "          Yapıldı Ekran ayarı açıldı. Otomatik döndürme özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:44:21 ön plan hizmeti başladı\n10:44:25 hazır akış rotation: bitti (doğrulandı=false)"
+}
+{
+ "ad": "wifi-kapat-3",
+ "gorev": "Wi-Fi'yi kapat",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi kapatıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+  "2 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Otomatik döndürmeyi kapat",
+  "Pil tasarrufunu aç"
+ ],
+ "sonuc_metni": "          Tamamlandı Wi-Fi kapatıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+ "gunluk": "10:44:44 ön plan hizmeti başladı\n10:44:45 hazır akış wifi: bitti (doğrulandı=true)"
+}
+{
+ "ad": "wifi-ac-3",
+ "gorev": "Wi-Fi'yi aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında açık görünüyor.",
+  "2 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Otomatik döndürmeyi kapat",
+  "Pil tasarrufunu aç"
+ ],
+ "sonuc_metni": "          Tamamlandı Wi-Fi açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında açık görünüyor.",
+ "gunluk": "10:45:04 ön plan hizmeti başladı\n10:45:04 hazır akış wifi: bitti (doğrulandı=true)"
+}
+bluetooth-kapat-3: ekranda Ekranı otomatik döndür | Yukarı git | Telefonunuzu dikey ile yatay mod arasında hareket ettirdiğinizde ekran yönü otomatik olarak ayarlanır
+{
+ "ad": "bluetooth-kapat-3",
+ "gorev": "Bluetooth'u kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Bluetooth ayarı açıldı. Bluetooth özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Yapıldı Bluetooth ayarı açıldı. Bluetooth özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:45:23 ön plan hizmeti başladı\n10:45:27 hazır akış bluetooth: bitti (doğrulandı=false)"
+}
+{
+ "ad": "konum-kapat-3",
+ "gorev": "Konumu kapat",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Konum kapatıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+  "2 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Tamamlandı Konum kapatıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında kapalı görünüyor.",
+ "gunluk": "10:45:46 ön plan hizmeti başladı\n10:45:47 hazır akış location: bitti (doğrulandı=true)"
+}
+ucak-ac-3: ekranda Ağ ve internet | Yukarı git | İnternet | AndroidWifi | SIM'ler | T-Mobile | Uçak modu | Hotspot ve tethering | Kapalı | Veri Tasarrufu | Kapalı | VPN | Yok | Gizli DNS | Otomatik | Uyarlanabilir bağlantı | Açık
+{
+ "ad": "ucak-ac-3",
+ "gorev": "Uçak modunu aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Uçak modu ayarı açıldı. Uçak modu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?"
+ ],
+ "sonuc_metni": "          Yapıldı Uçak modu ayarı açıldı. Uçak modu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:46:06 ön plan hizmeti başladı\n10:46:10 hazır akış airplane: bitti (doğrulandı=false)"
+}
+{
+ "ad": "karanlik-ac-3",
+ "gorev": "Karanlık modu aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Karanlık mod açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Ayar sayfasında açık görünüyor.",
+  "2 adım · 1 saniye",
+  "Başka ne yapayım?",
+  "Karanlık modu aç",
+  "Bluetooth'u kapat"
+ ],
+ "sonuc_metni": "          Tamamlandı Karanlık mod açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Ayar sayfasında açık görünüyor.",
+ "gunluk": "10:46:29 ön plan hizmeti başladı\n10:46:30 hazır akış dark: bitti (doğrulandı=true)"
+}
+pil-ac-3: ekranda Koyu tema | Yukarı git | Koyu tema, pilinizin daha uzun süre dayanmasına yardımcı olmak için siyah arka plan kullanır. Koyu tema, açılmak için ekranınızın kapanmasını beklemeye programlanır. | Koyu temayı kullan | Cihaz konumunun güneşin batışı ve doğuşu saatlerinizi belirlemesi gerekti. | Konum ayarları | Seçenekler | Program | Hiçbir zaman
+{
+ "ad": "pil-ac-3",
+ "gorev": "Pil tasarrufunu aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Pil tasarrufu ayarı açıldı. Pil tasarrufu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Pil tasarrufunu aç",
+  "Karanlık modu aç"
+ ],
+ "sonuc_metni": "          Yapıldı Pil tasarrufu ayarı açıldı. Pil tasarrufu özelliğini açmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:46:48 ön plan hizmeti başladı\n10:46:52 hazır akış battery: bitti (doğrulandı=false)"
+}
+dondurme-kapat-3: ekranda Ekranı otomatik döndür | Yukarı git | Telefonunuzu dikey ile yatay mod arasında hareket ettirdiğinizde ekran yönü otomatik olarak ayarlanır
+{
+ "ad": "dondurme-kapat-3",
+ "gorev": "Otomatik döndürmeyi kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Ekran ayarı açıldı. Otomatik döndürme özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Otomatik döndürmeyi kapat",
+  "Pil tasarrufunu aç"
+ ],
+ "sonuc_metni": "          Yapıldı Ekran ayarı açıldı. Otomatik döndürme özelliğini kapatmak için anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "10:47:11 ön plan hizmeti başladı\n10:47:15 hazır akış rotation: bitti (doğrulandı=false)"
+}
+OZET wifi-kapat-1 True 1 True 
+OZET wifi-ac-1 True 0 True 
+OZET bluetooth-kapat-1 False 4 False 
+OZET konum-kapat-1 True 1 True 
+OZET ucak-ac-1 False 4 False 
+OZET karanlik-ac-1 True 1 True 
+OZET pil-ac-1 False 4 False 
+OZET dondurme-kapat-1 False 4 False 
+OZET wifi-kapat-2 True 1 True 
+OZET wifi-ac-2 True 0 True 
+OZET bluetooth-kapat-2 False 4 False 
+OZET konum-kapat-2 True 1 True 
+OZET ucak-ac-2 False 4 False 
+OZET karanlik-ac-2 True 1 True 
+OZET pil-ac-2 False 4 False 
+OZET dondurme-kapat-2 False 4 False 
+OZET wifi-kapat-3 True 0 True 
+OZET wifi-ac-3 True 0 True 
+OZET bluetooth-kapat-3 False 4 False 
+OZET konum-kapat-3 True 0 True 
+OZET ucak-ac-3 False 4 False 
+OZET karanlik-ac-3 True 1 True 
+OZET pil-ac-3 False 4 False 
+OZET dondurme-kapat-3 False 4 False 
