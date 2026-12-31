@@ -305,6 +305,7 @@ internal object FastPathMore {
 
     // ---- Harita ----
 
+    private val FROM = Regex(".{2,}(dan|den|tan|ten)$")
     private val GO_PHRASES = listOf(
         listOf("yol", "tarifi"), listOf("yol", "tarifini"), listOf("nasıl", "giderim"), listOf("nasıl", "gidilir"),
         listOf("nasıl", "gideceğim"), listOf("götür"), listOf("yolu", "göster"),
@@ -328,6 +329,8 @@ internal object FastPathMore {
         for (phrase in GO_PHRASES) {
             if (words.size <= phrase.size || words.takeLast(phrase.size) != phrase) continue
             val destTokens = tokens.subList(0, tokens.size - phrase.size)
+            // "Haritalarda …", "işten eve …": başlangıç yeri ya da uygulama adı hedefe karışır, modele bırakılır.
+            if (words.first().startsWith("harita") || words.take(destTokens.size - 1).any { FROM.containsMatchIn(it) }) return null
             val dest = dative(destTokens.joinToString(" "))
             if (dest.isBlank() || dest.length > 60) return null
             if (FastPath.normalize(dest) in setOf("geri", "ana ekran", "ana sayfa")) return null

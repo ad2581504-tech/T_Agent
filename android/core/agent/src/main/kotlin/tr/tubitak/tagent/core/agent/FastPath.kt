@@ -129,8 +129,20 @@ object FastPath {
         /** [app] takvimini o günde aç (kaydedilen etkinliği görmek için). */
         data class ShowCalendarDay(val dayOffset: Int, val hour: Int?, val minute: Int, val app: String) : FastAction
 
-        /** Rehberi yeni kişi bilgileriyle aç; kaydı kullanıcı yapar. */
+        /** Rehberi yeni kişi bilgileriyle aç. Kaydetme onayla yapılır ve rehber kaydından denetlenir (bkz. [SaveFlow]). */
         data class AddContact(val name: String, val phone: String) : FastAction
+
+        /** Kurulu [hour]:[minute] alarmını kapat; [to] doluysa önce o saate yeni alarm kur. */
+        data class ChangeAlarm(val hour: Int, val minute: Int, val to: Pair<Int, Int>? = null) : FastAction
+
+        /** Uygulamanın iznini kapatmak için ayar sayfasını aç. Android izin düğmelerini başka uygulamaya kapatır: seçimi kullanıcı yapar. */
+        data class RevokePermission(val names: List<String>, val permission: PhonePermission) : FastAction
+
+        /** Dosyalar uygulamasında bir klasörü aç. */
+        data class ShowFolder(val folder: PhoneFolder) : FastAction
+
+        /** Klasördeki tek dosyayı sil (Dosyalar uygulamasında, onayla). */
+        data class DeleteFile(val name: String, val folder: PhoneFolder) : FastAction
 
         /** Kamerayı video modunda aç. */
         data object VideoCapture : FastAction
@@ -162,7 +174,8 @@ object FastPath {
         /** Komut bir ekran açmakla bitmiyor, başka uygulamada birkaç adım sürüyor mu? */
         val worksInOtherApp: Boolean
             get() = action is FastAction.SendMessage || action is FastAction.SetAlarm || action is FastAction.CalendarEvent ||
-                action is FastAction.NewNote || action is FastAction.Calculate
+                action is FastAction.NewNote || action is FastAction.Calculate || action is FastAction.AddContact ||
+                action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile
     }
 
     private class SimpleCommand(

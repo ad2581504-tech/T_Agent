@@ -47,6 +47,14 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         val actionId = if (long) AccessibilityNodeInfo.ACTION_LONG_CLICK else AccessibilityNodeInfo.ACTION_CLICK
         val found = node(id)
         if (id != null && found == null) return ActionOutcome(false, GONE)
+        // Uzun basma önce uygulamanın bu iş için verdiği eylemle yapılır: Dosyalar, erişilebilirlikten gelen parmak hareketiyle
+        // seçim yapmıyor, düğümün "uzun basılabilir" işaretini de koymuyor; eylem yalnızca listede duruyor. Yoksa parmak hareketi.
+        if (long && found != null) {
+            val holder = generateSequence(found) { it.parent }.take(6).takeWhile { !it.isScrollable }
+                .firstOrNull { n -> n.actionList.any { it.id == actionId } }
+            if (holder?.performAction(actionId) == true) return ActionOutcome(true)
+            center(found)?.let { (cx, cy) -> gesture(cx, cy, cx, cy, LONG_PRESS_MS).takeIf { it.success }?.let { return it } }
+        }
         found?.let { n ->
             var target: AccessibilityNodeInfo? = n
             var hops = 0
@@ -59,7 +67,7 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         }
         val point = (if (found != null) center(found) else if (x != null && y != null) x.toFloat() to y.toFloat() else null)
             ?: return ActionOutcome(false, GONE)
-        return gesture(point.first, point.second, point.first, point.second, if (long) 800 else 60)
+        return gesture(point.first, point.second, point.first, point.second, if (long) LONG_PRESS_MS else 60)
     }
 
     private suspend fun type(id: String?, text: String): ActionOutcome {
@@ -142,6 +150,7 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
     }
 
     private companion object {
+        const val LONG_PRESS_MS = 800L
         const val GONE = "Öğe artık ekranda yok (ekran değişmiş olabilir)."
     }
 

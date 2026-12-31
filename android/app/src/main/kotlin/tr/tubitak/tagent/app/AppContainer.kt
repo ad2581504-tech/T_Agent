@@ -67,7 +67,7 @@ class AppContainer(context: Context) {
     )
 
     // Tüm kurulumlar aynı EVREN adresini ve derlemede gömülü anahtarı kullanır; ayar yoktur.
-    // Ana model 7 sn'de yanıt vermezse yedek model de sorulur, ilk gelen yanıt kullanılır.
+    // Ana model 12 sn'de yanıt vermezse yedek model de sorulur, ilk gelen yanıt kullanılır.
     private val evrenKey: String? = BuildConfig.EVREN_API_KEY.ifBlank { null }
     // EVREN: NIM'e özgü alanlar (top_p, chat_template_kwargs) gönderilmez; yanıt JSON nesnesi istenir.
     // Her model kendi istemcisini (bağlantısını) kullanır: ölü bir bağlantı ikisini birden bekletmesin.
@@ -129,6 +129,8 @@ class AppContainer(context: Context) {
                 device = AccessibilityDevice,
                 nextAlarmIs = fast::nextAlarmIs,
                 log = { taskLog.add(it) },
+                contactSaved = fast::contactSaved,
+                permissionOn = fast::permissionOn,
             ),
         ),
         appScope,

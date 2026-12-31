@@ -134,11 +134,38 @@ class AndroidFastActionExecutor(
             missing = "Bu telefonda rehber uygulaması bulunamadı.",
             note = "Kaydetmek için Kaydet'e dokunun.",
         )
+        // Alarmı değiştirme ve dosya silme SaveFlow ile (onay ve ekran denetimiyle) yapılır; buraya gelmez.
+        is FastAction.ChangeAlarm, is FastAction.DeleteFile -> FastOutcome(false, detailTr = "Bunun için T-Agent Yardımcı hizmeti gerekli.")
+        is FastAction.RevokePermission -> installed.find(action.names)?.let {
+            launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", it.packageName, null)), missing = "Uygulamanın ayar sayfası açılamadı.")
+        } ?: FastOutcome(false, detailTr = "Bu uygulama telefonda bulunamadı.")
+        is FastAction.ShowFolder -> launchFirst(
+            buildList {
+                val dir = android.provider.DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:${action.folder.path}")
+                add(Intent(Intent.ACTION_VIEW).setDataAndType(dir, "vnd.android.document/directory"))
+                if (action.folder == tr.tubitak.tagent.core.agent.PhoneFolder.Download) add(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
+            },
+        )
         FastAction.VideoCapture -> launch(
             Intent(MediaStore.INTENT_ACTION_VIDEO_CAMERA),
             missing = "Bu cihazda kamera uygulaması bulunamadı.",
             note = "Çekmek için kayıt düğmesine dokunun.",
         )
+    }
+
+    /** Rehber kaydında bu ad ve numara var mı? Rehber izni yoksa `null`. */
+    suspend fun contactSaved(name: String, phone: String): Boolean? {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        return if (granted) withContext(Dispatchers.IO) { Contacts.exists(context, name, phone) } else null
+    }
+
+    /** İzin açık mı, sistemin izin kaydından. Uygulama bulunamadıysa `null`. */
+    suspend fun permissionOn(action: FastAction.RevokePermission): Boolean? {
+        val pkg = installed.find(action.names)?.packageName ?: return null
+        return action.permission.names.any {
+            context.packageManager.checkPermission("android.permission.$it", pkg) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        }
     }
 
     /** Telefonun sıradaki alarmı (izin gerekmez) bu saatte mi? */

@@ -10,7 +10,7 @@ on:
   push:
     branches: [ main, "claude/**" ]
     tags: [ "android-v*" ]
-    paths-ignore: [ "ml/**", ".github/workflows/ml.yml", ".github/workflows/ml-kaggle.yml" ]
+    paths-ignore: [ "bench/**", "agent-bench/**", ".github/workflows/tr-winbench.yml", ".github/workflows/deney-*.yml", "ml/**", ".github/workflows/ml.yml", ".github/workflows/ml-kaggle.yml" ]
   pull_request:
     branches: [ main ]
     paths: [ "android/**", ".github/workflows/android.yml" ]
@@ -119,7 +119,7 @@ jobs:
         run: |
           gh release delete onizleme-android-apk --yes >/dev/null 2>&1 || true
           gh release create onizleme-android-apk dist/ekran-goruntuleri-*.zip dist/*.apk \
-            --draft --target "$GITHUB_SHA" \
+            --draft \
             --title "Önizleme (Android, yayımlanmadı)" \
             --notes "Çalışma dalından ekran görüntüleri ve deneme APK dosyası: $GITHUB_REF_NAME @ $GITHUB_SHA"
 

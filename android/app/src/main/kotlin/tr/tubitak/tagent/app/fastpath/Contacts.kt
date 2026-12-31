@@ -51,6 +51,12 @@ internal object Contacts {
         return emptyList()
     }
 
+    /** Bu ad bu numarayla kayıtlı mı (numaranın son 10 hanesi karşılaştırılır)? */
+    fun exists(context: Context, name: String, phone: String): Boolean {
+        fun digits(s: String) = s.filter(Char::isDigit).takeLast(10)
+        return runCatching { loadAll(context) }.getOrDefault(emptyList()).any { fold(it.name) == fold(name) && digits(it.number) == digits(phone) }
+    }
+
     private fun mobile(number: String): Boolean {
         val d = number.filter(Char::isDigit)
         return d.startsWith("05") || d.startsWith("905") || d.startsWith("5") && d.length == 10

@@ -140,7 +140,7 @@ class AgentRuntimeTest {
         val device = FakeDevice(chat.copy(packageName = null))
         val no = """{"verified":false,"missing":"mesaj görünmüyor"}"""
         val claim = """{"action":{"type":"done","summary":"oldu"}}"""
-        val events = runtime(device, ScriptedModel(claim, no, claim, no)).start("x").toList()
+        val events = runtime(device, ScriptedModel(claim, claim, no, claim, no)).start("x").toList()
         assertThat(events.filterIsInstance<AgentEvent.VerificationRejected>()).hasSize(2)
         val end = events.filterIsInstance<AgentEvent.Finished>().single()
         assertThat(end.state).isEqualTo(AgentState.Failed)
@@ -492,7 +492,7 @@ class AgentRuntimeTest {
     fun `fail false is not a failure and risk words ignore dotless i`() {
         assertThat(decision("""{"a":[{"tap":7}],"fail":false}""")?.second).isEqualTo(Action.Tap(elementId = "7"))
         assertThat(decision("""{"a":[],"end":true,"fail":"","msg":"oldu"}""")?.second).isEqualTo(Action.Done("oldu"))
-        for (label in listOf("UNINSTALL", "CONFIRM", "Voice call", "Görüntülü ara", "KALDIR", "Çıkış yap")) {
+        for (label in listOf("UNINSTALL", "CONFIRM", "Voice call", "Görüntülü ara", "KALDIR", "Çıkış yap", "Başvuruyu bitir", "Yorum yap", "Teklif ver")) {
             assertThat(Risk.classify(Action.Tap(elementId = "1"), UiElement(1, "Düğme", label), "com.whatsapp")).isEqualTo(RiskLevel.High)
         }
     }
@@ -552,5 +552,76 @@ class AgentRuntimeTest {
         val device = FakeDevice(chat.copy(elements = listOf(twin, twin.copy(id = 2))))
         runtime(device, ScriptedModel("""{"a":[{"tap":1}]}""")).runApproving("x")
         assertThat(device.performed).hasSize(1)
+    }
+
+    private suspend fun approveAll(rt: AgentRuntime, goal: String) =
+        rt.start(goal).collect { e -> if (e is AgentEvent.ConsentRequested) rt.resolveConsent(e.request.id, ConsentDecision.Approve) }
+
+    private fun screenOf(vararg e: UiElement) = ScreenObservation("com.ornek", "Örnek", e.toList(), 1080, 2400)
+
+    @Test
+    fun `finishing without doing anything is questioned once`() = runTest {
+        val device = FakeDevice(chat)
+        val model = ScriptedModel("""{"a":[],"end":true,"msg":"oldu"}""", """{"a":[],"end":true,"msg":"saat 9"}""", """{"verified":true,"evidence":"saat 9"}""")
+        val events = runtime(device, model).start("saati oku").toList()
+        assertThat(events.filterIsInstance<AgentEvent.Finished>().single().state).isEqualTo(AgentState.Done)
+        assertThat(model.prompts[1].last().text).contains("henüz hiçbir")
+    }
+
+    @Test
+    fun `the model learns the new state of a switch it touched`() = runTest {
+        fun switch(on: Boolean) = screenOf(UiElement(1, "Anahtar", "Titreşim", checked = on, clickable = true, right = 100, bottom = 100))
+        val device = FakeDevice(switch(true))
+        device.onPerform = { device.obs = switch(false) }
+        val model = ScriptedModel("""{"a":[{"tap":1}],"msg":"kapat"}""")
+        approveAll(runtime(device, model), "titreşimi kapatmanı istiyorum")
+        assertThat(model.prompts[1].last().text).contains("(şimdi kapalı)")
+    }
+
+    @Test
+    fun `personal data typed by its tag is put back on the phone, a hidden id is never typed`() = runTest {
+        val form = screenOf(
+            UiElement(1, "Metin", "Tel 0532 123 45 67 TCKN 10000000146", right = 100, bottom = 50),
+            UiElement(2, "Yazı alanı", "", editable = true, clickable = true, top = 60, right = 100, bottom = 100),
+        )
+        val tag = Regex("\\[MASKELİ:TELEFON-\\d+]").find(tr.tubitak.tagent.core.safety.Redaction.mask("0532 123 45 67"))!!.value
+        val device = FakeDevice(form)
+        val model = ScriptedModel("""{"a":[{"type":"[MASKELİ:TCKN]","in":2}]}""", """{"a":[{"type":"$tag","in":2}]}""")
+        approveAll(runtime(device, model), "numarayı kopyala")
+        assertThat(model.prompts[0].last().text).doesNotContain("0532")
+        assertThat(device.performed).containsExactly(Action.TypeText("0532 123 45 67", "2"))
+        assertThat(model.prompts.last().last().text).doesNotContain("0532")
+    }
+
+    @Test
+    fun `the example text of the prompt is never typed`() = runTest {
+        val device = FakeDevice(screenOf(UiElement(1, "Yazı alanı", "", editable = true, clickable = true, right = 100, bottom = 50)))
+        val model = ScriptedModel("""{"a":[{"type":"metin","in":1}]}""", """{"a":[{"type":"Ayşe","in":1}]}""")
+        approveAll(runtime(device, model), "adı Ayşe yap")
+        assertThat(device.performed).containsExactly(Action.TypeText("Ayşe", "1"))
+        assertThat(model.prompts[1].last().text).contains("örnektir")
+    }
+
+    /** 30 Aralık ölçümü: "numarasını bul ve söyle" yanıtında numara yerine etiketi görünüyordu. */
+    @Test
+    fun `the answer shows the real number, not its tag`() = runTest {
+        val device = FakeDevice(screenOf(UiElement(1, "Metin", "Mehmet Usta 0212 000 00 31", right = 100, bottom = 50)))
+        val tag = Regex("\\[MASKELİ:TELEFON-\\d+]").find(tr.tubitak.tagent.core.safety.Redaction.mask("0212 000 00 31"))!!.value
+        val model = ScriptedModel(
+            """{"a":[],"end":true,"msg":"$tag"}""",
+            """{"a":[],"end":true,"msg":"Numara: $tag"}""",
+            """{"verified":true,"evidence":"ekranda $tag"}""",
+        )
+        val result = runtime(device, model).start("numarayı söyle").toList().filterIsInstance<AgentEvent.Finished>().single().result
+        assertThat(result.summaryTr).isEqualTo("Numara: 0212 000 00 31")
+        assertThat(result.evidenceTr).isEqualTo("ekranda 0212 000 00 31")
+        assertThat(model.prompts.flatten().joinToString { it.text }).doesNotContain("000 00 31")
+    }
+
+    @Test
+    fun `a page Android hides from helpers ends with a clear reason`() = runTest {
+        val device = FakeDevice(ScreenObservation(null, null, emptyList(), 1080, 2400))
+        val events = runtime(device, ScriptedModel("""{"a":[{"wait":500}]}""", """{"a":[{"wait":500}]}""", """{"a":[{"wait":500}]}""")).start("x yap").toList()
+        assertThat(events.filterIsInstance<AgentEvent.Finished>().single().result.summaryTr).contains("izin ve güvenlik")
     }
 }

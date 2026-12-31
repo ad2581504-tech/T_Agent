@@ -5,7 +5,7 @@ import tr.tubitak.tagent.core.agent.FastPath.FastCommand
 
 /**
  * Ek hazır komutlar (modele sorulmaz): müzik kontrolü, web sitesi açma,
- * takvime etkinlik, rehbere kişi, video çekme. [FastPath] ile aynı ilke: emin olunmayan
+ * takvime etkinlik, video çekme. [FastPath] ile aynı ilke: emin olunmayan
  * her cümle modele gider.
  */
 internal object FastPathExtra {
@@ -22,7 +22,7 @@ internal object FastPathExtra {
         if (words.isEmpty()) return null
         inBrowser(raw)?.let { return it }
         if ("ve" in words) return null
-        return media(words) ?: website(raw, words) ?: CalendarParser.parse(raw) ?: contact(raw) ?: video(words) ?: deviceVersion(words)
+        return media(words) ?: website(raw, words) ?: FastPathPhone.match(raw) ?: CalendarParser.parse(raw) ?: video(words) ?: deviceVersion(words)
     }
 
     // ---- Müzik / medya: "müziği durdur", "sonraki şarkı", "şarkıyı geç", "müziğe devam et" ----
@@ -129,17 +129,6 @@ internal object FastPathExtra {
         if (words.size > 6 || words.none { it.startsWith("android") } || words.none { it.startsWith("sürüm") || it.startsWith("versiyon") }) return null
         if (words.size > 2 && words.last() !in ASKS) return null
         return FastCommand("device:version", FastAction.DeviceVersion, "Android sürümünü oku", "")
-    }
-
-    // ---- Rehber: "rehbere ekle: Ahmet Yılmaz 0532 123 45 67" ----
-    private val CONTACT = Regex("(?i)^(?:rehbere|kişilere)\\s+(?:kişi\\s+)?(?:ekle|kaydet)\\p{L}*\\s*:?\\s*(.+?)\\s+(\\+?[\\d ()-]{7,})$")
-
-    private fun contact(raw: String): FastCommand? {
-        val m = CONTACT.find(raw) ?: return null
-        val name = m.groupValues[1].trim(' ', ',', ':')
-        val phone = m.groupValues[2].filter { it.isDigit() || it == '+' }
-        if (name.length < 2 || phone.length < 7) return null
-        return FastCommand("contact:add", FastAction.AddContact(name, phone), "Rehbere ekle: $name", "Rehber \"$name\" bilgileriyle açıldı. Kaydet'e dokunun.")
     }
 
     // ---- Video çek ----

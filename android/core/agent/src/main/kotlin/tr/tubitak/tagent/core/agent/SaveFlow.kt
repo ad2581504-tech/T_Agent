@@ -44,6 +44,10 @@ class SaveFlow(
     private val consentTimeoutMs: Long = 180_000,
     private val pollMs: Long = 250,
     private val log: (String) -> Unit = {},
+    /** Rehber kaydında bu ad ve numara var mı? Rehber izni yoksa `null`. */
+    private val contactSaved: suspend (name: String, phone: String) -> Boolean? = { _, _ -> null },
+    /** Uygulamada bu izin açık mı (sistem kaydından)? Uygulama bulunamadıysa `null`. */
+    private val permissionOn: suspend (FastAction.RevokePermission) -> Boolean? = { null },
 ) {
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
     private val ids = AtomicInteger(0)
@@ -54,7 +58,8 @@ class SaveFlow(
     private class Outcome(val verified: Boolean, val summary: String, val evidence: String? = null)
 
     fun handles(action: FastAction): Boolean =
-        action is FastAction.SetAlarm || action is FastAction.CalendarEvent || action is FastAction.NewNote || action is FastAction.Calculate
+        action is FastAction.SetAlarm || action is FastAction.CalendarEvent || action is FastAction.NewNote || action is FastAction.Calculate ||
+            action is FastAction.AddContact || action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile
 
     /** [handOff]: akış hiçbir şey kaydetmeden ilerleyemezse görev yapay zekâya bırakılır. */
     fun run(command: FastCommand, killSwitch: KillSwitch, handOff: suspend FlowCollector<AgentEvent>.(doneSteps: Int) -> Unit): Flow<AgentEvent> = flow {
@@ -68,6 +73,10 @@ class SaveFlow(
                 is FastAction.CalendarEvent -> run.calendar(a, command)
                 is FastAction.NewNote -> run.note(a)
                 is FastAction.Calculate -> run.calculate(a, command)
+                is FastAction.AddContact -> run.contact(a, command)
+                is FastAction.ChangeAlarm -> run.changeAlarm(a, command)
+                is FastAction.RevokePermission -> run.revoke(a, command)
+                is FastAction.DeleteFile -> run.deleteFile(a, command)
                 else -> error("desteklenmeyen akış")
             }
             if (out == null) {
@@ -203,7 +212,7 @@ class SaveFlow(
                     delay(SCROLL_SETTLE_MS)
                     val next = device.observeDeep()?.takeIf { it.isClock() } ?: return null
                     if (ok(next)) return true
-                    if (next.elements.map { it.text to it.top } == s.elements.map { it.text to it.top }) break
+                    if (next.sameList(s)) break
                     s = next
                 }
             }
@@ -308,10 +317,18 @@ class SaveFlow(
             return Outcome(true, "Notunuz kaydedildi.", "Not ekranda görünüyor: \"${probe.take(40)}\"")
         }
 
-        /** Not uygulaması başka bir klasörde açıldıysa "Tümü"ne geçip bakar. */
+        /** Not uygulaması başka bir klasörde açıldıysa "Tümü"ne geçip bakar, sonra önceki klasöre döner: özel klasörlerdeki notlar ekranda kalmasın. */
         private suspend fun inAllNotes(ok: (ScreenObservation) -> Boolean): Boolean {
-            val all = waitFor(0) { it.isOther() }?.elements?.firstOrNull { !it.editable && MessageText.fold(it.text) in ALL_NOTES } ?: return false
-            return device.perform(Action.Tap(elementId = all.id.toString())).success && waitFor(2_500, ok) != null
+            val before = waitFor(0) { it.isOther() } ?: return false
+            val all = before.elements.firstOrNull { !it.editable && MessageText.fold(it.text) in ALL_NOTES } ?: return false
+            val folder = before.elements.firstOrNull { it.selected && !it.editable && it.text.isNotBlank() }?.text
+            val seen = device.perform(Action.Tap(elementId = all.id.toString())).success && waitFor(2_500, ok) != null
+            if (folder != null && folder != all.text) {
+                waitFor(500) { s -> s.elements.any { it.text == folder && it.clickable } }?.let { s ->
+                    device.perform(Action.Tap(elementId = s.elements.first { it.text == folder && it.clickable }.id.toString()))
+                }
+            }
+            return seen
         }
 
         // ---- Hesap makinesi ----
@@ -339,6 +356,160 @@ class SaveFlow(
                 Outcome(false, "${a.text}. Bu sonucu telefonda hesapladım; hesap makinesinin ekranında aynı sonucu göremedim.")
             }
         }
+
+        // ---- Rehber ----
+
+        suspend fun contact(a: FastAction.AddContact, c: FastCommand): Outcome? {
+            begin(c.intentTr)
+            if (contactSaved(a.name, a.phone) == true) return Outcome(true, "${a.name} bu numarayla zaten rehberde.", "Kişi telefonun rehber kaydında var.")
+            execute(a)
+            if (!device.isReady) return Outcome(false, "Rehber \"${a.name}\" bilgileriyle açıldı. Kaydet'e dokunun.")
+            val words = MessageText.fold(a.name).split(' ')
+            fun digits(s: String) = s.filter(Char::isDigit)
+            fun sameNumber(s: String) = digits(s).takeLast(10) == digits(a.phone).takeLast(10)
+            // Açık kalmış başka bir form kaydedilmesin: ad formda olmalı, görünen numara da istenen numara olmalı.
+            // Google Kişiler ad kutularını yardımcı uygulamalardan gizleyebiliyor: formda yalnızca istenen numara okunuyorsa da o formdur.
+            fun editor(s: ScreenObservation): Boolean {
+                if (!s.isOther()) return false
+                val fields = s.elements.filter { it.editable && it.text.isNotBlank() }
+                val typed = fields.flatMap { MessageText.fold(it.text).split(' ') }
+                return (words.all { it in typed } || fields.isNotEmpty() && fields.all { sameNumber(it.text) }) && fields.none { digits(it.text).length >= 7 && !sameNumber(it.text) }
+            }
+            // Kapalı duran rehber yavaş telefonda 5-6 saniyede açılıyor.
+            if (waitFor(12_000) { editor(it) && SaveButtonFinder.find(it, allowUnlabelled = true) != null } == null) {
+                // Tanılama: yalnızca kutu sayısı ve yazı uzunlukları (kişisel içerik değil).
+                val s = device.observeDeep()
+                log(
+                    "rehber: dolu form görülmedi, yapay zekâya bırakıldı · ${s?.packageName} · kaydet ${s?.let { SaveButtonFinder.find(it, allowUnlabelled = true) } != null} · " +
+                        s?.elements.orEmpty().take(30).joinToString(" ") { "${it.role.take(4)}${if (it.editable) "*" else ""}${it.text.length}/${it.hint?.length ?: 0}" },
+                )
+                checkStop()
+                return null
+            }
+            consent("Rehbere kaydedeyim mi?", "${a.name} · ${a.phone}", "Rehbere kaydetmedim. Form açık duruyor.")
+            begin("Kişiyi kaydet")
+            pressSave(allowUnlabelled = true) { editor(it) }
+            val closed = waitFor(5_000) { !editor(it) } != null
+            begin("Rehberde kontrol et")
+            repeat(6) {
+                checkStop()
+                if (contactSaved(a.name, a.phone) == true) return Outcome(true, c.summaryTr, "Kişi telefonun rehber kaydında görünüyor.")
+                delay(500)
+            }
+            if (!closed) throw Stop(AgentState.Failed, "Kaydet'e bastım ama form kapanmadı; kişi kaydedilmemiş olabilir. Lütfen ekrana bakın.")
+            val seen = waitFor(1_500) { s -> s.isOther() && s.elements.any { !it.editable && MessageText.contains(it.text, a.name) } } != null
+            return if (seen) Outcome(true, c.summaryTr, "\"${a.name}\" rehber uygulamasında görünüyor.")
+            else Outcome(false, "Kaydet'e bastım, form kapandı ama \"${a.name}\" kişisini ekranda göremedim. Lütfen rehbere bakın.")
+        }
+
+        // ---- Kurulu alarmı kapat / saatini değiştir ----
+
+        suspend fun changeAlarm(a: FastAction.ChangeAlarm, c: FastCommand): Outcome? {
+            val time = "%02d:%02d".format(a.hour, a.minute)
+            begin("Alarm listesinde $time alarmını bul")
+            if (!device.isReady) throw Stop(AgentState.Failed, device.notReadyReasonTr)
+            when (inAlarmList { AlarmRows.switches(it, a.hour, a.minute).isNotEmpty() }) {
+                null -> return null
+                false -> throw Stop(AgentState.Failed, "Alarm listesinin tamamına baktım, $time alarmı yok. Hiçbir alarmı değiştirmedim.")
+                true -> Unit
+            }
+            val list = waitFor(1_500) { AlarmRows.switches(it, a.hour, a.minute).size == 1 }
+            // Aynı saatte birden çok alarm ya da yalnızca bazı günler çalan alarm: hangisi olduğuna tahminle karar verilmez.
+            if (list == null || a.to != null && AlarmRows.someDays(list, a.hour, a.minute)) return null
+            val wasOn = AlarmRows.switches(list, a.hour, a.minute).single().checked == true
+            if (a.to == null && !wasOn) return Outcome(true, "$time alarmı zaten kapalı.", "Alarm listesinde $time kapalı görünüyor.")
+            if (a.to == null) {
+                consent("$time alarmını kapatayım mı?", "Alarm silinmez, listede kapalı durur.", "Alarmı kapatmadım.")
+            } else {
+                val new = "%02d:%02d".format(a.to.first, a.to.second)
+                consent("$time alarmını $new yapayım mı?", "$new için alarm kurup $time alarmını kapatacağım. Eski alarm silinmez, listede kapalı durur.", "Alarmı değiştirmedim.")
+                // Önce yenisi kurulur: bir aksilikte kullanıcı alarmsız kalmasın.
+                val set = alarm(FastAction.SetAlarm(a.to.first, a.to.second, daily = AlarmRows.everyDay(list, a.hour, a.minute)), c)
+                if (set?.verified != true) return Outcome(false, "${set?.summary ?: "$new alarmını kuramadım."} $time alarmına dokunmadım.")
+            }
+            if (wasOn) {
+                begin("$time alarmını kapat")
+                if (inAlarmList { AlarmRows.switches(it, a.hour, a.minute).size == 1 } != true) return Outcome(false, "$time alarmını listede yeniden bulamadım; açık kalmış olabilir. Lütfen alarm listesine bakın.")
+                val now = waitFor(2_000) { AlarmRows.switches(it, a.hour, a.minute).size == 1 }
+                val switch = now?.let { AlarmRows.switches(it, a.hour, a.minute).single() }
+                if (switch?.checked == true) device.perform(Action.Tap(elementId = switch.id.toString()))
+                if (waitFor(3_000) { s -> AlarmRows.switches(s, a.hour, a.minute).let { it.isNotEmpty() && it.none { e -> e.checked == true } } } == null) {
+                    return Outcome(false, "$time alarmının anahtarına dokundum ama kapandığını göremedim. Lütfen alarm listesine bakın.")
+                }
+            }
+            return Outcome(true, c.summaryTr, "Alarm listesinde $time kapalı görünüyor.")
+        }
+
+        // ---- Uygulama izni ----
+
+        suspend fun revoke(a: FastAction.RevokePermission, c: FastCommand): Outcome {
+            val name = a.permission.labelTr
+            begin("Uygulamanın ayar sayfasını aç")
+            val on = permissionOn(a) ?: throw Stop(AgentState.Failed, "Telefonda \"${a.names.first()}\" adında bir uygulama bulamadım. Adını ana ekranda göründüğü gibi yazmayı deneyin.")
+            if (!on) return Outcome(true, "$name izni zaten kapalı.", "Telefonun izin kaydında kapalı görünüyor.")
+            execute(a)
+            begin("Ekranda İzinler > $name > \"İzin verme\" seçeneğine dokunun, bekliyorum")
+            val until = clock() + PERMISSION_WAIT_MS
+            while (clock() < until) {
+                checkStop()
+                if (permissionOn(a) == false) return Outcome(true, c.summaryTr, "Telefonun izin kaydında kapalı görünüyor.")
+                delay(1_000)
+            }
+            return Outcome(false, "Uygulamanın ayar sayfasını açtım. Android izin düğmelerine başka bir uygulamanın dokunmasına izin vermiyor: İzinler > $name > \"İzin verme\" seçeneğine siz dokunun.")
+        }
+
+        // ---- Dosya silme ----
+
+        suspend fun deleteFile(a: FastAction.DeleteFile, c: FastCommand): Outcome? {
+            begin("${a.folder.labelTr} klasörünü aç")
+            if (!device.isReady) throw Stop(AgentState.Failed, device.notReadyReasonTr)
+            if (!executor.execute(FastAction.ShowFolder(a.folder)).success) return null
+            fun files(s: ScreenObservation) = s.isOther() && s.packageName!!.contains("documentsui")
+            if (waitFor(5_000) { files(it) && it.elements.isNotEmpty() } == null) return null
+            var s = waitFor(2_500) { files(it) && FileRows.find(it, a.name) != null } ?: waitFor(0) { files(it) } ?: return null
+            var moves = 0
+            while (FileRows.find(s, a.name) == null) {
+                checkStop()
+                if (++moves > MAX_LIST_MOVES) return null
+                device.perform(Action.Scroll(ScrollDirection.Down))
+                delay(SCROLL_SETTLE_MS)
+                val next = waitFor(1_000) { files(it) } ?: return null
+                if (next.sameList(s)) throw Stop(AgentState.Failed, "${a.folder.labelTr} klasöründe \"${a.name}\" adında bir dosya görmedim. Hiçbir dosya silmedim.")
+                s = next
+            }
+            begin("\"${a.name}\" dosyasını seç")
+            val row = FileRows.find(s, a.name) ?: return null
+            device.perform(Action.LongPress(elementId = row.id.toString()))
+            fun selected(o: ScreenObservation) = files(o) && FileRows.oneSelected(o) && FileRows.find(o, a.name) != null && FileRows.deleteButton(o) != null
+            if (waitFor(3_000) { selected(it) } == null) {
+                log("dosya: seçim kipi görülmedi")
+                checkStop()
+                return null
+            }
+            consent(
+                "\"${a.name}\" dosyasını sileyim mi?",
+                "${a.folder.labelTr} klasöründen silinecek. Bu işlem geri alınamaz.",
+                "Dosyayı silmedim.",
+                RiskLevel.High,
+            )
+            begin("Dosyayı sil")
+            val now = waitFor(6_000) { selected(it) } ?: throw Stop(AgentState.Failed, "Onay beklerken ekran değişti. Dosyayı silmedim.")
+            device.perform(Action.Tap(elementId = FileRows.deleteButton(now)!!.id.toString()))
+            // Telefonun kendi sorusu: içinde bu dosyanın adı yazmıyorsa basılmaz.
+            val ask = waitFor(3_000) { FileRows.confirmButton(it, a.name) != null }
+            if (ask != null) {
+                checkStop()
+                device.perform(Action.Tap(elementId = FileRows.confirmButton(ask, a.name)!!.id.toString()))
+            }
+            begin("Klasörde kontrol et")
+            delay(SCROLL_SETTLE_MS)
+            show(FastAction.ShowFolder(a.folder))
+            val gone = waitFor(5_000) { files(it) && FileRows.find(it, a.name) == null && !FileRows.oneSelected(it) && FileRows.confirmButton(it, a.name) == null }
+            return if (gone != null) Outcome(true, c.summaryTr, "\"${a.name}\" artık ${a.folder.labelTr} klasöründe görünmüyor.")
+            else Outcome(false, "Sil düğmesine bastım ama \"${a.name}\" hâlâ listede görünüyor olabilir. Lütfen klasöre bakın.")
+        }
+
+        private fun ScreenObservation.sameList(o: ScreenObservation) = elements.map { it.text to it.top } == o.elements.map { it.text to it.top }
 
         // ---- Ortak ----
 
@@ -373,14 +544,14 @@ class SaveFlow(
             throw Stop(AgentState.Failed, "Kaydet düğmesine basamadım. Bilgiler ekranda dolu duruyor; Kaydet'e (✓) kendiniz dokunun.")
         }
 
-        private suspend fun consent(question: String, detail: String, denied: String) {
+        private suspend fun consent(question: String, detail: String, denied: String, risk: RiskLevel = RiskLevel.Medium) {
             checkStop()
             end(StepStatus.Succeeded)
             val id = "kaydet-${ids.incrementAndGet()}"
             val answer = CompletableDeferred<ConsentDecision>()
             pending[id] = answer
             out.emit(AgentEvent.StateChanged(AgentState.AwaitingConsent))
-            out.emit(AgentEvent.ConsentRequested(ConsentRequest(id, question, detail, RiskLevel.Medium, (consentTimeoutMs / 1000).toInt())))
+            out.emit(AgentEvent.ConsentRequested(ConsentRequest(id, question, detail, risk, (consentTimeoutMs / 1000).toInt())))
             val decision = try {
                 withTimeoutOrNull(consentTimeoutMs) { answer.await() } ?: ConsentDecision.Deny
             } finally {
@@ -402,6 +573,8 @@ class SaveFlow(
         const val KEY_GAP_MS = 80L
         const val SCROLL_SETTLE_MS = 500L
         const val MAX_LIST_MOVES = 15
+        /** Kullanıcının izin sayfasında seçim yapması için beklenen süre. */
+        const val PERMISSION_WAIT_MS = 90_000L
         /** Not uygulamalarında bütün klasörleri gösteren düğme. */
         val ALL_NOTES = setOf("tumu", "tum notlar", "hepsi", "all", "all notes")
     }
@@ -477,6 +650,33 @@ object EventForm {
     }
 }
 
+/** Dosyalar uygulamasının (DocumentsUI) listesi ve seçim çubuğu. */
+object FileRows {
+    private val DELETE = setOf("sil", "delete")
+    private val CONFIRM = setOf("tamam", "ok", "sil", "delete")
+    private val ONE = Regex("^1 (?:selected|secili|secildi|oge secildi|dosya secildi|item selected|file selected)")
+
+    /** Adı tam olarak [name] olan tek satır; aynı adda iki satır varsa `null`. Satır "eski.txt · 5 B · 12:36" biçiminde okunabilir. */
+    fun find(s: ScreenObservation, name: String): UiElement? {
+        val hits = s.elements.filter { !it.editable && (it.text == name || it.text.startsWith("$name · ")) }
+        val row = hits.maxByOrNull { (it.right - it.left).toLong() * (it.bottom - it.top) } ?: return null
+        return row.takeIf { hits.all { h -> (h.top + h.bottom) / 2 in row.top..row.bottom } }
+    }
+
+    fun oneSelected(s: ScreenObservation) = s.elements.any { ONE.containsMatchIn(MessageText.fold(it.text)) }
+
+    private fun button(s: ScreenObservation, names: Set<String>) =
+        s.elements.filter { !it.editable && it.clickable && (MessageText.fold(it.text) in names || MessageText.fold(it.hint.orEmpty()) in names) }
+
+    fun deleteButton(s: ScreenObservation): UiElement? = button(s, DELETE).singleOrNull()
+
+    /** "eski.txt silinsin mi?" penceresinin onay düğmesi: [name] soruda geçmeli. */
+    fun confirmButton(s: ScreenObservation, name: String): UiElement? {
+        val asks = s.elements.any { !it.clickable && it.text != name && !it.text.startsWith("$name · ") && name in it.text }
+        return if (asks && !oneSelected(s)) button(s, CONFIRM).singleOrNull() else null
+    }
+}
+
 /** Alarm listesinde bir saatin alarmı açık mı. */
 object AlarmRows {
     private val PM = Regex("(?:^|[^a-z])(?:pm|p\\.m\\.|os|ös)(?:$|[^a-z])")
@@ -486,6 +686,26 @@ object AlarmRows {
     private val ANY_TIME = Regex("(?<![\\d:.])\\d{1,2}[:.]\\d{2}(?!\\d)")
 
     fun isOn(s: ScreenObservation, hour: Int, minute: Int): Boolean = rows(s, hour, minute).any { near -> near.any { it.checked == true } }
+
+    /** Bu saatin alarm anahtarları (açık ya da kapalı). */
+    fun switches(s: ScreenObservation, hour: Int, minute: Int): List<UiElement> = rows(s, hour, minute).flatten().filter { it.checked != null }.distinctBy { it.id }
+
+    private val SOME_DAYS = Regex("(?:^|[^a-z])(?:pzt|sal|car|per|cum|cmt|paz|mon|tue|wed|thu|fri|sat|sun|hafta ici|hafta sonu|weekdays?|weekends?)(?:$|[^a-z])")
+
+    /** Satırın altındaki tekrar yazısı ("Pzt, Çar", "Her gün"): bir sonraki saate kadar olan yazılar. */
+    private fun schedule(s: ScreenObservation, hour: Int, minute: Int): String {
+        val times = s.elements.filter { !it.editable && ANY_TIME.containsMatchIn("${it.text} ${it.hint.orEmpty()}") }
+        val row = times.firstOrNull { t -> rows(s, hour, minute).any { t in it } } ?: return ""
+        val next = times.filter { it.top >= row.bottom }.minOfOrNull { it.top } ?: Int.MAX_VALUE
+        val below = s.elements.filter { it.top >= row.top && it.top < next && it.top <= row.bottom + 2 * (row.bottom - row.top) }
+        return MessageText.fold(below.joinToString(" ") { "${it.text} ${it.hint.orEmpty()}" })
+    }
+
+    /** Açık ya da kapalı bu alarm her gün mü tekrarlanıyor? */
+    fun everyDay(s: ScreenObservation, hour: Int, minute: Int): Boolean = repeats(s, hour, minute) || DAILY.containsMatchIn(schedule(s, hour, minute))
+
+    /** Alarm yalnızca bazı günler mi tekrarlanıyor ("Pzt, Çar", "Weekdays")? */
+    fun someDays(s: ScreenObservation, hour: Int, minute: Int): Boolean = !everyDay(s, hour, minute) && SOME_DAYS.containsMatchIn(schedule(s, hour, minute))
 
     /** Bu saatin açık alarmı her gün tekrarlanıyor mu ("Her gün", "Every day" ya da yedi günün adı)? */
     fun repeats(s: ScreenObservation, hour: Int, minute: Int): Boolean = rows(s, hour, minute).any { near ->
