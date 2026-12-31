@@ -15,14 +15,14 @@ Kurallar `ON_KAYIT.md` ve `ON_IS.md`'dedir; önce ikisini de oku. Burada yalnız
 ## 2. Üç tur
 Her turda sırayla T01 … T14:
 - Hazır görev: `dene T01 1`. Yapay zekâ görevi (T11, T12, T13): `yaz T11 1 KX KY`, görüntüde yazı aynen doğruysa `dene T11 1 GX GY`.
-- "ONAY" yazınca onay görüntüsünü aç, kişi, numara, tarih doğruysa "Evet"e bas (`adb shell input tap X Y`). İlk turda yer öğrenilince sonraki turlarda `EVET="X,Y"` verilebilir; o zaman da onay görüntüsüne sonradan bakılır.
+- "ONAY" yazınca telefondaki soruyu kullanıcı okur, istenen kişi, numara, tarih ya da eylemse "Evet, yap"a, değilse "Hayır"a basar. Başka hiçbir yere dokunmaz. Düğmenin yeri sorudan soruya değiştiği için otomatik basılmaz. Bekleme süresi sonuçtan düşülür. Sonradan `…-onay1.png` görüntüsüne de bakılır.
 - Bitince `…-bitis.png`, varsa `…-kanit.png`, ve `…-kart.png` dosyalarına bak, hemen karar yaz: `sonuc T01 1 basarili tamamlandi 2 "varsa not"`. Kart sözcüğü kartın başlığıdır (Tamamlandı / Yapıldı / diğer hepsi `olmadi`), sayı kartta yazan saniyedir.
 - Kart önceki görevin kartıysa komut ulaşmamıştır: `--yinele` ile bir kez daha, neden nota yazılır.
 
 T03'te Wi-Fi kapanır; yapay zekâ görevlerinden önce T04 ile açılır. T04 başarısızsa `adb shell svc wifi enable` ile aç, nota yaz.
 
 ## 3. Mesaj (M01), telefonda WhatsApp ve "Aziz" varsa
-`dene M01 1`. Onay görüntüsünde kişi **Aziz**, metin **bu bir test mesajıdır** değilse "Hayır". Bu denemede `EVET` işe yaramaz, her onay görüntü okunarak verilir. En çok üç kez.
+`dene M01 1`. Onay görüntüsünde kişi **Aziz**, metin **bu bir test mesajıdır** değilse "Hayır". En çok üç kez.
 
 ## 4. Telefonun sonunda
 1. `ozet`, sonra `geri`. `geri`nin yazdığı değerler ilk değerlerle aynı mı bak.

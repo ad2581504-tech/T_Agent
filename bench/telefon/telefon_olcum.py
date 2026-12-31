@@ -110,7 +110,7 @@ sh /data/local/tmp/ta-baslat.sh >/dev/null 2>&1 &
 S=$SECONDS; seen=0; gone=0; onay=0
 while [ $((SECONDS - S)) -lt $1 ]; do
   if dumpsys activity services {PKG}/.app.agent.AgentTaskService | grep -q 'ServiceRecord{{'; then log -t OLCUM var; seen=1; gone=0; else gone=$((gone + 1)); fi
-  if dumpsys notification | grep -q 'NotificationRecord.*pkg={PKG} .*id=42 '; then [ $onay = 0 ] && {{ log -t OLCUM onay-basla; echo ONAY; }}; onay=1; else [ $onay = 1 ] && {{ log -t OLCUM onay-bitti; echo ONAYBITTI; }}; onay=0; fi
+  if dumpsys notification 2>/dev/null | grep -q 'NotificationRecord.*pkg={PKG} .*id=42 '; then [ $onay = 0 ] && {{ log -t OLCUM onay-basla; echo ONAY; }}; onay=1; else [ $onay = 1 ] && {{ log -t OLCUM onay-bitti; echo ONAYBITTI; }}; onay=0; fi
   [ $seen = 1 ] && [ $gone -ge 4 ] && break
   [ $seen = 0 ] && [ $((SECONDS - S)) -ge 12 ] && break
 done
@@ -160,7 +160,7 @@ def dene(no, tur, xy):
             n += 1; time.sleep(1.2); goruntu(f"{ad}-onay{n}")
             # Mesajda kişi ve metin görüntüden okunmadan onay verilmez.
             if os.environ.get("EVET") and no != "M01": sh("input tap " + os.environ["EVET"].replace(",", " "))
-            else: print("ONAY BEKLİYOR: görüntüye bak, doğruysa telefonda Evet'e bas (ya da input tap).", flush=True)
+            else: print("ONAY BEKLİYOR: telefondaki kişi okur, istenenle aynıysa Evet'e basar.", flush=True)
     p.wait()
     log = sh("logcat -d -v threadtime -s OLCUM:I"); top, bekle, doldu, basladi = sureler(log)
     time.sleep(3); goruntu(f"{ad}-bitis"); k = kanit(tur)()

@@ -20,7 +20,7 @@ if kutu:
     a.sh(f"input tap {kutu['x']} {kutu['y']}"); time.sleep(2); a.sh("input text Ayarlarda%sdepolama%ssayfasina%sgir%sve%sne%skadar%syer%sdolu%ssoyle"); time.sleep(2)
     for n in a.nodes(): print("  ", n)
     gonder = next((n for n in a.nodes() if n["text"] == "Başlat"), None); print("gönder", gonder)
-a.restart(); subprocess.run(["adb", "unroot"]); time.sleep(5); subprocess.run(["adb", "wait-for-device"])
+a.sh("cmd alarm set-timezone Europe/Istanbul"); a.restart(); subprocess.run(["adb", "unroot"]); time.sleep(5); subprocess.run(["adb", "wait-for-device"])
 os.chdir(a.OUT)
 if len(sys.argv) > 2: os.environ["EVET"] = sys.argv[2]
 def cag(*x, sure=420):
@@ -33,12 +33,14 @@ for no in sys.argv[1].split(","):
         if not gonder: print("gönder düğmesi yok"); continue
         cag("yaz", no, 1, kutu["x"], kutu["y"]); cag("dene", no, 1, gonder["x"], gonder["y"])
     else: cag("dene", no, 1)
+subprocess.run(["adb", "root"]); time.sleep(5); subprocess.run(["adb", "wait-for-device"])  # yalnız tuş ve parmak taklidi için
+aygit = a.sh("getevent -lp"); bul = lambda ne: next((d.split("\n")[0].split()[-1] for d in aygit.split("add device ")[1:] if ne in d), None)
+tus, ekran = bul("KEY_VOLUMEDOWN"), bul("ABS_MT_TRACKING_ID"); print("tuş aygıtı", tus, "ekran", ekran)
 p = subprocess.Popen([sys.executable, "-u", f"{KOK}/bench/telefon/telefon_olcum.py", "is", "1", "elle"]); time.sleep(8)
-emu = lambda *x: (subprocess.run(["adb", "emu", *x]), time.sleep(1))
-basis = lambda: (emu("event", "send", "EV_KEY:KEY_VOLUMEDOWN:1", "EV_SYN:0:0"), emu("event", "send", "EV_KEY:KEY_VOLUMEDOWN:0", "EV_SYN:0:0"))
+basis = lambda: (a.sh(f"sendevent {tus} 1 114 1; sendevent {tus} 0 0 0; sendevent {tus} 1 114 0; sendevent {tus} 0 0 0"), time.sleep(1))
 basis()
-for _ in range(3): emu("event", "mouse", "300", "900", "0", "1"); emu("event", "mouse", "300", "900", "0", "0")
+for i in range(3): a.sh(f"sendevent {ekran} 3 47 0; sendevent {ekran} 3 57 {i + 1}; sendevent {ekran} 0 0 0; sendevent {ekran} 3 57 4294967295; sendevent {ekran} 0 0 0"); time.sleep(1)
 basis()
 try: p.wait(20)
-except subprocess.TimeoutExpired: p.kill(); print("PROVA: tuş kaydı okunamadı"); print(a.sh("timeout 3 getevent -lp")[:3000])
+except subprocess.TimeoutExpired: p.kill(); print("PROVA: tuş kaydı okunamadı")
 cag("ozet"); cag("geri")
