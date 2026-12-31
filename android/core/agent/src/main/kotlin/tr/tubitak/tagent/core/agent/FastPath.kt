@@ -159,7 +159,7 @@ object FastPath {
 
     enum class GlobalKind(val labelTr: String) {
         Notifications("Bildirimler"), QuickSettings("Hızlı ayarlar"), Lock("Ekran kilidi"),
-        Screenshot("Ekran görüntüsü"), Back("Geri"), Home("Ana ekran"), Recents("Son uygulamalar"),
+        Screenshot("Ekran görüntüsü"), Back("Geri"), Home("Ana ekran"), Recents("Son uygulamalar"), CloseShade("Üst panel"),
     }
 
     enum class VolumeChange { Up, Down, Mute, Max }

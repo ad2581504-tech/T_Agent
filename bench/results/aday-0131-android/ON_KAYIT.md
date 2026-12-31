@@ -23,4 +23,5 @@ GitHub Actions, her bölüm ayrı temiz emülatörde (API 36). Yeni ve eski sür
 | 4 | Kilitli A ve B × 3 | Her sette başarı 0.13.0-faz3'ten az değil; yanlış "tamamlandı" fazla değil |
 
 - Kilitli setler bu ölçümde artık **görülmüş** settir; sonuç "düzeltmeler bu görevlerde işe yaradı mı" sorusunu yanıtlar, yeni görevlerdeki başarıyı göstermez ve ilk sonucun yerine yazılmaz.
+- A-A09 ve B-A01 "yarın sabah" alarmıdır. 0.13.0 ölçümü saat 05-06'da yapıldı; uygulama, saat bugün hâlâ ilerideyse alarmı kurmaz. Bu ölçüm sabah 8'den sonra yapılırsa bu iki görevdeki fark saatten de gelir; bu yüzden A ve B karşılaştırması bir de bu iki görev çıkarılarak yazılır ve 4. şart o hâliyle de tutmalıdır.
 - Yeniden koşma yalnızca ağ, model sunucusu ya da emülatör arızasında. Tutmazsa 0.13.0-faz3 kalır, nedeni yazılır.

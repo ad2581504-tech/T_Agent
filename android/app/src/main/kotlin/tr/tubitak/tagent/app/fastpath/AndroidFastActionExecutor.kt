@@ -392,6 +392,9 @@ class AndroidFastActionExecutor(
                 }
                 android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT
             }
+            FastPath.GlobalKind.CloseShade ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE
+                else android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK
             FastPath.GlobalKind.Notifications -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS
             FastPath.GlobalKind.QuickSettings -> android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS
             FastPath.GlobalKind.Lock -> {

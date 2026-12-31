@@ -472,20 +472,24 @@ class SaveFlow(
             val yours = Outcome(false, listOfNotNull("Parlaklık ayarı açıldı.", opened.detailTr).joinToString(" "))
             if (!device.isReady) return yours
             var before = 0f
-            val until = clock() + 4_000
+            var target: Float? = null
             var after: Float? = null
-            while (after == null && clock() < until) {
+            for (attempt in 1..10) {
                 checkStop()
                 delay(pollMs * 2)
                 after = device.setBrightness { now ->
-                    before = now
-                    a.percent?.let { (it / 100f).coerceAtLeast(0.01f) } ?: (now + if (a.up) BRIGHTNESS_STEP else -BRIGHTNESS_STEP).coerceIn(0.05f, 1f)
-                }
+                    target ?: (a.percent?.let { (it / 100f).coerceAtLeast(0.01f) } ?: (now + if (a.up) BRIGHTNESS_STEP else -BRIGHTNESS_STEP).coerceIn(0.05f, 1f))
+                        .also { before = now; target = it }
+                } ?: after
+                // Panel açılırken yapılan ilk ayar tutmayabiliyor: tutana kadar aynı yere yeniden çekilir.
+                if (after != null && Math.abs(after - target!!) <= 0.03f) break
+                // Bazı telefonlarda ilk istek paneli yarım açar, çubuk ikinci istekte görünür.
+                if (attempt == 3 && after == null) show(FastAction.Global(FastPath.GlobalKind.QuickSettings))
             }
             val now = after ?: return yours
             val seen = "Parlaklık çubuğu yüzde ${Math.round(now * 100)}."
             val ok = if (a.percent != null) Math.abs(now * 100 - a.percent) <= 3 else if (a.up) now > before || before >= 0.99f else now < before
-            show(FastAction.Global(FastPath.GlobalKind.Back)) // panel kapansın
+            show(FastAction.Global(FastPath.GlobalKind.CloseShade))
             return if (ok) Outcome(true, c.summaryTr, seen) else Outcome(false, "Parlaklık istediğiniz gibi değişmedi. $seen")
         }
 
@@ -883,7 +887,8 @@ internal object SettingSwitch {
 
     private fun named(e: UiElement, names: List<String>) = listOfNotNull(e.text, e.hint).any { raw ->
         // Satırın alt yazısı ("Wi-Fi · Bağlı") ve "Wi-Fi kullan" / "Use Wi-Fi" biçimleri aynı ayardır.
-        MessageText.fold(raw).substringBefore(" · ").removePrefix("use ").removeSuffix(" kullan").removeSuffix("'i").removeSuffix("'yi").removeSuffix("'u").trim() in names
+        // Android "Wi‑Fi" adını bölünmez tireyle (U+2011) yazar.
+        MessageText.fold(raw.replace('\u2011', '-')).substringBefore(" · ").removePrefix("use ").removeSuffix(" kullan").removeSuffix("'i").removeSuffix("'yi").removeSuffix("'u").trim() in names
     }
 
     fun find(s: ScreenObservation, names: List<String>): UiElement? {

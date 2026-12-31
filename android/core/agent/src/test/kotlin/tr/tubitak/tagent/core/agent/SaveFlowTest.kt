@@ -559,9 +559,9 @@ class SaveFlowTest {
 
     // ---- Ayar anahtarı ve parlaklık ----
     private fun wifiPanel(on: Boolean, vararg more: UiElement) = screen(
-        "com.android.settings", label(1, "Wi-Fi", 300),
-        UiElement(2, "Düğme", "Wi-Fi · Bağlı", clickable = true, left = 0, right = 1080, top = 640, bottom = 760),
-        UiElement(3, "Anahtar", "", "Wi-Fi", clickable = true, checked = on, left = 900, right = 1000, top = 670, bottom = 730), *more,
+        "com.android.settings", label(1, "Wi\u2011Fi", 300),
+        UiElement(2, "Düğme", "Wi\u2011Fi · Bağlı", clickable = true, left = 0, right = 1080, top = 640, bottom = 760),
+        UiElement(3, "Anahtar", "", clickable = true, checked = on, left = 900, right = 1000, top = 670, bottom = 730), *more,
     )
 
     @Test
