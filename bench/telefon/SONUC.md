@@ -53,3 +53,5 @@ Turlar: 11/14, 12/14, 12/14. Yinelenen deneme yok. Aynı görevin üç denemesi 
 ## Testte görülen eksikler
 - Rehber onayı yalnız birkaç saniyelik bildirimde çıkıyor; kaybolunca ekranda uygulamanın "Kaydet" düğmesi kalıyor ve kullanıcıyı yanıltıyor.
 - Ekran zaman aşımı, HyperOS'un ayar sayfasında bulunamıyor.
+
+On günlük işin elle ve T-Agent ile karşılaştırması: [`SONUC_ON_IS.md`](SONUC_ON_IS.md).
