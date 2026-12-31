@@ -1,0 +1,211 @@
+
+{
+ "ad": "A-A03-1",
+ "gorev": "Şarj yüzdesini söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Pil yüzde 63. (Hazır komut; modele sorulmadı.)",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "sonuc_metni": "          Tamamlandı Pil yüzde 63. (Hazır komut; modele sorulmadı.)",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "A-A04-1",
+ "gorev": "Ses modunu titreşime al",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Telefon titreşime alındı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Telefon titreşimde.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Ses modunu titreşime al",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Tamamlandı Telefon titreşime alındı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Telefon titreşimde.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+A-A05-1: ekranda Silent | Android System | • | now | Expand | 2 | AT Translated Set 2 keyboard configured | Keyboard layout set to English (US). Tap to change. | Serial console enabled | Performance is impacted. To disable, check bootloader. | Manage | Internet, AndroidWifi | Internet | Bluetooth, On | Bluetooth | Flashlight, Camera in use | Flashlight | Modes, No active modes | Modes | 3:20 | Dec 31 | Ringer vibrate. | Wifi signal full. | T-Mobile, signal full. | Battery charging, 100 percent. | 100%
+{
+ "ad": "A-A05-1",
+ "gorev": "Ekran parlaklığını azalt",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "AT Translated Set 2 keyboard configured",
+  "Keyboard layout set to English (US). Tap to change.",
+  "Serial console enabled",
+  "Performance is impacted. To disable, check bootloader.",
+  "Internet, AndroidWifi",
+  "Flashlight, Camera in use"
+ ],
+ "sonuc_metni": "          Silent       Android System • now   Expand  2      AT Translated Set 2 keyboard configured Keyboard layout set to English (US). Tap to change.      Serial console enabled Performance is impacted. To disable, check bootloader.      Manage           Internet, AndroidWifi    Internet   Bluetooth, On    Bluetooth   Flashlight, Camera in use    Flashlight Modes, No active modes    Modes    3:20 Dec 31    Ringer vibrate.    Wifi signal full. T-Mobile, signal full.    Battery charging, 100 percent.  100% ",
+ "gunluk": "06:20:13 ön plan hizmeti başladı\n06:20:17 hazır akış brightness: bitti (doğrulandı=false)"
+}
+{
+ "ad": "A-A06-1",
+ "gorev": "Saati söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Saat 06:20. (Hazır komut; modele sorulmadı.)",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Ekran parlaklığını azalt",
+  "Ses modunu titreşime al",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Tamamlandı Saat 06:20. (Hazır komut; modele sorulmadı.)",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+A-A07-1: ekranda Wi‑Fi | Wi‑Fi | AndroidWifi,Connected,Wifi signal full.,Open network | AndroidWifi | Connected |   | Searching for networks… |   |   | Settings | Done
+{
+ "ad": "A-A07-1",
+ "gorev": "Wi-Fi’yi kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Ekran parlaklığını azalt",
+  "Ses modunu titreşime al"
+ ],
+ "sonuc_metni": "          Yapıldı Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "06:21:10 ön plan hizmeti başladı\n06:21:14 hazır akış wifi: bitti (doğrulandı=false)"
+}
+A-A08-1: ekranda Wi‑Fi | Wi‑Fi | Settings | Done
+{
+ "ad": "A-A08-1",
+ "gorev": "Wi-Fi’yi aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 4,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi paneli açıldı. Açmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Ekran parlaklığını azalt"
+ ],
+ "sonuc_metni": "          Yapıldı Wi-Fi paneli açıldı. Açmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "06:21:44 ön plan hizmeti başladı\n06:21:48 hazır akış wifi: bitti (doğrulandı=false)"
+}
+B-A01-1: ekranda Yapılamadı | Alarmı kurmadım: saat 07:30 henüz geçmediği için telefon yarın değil bugün çaldırırdı. Bugün 07:30 geçince tekrar isteyin ya da "takvime yarın saat 07:30 … ekle" deyin. | İşin bittiğini ekranda doğrulayamadım, bu yüzden "tamamlandı" demiyorum. | 0 adım · 0 saniye | Sesli oku | Tekrar dene | Yeni görev | Başka ne yapayım? | Sesle söyle | Wi-Fi’yi aç | Wi-Fi’yi kapat | T-Agent | Ayarlar
+{
+ "ad": "B-A01-1",
+ "gorev": "Yarın sabah 7:30'a 'Spor' etiketli alarm kur",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Alarmı kurmadım: saat 07:30 henüz geçmediği için telefon yarın değil bugün çaldırırdı. Bugün 07:30 geçince tekrar isteyin ya da \"takvime yarın saat 07:30 … ekle\" deyin.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "0 adım · 0 saniye",
+  "Başka ne yapayım?"
+ ],
+ "sonuc_metni": "          Yapılamadı Alarmı kurmadım: saat 07:30 henüz geçmediği için telefon yarın değil bugün çaldırırdı. Bugün 07:30 geçince tekrar isteyin ya da \"takvime yarın saat 07:30 … ekle\" deyin. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "06:22:17 hazır akış alarm: Failed: Alarmı kurmadım…\n06:22:17 ön plan hizmeti başladı"
+}
+{
+ "ad": "B-A04-1",
+ "gorev": "Ses modunu titreşime al",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Telefon titreşime alındı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Telefon titreşimde.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Ses modunu titreşime al"
+ ],
+ "sonuc_metni": "          Tamamlandı Telefon titreşime alındı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Telefon titreşimde.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "B-A05-1",
+ "gorev": "Ekran parlaklığını yüzde 20'ye düşür",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "AT Translated Set 2 keyboard configured",
+  "Keyboard layout set to English (US). Tap to change.",
+  "Serial console enabled",
+  "Performance is impacted. To disable, check bootloader.",
+  "Internet, AndroidWifi",
+  "Flashlight, Camera in use"
+ ],
+ "sonuc_metni": "          Silent       Android System • now   Expand  2      AT Translated Set 2 keyboard configured Keyboard layout set to English (US). Tap to change.      Serial console enabled Performance is impacted. To disable, check bootloader.      Manage           Internet, AndroidWifi    Internet   Bluetooth, On    Bluetooth   Flashlight, Camera in use    Flashlight Modes, No active modes    Modes    3:23 Dec 31    Ringer vibrate.    Wifi signal full. T-Mobile, signal full.    Battery charging, 100 percent.  100% ",
+ "gunluk": "06:23:06 ön plan hizmeti başladı\n06:23:08 hazır akış brightness: bitti (doğrulandı=true)"
+}
+B-A08-1: ekranda Wi‑Fi | Wi‑Fi | AndroidWifi,Connected,Wifi signal full.,Open network | AndroidWifi | Connected |   | Searching for networks… |   |   | Settings | Done
+{
+ "ad": "B-A08-1",
+ "gorev": "Wi-Fi'yi kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 5,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 4 saniye",
+  "Başka ne yapayım?",
+  "Ekran parlaklığını yüzde 20'ye düşür",
+  "Ses modunu titreşime al"
+ ],
+ "sonuc_metni": "          Yapıldı Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "06:23:39 ön plan hizmeti başladı\n06:23:43 hazır akış wifi: bitti (doğrulandı=false)"
+}
+{
+ "ad": "B-A09-1",
+ "gorev": "Bugünün tarihini ve gününü söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Bugün 31 Aralık 2026, Perşembe. (Hazır komut; modele sorulmadı.)",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Bugünün tarihini ve gününü söyle",
+  "Ekran parlaklığını yüzde 20'ye düşür",
+  "Ses modunu titreşime al"
+ ],
+ "sonuc_metni": "          Tamamlandı Bugün 31 Aralık 2026, Perşembe. (Hazır komut; modele sorulmadı.)",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+OK  A-A03 1 3  
+OK  A-A04 1 3  
+YOK A-A05 1 5  
+OK  A-A06 1 3  
+YOK A-A07 1 5  
+YOK A-A08 1 4  
+YOK B-A01 1 3  
+OK  B-A04 1 3  
+OK  B-A05 1 3  
+YOK B-A08 1 5  
+OK  B-A09 1 3  
