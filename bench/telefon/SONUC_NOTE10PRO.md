@@ -33,6 +33,8 @@ Turlar: 8/14, 8/14, 9/14. Yinelenen deneme yok. Aynı görevin üç denemesi bir
 *Bir saniyeden kısa; süre sonuç kartından alındı, kart tam saniye yazar. Onay sorusunun beklediği süre düşülmüştür.
 
 ## Olmayan 17 deneme
+Uygulamanın kendi hatası 11 (T06, T08 ve T11 üçer, T13 iki). Telefonun durumu 3 (T09: Google hesabı yok). Telefonun durumunun başlattığı, uygulamanın da aşamadığı 3 (T10: varsayılan uygulama seçilmemiş). 17'si de başarısız sayıldı. Denemeye dışarıdan etki olmadı.
+
 - **T06 parlaklık (3):** hızlı ayarları açtı, çubuğu çekmedi ve kullanıcıdan çekmesini istedi. Parlaklık %39,9'da kaldı (kabul aralığı 40-60; değer komuttan önce de buydu).
 - **T08 rehber (3):** kişi doğru numarayla kaydedildi, ama soyadı iki kez yazıldı ("Ayşe Deneme Deneme"). Uygulamanın hatasıdır; ilk telefonda görülmedi. 1. turda ayrıca ana ekranda gereksiz bir izin sorusu çıktı, "Hayır" dendi.
 - **T09 takvim (3):** Google hesabı olmadığı için Google Takvim etkinlik formunu açmadı. Telefonun durumundan kaynaklanır; yine de başarısız sayıldı.
