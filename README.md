@@ -44,7 +44,8 @@ Ajanın "tamamlandı" demesi başarı sayılmaz; bilgisayardaki sonuç kontrol e
 | Aynı 24 görevde Windows-Use 0.8.1 | 69/72 (%95,8); daha başarılı, ancak üç kat yavaş |
 | Aynı 24 görev × 3, aynı gece: 0.12.1 ve 0.13.0 | 60/72 (%83,3) ve 68/72 (%94,4); görevler artık biliniyordu |
 | 61 görev × 3, aynı makinede dönüşümlü: 0.12.1 ve 0.13.0 | 168/183 ve 172/183; yanlış "tamamlandı" 7 ve 0; ortanca süre 4,8 ve 5,3 sn (önceden yazılan hız şartı tutmadı) |
-| Ölçümden önce kilitlenen yeni görevler (0.13.0) | A seti 45/45, B seti 41/53 (%77,4) |
+| Ölçümden önce kilitlenen yeni görevler, Windows (0.13.0) | A seti 51/51, B seti 45/57 (%78,9) |
+| Aynı setlerin Android görevleri, emülatör (0.13.0-faz3) | A seti 12/30, B seti 12/30 (%40,0); Wi-Fi, titreşim ve parlaklık yapılamadı |
 | Öğrencinin bilgisayarında 5 görev × 3 (0.12.1) | 7/15 (%46,7) |
 | Android emülatöründe, yalnızca yapay zekâyla 12 yeni görev × 3 (0.12.0-faz3) | 22/36 (%61,1) |
 | Aynı 12 görev × 3, aynı gece: 0.12.0-faz3 ve 0.13.0-faz3 | 25/36 (%69,4) ve 33/36 (%91,7); görevler biliniyordu, artış yeni hazır komutlardan |
