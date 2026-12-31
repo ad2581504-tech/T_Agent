@@ -37,6 +37,10 @@ Turlar: 11/14, 12/14, 12/14. Yinelenen deneme yok. Aynı görevin üç denemesi 
 - **Denemeye dışarıdan etki (3):** T08 1. turda formdaki "Kaydet"e kullanıcı bastı; T13 1. turda onay sorusu yanıtsız kaldı; T08 2. turda onay için açılan bildirim paneli formu örttü. Üçü de kural gereği **başarısız sayıldı** ve yinelenmedi.
 - 42'ye katılmayan ek deneme: aynı rehber cümlesi "Elif Deneme" adıyla bir kez yapıldı, oldu (2,6 sn).
 
+## Mesaj denemesi (M01, 42'ye katılmaz)
+- **1. deneme (31 Aralık, saat 21.16 sonrası): başarısız.** WhatsApp sohbeti açılmadı; uygulama onay sormadan durdu ve "Hiçbir şey gönderilmedi" dedi. 0 kişiye 0 mesaj, 13,0 sn, yanlış "tamamlandı" yok.
+- Nedeni doğrulanmadı. Telefonun sahibi WhatsApp'ında sorun olabileceğini söyledi; düzeltilirse deneme yinelenir (en çok üç kez) ve bu ilk sonuç da yazılı kalır.
+
 ## Sınırlar
 - 1. turda (T14 dışında) onayları kullanıcı, sonra ölçümü yapan yapay zekâ aracı verdi. Kararları da aynı araç, ekran görüntüsüne ve telefonun kaydına bakarak verdi; bağımsız gözlemci yoktu.
 - T01'de ölçüm aracının otomatik kanıtı üç turda da "yok" dedi: Xiaomi Saat, asıl alarmdan önceye kendi kayıtlarını ekliyor. Alarm saati sistem kaydından elle doğrulandı ve "oldu" yazıldı.
