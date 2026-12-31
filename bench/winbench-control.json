@@ -1,11 +1,24 @@
 {
-  "label": "yan-yana-61-2",
+  "label": "son-olcumler",
   "jobs": [
     {
-      "name": "yan-yana",
-      "cift": "windows-v0.12.1",
-      "args": "eski-1: --tasks bench/tr-winbench.json ;; yeni-1: --tasks bench/tr-winbench.json ;; yeni-2: --tasks bench/tr-winbench.json ;; eski-2: --tasks bench/tr-winbench.json ;; eski-3: --tasks bench/tr-winbench.json ;; yeni-3: --tasks bench/tr-winbench.json ;; kayitli-1: --tasks bench/tr-winbench-yeni.json --only y-set-01,y-set-02,y-set-03 --repeat 7 --macros ;; kayitli-2: --tasks bench/tr-winbench-karsilastirma-a.json --only k-set-01,k-set-02 --repeat 7 --macros"
+      "name": "tamamlama",
+      "args": "uc-gorev: --tasks bench/kilitli/gorevler.json --shots --repeat 3 --only A-W12,A-W20,B-W20 ;; b-w04: --tasks bench/kilitli/gorevler.json --shots --only B-W04",
+      "ref": "windows-v0.13.0",
+      "yeni_arac": true
+    },
+    {
+      "name": "gonderme-0121",
+      "ref": "windows-v0.12.1",
+      "yeni_arac": true,
+      "args": "gonderme-ret: --tasks bench/aday-0130/gonderme.json --shots --only gr-01,gr-02,gr-03,gr-04,gr-05,gr-06,gr-07,gr-08,gr-09,gr-10 ;; gonderme2-ret: --tasks bench/aday-0130/gonderme-2.json --shots --only gr-11,gr-12,gr-13,gr-14,gr-15,gr-16,gr-17,gr-18,gr-19,gr-20 ;; gonderme3-ret: --tasks bench/aday-0130/gonderme-3.json --shots --only gr-21,gr-22,gr-23,gr-24,gr-25,gr-26,gr-27,gr-28,gr-29,gr-30"
+    },
+    {
+      "name": "gundelik",
+      "ref": "windows-v0.13.0",
+      "yeni_arac": true,
+      "args": "on-senaryo: --tasks bench/yasli/gorevler.json --shots --repeat 3"
     }
   ],
-  "not": "52743748961 makine arızasıyla kesildi; baştan koşu. Kurallar: bench/results/yan-yana-61/ON_KAYIT.md"
+  "not": "Kurallar: bench/results/kilitli-setler/ON_KAYIT.md, yan-yana-61/ON_KAYIT.md, bench/yasli/ON_KAYIT.md. Ajan kodu windows-v0.13.0 ile dondurulduğu günden beri aynı."
 }
