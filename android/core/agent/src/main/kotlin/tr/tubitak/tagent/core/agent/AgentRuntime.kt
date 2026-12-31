@@ -165,6 +165,7 @@ class AgentRuntime(
         var lastTyped: Pair<String, String?>? = null // (yazılan metin, uygulama)
         var unknownScreens = 0
         var unreadable = 0
+        var blank = 0
         var idleReminder = false
         var toggled: UiElement? = null // son dokunulan anahtar, dokunmadan önceki durumuyla
 
@@ -193,6 +194,18 @@ class AgentRuntime(
                     AgentState.Failed,
                     "Açılan sayfayı okuyamıyorum. Android, izin ve güvenlik sayfalarını başka uygulamalara kapatıyor; ekrandaki son adımı sizin yapmanız gerekiyor.",
                 )
+            }
+            // Açılan sayfa boş okunuyor (ör. Google yardım sayfası): model beklemeyi seçip takılıyordu. Bir kez beklenir, sonra geri dönülür.
+            blank = if (obs.packageName != null && obs.packageName != ownPackage && obs.elements.isEmpty()) blank + 1 else 0
+            if (blank >= 2) {
+                blank = 0
+                queue.clear()
+                log("  ekran boş kaldı, geri dönüldü")
+                device.perform(Action.Back)
+                delay(settleMs)
+                history += "Açılan sayfa okunamadı, geri dönüldü"
+                note = "Az önceki sayfa okunamıyordu, geri döndüm. Oraya yeniden girme; başka bir yol seç."
+                continue
             }
             // Anahtara dokunduktan sonra durumunu bilmeyen model aynı anahtarı açıp kapatıyordu.
             toggled?.let { before ->

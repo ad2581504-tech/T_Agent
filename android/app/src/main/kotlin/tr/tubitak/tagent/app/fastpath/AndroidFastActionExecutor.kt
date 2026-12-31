@@ -66,6 +66,7 @@ class AndroidFastActionExecutor(
         is FastAction.TellTime -> tellTime(action.date)
         is FastAction.Ringer -> ringer(action.vibrate)
         is FastAction.Panel -> panel(action.feature, action.on)
+        is FastAction.Brightness -> panel(FastPath.Feature.Brightness, action.up)
         is FastAction.NewNote -> newNote(action.text)
         is FastAction.WebSearch -> webSearch(action.query, action.inChrome)
         is FastAction.Global -> global(action.kind)
@@ -251,7 +252,9 @@ class AndroidFastActionExecutor(
                     ?: return FastOutcome(false, detailTr = missing)
                 launch(intent, missing)
             }
-            is AppAllowlist.Target.SettingsAction -> launchFirst(listOf(Intent(target.action), Intent(Settings.ACTION_SETTINGS)))
+            is AppAllowlist.Target.SettingsAction ->
+                // Önceki görevden açık kalmış bir arama ya da yardım sayfası öne gelmesin: Ayarlar baştan açılır.
+                launchFirst(listOf(target.action, Settings.ACTION_SETTINGS).map { Intent(it).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK) })
             is AppAllowlist.Target.Category ->
                 launch(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, target.category), missing)
             is AppAllowlist.Target.SystemAction -> launch(Intent(target.action), missing)
@@ -275,7 +278,10 @@ class AndroidFastActionExecutor(
     private fun battery(): FastOutcome {
         val bm = context.getSystemService(BatteryManager::class.java)
             ?: return FastOutcome(false, detailTr = "Pil bilgisi okunamadı.")
-        val level = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        // Durum çubuğundaki sayı bu duyurudan gelir; yoksa pil sürücüsünün değeri.
+        val shown = context.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val scale = shown?.getIntExtra(BatteryManager.EXTRA_SCALE, 0) ?: 0
+        val level = if (scale > 0) shown!!.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / scale else bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         if (level !in 0..100) return FastOutcome(false, detailTr = "Pil bilgisi okunamadı.")
         val charging = bm.isCharging
         val text = "Pil yüzde $level" + if (charging) ", şarj oluyor." else "."

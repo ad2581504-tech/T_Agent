@@ -178,12 +178,33 @@ class FastPathTest {
 
     @Test
     fun `new panels and phone buttons`() {
-        assertThat(action("parlaklığı artır")).isEqualTo(FastAction.Panel(FastPath.Feature.Brightness, true))
-        assertThat(action("ekranı karart")).isEqualTo(FastAction.Panel(FastPath.Feature.Brightness, false))
+        assertThat(action("parlaklığı artır")).isEqualTo(FastAction.Brightness(up = true))
+        assertThat(action("ekranı karart")).isEqualTo(FastAction.Brightness(up = false))
         assertThat(action("karanlık modu aç")).isEqualTo(FastAction.Panel(FastPath.Feature.DarkMode, true))
         assertThat(action("rahatsız etmeyini aç")).isEqualTo(FastAction.Panel(FastPath.Feature.DoNotDisturb, true))
         assertThat(action("bildirimleri göster")).isEqualTo(FastAction.Global(FastPath.GlobalKind.Notifications))
         assertThat(action("telefonu kilitle")).isEqualTo(FastAction.Global(FastPath.GlobalKind.Lock))
         assertThat(action("hotspotu aç")).isEqualTo(FastAction.Panel(FastPath.Feature.Hotspot, true))
+    }
+
+    @Test
+    fun `sound mode, brightness percent, told time and labelled alarm`() {
+        assertThat(action("Ses modunu titreşime al")).isEqualTo(FastAction.Ringer(true))
+        assertThat(action("Ses modunu sessize al")).isEqualTo(FastAction.Ringer(true))
+        assertThat(action("Ses modunu normale al")).isEqualTo(FastAction.Ringer(false))
+        assertThat(action("Ekran parlaklığını azalt")).isEqualTo(FastAction.Brightness(up = false))
+        assertThat(action("Ekran parlaklığını yüzde 20'ye düşür")).isEqualTo(FastAction.Brightness(up = false, percent = 20))
+        assertThat(action("parlaklığı %80 yap")).isEqualTo(FastAction.Brightness(up = true, percent = 80))
+        assertThat(FastPath.match("parlaklığı %180 yap")).isNull()
+        assertThat(action("Saati söyle")).isEqualTo(FastAction.TellTime(date = false))
+        assertThat(action("Bugünün tarihini ve gününü söyle")).isEqualTo(FastAction.TellTime(date = true))
+        assertThat(action("Yarın sabah 7:30'a 'Spor' etiketli alarm kur")).isEqualTo(FastAction.SetAlarm(7, 30, label = "Spor", tomorrow = true))
+        assertThat(FastPath.match("Rehbere 'Spor' adlı grup ekle")).isNull()
+    }
+
+    @Test
+    fun `work inside an app is not mistaken for an app name`() {
+        assertThat(FastPath.match("Saat uygulamasında kronometreyi başlat")).isNull()
+        assertThat(FastPath.match("Takvim uygulamasından bugünü göster")).isNull()
     }
 }

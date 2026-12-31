@@ -32,6 +32,27 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         else -> ActionOutcome(false, "Bu eylem burada uygulanmaz.")
     }
 
+    /** Hızlı ayarlar panelindeki parlaklık çubuğu: adından, adsızsa paneldeki tek çubuk olmasından tanınır. */
+    suspend fun setBrightness(change: (Float) -> Float): Float? {
+        val sliders = mutableListOf<AccessibilityNodeInfo>()
+        fun walk(n: AccessibilityNodeInfo, depth: Int) {
+            if (depth > 60 || !n.isVisibleToUser) return
+            if (n.rangeInfo != null && n.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }) sliders += n
+            for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, depth + 1) }
+        }
+        service.windows.mapNotNull { it.root }.filter { it.packageName?.toString() == "com.android.systemui" || it.packageName?.toString() == "miui.systemui.plugin" }.forEach { walk(it, 0) }
+        fun named(n: AccessibilityNodeInfo) = listOfNotNull(n.contentDescription, n.text, n.viewIdResourceName).any { t -> "parlak" in t.toString().lowercase() || "bright" in t.toString().lowercase() }
+        val bar = sliders.filter(::named).ifEmpty { sliders }.singleOrNull() ?: return null
+        val r = bar.rangeInfo
+        val span = (r.max - r.min).takeIf { it > 0 } ?: return null
+        val target = change((r.current - r.min) / span)
+        val args = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, r.min + target * span) }
+        if (!bar.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)) return null
+        delay(600)
+        if (!bar.refresh()) return null
+        return (bar.rangeInfo.current - r.min) / span
+    }
+
     private fun node(id: String?): AccessibilityNodeInfo? {
         val n = id?.toIntOrNull()?.let { reader.lastNodes[it] } ?: return null
         return n.takeIf { it.refresh() }

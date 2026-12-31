@@ -624,4 +624,14 @@ class AgentRuntimeTest {
         val events = runtime(device, ScriptedModel("""{"a":[{"wait":500}]}""", """{"a":[{"wait":500}]}""", """{"a":[{"wait":500}]}""")).start("x yap").toList()
         assertThat(events.filterIsInstance<AgentEvent.Finished>().single().result.summaryTr).contains("izin ve güvenlik")
     }
+
+    @Test
+    fun `a page that stays blank is left with back instead of waiting forever`() = runTest {
+        val device = FakeDevice(ScreenObservation("com.google.android.gms", "Google", emptyList(), 1080, 2400))
+        device.onPerform = { if (it is Action.Back) device.obs = chat }
+        val model = ScriptedModel("""{"a":[{"wait":1000}]}""", """{"a":[],"fail":"yok"}""")
+        runtime(device, model).start("x").collect {}
+        assertThat(device.performed).contains(Action.Back)
+        assertThat(model.prompts.last().last().text).contains("geri döndüm")
+    }
 }
