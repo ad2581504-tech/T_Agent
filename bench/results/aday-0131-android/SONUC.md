@@ -1,7 +1,7 @@
 # Android 0.13.1 adayı: sonuç
 Koşu [52901477812](https://github.com/ad2581504-tech/T_Agent/actions/runs/52901477812), kod `1533555`, 31 Aralık 2026, GitHub Actions, Android 16 emülatörü (İngilizce arayüz), her bölüm ayrı temiz emülatörde. Kurallar koşudan önce yazıldı: `ON_KAYIT.md`. Yeniden koşulan bölüm yok.
 
-**Süre şartı tutmadı (%11,6 uzun; sınır %10). Aday kural gereği kendiliğinden yayımlanmadı.** Öteki şartlar tuttu.
+**Süre şartı tutmadı (%11,6 uzun; sınır %10). Aday kural gereği kendiliğinden yayımlanmadı.** Öteki şartlar tuttu. Sonuç kullanıcıya soruldu; aynı gün onun kararıyla 0.13.1-faz3 olarak yayımlandı.
 
 | Şart | Yeni (0.13.1 adayı) | Eski (0.13.0-faz3) | Kural |
 |---|---|---|---|

@@ -29,7 +29,7 @@ deneme deneme ham kaydı içerir. Başarısız ve yarıda kalan koşular da sili
 | henüz yok | İki kişinin 50 denemeyi elle denetimi: program ile uyum 47/48 | [`../elle-denetim`](../elle-denetim) |
 | henüz yok | 0.13.0'ın ilk adayı, Android, emülatör (24 denemede 2 yanlış "tamamlandı"; şart tutmadı, yayımlanmadı) | [`aday-0130-android`](aday-0130-android) |
 | henüz yok | 0.13.0'ın ikinci adayı, Android, emülatör: 33/36, 0.12.0-faz3 25/36 (dört şart tuttu, yayımlandı) | [`aday-0130b-android`](aday-0130b-android) |
-| henüz yok | Android 0.13.1 adayı, emülatör: 33/36, 0.13.0-faz3 33/36; ortanca 24,0 ve 21,5 sn (süre şartı tutmadı). Görülmüş kilitli setler: A 29/30, B 29/30 | [`aday-0131-android`](aday-0131-android) |
+| henüz yok | Android 0.13.1 adayı, emülatör: 33/36, 0.13.0-faz3 33/36; ortanca 24,0 ve 21,5 sn (süre şartı tutmadı, kullanıcı kararıyla yayımlandı). Görülmüş kilitli setler: A 29/30, B 29/30 | [`aday-0131-android`](aday-0131-android) |
 | henüz yok | API 26'da zamanlayıcı görevinin 63 saniye görünmesi: neden araştırması, oran değildir | [`zamanlayici-api26-2`](zamanlayici-api26-2) |
 | henüz yok | Android'de bir kez görülen donmanın araması (167 açılışta tekrarlamadı) | [`donma-api36-2`](donma-api36-2) |
 | 5.2 | Eski çalışma motoru, 10 görev × 3 (604 sn) ve GoClick-TR açıkken (891 sn) | [`hata-kapali`](../perf/results/windows/hata-kapali), [`hata-goclick`](../perf/results/windows/hata-goclick) |
