@@ -39,6 +39,8 @@ class SaveFlowTest {
         var alarmOn = false
         var onExecute: (FastAction) -> FastOutcome = { FastOutcome(true) }
         var onPerform: (Action) -> Unit = {}
+        var slider: Float? = null
+        override suspend fun setBrightness(change: (Float) -> Float) = slider?.let(change)?.also { slider = it }
         override suspend fun observe(includeScreenshot: Boolean) = front
         override suspend fun perform(action: Action): ActionOutcome { performed += action; onPerform(action); return ActionOutcome(true) }
         override suspend fun execute(action: FastAction): FastOutcome { executed += action; return onExecute(action) }
@@ -553,5 +555,52 @@ class SaveFlowTest {
         val (events, _) = run(missing, "İndirilenler klasöründeki yok.txt dosyasını sil")
         assertThat(missing.performed.filterNot { it is Action.Scroll }).isEmpty()
         assertThat(events.end().result.summaryTr).contains("Hiçbir dosya silmedim")
+    }
+
+    // ---- Ayar anahtarı ve parlaklık ----
+    private fun wifiPanel(on: Boolean, vararg more: UiElement) = screen(
+        "com.android.settings", label(1, "Wi\u2011Fi", 300),
+        UiElement(2, "Düğme", "Wi\u2011Fi · Bağlı", clickable = true, left = 0, right = 1080, top = 640, bottom = 760),
+        UiElement(3, "Anahtar", "", clickable = true, checked = on, left = 900, right = 1000, top = 670, bottom = 730), *more,
+    )
+
+    @Test
+    fun `wifi switch is tapped on the settings page and read back`() = runTest {
+        val phone = Phone().apply { onExecute = { front = wifiPanel(true); FastOutcome(true, detailTr = "Kapatmak için Wi-Fi anahtarına dokunun.") } }
+        phone.onPerform = { phone.front = wifiPanel(false) }
+        val (events, _) = run(phone, "Wi-Fi’yi kapat")
+        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "3"))
+        assertThat(events.end().result.verified).isTrue()
+        assertThat(events.end().result.summaryTr).contains("Wi-Fi kapatıldı.")
+    }
+
+    @Test
+    fun `a switch that is already right is not tapped and a switch that does not move is not claimed`() = runTest {
+        val already = Phone().apply { onExecute = { front = wifiPanel(false); FastOutcome(true) } }
+        assertThat(run(already, "Wi-Fi'yi kapat").first.end().result.summaryTr).contains("zaten kapalı")
+        assertThat(already.performed).isEmpty()
+        val stuck = Phone().apply { onExecute = { front = wifiPanel(true); FastOutcome(true) } }
+        assertThat(run(stuck, "Wi-Fi'yi kapat").first.end().result.verified).isFalse()
+        assertThat(stuck.performed).hasSize(1)
+    }
+
+    @Test
+    fun `two switches with the same name are left to the user`() = runTest {
+        val two = wifiPanel(true, UiElement(4, "Anahtar", "Wi-Fi", clickable = true, checked = true, left = 900, right = 1000, top = 1270, bottom = 1330))
+        val phone = Phone().apply { onExecute = { front = two; FastOutcome(true, detailTr = "Kapatmak için Wi-Fi anahtarına dokunun.") } }
+        val end = run(phone, "Wi-Fi'yi kapat").first.end()
+        assertThat(phone.performed).isEmpty()
+        assertThat(end.result.verified).isFalse()
+        assertThat(end.result.summaryTr).contains("anahtarına dokunun")
+    }
+
+    @Test
+    fun `brightness goes to the asked percent and is not claimed without a slider`() = runTest {
+        val phone = Phone().apply { slider = 0.87f }
+        assertThat(run(phone, "Ekran parlaklığını yüzde 20'ye düşür").first.end().result.verified).isTrue()
+        assertThat(phone.slider).isWithin(0.001f).of(0.2f)
+        assertThat(run(phone, "Ekran parlaklığını artır").first.end().result.verified).isTrue()
+        assertThat(phone.slider).isWithin(0.001f).of(0.45f)
+        assertThat(run(Phone(), "Ekran parlaklığını azalt").first.end().result.verified).isFalse()
     }
 }

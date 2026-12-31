@@ -73,6 +73,9 @@ object FastPath {
          */
         data class Panel(val feature: Feature, val on: Boolean) : FastAction
 
+        /** Ekran parlaklığını artır/azalt ya da [percent] yap (hızlı ayarlar panelindeki çubuktan). */
+        data class Brightness(val up: Boolean, val percent: Int? = null) : FastAction
+
         /** Yeni not: not uygulaması verilen yazıyla açılır ("Not Defteri'ne 'süt al' yaz", "not al: ilaç saat 9"). */
         data class NewNote(val text: String) : FastAction
 
@@ -156,7 +159,7 @@ object FastPath {
 
     enum class GlobalKind(val labelTr: String) {
         Notifications("Bildirimler"), QuickSettings("Hızlı ayarlar"), Lock("Ekran kilidi"),
-        Screenshot("Ekran görüntüsü"), Back("Geri"), Home("Ana ekran"), Recents("Son uygulamalar"),
+        Screenshot("Ekran görüntüsü"), Back("Geri"), Home("Ana ekran"), Recents("Son uygulamalar"), CloseShade("Üst panel"),
     }
 
     enum class VolumeChange { Up, Down, Mute, Max }
@@ -175,7 +178,8 @@ object FastPath {
         val worksInOtherApp: Boolean
             get() = action is FastAction.SendMessage || action is FastAction.SetAlarm || action is FastAction.CalendarEvent ||
                 action is FastAction.NewNote || action is FastAction.Calculate || action is FastAction.AddContact ||
-                action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile
+                action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile ||
+                action is FastAction.Wifi || action is FastAction.Panel || action is FastAction.Brightness
     }
 
     private class SimpleCommand(
@@ -222,9 +226,11 @@ object FastPath {
             listOf("büyüt", "büyült", "büyütür", "büyütebilir", "artır", "arttır", "küçült", "değiştir", "ayarla"),
             FastAction.TextSize, "Yazı boyutu ayarını aç", "Yazı boyutu ayarı açıldı.",
         ),
-        SimpleCommand("ringer:vibrate", listOf("titreşim", "titreşimli mod", "telefonu titreşim"), listOf("al", "alır", "alabilir", "geç", "aç"),
+        SimpleCommand("ringer:vibrate", listOf("titreşim", "titreşimli mod", "telefonu titreşim", "ses modunu titreşim", "sesi titreşim", "zili titreşim"), listOf("al", "alır", "alabilir", "geç", "aç", "ayarla", "getir"),
             FastAction.Ringer(true), "Titreşime al", "Telefon titreşime alındı."),
         SimpleCommand("ringer:normal", listOf("zil sesi", "zil", "telefonun sesi"), listOf("aç", "açar", "açabilir", "artır"),
+            FastAction.Ringer(false), "Zil sesini aç", "Zil sesi açıldı."),
+        SimpleCommand("ringer:normal", listOf("ses modunu normal", "telefonu normal mod", "telefonu sesli mod"), listOf("al", "alır", "alabilir", "geç", "ayarla", "getir"),
             FastAction.Ringer(false), "Zil sesini aç", "Zil sesi açıldı."),
         SimpleCommand("bluetooth:on", listOf("bluetooth"), ON_VERBS, FastAction.Panel(Feature.Bluetooth, true), "Bluetooth'u aç", "Bluetooth ayarı açıldı."),
         SimpleCommand("bluetooth:off", listOf("bluetooth"), OFF_VERBS, FastAction.Panel(Feature.Bluetooth, false), "Bluetooth'u kapat", "Bluetooth ayarı açıldı."),
@@ -235,14 +241,14 @@ object FastPath {
         SimpleCommand("data:on", listOf("mobil veri", "hücresel veri", "veri"), ON_VERBS, FastAction.Panel(Feature.MobileData, true), "Mobil veriyi aç", "İnternet paneli açıldı."),
         SimpleCommand("data:off", listOf("mobil veri", "hücresel veri", "veri"), OFF_VERBS, FastAction.Panel(Feature.MobileData, false), "Mobil veriyi kapat", "İnternet paneli açıldı."),
         SimpleCommand(
-            "brightness:up", listOf("parlaklık", "parlaklığ", "ekran parlaklığ", "ekran ışığ", "ekranın ışığ", "ekran"),
+            "brightness:up", listOf("parlaklık", "parlaklığ", "ekran parlaklığ", "ekran parlaklığın", "ekranın parlaklığın", "ekran ışığ", "ekranın ışığ", "ekran"),
             listOf("artır", "arttır", "artırır", "yükselt", "aç", "açar", "aydınlat"),
-            FastAction.Panel(Feature.Brightness, true), "Parlaklık ayarını aç", "Parlaklık ayarı açıldı.",
+            FastAction.Brightness(up = true), "Ekran parlaklığını artır", "Ekran parlaklığı artırıldı.",
         ),
         SimpleCommand(
-            "brightness:down", listOf("parlaklık", "parlaklığ", "ekran parlaklığ", "ekran ışığ", "ekranın ışığ", "ekran"),
+            "brightness:down", listOf("parlaklık", "parlaklığ", "ekran parlaklığ", "ekran parlaklığın", "ekranın parlaklığın", "ekran ışığ", "ekranın ışığ", "ekran"),
             listOf("azalt", "azaltır", "düşür", "kıs", "kısar", "karart"),
-            FastAction.Panel(Feature.Brightness, false), "Parlaklık ayarını aç", "Parlaklık ayarı açıldı.",
+            FastAction.Brightness(up = false), "Ekran parlaklığını azalt", "Ekran parlaklığı azaltıldı.",
         ),
         SimpleCommand("dark:on", listOf("karanlık mod", "karanlık tema", "gece modu", "koyu tema", "koyu mod"), ON_VERBS + listOf("geç", "al"),
             FastAction.Panel(Feature.DarkMode, true), "Karanlık modu aç", "Karanlık mod ayarı açıldı."),
@@ -264,7 +270,7 @@ object FastPath {
             FastAction.Global(GlobalKind.Lock), "Ekranı kilitle", "Ekran kilitlendi."),
         SimpleCommand("volume:max", listOf("sesi sonuna kadar", "sesi en sona kadar", "sesi en yükseğe", "sesi tamamen", "sesi full"),
             listOf("aç", "açar", "çıkar", "getir", "yükselt", "artır"), FastAction.Volume(VolumeChange.Max), "Sesi en yükseğe çıkar", "Ses en yüksek seviyede."),
-        SimpleCommand("ringer:silent", listOf("telefon sessize", "telefonu sessize", "sessize", "sessiz mod", "sessiz"), listOf("al", "alır", "alabilir", "geç", "aç"),
+        SimpleCommand("ringer:silent", listOf("telefon sessize", "telefonu sessize", "ses modunu sessiz", "sessize", "sessiz mod", "sessiz"), listOf("al", "alır", "alabilir", "geç", "aç"),
             FastAction.Ringer(true), "Telefonu sessize al", "Telefon titreşime alındı. Tam sessiz için \"Rahatsız Etmeyin\" deyin."),
         SimpleCommand("battery:saver:on", listOf("pil tasarrufu", "güç tasarrufu", "tasarruf modu", "pil tasarruf modu", "güç tasarrufu modu"), ON_VERBS + listOf("al", "geç"),
             FastAction.Panel(Feature.BatterySaver, true), "Pil tasarrufunu aç", "Pil tasarrufu ayarı açıldı."),
@@ -336,9 +342,15 @@ object FastPath {
         if (goal.length > 60 || '\n' in goal || ',' in goal) return null
         // Paket adı, adres veya Intent ("com.x aç", "intent://…") hiçbir zaman hazır komut değildir.
         if (RAW_TARGET.containsMatchIn(goal)) return null
+        // "7:30'a 'Spor' etiketli alarm kur": ad çıkarılır, geri kalanı bilinen alarm komutudur.
+        ALARM_LABEL.find(goal)?.let { m ->
+            val c = match(goal.removeRange(m.range))
+            return (c?.action as? FastAction.SetAlarm)?.let { c.copy(action = it.copy(label = m.groupValues[1].trim())) }
+        }
         val words = normalize(goal).split(' ').filter { it.isNotEmpty() && it !in FILLER }.toMutableList()
         while (words.isNotEmpty() && words.last() in QUESTION) words.removeAt(words.lastIndex)
         parseQuestion(words)?.let { return it }
+        parseBrightness(words)?.let { return it }
         if (words.size < 2 || "ve" in words || "sonra" in words && "öğleden" !in words) return null
         val verb = words.last()
         val objectWords = words.dropLast(1)
@@ -392,6 +404,8 @@ object FastPath {
         // Listede olmayan ad: telefonda kurulu uygulamalar arasında aranır. Özellik adları
         // ("konumu aç", "uçak modunu aç") uygulama değildir; modele gider.
         val words = obj.split(' ')
+        // "Saat uygulamasında kronometreyi başlat": uygulamanın içindeki bir iş, ad değil.
+        if (words.any { it.startsWith("uygulama") && (it.endsWith("nda") || it.endsWith("ndan") || it.endsWith("da")) }) return null
         if (words.size > 3 || words.any { w -> w.any(Char::isDigit) }) return null
         if (candidates.any { c -> FEATURES.any { f -> c == f || c.startsWith("$f ") || c.endsWith(" $f") } }) return null
         val label = candidates.first().replaceFirstChar { it.titlecase(TURKISH) }
@@ -415,10 +429,10 @@ object FastPath {
         if (words.any { w -> listOf("pil", "şarj", "batarya").any { w.startsWith(it) } } && (asks || words.size <= 2)) {
             return FastCommand("battery", FastAction.Battery, "Pil durumunu oku", "")
         }
-        if (words.size <= 3 && "saat" in words && "kaç" in words) {
+        if (words.size <= 3 && "saat" in words && "kaç" in words || words.size == 2 && words[0] in setOf("saati", "saat") && words[1] == "söyle") {
             return FastCommand("time", FastAction.TellTime(date = false), "Saati söyle", "")
         }
-        val dateWords = listOf("tarih", "tarihi", "günlerden", "ayın")
+        val dateWords = listOf("tarih", "tarihi", "tarihini", "günlerden", "ayın")
         if (("bugün" in words || "bugünün" in words) && words.any { it == "gün" || it == "günü" } && words.any { it == "hangi" || it == "ne" }) {
             return FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
         }
@@ -593,6 +607,20 @@ object FastPath {
         else if (h == 12 && ("gece" in words || "akşam" in words)) h = 0
         val time = "%02d:%02d".format(h, minute)
         return FastCommand("alarm:$time", FastAction.SetAlarm(h, minute, tomorrow = "yarın" in words), "$time için alarm kur", "Alarm $time için kuruldu.")
+    }
+
+    private val ALARM_LABEL = Regex("\\s[$Q]([^$Q]{1,40})[$Q]\\s+(?:etiketli|etiketiyle|adlı|adıyla|isimli|ismiyle)(?=\\s)", RegexOption.IGNORE_CASE)
+
+    private val BRIGHTNESS_VERBS = setOf("yap", "ayarla", "getir", "düşür", "indir", "çıkar", "azalt", "kıs", "artır", "yükselt", "al")
+    private val PERCENT = Regex("^(\\d{1,3})(?:'?\\p{L}{1,3})?$")
+
+    /** "Ekran parlaklığını yüzde 20'ye düşür", "parlaklığı %50 yap". */
+    private fun parseBrightness(words: List<String>): FastCommand? {
+        if (words.size !in 3..5 || words.last() !in BRIGHTNESS_VERBS) return null
+        val rest = words.dropLast(1).filterNot { it == "yüzde" || it.startsWith("ekran") }
+        if (rest.size != 2 || !rest[0].startsWith("parlaklı")) return null
+        val p = PERCENT.matchEntire(rest[1])?.groupValues?.get(1)?.toInt()?.takeIf { it <= 100 } ?: return null
+        return FastCommand("brightness:$p", FastAction.Brightness(up = p >= 50, percent = p), "Ekran parlaklığını yüzde $p yap", "Ekran parlaklığı yüzde $p yapıldı.")
     }
 
     private val UNITS = mapOf("saniye" to 1, "dakika" to 60, "dk" to 60, "saat" to 3600)

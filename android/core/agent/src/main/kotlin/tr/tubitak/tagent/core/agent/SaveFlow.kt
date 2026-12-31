@@ -59,7 +59,8 @@ class SaveFlow(
 
     fun handles(action: FastAction): Boolean =
         action is FastAction.SetAlarm || action is FastAction.CalendarEvent || action is FastAction.NewNote || action is FastAction.Calculate ||
-            action is FastAction.AddContact || action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile
+            action is FastAction.AddContact || action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile ||
+            action is FastAction.Wifi || action is FastAction.Brightness || action is FastAction.Panel && action.feature in SettingSwitch.NAMES
 
     /** [handOff]: akış hiçbir şey kaydetmeden ilerleyemezse görev yapay zekâya bırakılır. */
     fun run(command: FastCommand, killSwitch: KillSwitch, handOff: suspend FlowCollector<AgentEvent>.(doneSteps: Int) -> Unit): Flow<AgentEvent> = flow {
@@ -77,6 +78,9 @@ class SaveFlow(
                 is FastAction.ChangeAlarm -> run.changeAlarm(a, command)
                 is FastAction.RevokePermission -> run.revoke(a, command)
                 is FastAction.DeleteFile -> run.deleteFile(a, command)
+                is FastAction.Wifi -> run.toggle(a, a.on, "Wi-Fi", SettingSwitch.WIFI, command)
+                is FastAction.Panel -> run.toggle(a, a.on, a.feature.labelTr, SettingSwitch.NAMES.getValue(a.feature), command)
+                is FastAction.Brightness -> run.brightness(a, command)
                 else -> error("desteklenmeyen akış")
             }
             if (out == null) {
@@ -440,6 +444,55 @@ class SaveFlow(
             return Outcome(true, c.summaryTr, "Alarm listesinde $time kapalı görünüyor.")
         }
 
+        // ---- Ayar anahtarı (Wi-Fi, Bluetooth …) ----
+
+        /** Android bu ayarları uygulamalara değiştirtmez: ayarın sayfası açılır, anahtarına dokunulur, son durumu ekrandan okunur. */
+        suspend fun toggle(a: FastAction, on: Boolean, label: String, names: List<String>, c: FastCommand): Outcome {
+            begin(c.intentTr)
+            val opened = execute(a)
+            if (opened.verified) return Outcome(true, opened.sayTr ?: opened.detailTr.orEmpty(), opened.detailTr)
+            val yours = Outcome(false, listOfNotNull(c.summaryTr, opened.detailTr).joinToString(" "))
+            if (!device.isReady) return yours
+            val state = if (on) "açık" else "kapalı"
+            fun switch(s: ScreenObservation) = if (s.isOther()) SettingSwitch.find(s, names) else null
+            val s = waitFor(4_000) { switch(it) != null } ?: return yours
+            if (switch(s)!!.checked == on) return Outcome(true, "$label zaten $state.", "Ayar sayfasında $state görünüyor.")
+            begin("$label anahtarına dokun")
+            checkStop()
+            device.perform(Action.Tap(elementId = switch(s)!!.id.toString()))
+            return if (waitFor(6_000) { switch(it)?.checked == on } != null) Outcome(true, "$label ${if (on) "açıldı" else "kapatıldı"}.", "Ayar sayfasında $state görünüyor.")
+            else Outcome(false, "$label anahtarına dokundum ama $state olduğunu göremedim. Lütfen ekrana bakın.")
+        }
+
+        // ---- Ekran parlaklığı ----
+
+        suspend fun brightness(a: FastAction.Brightness, c: FastCommand): Outcome {
+            begin(c.intentTr)
+            val opened = execute(a)
+            val yours = Outcome(false, listOfNotNull("Parlaklık ayarı açıldı.", opened.detailTr).joinToString(" "))
+            if (!device.isReady) return yours
+            var before = 0f
+            var target: Float? = null
+            var after: Float? = null
+            for (attempt in 1..10) {
+                checkStop()
+                delay(pollMs * 2)
+                after = device.setBrightness { now ->
+                    target ?: (a.percent?.let { (it / 100f).coerceAtLeast(0.01f) } ?: (now + if (a.up) BRIGHTNESS_STEP else -BRIGHTNESS_STEP).coerceIn(0.05f, 1f))
+                        .also { before = now; target = it }
+                } ?: after
+                // Panel açılırken yapılan ilk ayar tutmayabiliyor: tutana kadar aynı yere yeniden çekilir.
+                if (after != null && Math.abs(after - target!!) <= 0.03f) break
+                // Bazı telefonlarda ilk istek paneli yarım açar, çubuk ikinci istekte görünür.
+                if (attempt == 3 && after == null) show(FastAction.Global(FastPath.GlobalKind.QuickSettings))
+            }
+            val now = after ?: return yours
+            val seen = "Parlaklık çubuğu yüzde ${Math.round(now * 100)}."
+            val ok = if (a.percent != null) Math.abs(now * 100 - a.percent) <= 3 else if (a.up) now > before || before >= 0.99f else now < before
+            show(FastAction.Global(FastPath.GlobalKind.CloseShade))
+            return if (ok) Outcome(true, c.summaryTr, seen) else Outcome(false, "Parlaklık istediğiniz gibi değişmedi. $seen")
+        }
+
         // ---- Uygulama izni ----
 
         suspend fun revoke(a: FastAction.RevokePermission, c: FastCommand): Outcome {
@@ -574,6 +627,7 @@ class SaveFlow(
         const val SCROLL_SETTLE_MS = 500L
         const val MAX_LIST_MOVES = 15
         /** Kullanıcının izin sayfasında seçim yapması için beklenen süre. */
+        const val BRIGHTNESS_STEP = 0.25f
         const val PERMISSION_WAIT_MS = 90_000L
         /** Not uygulamalarında bütün klasörleri gösteren düğme. */
         val ALL_NOTES = setOf("tumu", "tum notlar", "hepsi", "all", "all notes")
@@ -815,5 +869,36 @@ object CalculatorKeys {
         val common = minOf(shownFraction.length, fraction.length, 4)
         return shownWhole == whole && common > 0 && shownFraction.take(common) == fraction.take(common) &&
             (common >= 4 || shownFraction.length == fraction.length)
+    }
+}
+
+/** Ayar sayfasında adı verilen özelliğin anahtarı. Aynı adla birden çok satır varsa `null`: tahminle dokunulmaz. */
+internal object SettingSwitch {
+    val WIFI = listOf("wi-fi", "wifi", "wlan")
+    val NAMES = mapOf(
+        FastPath.Feature.Bluetooth to listOf("bluetooth"),
+        FastPath.Feature.Location to listOf("konum", "konum bilgisi", "location", "konum erisimi"),
+        FastPath.Feature.Airplane to listOf("ucak modu", "airplane mode"),
+        FastPath.Feature.DarkMode to listOf("karanlik mod", "karanlik tema", "koyu tema", "koyu mod", "dark theme", "dark mode"),
+        FastPath.Feature.BatterySaver to listOf("pil tasarrufu", "guc tasarrufu", "battery saver"),
+        FastPath.Feature.Nfc to listOf("nfc"),
+        FastPath.Feature.Rotation to listOf("otomatik dondur", "otomatik dondurme", "ekrani otomatik dondur", "auto-rotate screen", "auto-rotate"),
+    )
+
+    private fun named(e: UiElement, names: List<String>) = listOfNotNull(e.text, e.hint).any { raw ->
+        // Satırın alt yazısı ("Wi-Fi · Bağlı") ve "Wi-Fi kullan" / "Use Wi-Fi" biçimleri aynı ayardır.
+        // Android "Wi‑Fi" adını bölünmez tireyle (U+2011) yazar.
+        MessageText.fold(raw.replace('\u2011', '-')).substringBefore(" · ").removePrefix("use ").removeSuffix(" kullan").removeSuffix("'i").removeSuffix("'yi").removeSuffix("'u").trim() in names
+    }
+
+    fun find(s: ScreenObservation, names: List<String>): UiElement? {
+        val labels = s.elements.filter { !it.editable && named(it, names) }
+        val hits = s.elements.filter { sw ->
+            sw.checked != null && labels.any { l -> l.id == sw.id || (l.top + l.bottom) / 2 in sw.top..sw.bottom || (sw.top + sw.bottom) / 2 in l.top..l.bottom }
+        }
+        // İç içe düğümler (satır ve içindeki anahtar) tek anahtardır: en içteki alınır.
+        val inner = hits.lastOrNull() ?: return null
+        val y = (inner.top + inner.bottom) / 2
+        return inner.takeIf { hits.all { y in it.top..it.bottom } }
     }
 }

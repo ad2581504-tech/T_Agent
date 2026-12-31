@@ -60,23 +60,21 @@ class FastPathAgentSession(
         }
         if (saves?.handles(action) == true) {
             killSwitch.reset()
-            return saves.run(command, killSwitch, handOff = { done ->
-                // Adım numaraları kaldığı yerden sürsün: ekrandaki liste numaraya göre güncellenir.
-                emitAll(
-                    fallback.start(goal).map { e ->
-                        when (e) {
-                            is AgentEvent.StepStarted -> e.copy(step = e.step.copy(index = e.step.index + done))
-                            is AgentEvent.StepFinished -> e.copy(index = e.index + done)
-                            else -> e
-                        }
-                    },
-                )
-            })
+            return saves.run(command, killSwitch, handOff = { done -> emitAll(continueWithModel(goal, done)) })
         }
-        return run(command)
+        return run(command, goal)
     }
 
-    private fun run(command: FastPath.FastCommand): Flow<AgentEvent> = flow {
+    /** Adım numaraları kaldığı yerden sürsün: ekrandaki liste numaraya göre güncellenir. */
+    private fun continueWithModel(goal: String, done: Int): Flow<AgentEvent> = fallback.start(goal).map { e ->
+        when (e) {
+            is AgentEvent.StepStarted -> e.copy(step = e.step.copy(index = e.step.index + done))
+            is AgentEvent.StepFinished -> e.copy(index = e.index + done)
+            else -> e
+        }
+    }
+
+    private fun run(command: FastPath.FastCommand, goal: String): Flow<AgentEvent> = flow {
         killSwitch.reset()
         val started = clock()
         val action = when (val a = command.action) {
@@ -94,6 +92,12 @@ class FastPathAgentSession(
             FastOutcome(success = false, detailTr = "Telefon bu komutu uygulayamadı.")
         }
 
+        // Birkaç sözcüklü ad hiçbir uygulamaya uymadıysa cümle büyük olasılıkla "uygulamayı aç" değildi: yapay zekâ baksın.
+        if (!outcome.success && (command.action as? FastAction.OpenInstalledApp)?.names?.first()?.contains(' ') == true && !killSwitch.isActive) {
+            emit(AgentEvent.StepFinished(1, StepStatus.Skipped))
+            emitAll(continueWithModel(goal, 1))
+            return@flow
+        }
         if (!outcome.success) {
             emit(AgentEvent.StepFinished(1, StepStatus.Failed))
             emit(AgentEvent.StateChanged(AgentState.Failed))

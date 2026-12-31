@@ -79,4 +79,12 @@ class FastPathAgentSessionTest {
         assertThat(executor.executed).isEmpty()
         assertThat(events.first()).isEqualTo(AgentEvent.StateChanged(AgentState.Planning))
     }
+
+    @Test
+    fun `an unknown name of several words goes to the model, one word is told at once`() = runTest {
+        val missing = RecordingExecutor(FastOutcome(false, detailTr = "bulamadım"))
+        val handed = session(missing).start("sınıf listesini aç").toList()
+        assertThat(handed.filterIsInstance<AgentEvent.StepStarted>().size).isGreaterThan(1)
+        assertThat(session(missing).start("instagramı aç").toList().finished().result.summaryTr).isEqualTo("bulamadım")
+    }
 }

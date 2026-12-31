@@ -3,6 +3,19 @@
 T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
+## [Android 0.13.1-faz3] - 2026-12-31
+
+### Yenilik
+- Wi-Fi, konum, uçak modu, karanlık mod, pil tasarrufu, NFC ve otomatik döndürme anahtarına da dokunulur; son durum ekrandan okunur
+- Ekran parlaklığı artırılır, azaltılır ya da yüzdeye ayarlanır; zil modu, saat, tarih ve etiketli alarm cümleleri hazır komutla tanınır
+
+### Düzeltme
+- Cümlenin başı uygulama adı sanılmaz; boş okunan sayfada geri dönülür; şarj yüzdesi durum çubuğunun okuduğu yerden okunur
+
+### Ölçüm
+- 12 görev x3, 0.13.0-faz3 ile aynı koşuda: 33/36 → 33/36; yanlış başarı 0 ve 0; ortanca 21,5 sn → 24,0 sn. **Önceden yazılan hız şartı (en çok %10 uzun) tutmadı: %11,6.** Kullanıcı kararıyla yayımlandı (bench/results/aday-0131-android)
+- Kilitli setler, artık görülmüş: 24/60 → 58/60; yeni görevlerdeki başarı değildir
+
 ## [Windows 0.13.1] - 2026-12-31
 
 ### Düzeltme

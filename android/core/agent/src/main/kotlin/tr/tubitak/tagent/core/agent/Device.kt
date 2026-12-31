@@ -58,6 +58,12 @@ interface DeviceController {
      */
     suspend fun observeDeep(): ScreenObservation? = observe(includeScreenshot = false)
 
+    /**
+     * Açık hızlı ayarlar panelindeki parlaklık çubuğunu ayarlar. [change] şimdiki yeri (0..1) alıp istenen yeri verir.
+     * Dönen: dokunduktan sonra çubuktan okunan yer; çubuk bulunamadıysa ya da oynamadıysa `null`.
+     */
+    suspend fun setBrightness(change: (Float) -> Float): Float? = null
+
     /** Dokunma, yazma, kaydırma, geri, ana ekran. `open_app` bu yüzden değil, uygulama açıcıdan geçer. */
     suspend fun perform(action: Action): ActionOutcome
 }

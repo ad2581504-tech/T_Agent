@@ -63,6 +63,20 @@ object AccessibilityDevice : DeviceController {
         }
     }
 
+    override suspend fun setBrightness(change: (Float) -> Float): Float? {
+        val service = TAgentAccessibilityService.instance ?: return null
+        return withContext(Dispatchers.Default) {
+            try {
+                service.performer.setBrightness(change)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("TAgent", "parlaklık ayarlanamadı", e)
+                null
+            }
+        }
+    }
+
     override suspend fun perform(action: Action): ActionOutcome {
         val service = TAgentAccessibilityService.instance ?: return ActionOutcome(false, "Erişilebilirlik hizmeti kapalı.")
         return withContext(Dispatchers.Default) {
