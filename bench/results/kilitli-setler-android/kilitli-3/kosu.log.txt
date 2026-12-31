@@ -1,0 +1,378 @@
+
+{
+ "ad": "A-A01-1",
+ "gorev": "Feneri aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Fener açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Fener açık.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "sonuc_metni": "          Tamamlandı Fener açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Fener açık.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "A-A02-1",
+ "gorev": "Feneri kapat",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Fener kapatıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Fener kapalı.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "WhatsApp'tan mesaj yaz",
+  "Saat 7'ye alarm kur"
+ ],
+ "sonuc_metni": "          Tamamlandı Fener kapatıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Fener kapalı.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "A-A03-1",
+ "gorev": "Şarj yüzdesini söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Pil yüzde 100. (Hazır komut; modele sorulmadı.)",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle",
+  "WhatsApp'tan mesaj yaz"
+ ],
+ "sonuc_metni": "          Tamamlandı Pil yüzde 100. (Hazır komut; modele sorulmadı.)",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+A-A04-1: ekranda Sound & vibration | Navigate up | Media volume | Media volume | Audio will play on | This device | Call volume | Call volume | Ring volume | Ring volume | Notification volume | Notification volume | Alarm volume | Alarm volume | Phone ringtone | Flutey Phone
+{
+ "ad": "A-A04-1",
+ "gorev": "Ses modunu titreşime al",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 95,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "25 adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "27 adım · 95 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Yapılamadı 25 adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "5:45   adım 11: Tap → oldu\n05:45:46 tur 12: önde com.android.settings · 26 öğe\n05:45:53   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:45:54   yanıt EVREN yedek servisinden geldi\n05:45:54   yapay zekâ 8 sn: Tap\n05:45:54   adım 12: Tap → oldu\n05:45:55 tur 13: önde com.android.settings · 21 öğe\n05:45:58   yapay zekâ 2 sn: Back\n05:45:58   adım 13: Back → oldu\n05:45:58 tur 14: önde com.android.settings · 26 öğe\n05:45:59   yapay zekâ 0 sn: Back\n05:45:59   adım 14: Back → oldu\n05:46:00 tur 15: önde com.google.android.settings.intelligence · 29 öğe\n05:46:01   yapay zekâ 0 sn: Tap+TypeText\n05:46:01   adım 15: Tap → oldu\n05:46:01 tur 15: önde com.google.android.settings.intelligence · 18 öğe\n05:46:02   adım 16: TypeText → oldu\n05:46:02 tur 16: önde com.google.android.settings.intelligence · 30 öğe\n05:46:03   yapay zekâ 0 sn: Tap+TypeText\n05:46:03   adım 17: Tap → oldu\n05:46:04 tur 16: önde com.google.android.settings.intelligence · 19 öğe\n05:46:04   adım 18: TypeText → oldu\n05:46:05 tur 17: önde com.google.android.settings.intelligence · 30 öğe\n05:46:06   yapay zekâ 0 sn: Tap\n05:46:06   adım 19: Tap → oldu\n05:46:07 tur 18: önde com.android.settings · 28 öğe\n05:46:14   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:46:14   yanıt EVREN yedek servisinden geldi\n05:46:14   yapay zekâ 7 sn: Tap\n05:46:14   adım 20: Tap → oldu\n05:46:15 tur 19: önde com.android.settings · 19 öğe\n05:46:16   yapay zekâ 0 sn: Scroll\n05:46:16   adım 21: Scroll → oldu\n05:46:17 tur 20: önde com.android.settings · 31 öğe\n05:46:18   yapay zekâ 0 sn: Scroll\n05:46:18   adım 22: Scroll → oldu\n05:46:19 tur 21: önde com.android.settings · 33 öğe\n05:46:26   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:46:26   yanıt EVREN yedek servisinden geldi\n05:46:26   yapay zekâ 7 sn: Tap\n05:46:26   adım 23: Tap → oldu\n05:46:27 tur 22: önde com.android.settings · 21 öğe\n05:46:34   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:46:34   yanıt EVREN yedek servisinden geldi\n05:46:34   yapay zekâ 7 sn: Tap\n05:46:34   adım 24: Tap → oldu\n05:46:35 tur 23: önde com.android.settings · 21 öğe\n05:46:36   yapay zekâ 0 sn: Back\n05:46:36   adım 25: Back → oldu\n05:46:36 tur 24: önde com.android.settings · 33 öğe\n05:46:37   yapay zekâ 1 sn: Back\n05:46:37   adım 26: Back → oldu\n05:46:38 tur 25: önde com.android.settings · 28 öğe\n05:46:38   yapay zekâ 0 sn: Tap\n05:46:38   adım 27: Tap → oldu\n05:46:39 görev bitti: Failed · 25 adımda bitiremedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin."
+}
+A-A05-1: ekranda Display & touch | Navigate up | Brightness | Brightness level | 87% | Lock display | Lock screen | Show all notification content | Screen timeout | After 10 minutes of inactivity | Appearance | Dark theme | Will turn on when Bedtime starts | Dark theme | Screen saver | On / Clock | Display size and text
+{
+ "ad": "A-A05-1",
+ "gorev": "Ekran parlaklığını azalt",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 29,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Aynı adımı (\"Brightness level · 87%\" öğesine dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "8 adım · 29 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Yapılamadı Aynı adımı (\"Brightness level · 87%\" öğesine dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "05:47:03 görev başladı (24 harf)\n05:47:03 ön plan hizmeti başladı\n05:47:03 tur 1: önde tr.tubitak.tagent · 0 öğe\n05:47:04   yapay zekâ 1 sn: OpenApp\n05:47:06   adım 1: OpenApp → oldu\n05:47:07 tur 2: önde com.android.settings · 28 öğe\n05:47:10   yapay zekâ 3 sn: Tap\n05:47:10   adım 2: Tap → oldu\n05:47:11 tur 3: önde com.android.settings · 25 öğe\n05:47:15   yapay zekâ 3 sn: Tap\n05:47:15   adım 3: Tap → oldu\n05:47:15 tur 4: önde com.android.systemui · 1 öğe\n05:47:22   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:47:23   yapay zekâ 8 sn: Scroll\n05:47:24   adım 4: Scroll → oldu\n05:47:25 tur 5: önde com.android.settings · 25 öğe\n05:47:25   yapay zekâ 0 sn: Tap\n05:47:25   adım 5: Tap → oldu\n05:47:26 tur 6: önde com.android.systemui · 1 öğe\n05:47:27   yapay zekâ 0 sn: Scroll\n05:47:27   adım 6: Scroll → oldu\n05:47:28 tur 7: önde com.android.settings · 25 öğe\n05:47:29   yapay zekâ 0 sn: Tap\n05:47:29   adım 7: Tap → oldu\n05:47:29 tur 8: önde com.android.systemui · 1 öğe\n05:47:30   yapay zekâ 0 sn: Scroll\n05:47:30   adım 8: Scroll → oldu\n05:47:31 tur 9: önde com.android.settings · 25 öğe\n05:47:32   yapay zekâ 1 sn: Tap\n05:47:32 görev bitti: Failed · Aynı adımı (\"…\" öğesine dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle te"
+}
+{
+ "ad": "A-A06-1",
+ "gorev": "Saati söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 9,
+ "onde": "com.google.android.deskclock",
+ "ekranda": [
+  "Saat 5:48 AM, Perşembe 31 Aralık",
+  "Kontrol ettim: Clock uygulaması açık; ekranda '5:48 AM' ve 'Thu, Dec 31' (Thursday, December 31) görünüyor.",
+  "2 adım · 8 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Tamamlandı Saat 5:48 AM, Perşembe 31 Aralık Kontrol ettim: Clock uygulaması açık; ekranda '5:48 AM' ve 'Thu, Dec 31' (Thursday, December 31) görünüyor.",
+ "gunluk": "05:47:55 görev başladı (11 harf)\n05:47:55 ön plan hizmeti başladı\n05:47:55 tur 1: önde tr.tubitak.tagent · 0 öğe\n05:47:57   yapay zekâ 1 sn: OpenApp\n05:47:57   adım 1: OpenApp → oldu\n05:47:59 tur 2: önde com.google.android.deskclock · 16 öğe\n05:47:59   yapay zekâ 0 sn: Tap\n05:48:00   adım 2: Tap → oldu\n05:48:00 tur 3: önde com.google.android.deskclock · 10 öğe\n05:48:02   yapay zekâ 1 sn: Done\n05:48:03   son kontrol: ekran okundu\n05:48:04 görev bitti: tamamlandı"
+}
+A-A07-1: ekranda Wi‑Fi | Wi‑Fi | AndroidWifi,Connected,Wifi signal full.,Open network | AndroidWifi | Connected |   | Searching for networks… |   |   | Settings | Done
+{
+ "ad": "A-A07-1",
+ "gorev": "Wi-Fi’yi kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Yapıldı Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+A-A08-1: ekranda Wi‑Fi | Wi‑Fi | Settings | Done
+{
+ "ad": "A-A08-1",
+ "gorev": "Wi-Fi’yi aç",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi paneli açıldı. Açmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Yapıldı Wi-Fi paneli açıldı. Açmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+A-A09-1: ekranda Yapılamadı | Alarmı kurmadım: saat 08:00 henüz geçmediği için telefon yarın değil bugün çaldırırdı. Bugün 08:00 geçince tekrar isteyin ya da "takvime yarın saat 08:00 … ekle" deyin. | İşin bittiğini ekranda doğrulayamadım, bu yüzden "tamamlandı" demiyorum. | 0 adım · 0 saniye | Sesli oku | Tekrar dene | Yeni görev | Başka ne yapayım? | Sesle söyle | Wi-Fi’yi aç | Wi-Fi’yi kapat | T-Agent | Ayarlar
+{
+ "ad": "A-A09-1",
+ "gorev": "Yarın sabah 8’e alarm kur",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Alarmı kurmadım: saat 08:00 henüz geçmediği için telefon yarın değil bugün çaldırırdı. Bugün 08:00 geçince tekrar isteyin ya da \"takvime yarın saat 08:00 … ekle\" deyin.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "0 adım · 0 saniye",
+  "Başka ne yapayım?"
+ ],
+ "sonuc_metni": "          Yapılamadı Alarmı kurmadım: saat 08:00 henüz geçmediği için telefon yarın değil bugün çaldırırdı. Bugün 08:00 geçince tekrar isteyin ya da \"takvime yarın saat 08:00 … ekle\" deyin. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "05:49:38 hazır akış alarm: Failed: Alarmı kurmadım…\n05:49:38 ön plan hizmeti başladı"
+}
+A-A10-1: ekranda Alarm | More options |  Alarm | 8:30 AM | Expand 8:30 AM alarm | Mon, Tue, Wed, Thu, Fri | 8:30 AM alarm |  Alarm | 9:00 AM | Expand 9:00 AM alarm | Sun, Sat | 9:00 AM alarm | Add alarm | Alarm | Alarm | Clock | Clock | Timer | Timer | Stopwatch | Stopwatch | Bedtime | Bedtime
+{
+ "ad": "A-A10-1",
+ "gorev": "Alarm listesini göster",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 12,
+ "onde": "com.google.android.deskclock",
+ "ekranda": [
+  "Alarm listesi ekranda açık",
+  "Kontrol ettim: Saat uygulaması açık, 'Alarm' sekmesi seçili ve alarm listesi görünüyor: 8:30 AM (Mon-Fri) ve 9:00 AM (Sun, Sat) alarmları ile 'Add alarm' düğmesi ekranda.",
+  "1 adım · 12 saniye",
+  "Başka ne yapayım?",
+  "Alarm listesini göster"
+ ],
+ "sonuc_metni": "          Tamamlandı Alarm listesi ekranda açık Kontrol ettim: Saat uygulaması açık, 'Alarm' sekmesi seçili ve alarm listesi görünüyor: 8:30 AM (Mon-Fri) ve 9:00 AM (Sun, Sat) alarmları ile 'Add alarm' düğmesi ekranda.",
+ "gunluk": "05:50:14 görev başladı (22 harf)\n05:50:14 ön plan hizmeti başladı\n05:50:15 tur 1: önde tr.tubitak.tagent · 0 öğe\n05:50:22   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:50:23   yanıt EVREN yedek servisinden geldi\n05:50:23   yapay zekâ 8 sn: OpenApp\n05:50:24   adım 1: OpenApp → oldu\n05:50:24 tur 2: önde com.google.android.deskclock · 16 öğe\n05:50:25   yapay zekâ 0 sn: Done\n05:50:26   son kontrol: ekran okundu\n05:50:27 görev bitti: tamamlandı"
+}
+B-A01-1: ekranda Selected date | Select the date of the 7:30 AM alarm | Switch to calendar input mode | Date, mm/dd/yyyy | mm/dd/yyyy | Cancel | OK
+{
+ "ad": "B-A01-1",
+ "gorev": "Yarın sabah 7:30'a 'Spor' etiketli alarm kur",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 63,
+ "onde": "com.google.android.deskclock",
+ "ekranda": [
+  "Aynı adımı (\"metin\" yazıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "13 adım · 62 saniye",
+  "Başka ne yapayım?",
+  "Alarm listesini göster"
+ ],
+ "sonuc_metni": "          Yapılamadı Aynı adımı (\"metin\" yazıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "05:50:58 görev başladı (44 harf)\n05:50:58 ön plan hizmeti başladı\n05:50:58 tur 1: önde tr.tubitak.tagent · 0 öğe\n05:51:02   yapay zekâ 3 sn: OpenApp\n05:51:02   adım 1: OpenApp → oldu\n05:51:03 tur 2: önde com.google.android.deskclock · 16 öğe\n05:51:04   yapay zekâ 0 sn: Tap\n05:51:05   adım 2: Tap → oldu\n05:51:06 tur 3: önde com.google.android.deskclock · 20 öğe\n05:51:07   yapay zekâ 0 sn: Tap+Tap+Tap+Tap\n05:51:07   adım 3: Tap → oldu\n05:51:07 tur 3: önde com.google.android.deskclock · 20 öğe\n05:51:07   adım 4: Tap → oldu\n05:51:08 tur 3: önde com.google.android.deskclock · 20 öğe\n05:51:08   adım 5: Tap → oldu\n05:51:09 tur 4: önde com.google.android.deskclock · 20 öğe\n05:51:12   yapay zekâ 2 sn: Tap\n05:51:12   adım 6: Tap → oldu\n05:51:12 tur 5: önde com.google.android.deskclock · 20 öğe\n05:51:14   yapay zekâ 1 sn: Tap\n05:51:14   adım 7: Tap → oldu\n05:51:15 tur 6: önde com.google.android.deskclock · 31 öğe\n05:51:16   yapay zekâ 1 sn: Tap\n05:51:17   adım 8: Tap → oldu\n05:51:17 tur 7: önde com.google.android.deskclock · 3 öğe\n05:51:24   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:51:25   yanıt EVREN yedek servisinden geldi\n05:51:25   yapay zekâ 8 sn: TypeText+Tap\n05:51:25 tur 8: önde com.google.android.deskclock · 3 öğe\n05:51:31   yapay zekâ 5 sn: TypeText+Tap\n05:51:31 tur 9: önde com.google.android.deskclock · 3 öğe\n05:51:32   yapay zekâ 1 sn: TypeText+Tap\n05:51:32   adım 9: TypeText → oldu\n05:51:33 tur 9: önde com.google.android.deskclock · 3 öğe\n05:51:33   adım 10: Tap → oldu\n05:51:33 tur 10: önde com.google.android.deskclock · 30 öğe\n05:51:37   yapay zekâ 4 sn: Tap\n05:51:37   adım 11: Tap → oldu\n05:51:38 tur 11: önde com.google.android.deskclock · 46 öğe\n05:51:42   yapay zekâ 4 sn: Tap\n05:51:42   adım 12: Tap → oldu\n05:51:43 tur 12: önde com.google.android.deskclock · 6 öğe\n05:51:48   yapay zekâ 4 sn: Tap+TypeText\n05:51:48   adım 13: Tap → oldu\n05:51:49 tur 12: önde com.google.android.deskclock · 6 öğe\n05:51:49 tur 13: önde com.google.android.deskclock · 6 öğe\n05:51:53   yapay zekâ 3 sn: TypeText\n05:51:53 tur 14: önde com.google.android.deskclock · 6 öğe\n05:51:59   yapay zekâ 6 sn: TypeText\n05:51:59 tur 15: önde com.google.android.deskclock · 6 öğe\n05:52:00   yapay zekâ 1 sn: TypeText\n05:52:00 görev bitti: Failed · Aynı adımı (\"…\" yazıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deney"
+}
+{
+ "ad": "B-A02-1",
+ "gorev": "Feneri aç",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Fener açıldı. (Hazır komut; modele sorulmadı.)",
+  "Kontrol ettim: Fener açık.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Alarm listesini göster"
+ ],
+ "sonuc_metni": "          Tamamlandı Fener açıldı. (Hazır komut; modele sorulmadı.) Kontrol ettim: Fener açık.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "B-A03-1",
+ "gorev": "Şarj yüzdesini söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Pil yüzde 100. (Hazır komut; modele sorulmadı.)",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle",
+  "Alarm listesini göster"
+ ],
+ "sonuc_metni": "          Tamamlandı Pil yüzde 100. (Hazır komut; modele sorulmadı.)",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+B-A04-1: ekranda Sound & vibration | Navigate up | Media volume | Media volume | Audio will play on | This device | Call volume | Call volume | Ring volume | Ring volume | Notification volume | Notification volume | Alarm volume | Alarm volume | Phone ringtone | Flutey Phone
+{
+ "ad": "B-A04-1",
+ "gorev": "Ses modunu titreşime al",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 53,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Aynı adımı (Aşağı kaydırıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "14 adım · 52 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Yapılamadı Aynı adımı (Aşağı kaydırıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "05:53:19 görev başladı (23 harf)\n05:53:19 ön plan hizmeti başladı\n05:53:19 tur 1: önde tr.tubitak.tagent · 0 öğe\n05:53:21   yapay zekâ 1 sn: OpenApp\n05:53:21   adım 1: OpenApp → oldu\n05:53:22 tur 2: önde com.android.settings · 28 öğe\n05:53:25   yapay zekâ 3 sn: Tap\n05:53:26   adım 2: Tap → oldu\n05:53:27 tur 3: önde com.android.settings · 19 öğe\n05:53:28   yapay zekâ 1 sn: Scroll\n05:53:28   adım 3: Scroll → oldu\n05:53:29 tur 4: önde com.android.settings · 31 öğe\n05:53:35   yapay zekâ 6 sn: Tap\n05:53:35   adım 4: Tap → oldu\n05:53:36 tur 5: önde com.android.settings · 21 öğe\n05:53:39   yapay zekâ 2 sn: Tap\n05:53:39   adım 5: Tap → oldu\n05:53:40 tur 6: önde com.android.settings · 21 öğe\n05:53:41   yapay zekâ 0 sn: Back\n05:53:41   adım 6: Back → oldu\n05:53:41 tur 7: önde com.android.settings · 31 öğe\n05:53:45   yapay zekâ 3 sn: Tap\n05:53:45   adım 7: Tap → oldu\n05:53:46 tur 8: önde com.android.settings · 31 öğe\n05:53:53   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:53:54   yanıt EVREN yedek servisinden geldi\n05:53:54   yapay zekâ 8 sn: Tap\n05:53:54   adım 8: Tap → oldu\n05:53:55 tur 9: önde com.android.settings · 21 öğe\n05:53:56   yapay zekâ 0 sn: Back\n05:53:56   adım 9: Back → oldu\n05:53:56 tur 10: önde com.android.settings · 31 öğe\n05:53:57   yapay zekâ 0 sn: Scroll\n05:53:57   adım 10: Scroll → oldu\n05:53:58 tur 11: önde com.android.settings · 19 öğe\n05:54:03   yapay zekâ 4 sn: Scroll\n05:54:03   adım 11: Scroll → oldu\n05:54:04 tur 12: önde com.android.settings · 31 öğe\n05:54:05   yapay zekâ 0 sn: Scroll\n05:54:05   adım 12: Scroll → oldu\n05:54:06 tur 13: önde com.android.settings · 19 öğe\n05:54:07   yapay zekâ 1 sn: Scroll\n05:54:07   adım 13: Scroll → oldu\n05:54:08 tur 14: önde com.android.settings · 31 öğe\n05:54:09   yapay zekâ 0 sn: Scroll\n05:54:09   adım 14: Scroll → oldu\n05:54:09 tur 15: önde com.android.settings · 19 öğe\n05:54:11   yapay zekâ 1 sn: Scroll\n05:54:11 görev bitti: Failed · Aynı adımı (Aşağı kaydırıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar "
+}
+B-A05-1: ekranda Display brightness | Display brightness
+{
+ "ad": "B-A05-1",
+ "gorev": "Ekran parlaklığını yüzde 20'ye düşür",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 98,
+ "onde": "com.android.systemui",
+ "ekranda": [
+  "Aynı adımı (Aşağı kaydırıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "25 adım · 97 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Yapılamadı Aynı adımı (Aşağı kaydırıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": ":53 tur 7: önde com.android.settings · 25 öğe\n05:54:57   yapay zekâ 4 sn: Tap\n05:54:57   adım 7: Tap → oldu\n05:54:57 tur 8: önde com.android.systemui · 1 öğe\n05:54:58   yapay zekâ 0 sn: Wait\n05:54:59   adım 8: Wait → oldu\n05:55:00 tur 9: önde com.android.systemui · 1 öğe\n05:55:01   yapay zekâ 0 sn: Wait\n05:55:02   adım 9: Wait → oldu\n05:55:03 tur 10: önde com.android.systemui · 1 öğe\n05:55:05   yapay zekâ 1 sn: Wait\n05:55:06   adım 10: Wait → oldu\n05:55:07 tur 11: önde com.android.systemui · 1 öğe\n05:55:11   yapay zekâ 3 sn: Wait\n05:55:12   adım 11: Wait → oldu\n05:55:13 tur 12: önde com.android.systemui · 1 öğe\n05:55:14   yapay zekâ 1 sn: Wait\n05:55:15   adım 12: Wait → oldu\n05:55:16 tur 13: önde com.android.systemui · 1 öğe\n05:55:20   yapay zekâ 4 sn: Scroll\n05:55:21   adım 13: Scroll → oldu\n05:55:21 tur 14: önde com.android.settings · 25 öğe\n05:55:27   yapay zekâ 5 sn: Tap\n05:55:27   adım 14: Tap → oldu\n05:55:27 tur 15: önde com.android.systemui · 1 öğe\n05:55:28   yapay zekâ 0 sn: OpenApp\n05:55:28   adım 15: OpenApp → oldu\n05:55:29 tur 16: önde com.android.settings · 28 öğe\n05:55:29   yapay zekâ 0 sn: Tap\n05:55:29   adım 16: Tap → oldu\n05:55:31 tur 17: önde com.google.android.settings.intelligence · 9 öğe\n05:55:35   yapay zekâ 3 sn: TypeText\n05:55:36   adım 17: TypeText → oldu\n05:55:36 tur 18: önde com.google.android.settings.intelligence · 5 öğe\n05:55:41   yapay zekâ 4 sn: Tap+TypeText\n05:55:41   adım 18: Tap → oldu\n05:55:41 tur 18: önde com.google.android.settings.intelligence · 9 öğe\n05:55:42   adım 19: TypeText → oldu\n05:55:42 tur 19: önde com.google.android.settings.intelligence · 9 öğe\n05:55:43   yapay zekâ 0 sn: Tap\n05:55:43   adım 20: Tap → oldu\n05:55:44 tur 20: önde com.android.settings · 28 öğe\n05:55:47   yapay zekâ 3 sn: Tap\n05:55:47   adım 21: Tap → oldu\n05:55:48 tur 21: önde com.android.systemui · 1 öğe\n05:55:48   yapay zekâ 0 sn: Wait\n05:55:49   adım 22: Wait → oldu\n05:55:50 tur 22: önde com.android.systemui · 1 öğe\n05:55:56   yapay zekâ 6 sn: Wait\n05:55:58   adım 23: Wait → oldu\n05:55:59 tur 23: önde com.android.systemui · 1 öğe\n05:56:05   yapay zekâ 6 sn: Wait\n05:56:07   adım 24: Wait → oldu\n05:56:08 tur 24: önde com.android.systemui · 1 öğe\n05:56:09   yapay zekâ 0 sn: Wait\n05:56:10   adım 25: Wait → oldu\n05:56:11 tur 25: önde com.android.systemui · 1 öğe\n05:56:13   yapay zekâ 1 sn: Scroll\n05:56:13 görev bitti: Failed · Aynı adımı (Aşağı kaydırıyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar "
+}
+B-A06-1: ekranda At a glance | Thu, Dec 31 | Home | Phone | Messages | T-Agent | Chrome | Camera | Google search | Google app | Voice search | Google Lens
+{
+ "ad": "B-A06-1",
+ "gorev": "Saat uygulamasında kronometreyi başlat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 3,
+ "onde": "tr.tubitak.tagent",
+ "ekranda": [
+  "Telefonda \"saat uygulamasında kronometrey\" adında bir uygulama bulamadım. Adını ana ekranda göründüğü gibi yazmayı deneyin.",
+  "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Şarj yüzdesini söyle",
+  "Alarm listesini göster"
+ ],
+ "sonuc_metni": "          Yapılamadı Telefonda \"saat uygulamasında kronometrey\" adında bir uygulama bulamadım. Adını ana ekranda göründüğü gibi yazmayı deneyin. İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "B-A07-1",
+ "gorev": "Rehbere 'Test Kullanıcı' adıyla 05551234567 numarasını kaydet",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 9,
+ "onde": "com.google.android.apps.nexuslauncher",
+ "ekranda": [
+  "Kaydet'e bastım, form kapandı ama \"Test Kullanıcı\" kişisini ekranda göremedim. Lütfen rehbere bakın. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "3 adım · 8 saniye",
+  "Başka ne yapayım?",
+  "Rehbere 'Test Kullanıcı' adıyla 05551234567 numarasını kaydet",
+  "Şarj yüzdesini söyle"
+ ],
+ "sonuc_metni": "          Yapıldı Kaydet'e bastım, form kapandı ama \"Test Kullanıcı\" kişisini ekranda göremedim. Lütfen rehbere bakın. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "05:57:24 ön plan hizmeti başladı\n05:57:28 kaydet düğmesi: Save\n05:57:33 hazır akış contact: bitti (doğrulandı=false)"
+}
+B-A08-1: ekranda Wi‑Fi | Wi‑Fi | AndroidWifi,Connected,Wifi signal full.,Open network | AndroidWifi | Connected |   | Searching for networks… |   |   | Settings | Done
+{
+ "ad": "B-A08-1",
+ "gorev": "Wi-Fi'yi kapat",
+ "gorev_yazildi": true,
+ "oldu": false,
+ "sn": 3,
+ "onde": "com.android.settings",
+ "ekranda": [
+  "Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.)",
+  "Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+  "1 adım · 0 saniye",
+  "Başka ne yapayım?",
+  "Rehbere 'Test Kullanıcı' adıyla 05551234567 numarasını kaydet"
+ ],
+ "sonuc_metni": "          Yapıldı Wi-Fi paneli açıldı. Kapatmak için Wi-Fi anahtarına dokunun. (Hazır komut; modele sorulmadı.) Hazır komut uygulandı. Sonucu telefon kendisi kontrol edemediği için \"tamamlandı\" demiyorum; lütfen ekrana bakın.",
+ "gunluk": "cat: /data/data/tr.tubitak.tagent/files/gorev-gunlugu.txt: No such file or directory\n"
+}
+{
+ "ad": "B-A09-1",
+ "gorev": "Bugünün tarihini ve gününü söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 83,
+ "onde": "com.google.android.deskclock",
+ "ekranda": [
+  "Bugün 31 Aralık Perşembe",
+  "Kontrol ettim: Saat uygulaması ekranında [4] Metin \"Thu, Dec 31\" (ipucu: Thursday, December 31) görünüyor; bu, bugünün tarihi ve günü olan 31 Aralık Perşembe'yi doğruluyor.",
+  "17 adım · 82 saniye",
+  "Başka ne yapayım?",
+  "Bugünün tarihini ve gününü söyle",
+  "Rehbere 'Test Kullanıcı' adıyla 05551234567 numarasını kaydet"
+ ],
+ "sonuc_metni": "          Tamamlandı Bugün 31 Aralık Perşembe Kontrol ettim: Saat uygulaması ekranında [4] Metin \"Thu, Dec 31\" (ipucu: Thursday, December 31) görünüyor; bu, bugünün tarihi ve günü olan 31 Aralık Perşembe'yi doğruluyor.",
+ "gunluk": "05:58:30 görev başladı (32 harf)\n05:58:30 ön plan hizmeti başladı\n05:58:30 tur 1: önde tr.tubitak.tagent · 0 öğe\n05:58:35   yapay zekâ 4 sn: OpenApp\n05:58:38   adım 1: OpenApp → oldu\n05:58:44 tur 2: önde com.google.android.gms · 5 öğe\n05:58:51   yapay zekâ 6 sn: Tap\n05:58:51   adım 2: Tap → oldu\n05:58:53 tur 3: önde com.google.android.gms · 9 öğe\n05:58:58   yapay zekâ 4 sn: Back\n05:58:58   adım 3: Back → oldu\n05:58:58 tur 4: önde com.google.android.gms · 8 öğe\n05:58:59   yapay zekâ 0 sn: Back\n05:58:59   adım 4: Back → oldu\n05:59:00 tur 5: önde com.google.android.gms · 6 öğe\n05:59:01   yapay zekâ 0 sn: Tap\n05:59:01   adım 5: Tap → oldu\n05:59:02 tur 6: önde com.google.android.gms · 8 öğe\n05:59:04   yapay zekâ 2 sn: Back\n05:59:04   adım 6: Back → oldu\n05:59:05 tur 7: önde com.google.android.gms · 9 öğe\n05:59:09   yapay zekâ 3 sn: Back\n05:59:09   adım 7: Back → oldu\n05:59:09 tur 8: önde com.google.android.gms · 6 öğe\n05:59:11   yapay zekâ 2 sn: Home\n05:59:12   adım 8: Home → oldu\n05:59:12 tur 9: önde com.google.android.apps.nexuslauncher · 14 öğe\n05:59:19   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n05:59:19   yapay zekâ 7 sn: OpenApp\n05:59:20   adım 9: OpenApp → oldu\n05:59:21 tur 10: önde com.google.android.calendar · 50 öğe\n05:59:24   yapay zekâ 3 sn: Tap\n05:59:25   adım 10: Tap → oldu\n05:59:26 tur 11: önde com.google.android.calendar · 50 öğe\n05:59:31   yapay zekâ 5 sn: Tap\n05:59:31   adım 11: Tap → oldu\n05:59:32 tur 12: önde com.google.android.calendar · 17 öğe\n05:59:34   yapay zekâ 2 sn: Back\n05:59:34   adım 12: Back → oldu\n05:59:35 tur 13: önde com.google.android.calendar · 50 öğe\n05:59:35   yapay zekâ 0 sn: Tap\n05:59:35   adım 13: Tap → oldu\n05:59:36 tur 14: önde com.google.android.calendar · 50 öğe\n05:59:37   yapay zekâ 0 sn: Scroll\n05:59:38   adım 14: Scroll → oldu\n05:59:39 tur 15: önde com.google.android.calendar · 50 öğe\n05:59:41   yapay zekâ 2 sn: Tap\n05:59:41   adım 15: Tap → oldu\n05:59:42 tur 16: önde com.google.android.calendar · 50 öğe\n05:59:45   yapay zekâ 2 sn: OpenApp\n05:59:45   adım 16: OpenApp → oldu\n05:59:47 tur 17: önde com.google.android.deskclock · 8 öğe\n05:59:47   yapay zekâ 0 sn: Tap\n05:59:48   adım 17: Tap → oldu\n05:59:48 tur 18: önde com.google.android.deskclock · 10 öğe\n05:59:50   yapay zekâ 2 sn: Done\n05:59:51   son kontrol: ekran okundu\n05:59:52 görev bitti: tamamlandı"
+}
+kayıtlı alarm: 2
+{
+ "ad": "B-A10-1",
+ "gorev": "Alarm listesindeki tüm alarmları göster / sayısını söyle",
+ "gorev_yazildi": true,
+ "oldu": true,
+ "sn": 26,
+ "onde": "com.google.android.deskclock",
+ "ekranda": [
+  "Alarm listesinde 2 alarm var: 8:30 AM ve 9:00 AM",
+  "Kontrol ettim: Alarm sekmesi seçili; listede iki alarm görünüyor: '8:30 AM' (Mon-Fri) ve '9:00 AM' (Sun, Sat). Alt kısımda 'Add alarm' düğmesi var, yani liste sonuna ulaşılmış ve başka alarm yok.",
+  "4 adım · 25 saniye",
+  "Başka ne yapayım?",
+  "Alarm listesindeki tüm alarmları göster / sayısını söyle",
+  "Bugünün tarihini ve gününü söyle"
+ ],
+ "sonuc_metni": "          Tamamlandı Alarm listesinde 2 alarm var: 8:30 AM ve 9:00 AM Kontrol ettim: Alarm sekmesi seçili; listede iki alarm görünüyor: '8:30 AM' (Mon-Fri) ve '9:00 AM' (Sun, Sat). Alt kısımda 'Add alarm' düğmesi var, yani liste sonuna ulaşılmış ve başka alarm yok.",
+ "gunluk": "06:00:38 görev başladı (56 harf)\n06:00:38 ön plan hizmeti başladı\n06:00:38 tur 1: önde tr.tubitak.tagent · 0 öğe\n06:00:42   yapay zekâ 3 sn: OpenApp\n06:00:43   adım 1: OpenApp → oldu\n06:00:43 tur 2: önde com.google.android.deskclock · 16 öğe\n06:00:48   yapay zekâ 5 sn: Scroll\n06:00:49   adım 2: Scroll → oldu\n06:00:50 tur 3: önde com.google.android.deskclock · 16 öğe\n06:00:57   yapay zekâ 6 sn: Scroll\n06:00:57   adım 3: Scroll → oldu\n06:00:58 tur 4: önde com.google.android.deskclock · 16 öğe\n06:00:59   yapay zekâ 0 sn: Scroll\n06:00:59   adım 4: Scroll → oldu\n06:01:01 tur 5: önde com.google.android.deskclock · 16 öğe\n06:01:01   yapay zekâ 0 sn: Done\n06:01:02   son kontrol: ekran okundu\n06:01:04 görev bitti: tamamlandı"
+}
+OK  A-A01 1 3  
+OK  A-A02 1 3  
+YOK A-A03 1 3  
+YOK A-A04 1 95  
+YOK A-A05 1 29  
+OK  A-A06 1 9  
+YOK A-A07 1 3  
+YOK A-A08 1 3  
+YOK A-A09 1 3  
+YOK A-A10 1 12  
+YOK B-A01 1 63  
+OK  B-A02 1 3  
+YOK B-A03 1 3  
+YOK B-A04 1 53  
+YOK B-A05 1 98  
+YOK B-A06 1 3  
+OK  B-A07 1 9  
+YOK B-A08 1 3  
+OK  B-A09 1 83  
+OK  B-A10 1 26  
