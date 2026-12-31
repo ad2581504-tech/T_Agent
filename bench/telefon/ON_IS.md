@@ -33,3 +33,5 @@
 **Not (31 Aralık, 21.17, hiçbir iş yapılmadan):** Ne yapılacağını bilgisayarda açılan pencere sırayla söyler (`telefon_olcum.py onis`); düzen, cümleler ve ölçütler aynıdır. "Oldu mu" sorusunu işi yapan kişi yanıtlar, sonra ekran görüntüsüyle karşılaştırılır.
 
 **Not (31 Aralık, 21.24, kurala ek):** Kişi işlere başladıktan sonra baştan başlamak istedi; nedeni, tuşta ya da yanıtta değil, işin kendisinde yanlış yapmasıydı (kendi sözü). Yukarıdaki yineleme nedenleri arasında kişinin hatası yoktu; bu, sonradan eklenen bir izindir. Yeniden başlatma **bir kezdir** ve on işin hepsi baştan yapılır, iş seçilmez. İlk başlangıcın kaydı silinmez; ne kadar ilerlediği sonuçta ayrıca yazılır. İkinci başlangıçta kişi bazı işleri bir kez yapmış olarak başlar; bu da sınır olarak belirtilir.
+
+**İlk başlangıçta olan (sonuca katılmaz):** Yalnız 1. işin "elle" ölçümü yapıldı: 117,0 sn, 4 dokunuş, kişinin yanıtı "oldu". Görüntüye göre iş elle değil T-Agent'a yaptırılmıştı; T-Agent 25 adımda bitiremeyip "Yapılamadı" dedi ve 07.30 alarmı kurulmadı. Yani bu kayıtta asistanın bir başarısızlığı da vardır. Hangi cümlenin söylendiği kayıtlı değildir.
