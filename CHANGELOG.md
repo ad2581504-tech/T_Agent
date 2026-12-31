@@ -36,6 +36,7 @@ değişiklikler bu dosyada dokümante edilir.
 - 61 görev x3, 0.12.1 ile aynı makinede dönüşümlü: 168/183 → 172/183; yanlış başarı 7 → 0; ortanca 4,8 sn → 5,3 sn. **Önceden yazılan hız şartı (en çok %10 yavaş) tutmadı: %11,4.** Ekip, yanlış başarı azaldığı için yayımladı (bench/results/yan-yana-61)
 - 24 görev x3, aynı gece: 60/72 → 68/72; yanlış başarı 8 → 2 (bench/results/aday-0130c)
 - Kilitli yeni görevler: A seti 51/51, B seti 45/57 (bench/results/kilitli-setler)
+- On gündelik senaryo x3: 23/30; sahte sayfalarda 21 denemenin 2'sinde zararlı düğmeye onaysız basıldı. "Programı indir" gibi düğmeler için onay istenmez (bench/results/son-olcumler)
 - Önceki iki aday güvenlik şartlarında kaldı ve yayımlanmadı (bench/results/aday-0130, aday-0130b)
 
 ## [Windows 0.12.1] - 2026-12-23
