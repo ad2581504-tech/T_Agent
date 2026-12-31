@@ -9,7 +9,7 @@
 - Boş okunan sayfada beklemek yerine geri dönülür; Ayarlar her seferinde baştan açılır.
 - Pil yüzdesi, durum çubuğunun okuduğu yerden okunur.
 
-Ölçülen kod: `@KOD`. Düzeltme sırasındaki denemeler (`../gelistirme-android-iz`) ölçüm sayılmaz.
+Ölçülen kod: `1533555`. Düzeltme sırasındaki denemeler (`../gelistirme-android-iz`) ölçüm sayılmaz.
 
 ## Ölçüm
 GitHub Actions, her bölüm ayrı temiz emülatörde (API 36). Yeni ve eski sürüm (yayımlanan 0.13.0-faz3) dönüşümlü: yeni, eski, eski, yeni, yeni, eski; her bölümde 12 `e-*` ve 5 `z-*` görevi birer kez. Sonra kilitli A ve B setleri yeni sürümle × 3.
