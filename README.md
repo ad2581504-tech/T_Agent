@@ -26,7 +26,7 @@ Android'de ayrıca büyük yazılı bir yaşlı modu ve sesli komut vardır.
 | | İndirme | Gereken |
 |---|---|---|
 | Windows | [Windows 0.13.1](https://github.com/ad2581504-tech/T_Agent/releases/tag/windows-v0.13.1), `.msi` dosyası | Windows 11 (denenen sürüm) |
-| Android | [Android 0.13.1-faz3](https://github.com/ad2581504-tech/T_Agent/releases/tag/android-v0.13.1-faz3), `.apk` dosyası | Android 8.0 ve üstü |
+| Android | [Android 0.13.2-faz3](https://github.com/ad2581504-tech/T_Agent/releases/tag/android-v0.13.2-faz3), `.apk` dosyası | Android 8.0 ve üstü |
 
 Anahtar ya da hesap gerekmez, internet bağlantısı gerekir. Windows dosyası dijital olarak imzalı
 olmadığı için uyarı çıkar: **Ek bilgi → Yine de çalıştır**. Android'de Play Protect uyarısı için

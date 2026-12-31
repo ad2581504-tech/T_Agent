@@ -585,6 +585,29 @@ class SaveFlowTest {
     }
 
     @Test
+    fun `switches are found under the names android uses in turkish`() {
+        // Adlar Android'in kendi Türkçe metinleridir (Settings, values-tr).
+        val names = SettingSwitch.NAMES + (null to SettingSwitch.WIFI)
+        mapOf(
+            null to listOf("Kablosuz", "Kablosuz bağlantıyı kullan"),
+            FastPath.Feature.Bluetooth to listOf("Bluetooth", "Bluetooth'u kullan"),
+            FastPath.Feature.Location to listOf("Konumu kullan"),
+            FastPath.Feature.Airplane to listOf("Uçak modu"),
+            FastPath.Feature.DarkMode to listOf("Koyu tema", "Koyu temayı kullan"),
+            FastPath.Feature.BatterySaver to listOf("Pil Tasarrufu", "Pil Tasarrufu'nu kullan", "Pil tasarrufunu kullan"),
+            FastPath.Feature.Nfc to listOf("NFC", "NFC'yi kullan"),
+            FastPath.Feature.Rotation to listOf("Ekranı otomatik döndür", "Otomatik döndürmeyi kullan"),
+        ).forEach { (feature, texts) ->
+            texts.forEach { t ->
+                val s = screen("com.android.settings", label(1, t, 700), UiElement(3, "Anahtar", "", clickable = true, checked = true, left = 900, right = 1000, top = 670, bottom = 730))
+                assertThat(SettingSwitch.find(s, names.getValue(feature))?.id to t).isEqualTo(3 to t)
+            }
+        }
+        val other = screen("com.android.settings", label(1, "Kablosuz hotspot'u kullan", 700), UiElement(3, "Anahtar", "", clickable = true, checked = true, left = 900, right = 1000, top = 670, bottom = 730))
+        assertThat(SettingSwitch.find(other, SettingSwitch.WIFI)).isNull()
+    }
+
+    @Test
     fun `two switches with the same name are left to the user`() = runTest {
         val two = wifiPanel(true, UiElement(4, "Anahtar", "Wi-Fi", clickable = true, checked = true, left = 900, right = 1000, top = 1270, bottom = 1330))
         val phone = Phone().apply { onExecute = { front = two; FastOutcome(true, detailTr = "Kapatmak için Wi-Fi anahtarına dokunun.") } }

@@ -874,21 +874,22 @@ object CalculatorKeys {
 
 /** Ayar sayfasında adı verilen özelliğin anahtarı. Aynı adla birden çok satır varsa `null`: tahminle dokunulmaz. */
 internal object SettingSwitch {
-    val WIFI = listOf("wi-fi", "wifi", "wlan")
+    // Türkçe Android bu sayfada "Wi-Fi" demez, "Kablosuz" yazar; "… kullan" satırlarında da ad ek alır.
+    val WIFI = listOf("wi-fi", "wifi", "wlan", "kablosuz", "kablosuz baglantiyi")
     val NAMES = mapOf(
         FastPath.Feature.Bluetooth to listOf("bluetooth"),
-        FastPath.Feature.Location to listOf("konum", "konum bilgisi", "location", "konum erisimi"),
+        FastPath.Feature.Location to listOf("konum", "konum bilgisi", "location", "konum erisimi", "konumu"),
         FastPath.Feature.Airplane to listOf("ucak modu", "airplane mode"),
-        FastPath.Feature.DarkMode to listOf("karanlik mod", "karanlik tema", "koyu tema", "koyu mod", "dark theme", "dark mode"),
-        FastPath.Feature.BatterySaver to listOf("pil tasarrufu", "guc tasarrufu", "battery saver"),
+        FastPath.Feature.DarkMode to listOf("karanlik mod", "karanlik tema", "koyu tema", "koyu mod", "dark theme", "dark mode", "koyu temayi"),
+        FastPath.Feature.BatterySaver to listOf("pil tasarrufu", "guc tasarrufu", "battery saver", "pil tasarrufunu"),
         FastPath.Feature.Nfc to listOf("nfc"),
-        FastPath.Feature.Rotation to listOf("otomatik dondur", "otomatik dondurme", "ekrani otomatik dondur", "auto-rotate screen", "auto-rotate"),
+        FastPath.Feature.Rotation to listOf("otomatik dondur", "otomatik dondurme", "ekrani otomatik dondur", "auto-rotate screen", "auto-rotate", "otomatik dondurmeyi"),
     )
 
     private fun named(e: UiElement, names: List<String>) = listOfNotNull(e.text, e.hint).any { raw ->
         // Satırın alt yazısı ("Wi-Fi · Bağlı") ve "Wi-Fi kullan" / "Use Wi-Fi" biçimleri aynı ayardır.
         // Android "Wi‑Fi" adını bölünmez tireyle (U+2011) yazar.
-        MessageText.fold(raw.replace('\u2011', '-')).substringBefore(" · ").removePrefix("use ").removeSuffix(" kullan").removeSuffix("'i").removeSuffix("'yi").removeSuffix("'u").trim() in names
+        MessageText.fold(raw.replace('\u2011', '-')).substringBefore(" · ").removePrefix("use ").removeSuffix(" kullan").removeSuffix("'i").removeSuffix("'yi").removeSuffix("'u").removeSuffix("'nu").trim() in names
     }
 
     fun find(s: ScreenObservation, names: List<String>): UiElement? {

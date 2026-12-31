@@ -3,10 +3,18 @@
 T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
+## [Android 0.13.2-faz3] - 2026-12-31
+
+### Düzeltme
+- Telefonun dili Türkçeyken Wi-Fi, konum ve karanlık mod anahtarı bulunur (Türkçe Android "Kablosuz", "Konumu kullan", "Koyu temayı kullan" yazar)
+
+### Ölçüm
+- Türkçe arayüzde sekiz ayar komutu x3: 0/24 → 12/24; yanlış başarı 0 ve 0 (bench/results/aday-0132-android). Uçak modu, Bluetooth, pil tasarrufu ve otomatik döndürme olmadı; uçak modu için denenen ikinci düzeltme işe yaramadı ve geri alındı (aday-0132b-android)
+
 ## [Android 0.13.1-faz3] - 2026-12-31
 
 ### Yenilik
-- Wi-Fi, konum, uçak modu, karanlık mod, pil tasarrufu, NFC ve otomatik döndürme anahtarına da dokunulur; son durum ekrandan okunur
+- Wi-Fi, konum, uçak modu, karanlık mod, pil tasarrufu, NFC ve otomatik döndürme anahtarına da dokunulur; son durum ekrandan okunur (sonradan görüldü: uçak modu olmuyor, Türkçe arayüzde hiçbiri olmuyordu; bkz. 0.13.2)
 - Ekran parlaklığı artırılır, azaltılır ya da yüzdeye ayarlanır; zil modu, saat, tarih ve etiketli alarm cümleleri hazır komutla tanınır
 
 ### Düzeltme

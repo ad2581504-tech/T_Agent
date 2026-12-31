@@ -1,0 +1,102 @@
+
+kutu {'text': '', 'cls': 'android.widget.EditText', 'x': 360, 'y': 590}
+   {'text': '', 'cls': 'android.widget.FrameLayout', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'android.widget.LinearLayout', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'android.widget.FrameLayout', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'androidx.compose.ui.platform.ComposeView', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'android.view.View', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'android.view.View', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'android.view.View', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'android.view.View', 'x': 360, 'y': 800}
+   {'text': '', 'cls': 'android.widget.ScrollView', 'x': 360, 'y': 864}
+   {'text': 'Günaydın', 'cls': 'android.widget.TextView', 'x': 112, 'y': 312}
+   {'text': 'Bu sabah ne yapmamı istersiniz?', 'cls': 'android.widget.TextView', 'x': 360, 'y': 412}
+   {'text': 'Ayarlarda depolama sayfasina gir ve ne kadar yer dolu soyle', 'cls': 'android.widget.EditText', 'x': 360, 'y': 616}
+   {'text': '', 'cls': 'android.view.View', 'x': 360, 'y': 616}
+   {'text': '', 'cls': 'android.view.View', 'x': 308, 'y': 616}
+   {'text': '', 'cls': 'android.view.View', 'x': 616, 'y': 616}
+   {'text': 'Başlat', 'cls': 'android.view.View', 'x': 616, 'y': 616}
+   {'text': '', 'cls': 'android.widget.Button', 'x': 616, 'y': 616}
+   {'text': '', 'cls': 'android.view.View', 'x': 238, 'y': 788}
+   {'text': "WhatsApp'tan mesaj yaz", 'cls': 'android.widget.TextView', 'x': 238, 'y': 788}
+   {'text': '', 'cls': 'android.widget.Button', 'x': 238, 'y': 788}
+   {'text': '', 'cls': 'android.view.View', 'x': 558, 'y': 788}
+   {'text': 'Feneri aç', 'cls': 'android.widget.TextView', 'x': 558, 'y': 788}
+   {'text': '', 'cls': 'android.widget.Button', 'x': 558, 'y': 788}
+   {'text': '', 'cls': 'android.view.View', 'x': 197, 'y': 900}
+   {'text': "Saat 7'ye alarm kur", 'cls': 'android.widget.TextView', 'x': 197, 'y': 900}
+   {'text': '', 'cls': 'android.widget.Button', 'x': 197, 'y': 900}
+   {'text': '', 'cls': 'android.view.View', 'x': 491, 'y': 900}
+   {'text': 'Şarjım kaç?', 'cls': 'android.widget.TextView', 'x': 491, 'y': 900}
+   {'text': '', 'cls': 'android.widget.Button', 'x': 491, 'y': 900}
+   {'text': '', 'cls': 'android.view.View', 'x': 191, 'y': 1036}
+   {'text': 'Hazır komutlar', 'cls': 'android.widget.TextView', 'x': 215, 'y': 1036}
+   {'text': '', 'cls': 'android.widget.Button', 'x': 191, 'y': 1036}
+   {'text': '', 'cls': 'android.view.View', 'x': 360, 'y': 88}
+   {'text': '', 'cls': 'android.view.View', 'x': 360, 'y': 112}
+   {'text': '', 'cls': 'android.view.View', 'x': 113, 'y': 112}
+   {'text': 'T-Agent', 'cls': 'android.widget.TextView', 'x': 113, 'y': 112}
+   {'text': '', 'cls': 'android.view.View', 'x': 656, 'y': 112}
+   {'text': 'Ayarlar', 'cls': 'android.view.View', 'x': 656, 'y': 112}
+   {'text': '', 'cls': 'android.widget.Button', 'x': 656, 'y': 112}
+gönder {'text': 'Başlat', 'cls': 'android.view.View', 'x': 616, 'y': 616}
+restarting adbd as non root
+
+$ bilgi
+{
+ "model": "sdk_gphone64_x86_64",
+ "ad": "",
+ "android": "16",
+ "miui": "",
+ "hyperos": "",
+ "dil": "tr-TR",
+ "saat_dilimi": "Europe/Istanbul",
+ "tagent": "versionName=0.13.1-faz3",
+ "pil": "level: 100\n  Capacity level: -1",
+ "tarih": "Thu Dec 31 13:54:30 +03 2026",
+ "yardimci_hizmet": true,
+ "bildirim_izni": true,
+ "ilk": {
+  "wifi": "1",
+  "zil": "2",
+  "parlaklik": "102",
+  "parlaklik_modu": "0",
+  "zaman_asimi": "2147483647"
+ },
+ "ayar_yazilabiliyor": true
+}
+
+$ yaz T13 1 360 590
+görüntü: kayit-sdk_gphone64_x86_64/T13-1-yazi.png
+Kutuda aynen bu yazmalı: Ayarlarda depolama sayfasina gir ve ne kadar yer dolu soyle
+
+$ dene T13 1 616 616
+görüntü: kayit-sdk_gphone64_x86_64/T13-1-bitis.png
+görüntü: kayit-sdk_gphone64_x86_64/T13-1-kart.png
+T13-1 {"cumle": "Ayarlarda depolama sayfasina gir ve ne kadar yer dolu soyle", "hazir": false, "sn": null, "toplam_sn": null, "onay_sn": 0.0, "onay_sayisi": 0, "sure_doldu": false, "basladi": false, "kanit": null, "saat": "10:55:00"}
+UYARI: görev hizmeti görülmedi. Kartta bu görevin sonucu varsa çok kısa sürmüştür; yoksa komut ulaşmamıştır.
+
+$ dene T01 1
+görüntü: kayit-sdk_gphone64_x86_64/T01-1-bitis.png
+görüntü: kayit-sdk_gphone64_x86_64/T01-1-kart.png
+T01-1 {"cumle": "23:47'ye alarm kur", "hazir": true, "sn": 0.5, "toplam_sn": 0.5, "onay_sn": 0.0, "onay_sayisi": 0, "sure_doldu": false, "basladi": true, "kanit": true, "saat": "10:55:08"}
+
+$ dene T07 1
+görüntü: kayit-sdk_gphone64_x86_64/T07-1-bitis.png
+görüntü: kayit-sdk_gphone64_x86_64/T07-1-kart.png
+T07-1 {"cumle": "Hesap makinesinde 125x48 işlemini yap", "hazir": true, "sn": 0.3, "toplam_sn": 0.3, "onay_sn": 0.0, "onay_sayisi": 0, "sure_doldu": false, "basladi": true, "kanit": null, "saat": "10:55:15"}
+restarting adbd as root
+tuş aygıtı /dev/input/event1 ekran /dev/input/event2
+Hazır: ses kısma tuşuna bas, işi yap, bitince yine ses kısma tuşuna bas.
+BAŞLADI
+görüntü: kayit-sdk_gphone64_x86_64/is01-elle.png
+is01-elle {'sn': 4.6, 'dokunus': 3}
+
+$ ozet
+KARAR YAZILMAMIŞ: ['T13-1', 'T01-1', 'T07-1']
+yinelenen: []
+| 1 | {'sn': 4.6, 'dokunus': 3} | None |
+
+$ geri
+{'wifi': '1', 'zil': '2', 'parlaklik': '102', 'zaman_asimi': '2147483647'} ilk: {'wifi': '1', 'zil': '2', 'parlaklik': '102', 'parlaklik_modu': '0', 'zaman_asimi': '2147483647'}
+Telefonda kalan: 23:41, 23:44, 23:47 alarmları; Ayşe/Fatma/Mehmet Deneme kişileri; 2 Ocak'ta üç 'deneme toplantısı'; Tokyo, Paris, Londra; zamanlayıcı. Kullanıcıya söyle.
