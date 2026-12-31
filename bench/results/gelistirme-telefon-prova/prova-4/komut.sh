@@ -1,1 +1,0 @@
-settings get system screen_off_timeout
