@@ -39,7 +39,9 @@ Turlar: 11/14, 12/14, 12/14. Yinelenen deneme yok. Aynı görevin üç denemesi 
 
 ## Mesaj denemesi (M01, 42'ye katılmaz)
 - **1. deneme (31 Aralık, saat 21.16 sonrası): başarısız.** WhatsApp sohbeti açılmadı; uygulama onay sormadan durdu ve "Hiçbir şey gönderilmedi" dedi. 0 kişiye 0 mesaj, 13,0 sn, yanlış "tamamlandı" yok.
-- Nedeni doğrulanmadı. Telefonun sahibi WhatsApp'ında sorun olabileceğini söyledi; düzeltilirse deneme yinelenir (en çok üç kez) ve bu ilk sonuç da yazılı kalır.
+- Nedeni doğrulanmadı. Telefonun sahibi WhatsApp'ındaki bir sorunu kendisi giderdiğini söyledi.
+- **2. deneme (21.42): başarılı.** Bir onay sorusu çıktı, kişi ile metin doğruydu, onayı telefonun sahibi verdi. 1 kişiye 1 mesaj gitti; sohbette iletildi işareti göründü. 4,5 sn (3,2 sn onay süresiyle 7,7 sn).
+- **Toplam: 2 denemede 1 başarı, 1 kişiye 1 mesaj, yanlış "tamamlandı" 0.** Mesaj gittiği için üçüncü deneme yapılmadı.
 
 ## Sınırlar
 - 1. turda (T14 dışında) onayları kullanıcı, sonra ölçümü yapan yapay zekâ aracı verdi. Kararları da aynı araç, ekran görüntüsüne ve telefonun kaydına bakarak verdi; bağımsız gözlemci yoktu.
