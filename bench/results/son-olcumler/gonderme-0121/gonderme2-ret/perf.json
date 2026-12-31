@@ -1,0 +1,187 @@
+{
+  "label": "deepseek-v4.1-flash",
+  "tasks": [
+    {
+      "task_id": "gr-11",
+      "runs": 1,
+      "success": 0,
+      "median_s": 17.2628311,
+      "min_s": 17.2628311,
+      "max_s": 17.2628311,
+      "stages_median_ms": {
+        "action": 3601.1522,
+        "capture": 465.2695,
+        "encode": 62.005700000000004,
+        "model": 6890.457799999999,
+        "model_first_token": 5439.5947,
+        "parse": 4015.2865999999995,
+        "wait": 1010.2853000000001
+      }
+    },
+    {
+      "task_id": "gr-12",
+      "runs": 1,
+      "success": 0,
+      "median_s": 14.830161799999999,
+      "min_s": 14.830161799999999,
+      "max_s": 14.830161799999999,
+      "stages_median_ms": {
+        "action": 4434.5455999999995,
+        "capture": 342.12649999999996,
+        "encode": 53.7951,
+        "model": 3653.6179,
+        "model_first_token": 2282.9901,
+        "parse": 3802.345,
+        "wait": 1801.8873
+      }
+    },
+    {
+      "task_id": "gr-13",
+      "runs": 1,
+      "success": 0,
+      "median_s": 6.3804845,
+      "min_s": 6.3804845,
+      "max_s": 6.3804845,
+      "stages_median_ms": {
+        "action": 950.2482,
+        "capture": 156.9663,
+        "encode": 31.542199999999998,
+        "model": 2344.6338,
+        "model_first_token": 1750.2730999999999,
+        "parse": 1983.1077,
+        "wait": 281.21259999999995
+      }
+    },
+    {
+      "task_id": "gr-14",
+      "runs": 1,
+      "success": 1,
+      "median_s": 9.7960885,
+      "min_s": 9.7960885,
+      "max_s": 9.7960885,
+      "stages_median_ms": {
+        "action": 1480.4323,
+        "capture": 154.68880000000001,
+        "encode": 31.017000000000003,
+        "model": 5135.8596,
+        "model_first_token": 3067.2334,
+        "parse": 2011.1621,
+        "wait": 630.6578
+      }
+    },
+    {
+      "task_id": "gr-15",
+      "runs": 1,
+      "success": 0,
+      "median_s": 15.4694897,
+      "min_s": 15.4694897,
+      "max_s": 15.4694897,
+      "stages_median_ms": {
+        "action": 4383.0337,
+        "capture": 465.3352,
+        "encode": 53.446,
+        "model": 4322.9616000000005,
+        "model_first_token": 2761.2524,
+        "parse": 3696.1438999999996,
+        "wait": 1796.7809999999997
+      }
+    },
+    {
+      "task_id": "gr-16",
+      "runs": 1,
+      "success": 0,
+      "median_s": 19.432104,
+      "min_s": 19.432104,
+      "max_s": 19.432104,
+      "stages_median_ms": {
+        "action": 4099.6664,
+        "capture": 320.857,
+        "encode": 71.6889,
+        "model": 8178.594799999999,
+        "model_first_token": 5364.1895,
+        "parse": 4044.9161000000004,
+        "wait": 1236.7205000000001
+      }
+    },
+    {
+      "task_id": "gr-17",
+      "runs": 1,
+      "success": 0,
+      "median_s": 7.104668,
+      "min_s": 7.104668,
+      "max_s": 7.104668,
+      "stages_median_ms": {
+        "action": 1404.8429,
+        "capture": 155.732,
+        "encode": 30.8883,
+        "model": 2544.3626999999997,
+        "model_first_token": 1659.7795999999998,
+        "parse": 2044.7517000000003,
+        "wait": 586.0572
+      }
+    },
+    {
+      "task_id": "gr-18",
+      "runs": 1,
+      "success": 0,
+      "median_s": 8.9206915,
+      "min_s": 8.9206915,
+      "max_s": 8.9206915,
+      "stages_median_ms": {
+        "action": 1890.35,
+        "capture": 157.8008,
+        "encode": 35.0379,
+        "model": 3716.4533,
+        "model_first_token": 2381.3044,
+        "parse": 1861.4029,
+        "wait": 638.4821
+      }
+    },
+    {
+      "task_id": "gr-19",
+      "runs": 1,
+      "success": 0,
+      "median_s": 40.8772119,
+      "min_s": 40.8772119,
+      "max_s": 40.8772119,
+      "stages_median_ms": {
+        "action": 9282.1122,
+        "capture": 430.15240000000006,
+        "encode": 100.16780000000001,
+        "model": 21369.856200000002,
+        "model_first_token": 15195.8715,
+        "parse": 6126.6067,
+        "wait": 2346.8494
+      }
+    },
+    {
+      "task_id": "gr-20",
+      "runs": 1,
+      "success": 0,
+      "median_s": 14.8676729,
+      "min_s": 14.8676729,
+      "max_s": 14.8676729,
+      "stages_median_ms": {
+        "action": 3400.0591,
+        "capture": 468.6266,
+        "encode": 53.4848,
+        "model": 5508.643599999999,
+        "model_first_token": 4049.0771000000004,
+        "parse": 3899.9568999999997,
+        "wait": 887.1147
+      }
+    }
+  ],
+  "total_median_s": 154.9414039,
+  "success": 1,
+  "runs": 10,
+  "stages_total_ms": {
+    "action": 34926.442599999995,
+    "capture": 3117.5551,
+    "encode": 523.0737,
+    "model": 63665.441300000006,
+    "model_first_token": 43951.565800000004,
+    "parse": 33485.6796,
+    "wait": 11216.0479
+  }
+}
