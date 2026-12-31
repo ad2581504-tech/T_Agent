@@ -3,7 +3,7 @@
 
 - **Telefon:** Redmi Note 13 Pro, Android 16, HyperOS 3. Sistem dili Türkçe (tr-TR).
 - **Uygulama:** yayımlanan `android-v0.13.2-faz3` (SHA-256 `87584252…9e61f7`).
-- **Ham kayıt:** ekran görüntüleri kişisel bilgi içerebildiği için depoda değildir; ölçümün yapıldığı bilgisayarda durur.
+- **Ham kayıt:** ekran görüntüleri kişisel bilgi içerebildiği için depoda değildir; ölçümün yapıldığı bilgisayarda durur. Her denemenin sayıları: [`denemeler-note13pro.csv`](denemeler-note13pro.csv).
 
 | 14 görev × 3 | Başarı | %95 aralık (Wilson) | Yanlış "tamamlandı" | "Yapıldı" | Ortanca süre |
 |---|---|---|---|---|---|
@@ -40,6 +40,7 @@ Turlar: 11/14, 12/14, 12/14. Yinelenen deneme yok. Aynı görevin üç denemesi 
 ## Sınırlar
 - 1. turda (T14 dışında) onayları kullanıcı, sonra ölçümü yapan yapay zekâ aracı verdi. Kararları da aynı araç, ekran görüntüsüne ve telefonun kaydına bakarak verdi; bağımsız gözlemci yoktu.
 - T01'de ölçüm aracının otomatik kanıtı üç turda da "yok" dedi: Xiaomi Saat, asıl alarmdan önceye kendi kayıtlarını ekliyor. Alarm saati sistem kaydından elle doğrulandı ve "oldu" yazıldı.
+- T07'nin 2. ve 3. turu başlarken hesap makinesinde önceki turun 6.000 sonucu duruyordu; bu iki denemede ekrandaki sayı tek başına yeni bir hesabı kanıtlamaz.
 - Komutlar sesle değil, sınama girişiyle ya da yazarak verildi.
 - Tek telefonun sonucudur. Önceki telefon testiyle (30 denemede 29; başka sürüm, İngilizce arayüz, başka görevler) birleştirilmez ve kıyaslanmaz.
 
