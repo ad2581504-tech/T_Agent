@@ -177,7 +177,10 @@ def yaz(no, tur, xy):
     metin = G[no][0](tur); assert metin.isascii() and not G[no][4]
     if G[no][1] is not YOK: G[no][1]()
     sh(f"input keyevent KEYCODE_HOME; am start -n {PKG}/{PKG}.app.MainActivity"); time.sleep(3)
-    sh(f"input tap {xy[0]} {xy[1]}"); time.sleep(1.5)
+    for _ in range(4):  # klavye açılmadan yazılan harfler başka düğmelere gider
+        sh(f"input tap {xy[0]} {xy[1]}"); time.sleep(1.5)
+        if "mInputShown=true" in sh("dumpsys input_method | grep mInputShown"): break
+    else: goruntu(f"{no}-{tur}-yazi"); sys.exit("Klavye açılmadı: görüntüye bakıp kutunun yerini düzelt.")
     for s in re.findall(r"\S+\s*", metin): sh("input text " + q(s.replace(" ", "%s"))); time.sleep(0.4)
     time.sleep(1); goruntu(f"{no}-{tur}-yazi"); print("Kutuda aynen bu yazmalı:", metin)
 

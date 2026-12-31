@@ -64,7 +64,7 @@ jobs:
       - name: Ham kayıtları dala yaz
         if: always()
         run: |
-          d="bench/results/${{ fromJson(needs.plan.outputs.c).label }}/${{ matrix.is.ad }}"
+          d="bench/results/${{ matrix.is.label || fromJson(needs.plan.outputs.c).label }}/${{ matrix.is.ad }}"
           mkdir -p "$d"; cp -r gorev-sonuclari/* "$d/" 2>/dev/null || true; cp kosu.log "$d/kosu.log.txt" 2>/dev/null || true
           echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }} $(cat dist/sha.txt)" > "$d/run.txt"
           git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
