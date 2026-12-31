@@ -45,3 +45,8 @@
 - Sonuç görüldükten sonra bu görevler için kod değiştirilmez.
 - **Gizlilik:** ekran görüntüleri ve ham kayıt kişisel bilgi içerebileceği için depoya konmaz. Depoya yalnızca sonuç tablosu girer.
 - **İz bırakmama:** Wi-Fi, zil, parlaklık ve ekran zaman aşımı eski değerine döndürülür. Kalan alarm, kişi, etkinlik, şehir ve zamanlayıcılar listelenir; kullanıcının izni olmadan silinmez.
+
+## Test sırasında eklenen notlar (görevler ve ölçütler değişmedi)
+- **31 Aralık, 20.25:** Redmi Note 13 Pro'da 1. turun T01-T13 denemelerinde onayları kullanıcı verdi. T14'ten başlayarak kullanıcının isteğiyle onayı ölçümü yapan (yapay zekâ aracı) verir: soruyu ekran görüntüsünden okur, istenen işle aynıysa "Evet", değilse "Hayır". Mesaj onayı kullanıcıda kalır. Onay beklemesi zaten süreden düşülür.
+- **T08, 1. tur:** onay beklenirken formdaki "Kaydet"e kullanıcı bastı. Kayıt uygulamanın olmadığı için deneme başarısız yazıldı; bu, yineleme nedenleri arasında olmadığından yinelenmedi. Aynı cümle üç turdan sonra bir kez "Elif Deneme" adıyla, 42'ye katılmadan, ek deneme olarak yapılır.
+- **T13, 1. tur:** ikinci onay sorusu yanıtsız kalınca görev durdu; başarısız yazıldı.
