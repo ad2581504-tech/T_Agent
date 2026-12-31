@@ -1,6 +1,7 @@
 package tr.tubitak.tagent.platform.accessibility
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Build
@@ -107,6 +108,18 @@ internal class ScreenReader(private val service: AccessibilityService) {
             screenWidth = metrics.widthPixels,
             screenHeight = metrics.heightPixels,
         )
+    }
+
+    /** [observeDeep], "önemsiz" sayılan görünümlerle birlikte. İşaret yalnız bu okuma sürerken açıktır: diğer yollar aynı ağacı görmeye devam eder. */
+    fun observeSwitches(): ScreenObservation {
+        val info = service.serviceInfo ?: return observeDeep()
+        val before = info.flags
+        service.serviceInfo = info.apply { flags = before or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS }
+        try {
+            return observeDeep()
+        } finally {
+            service.serviceInfo = info.apply { flags = before }
+        }
     }
 
     private fun collect(

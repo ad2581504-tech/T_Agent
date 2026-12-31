@@ -59,6 +59,12 @@ interface DeviceController {
     suspend fun observeDeep(): ScreenObservation? = observe(includeScreenshot = false)
 
     /**
+     * Ayar sayfasındaki anahtarı aramak için: Android'in "önemsiz" sayıp gizlediği görünümler de okunur.
+     * Liste satırındaki anahtar (ör. "Uçak modu") böyledir. Varsayılanı [observeDeep].
+     */
+    suspend fun observeSwitches(): ScreenObservation? = observeDeep()
+
+    /**
      * Açık hızlı ayarlar panelindeki parlaklık çubuğunu ayarlar. [change] şimdiki yeri (0..1) alıp istenen yeri verir.
      * Dönen: dokunduktan sonra çubuktan okunan yer; çubuk bulunamadıysa ya da oynamadıysa `null`.
      */

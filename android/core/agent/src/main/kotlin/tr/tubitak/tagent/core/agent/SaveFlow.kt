@@ -455,12 +455,12 @@ class SaveFlow(
             if (!device.isReady) return yours
             val state = if (on) "açık" else "kapalı"
             fun switch(s: ScreenObservation) = if (s.isOther()) SettingSwitch.find(s, names) else null
-            val s = waitFor(4_000) { switch(it) != null } ?: return yours
+            val s = waitFor(4_000, device::observeSwitches) { switch(it) != null } ?: return yours
             if (switch(s)!!.checked == on) return Outcome(true, "$label zaten $state.", "Ayar sayfasında $state görünüyor.")
             begin("$label anahtarına dokun")
             checkStop()
             device.perform(Action.Tap(elementId = switch(s)!!.id.toString()))
-            return if (waitFor(6_000) { switch(it)?.checked == on } != null) Outcome(true, "$label ${if (on) "açıldı" else "kapatıldı"}.", "Ayar sayfasında $state görünüyor.")
+            return if (waitFor(6_000, device::observeSwitches) { switch(it)?.checked == on } != null) Outcome(true, "$label ${if (on) "açıldı" else "kapatıldı"}.", "Ayar sayfasında $state görünüyor.")
             else Outcome(false, "$label anahtarına dokundum ama $state olduğunu göremedim. Lütfen ekrana bakın.")
         }
 
@@ -569,13 +569,13 @@ class SaveFlow(
         /** Başka bir uygulamanın kendi ekranı; "hangi uygulamayla açılsın" penceresi değil. */
         private fun ScreenObservation.isOther() = packageName != null && packageName != device.ownPackageName && packageName != "android" && "intentresolver" !in packageName
 
-        private suspend fun waitFor(timeoutMs: Long, ok: (ScreenObservation) -> Boolean): ScreenObservation? {
+        private suspend fun waitFor(timeoutMs: Long, look: suspend () -> ScreenObservation? = { device.observeDeep() }, ok: (ScreenObservation) -> Boolean): ScreenObservation? {
             // Süre, okuma süresinden bağımsız sayılır; en az bir kez bakılır.
             val until = clock() + timeoutMs
             var polls = 0
             while (true) {
                 checkStop()
-                device.observeDeep()?.takeIf(ok)?.let { return it }
+                look()?.takeIf(ok)?.let { return it }
                 if (clock() >= until || ++polls > timeoutMs / pollMs) return null
                 delay(pollMs)
             }
