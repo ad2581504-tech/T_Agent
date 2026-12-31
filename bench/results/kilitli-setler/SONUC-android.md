@@ -7,7 +7,7 @@ Koşu 52882930533, 31 Aralık 2026, üç ayrı temiz emülatör (Android 16, İn
 | A (öğrencinin 10 görevi) | **12/30 (%40,0)** | 24,6-57,7 | 4 | 3,0 sn | 6/15 | 6/15 |
 | B (başka bir yapay zekânın 10 görevi) | **12/30 (%40,0)** | 24,6-57,7 | 3 | 10,5 sn | 6/12 | 6/18 |
 
-**Sonuç kötü ve Windows'tan (A 45/45, B 41/53) çok geride.** Telefonun en temel ayarları (Wi-Fi, titreşim, parlaklık) yapılamadı. Sekiz görev ikisinde aynıdır ya da çok benzer; iki set birbirinden bağımsız iki kanıt sayılmaz.
+**Sonuç kötü ve Windows'tan (A 45/45, B 41/53) çok geride.** Telefonun en temel ayarları (Wi-Fi, titreşim, parlaklık) yapılamadı. B'nin 10 görevinden 4'ü A'dakiyle aynı, 3'ü çok benzerdir; iki set birbirinden bağımsız iki kanıt sayılmaz.
 
 | Görev | Sonuç | Ne oldu |
 |---|---|---|
