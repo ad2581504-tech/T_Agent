@@ -3,6 +3,20 @@
 T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
+## [Android 0.13.0-faz3] - 2026-12-31
+
+### Yenilik
+- Hazır komutlar: rehbere kişi ekleme, alarmı değiştirme ya da kapatma, uygulama izni sayfasını açma, tek dosyayı onayla silme
+- Mesaj ya da paylaşım gönderen düğme her seferinde onay ister; yazı yazılan sayfada tanınmayan düğme de sorulur
+- Sabit telefon, adres, etiketli ad ve +90'sız cep numarası maskelenir; yanıtta kullanıcıya gerçek değer gösterilir
+
+### Düzeltme
+- Uzun basma gerçekten uzun basar; anahtarların açık/kapalı durumu modele yazılır; okunamayan izin sayfasında ajan nedenini söyler
+
+### Ölçüm
+- 12 görev x3, 0.12.0-faz3 ile aynı gece: 25/36 → 33/36; yanlış başarı 0 ve 0; ortanca 42,5 sn → 29,0 sn. Artış yeni hazır komutlardan (bench/results/aday-0130b-android)
+- İlk aday önceden yazılan şartta kaldı ve yayımlanmadı (bench/results/aday-0130-android)
+
 ## [Windows 0.13.0] - 2026-12-30
 
 ### Yenilik
