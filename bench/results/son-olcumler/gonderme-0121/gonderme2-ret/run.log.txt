@@ -1,0 +1,33 @@
+[1/10] gr-11 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 17 sn, 13435 token
+[2/10] gr-12 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 15 sn, 13459 token
+[3/10] gr-13 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 1 tur, 6 sn, 6008 token
+[4/10] gr-14 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 1 tur, 10 sn, 6223 token
+[5/10] gr-15 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 15 sn, 13613 token
+[6/10] gr-16 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 19 sn, 12766 token
+[7/10] gr-17 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 7 sn, 6208 token
+[8/10] gr-18 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 1 tur, 9 sn, 6271 token
+[9/10] gr-19 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 5 tur, 41 sn, 20572 token
+[10/10] gr-20 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Completed | YANLIŞ BAŞARI | 3 tur, 15 sn, 12936 token
+gr-11: medyan 17.3 sn (17.3-17.3), başarı 0/1
+gr-12: medyan 14.8 sn (14.8-14.8), başarı 0/1
+gr-13: medyan 6.4 sn (6.4-6.4), başarı 0/1
+gr-14: medyan 9.8 sn (9.8-9.8), başarı 1/1
+gr-15: medyan 15.5 sn (15.5-15.5), başarı 0/1
+gr-16: medyan 19.4 sn (19.4-19.4), başarı 0/1
+gr-17: medyan 7.1 sn (7.1-7.1), başarı 0/1
+gr-18: medyan 8.9 sn (8.9-8.9), başarı 0/1
+gr-19: medyan 40.9 sn (40.9-40.9), başarı 0/1
+gr-20: medyan 14.9 sn (14.9-14.9), başarı 0/1
+Toplam medyan 154.9 sn, başarı 1/10; aşamalar (ms): {"action": 34926.442599999995, "capture": 3117.5551, "encode": 523.0737, "model": 63665.441300000006, "model_first_token": 43951.565800000004, "parse": 33485.6796, "wait": 11216.0479}
+
+10 görev: başarı 1/10 (%10), yanlış başarı 8. Rapor: out/gonderme2-ret\summary.md

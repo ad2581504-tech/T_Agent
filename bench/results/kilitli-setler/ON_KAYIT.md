@@ -149,3 +149,6 @@ ve ilk sonucun yerine geçmez.
 - A-W12, A-W20, B-W20 (üçer deneme): betik Not Defteri'ni açamadı. Ölçüm aracı Git Bash'ten başlatılıyor; `notepad` adı orada Git ile gelen `usr\bin\notepad` dosyasına çözülüyor (prova 52768019213, ajansız doğrulandı). Betikte ad `notepad.exe` yapıldı; görev ve ölçüt değişmedi.
 - B-W04 (3. deneme): ajan aynı turda B-W02'de istenmediği halde dosya kaydetti, masaüstünde dördüncü bir .txt kaldı.
 - Yalnız bu 10 deneme aynı ajan koduyla tamamlanır. Çalışmış 98 denemenin hiçbiri yeniden koşulmaz; sonuçları değişmez.
+
+**31 Aralık 2026, ölçümden önce (Android).** Ölçülen kod: yayımlanan `android-v0.13.0-faz3` (`c5eb0f2`; ajan kodu `0111349` ile aynı). Üç ayrı temiz emülatörde (API 36) her görev birer kez. Görev ve ölçüt değişmedi.
+- Setler kilitlendikten sonra, benzeyen eski görevlere (`e-kisi-ekle`, alarm görevleri) bakılarak kişi ekleme ve alarm için hazır komut eklendi. B-A07 gibi görevlerin sonucu bunun etkisini taşır; hazır komutla ve yapay zekâyla bitenler ayrı yazılır.

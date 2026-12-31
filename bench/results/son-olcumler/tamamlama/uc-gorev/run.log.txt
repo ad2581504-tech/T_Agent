@@ -1,0 +1,24 @@
+[1/9] A-W12 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 6 sn, 6876 token
+[2/9] A-W20 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[3/9] B-W20 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 2 tur, 19 sn, 10566 token
+[4/9] A-W12 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 7 sn, 6641 token
+[5/9] A-W20 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[6/9] B-W20 (deepseek-v4.1-flash, deneme 2)
+  BAŞARILI | ajan: Completed | 2 tur, 34 sn, 14187 token
+[7/9] A-W12 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 5 sn, 6638 token
+[8/9] A-W20 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 1 tur, 0 sn, 0 token
+[9/9] B-W20 (deepseek-v4.1-flash, deneme 3)
+  BAŞARILI | ajan: Completed | 2 tur, 17 sn, 14187 token
+A-W12: medyan 6.4 sn (4.7-6.8), başarı 3/3
+A-W20: medyan 0.1 sn (0.1-0.1), başarı 3/3
+B-W20: medyan 19.0 sn (17.1-34.2), başarı 3/3
+Toplam medyan 25.6 sn, başarı 9/9; aşamalar (ms): {"action": 1783.8701, "capture": 212.62779999999998, "encode": 67.0484, "hide_personal": 963.9156, "model": 18241.8413, "model_first_token": 14700.7145, "parse": 1317.6756999999998, "wait": 1146.3687}
+
+9 görev: başarı 9/9 (%100), yanlış başarı 0. Rapor: out/uc-gorev\summary.md

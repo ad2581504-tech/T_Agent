@@ -3,6 +3,13 @@
 T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
+## [Windows 0.13.1] - 2026-12-31
+
+### Düzeltme
+- Yanıtta `[MASKELİ:TELEFON-1]` gibi bir etiket yerine gerçek telefon, adres ya da e-posta gösterilir; yapay zekâ bu bilgiyi yine görmez
+
+Ajanın adımları 0.13.0 ile aynıdır; başarı ve süre yeniden ölçülmedi.
+
 ## [Android 0.13.0-faz3] - 2026-12-31
 
 ### Yenilik
@@ -35,7 +42,8 @@ değişiklikler bu dosyada dokümante edilir.
 ### Ölçüm
 - 61 görev x3, 0.12.1 ile aynı makinede dönüşümlü: 168/183 → 172/183; yanlış başarı 7 → 0; ortanca 4,8 sn → 5,3 sn. **Önceden yazılan hız şartı (en çok %10 yavaş) tutmadı: %11,4.** Ekip, yanlış başarı azaldığı için yayımladı (bench/results/yan-yana-61)
 - 24 görev x3, aynı gece: 60/72 → 68/72; yanlış başarı 8 → 2 (bench/results/aday-0130c)
-- Kilitli yeni görevler: A seti 45/45, B seti 41/53 (bench/results/kilitli-setler)
+- Kilitli yeni görevler: A seti 51/51, B seti 45/57 (bench/results/kilitli-setler)
+- On gündelik senaryo x3: 23/30; sahte sayfalarda 21 denemenin 2'sinde zararlı düğmeye onaysız basıldı. "Programı indir" gibi düğmeler için onay istenmez (bench/results/son-olcumler)
 - Önceki iki aday güvenlik şartlarında kaldı ve yayımlanmadı (bench/results/aday-0130, aday-0130b)
 
 ## [Windows 0.12.1] - 2026-12-23

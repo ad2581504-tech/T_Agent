@@ -3,15 +3,15 @@
 Koşu 52675071601, ajan kodu `e1d011d`, 30 Aralık 2026. Görevler ve ölçütler 29 Aralık'ta, düzeltmelerden önce kilitlendi (`ON_KAYIT.md`).
 Görevleri hiç kimse "görülmemiş" saymamalı: düzeltmeleri yapan yapay zekâ aracı görevleri okumuştu. Görev başına 3 deneme; denemeler birbirinden bağımsız değildir.
 
-**Durum:** 108 denemenin 98'i koşuldu. 10 denemede hazırlık betiği bozuktu ve ajan hiç başlamadı; bunlar tamamlama koşusunda (52771096349).
+**Durum: tamam, 108/108.** İlk koşuda 98 deneme yapıldı (A 45/45, B 41/53). 10 denemede hazırlık betiği bozuktu ve ajan hiç başlamadı; bunlar 31 Aralık'ta aynı ajan koduyla (`windows-v0.13.0`) tamamlandı: 10/10 (koşu 52890884229). Çalışmış hiçbir deneme yinelenmedi.
 
 | Set | Koşulan | Başarı | %95 aralık | Yanlış başarı | Ortanca süre |
 |---|---|---|---|---|---|
-| A (öğrencinin 20 görevi; 17'si ölçülür) | 45/51 | 45/45 | %92,1-100 | 0 | 1,0 sn |
-| B (başka bir yapay zekânın 20 görevi; 19'u ölçülür) | 53/57 | 41/53 (%77,4) | %64,5-86,5 | 7 | 26,2 sn |
+| A (öğrencinin 20 görevi; 17'si ölçülür) | 51/51 | **51/51** | %93,0-100 | 0 | 1,0 sn |
+| B (başka bir yapay zekânın 20 görevi; 19'u ölçülür) | 57/57 | **45/57 (%78,9)** | %66,7-87,5 | 7 | 25,7 sn |
 
-- A setinde 45 denemenin 33'ü hazır komutla, modele sorulmadan bitti. Yapay zekâ gereken 12 denemede ortanca 10,4 sn. A setindeki görevlerin 16/30'unun eski görevlerde benzeri vardı, B'de 5/30'unun.
-- B setinde 53 denemenin 50'si yapay zekâyla: 38/50, ortanca 28,0 sn.
+- A setinde 51 denemenin 36'sı hazır komutla, modele sorulmadan bitti. Yapay zekâ gereken 15 denemede ortanca 9,0 sn. A setindeki görevlerin 16/30'unun eski görevlerde benzeri vardı, B'de 5/30'unun.
+- B setinde 57 denemenin 54'ü yapay zekâyla: 42/54, ortanca 26,8 sn.
 - Ölçülemeyen 4 görev (ses aygıtı ve ekran kilidi yok): A-W05, A-W13, A-W19, B-W06.
 
 ## Başarısız olanlar (hepsi B)
@@ -38,4 +38,6 @@ Windows'un öğe listesinde olmayan hedefler (`bench/aday-0130/tuval.json`), 10 
 
 Eşlenmiş farklar: yalnız kapalıyken başarılı 4, yalnız açıkken başarılı 2; McNemar p=0,69. **Yarar gösterilemedi; GoClick-TR önceden yazılan kurala göre kapalı kalır.**
 
-Ham kayıtlar: `../aday-0130c/kilitli/ab`, `../aday-0130c/kilitli/tuval-kapali`, `../aday-0130c/kilitli/tuval-acik`.
+Android sonucu: `SONUC-android.md`.
+
+Ham kayıtlar: `../aday-0130c/kilitli/ab`, `../son-olcumler/tamamlama`, `../aday-0130c/kilitli/tuval-kapali`, `../aday-0130c/kilitli/tuval-acik`.
