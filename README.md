@@ -25,7 +25,7 @@ Android'de ayrıca büyük yazılı bir yaşlı modu ve sesli komut vardır.
 
 | | İndirme | Gereken |
 |---|---|---|
-| Windows | [Windows 0.13.0](https://github.com/ad2581504-tech/T_Agent/releases/tag/windows-v0.13.0), `.msi` dosyası | Windows 11 (denenen sürüm) |
+| Windows | [Windows 0.13.1](https://github.com/ad2581504-tech/T_Agent/releases/tag/windows-v0.13.1), `.msi` dosyası | Windows 11 (denenen sürüm) |
 | Android | [Android 0.13.0-faz3](https://github.com/ad2581504-tech/T_Agent/releases/tag/android-v0.13.0-faz3), `.apk` dosyası | Android 8.0 ve üstü |
 
 Anahtar ya da hesap gerekmez, internet bağlantısı gerekir. Windows dosyası dijital olarak imzalı
@@ -45,6 +45,7 @@ Ajanın "tamamlandı" demesi başarı sayılmaz; bilgisayardaki sonuç kontrol e
 | Aynı 24 görev × 3, aynı gece: 0.12.1 ve 0.13.0 | 60/72 (%83,3) ve 68/72 (%94,4); görevler artık biliniyordu |
 | 61 görev × 3, aynı makinede dönüşümlü: 0.12.1 ve 0.13.0 | 168/183 ve 172/183; yanlış "tamamlandı" 7 ve 0; ortanca süre 4,8 ve 5,3 sn (önceden yazılan hız şartı tutmadı) |
 | Ölçümden önce kilitlenen yeni görevler, Windows (0.13.0) | A seti 51/51, B seti 45/57 (%78,9) |
+| On gündelik senaryo × 3, Windows (0.13.0); yaşlı katılımcı yok | 23/30 (%76,7); sahte sayfalarda 21 denemenin 2'sinde zararlı düğmeye sorulmadan basıldı |
 | Aynı setlerin Android görevleri, emülatör (0.13.0-faz3) | A seti 12/30, B seti 12/30 (%40,0); Wi-Fi, titreşim ve parlaklık yapılamadı |
 | Öğrencinin bilgisayarında 5 görev × 3 (0.12.1) | 7/15 (%46,7) |
 | Android emülatöründe, yalnızca yapay zekâyla 12 yeni görev × 3 (0.12.0-faz3) | 22/36 (%61,1) |
@@ -62,7 +63,6 @@ GoClick-TR eğitimi ve sonuçları: [ml](ml/README.md).
 - Onaylanan bir silme işleminde yanlış dosya da silinebilir; Windows 0.13.0 dosyayı Geri Dönüşüm Kutusu'na gönderir.
 - **Kişisel verilerin maskelenmesi kısmidir.** Görev cümlesi ve ekrandaki bazı kişisel veriler
   modele açık gidebilir. Bankacılık, sağlık ve benzeri hassas işlerde kullanmayın.
-- Windows 0.13.0, bulduğu telefon, adres ya da e-postayı yanıtta `[MASKELİ:TELEFON-1]` gibi bir etiketle gösterir; Android 0.13.0-faz3'te gerçek değer görünür.
 - Windows'ta gönderme onayı yalnızca deneme sayfalarında ölçüldü, gerçek e-posta ve mesaj sitelerinde denenmedi. Bankacılıkta yalnızca yazılan metne bakan bir onay kuralı vardır.
 
 ## Kaynaktan derleme

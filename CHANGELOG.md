@@ -3,6 +3,13 @@
 T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
+## [Windows 0.13.1] - 2026-12-31
+
+### Düzeltme
+- Yanıtta `[MASKELİ:TELEFON-1]` gibi bir etiket yerine gerçek telefon, adres ya da e-posta gösterilir; yapay zekâ bu bilgiyi yine görmez
+
+Ajanın adımları 0.13.0 ile aynıdır; başarı ve süre yeniden ölçülmedi.
+
 ## [Android 0.13.0-faz3] - 2026-12-31
 
 ### Yenilik
