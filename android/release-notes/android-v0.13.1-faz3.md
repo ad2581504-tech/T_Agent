@@ -1,5 +1,7 @@
 **T-Agent Android 0.13.1 (Faz 3): telefon ayarları artık sözle değişiyor**
 
+> **Düzeltme (31 Aralık 2026):** "Uçak modu" bu sürümde yapılamıyor; sayfa açılır, son dokunuşu siz yaparsınız. Telefonun dili Türkçeyken Wi-Fi, konum ve karanlık mod da böyledir; bu 0.13.2-faz3'te düzeltildi.
+
 **Yenilikler**
 - Wi-Fi, konum, uçak modu, karanlık mod, pil tasarrufu, NFC ve otomatik döndürme: ayar sayfası açıldıktan sonra anahtara da dokunulur ve son durumu ekrandan okunur. Anahtar bulunamazsa sayfa açık kalır, son dokunuşu siz yaparsınız (Android 16'da Bluetooth böyledir).
 - Ekran parlaklığı: "artır", "azalt" ya da "yüzde 20 yap".

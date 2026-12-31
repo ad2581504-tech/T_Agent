@@ -241,7 +241,7 @@ def bilgi():
     else: d["ayar_yazilabiliyor"] = yukle("bilgi")["ayar_yazilabiliyor"]
     sakla("bilgi", d); print(json.dumps(d, ensure_ascii=False, indent=1))
     if not d["dil"].startswith("tr"): print("DUR: sistem dili Türkçe değil.")
-    if "0.13.1-faz3" not in d["tagent"]: print("DUR: ölçülecek sürüm 0.13.1-faz3.")
+    if "0.13.2-faz3" not in d["tagent"]: print("DUR: ölçülecek sürüm 0.13.2-faz3.")
     if not d["yardimci_hizmet"]: print("DUR: T-Agent'ın yardımcı hizmeti kapalı.")
     if not d["bildirim_izni"]: print("DUR: T-Agent'ın bildirim izni kapalı; onay soruları görülemez.")
     if not d["ayar_yazilabiliyor"]: print("DUR: Geliştirici seçeneklerinde 'USB hata ayıklama (Güvenlik ayarları)' açık olmalı.")

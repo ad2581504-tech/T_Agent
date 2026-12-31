@@ -8,6 +8,6 @@
 | Aday, İngilizce arayüz | 11/24 (%45,8; %27,9-64,9) | 0 |
 
 - Aday Wi-Fi kapat, Wi-Fi aç, konum kapat ve karanlık mod aç komutlarının hepsini Türkçe arayüzde yaptı (12/12, kartta 0-1 sn). 0.13.1 hiçbirini yapamadı; sayfayı açıp son dokunuşu kullanıcıya bıraktı, "tamamlandı" demedi.
-- Şartların dördü de tuttu (üçüncüsü boş kaldı: iki sürümün birlikte başardığı komut yok). **Yine de bu aday yayımlanmadı**, çünkü ölçüm ikinci bir hatayı gösterdi: "Uçak modunu aç" iki arayüzde de olmuyor. 0.13.1 sürüm notu bunun yapıldığını söylüyordu; **o cümle yanlıştı**. Neden: Android, liste satırındaki anahtarı yardımcı hizmetlere "önemsiz" diye göstermiyor.
+- Şartların dördü de tuttu (üçüncüsü boş kaldı: iki sürümün birlikte başardığı komut yok). **Bu kod 0.13.2-faz3 olarak yayımlandı.** Yayından önce ikinci bir aday denendi, çünkü ölçüm bir hatayı daha gösterdi: "Uçak modunu aç" iki arayüzde de olmuyor. 0.13.1 sürüm notu bunun yapıldığını söylüyordu; **o cümle yanlıştı**. Nedeni bulunamadı.
 - Bluetooth, pil tasarrufu ve otomatik döndürme sayfalarında bu emülatörde dokunulacak anahtar görünmüyor (Bluetooth sayfasında anahtar yok, pil tasarrufu sayfası açılmıyor, döndürme sayfasında yalnız açıklama var). Bu üç komut hiçbir kolda olmadı; paydadan çıkarılmadı.
-- Yeni aday: `../aday-0132b-android`.
+- İkinci aday uçak modunu düzeltemedi ve geri alındı: `../aday-0132b-android`.

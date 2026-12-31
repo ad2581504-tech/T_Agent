@@ -49,15 +49,11 @@ object AccessibilityDevice : DeviceController {
         }
     }
 
-    override suspend fun observeDeep(): ScreenObservation? = read { it.observeDeep() }
-
-    override suspend fun observeSwitches(): ScreenObservation? = read { it.observeSwitches() }
-
-    private suspend fun read(look: (ScreenReader) -> ScreenObservation): ScreenObservation? {
+    override suspend fun observeDeep(): ScreenObservation? {
         val service = TAgentAccessibilityService.instance ?: return null
         return withContext(Dispatchers.Default) {
             try {
-                look(service.reader)
+                service.reader.observeDeep()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -3,7 +3,7 @@
 
 **Neyi göstermez:** Telefonu iyi bilen bir ekip üyesi yapar. Sonuç yaşlı bir kullanıcının ne kadar kazanacağını göstermez. Tek kişi ve tek deneme olduğu için küçük farklara anlam verilmez.
 
-- **Telefon ve sürüm:** telefon ölçümündeki ilk telefon (Redmi Note 13 Pro), Türkçe sistem dili, Android 0.13.1-faz3. Telefon ölçümü bittikten sonra yapılır.
+- **Telefon ve sürüm:** telefon ölçümündeki ilk telefon (Redmi Note 13 Pro), Türkçe sistem dili, Android 0.13.2-faz3. Telefon ölçümü bittikten sonra yapılır.
 - **Düzen:** on iş, her biri bir kez elle ve bir kez asistanla. Hep aynı yöntem ikinci olursa alışma onu hızlı gösterir; bu yüzden **tek numaralı işler önce elle, çift numaralılar önce asistanla** yapılır.
 - **Başlangıç:** ana ekran. Ne yapılacağı önceden okunur, düşünme süresi sayılmaz. Asistan yönteminde T-Agent'ı açmak da süreye ve dokunuşa girer.
 - **Süre:** kişi ses kısma tuşuna basınca başlar, işin bittiğini ekranda görünce yine ses kısma tuşuna basar. Saat, telefonun tuş kaydından okunur.

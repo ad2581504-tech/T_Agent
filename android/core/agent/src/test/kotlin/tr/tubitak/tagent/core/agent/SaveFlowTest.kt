@@ -40,8 +40,6 @@ class SaveFlowTest {
         var onExecute: (FastAction) -> FastOutcome = { FastOutcome(true) }
         var onPerform: (Action) -> Unit = {}
         var slider: Float? = null
-        var switches: ScreenObservation? = null
-        override suspend fun observeSwitches() = switches ?: front
         override suspend fun setBrightness(change: (Float) -> Float) = slider?.let(change)?.also { slider = it }
         override suspend fun observe(includeScreenshot: Boolean) = front
         override suspend fun perform(action: Action): ActionOutcome { performed += action; onPerform(action); return ActionOutcome(true) }
@@ -584,18 +582,6 @@ class SaveFlowTest {
         val stuck = Phone().apply { onExecute = { front = wifiPanel(true); FastOutcome(true) } }
         assertThat(run(stuck, "Wi-Fi'yi kapat").first.end().result.verified).isFalse()
         assertThat(stuck.performed).hasSize(1)
-    }
-
-    @Test
-    fun `a switch android hides as unimportant is still found and read back`() = runTest {
-        // Liste satırındaki anahtar olağan okumada yoktur (Android onu önemsiz sayar).
-        val row = label(1, "Uçak modu", 300)
-        fun full(on: Boolean) = screen("com.android.settings", row, UiElement(2, "Anahtar", "", checked = on, left = 900, right = 1000, top = 270, bottom = 330))
-        val phone = Phone().apply { onExecute = { front = screen("com.android.settings", row); switches = full(false); FastOutcome(true) } }
-        phone.onPerform = { phone.switches = full(true) }
-        val end = run(phone, "Uçak modunu aç").first.end()
-        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"))
-        assertThat(end.result.verified).isTrue()
     }
 
     @Test

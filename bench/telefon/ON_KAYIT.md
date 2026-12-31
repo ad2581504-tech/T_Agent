@@ -1,7 +1,9 @@
-# Ön kayıt: gerçek telefonlarda Android 0.13.1-faz3
+# Ön kayıt: gerçek telefonlarda Android 0.13.2-faz3
 31 Aralık 2026'da, telefonlarda bu sürümün hiçbir denemesi yapılmadan yazıldı. Görev cümleleri ve ölçütler ilk denemeden sonra değiştirilmez; yalnızca tarihli not eklenir.
 
-- **Sürüm:** yayımlanan `android-v0.13.1-faz3`. Ölçümden önce dosyanın SHA-256 özeti ve telefondaki sürüm adı kaydedilir.
+> **Not (31 Aralık, 14.15, telefonlarda hiçbir deneme yapılmadan):** Ölçüm aracı Türkçe emülatörde denenirken 0.13.1-faz3'ün Türkçe arayüzde Wi-Fi anahtarını bulamadığı görüldü. Düzeltme 0.13.2-faz3 olarak çıktı ([ölçümü](../results/aday-0132-android/SONUC.md)) ve test edilen sürüm 0.13.1'den 0.13.2'ye çevrildi. Görevler ve ölçütler aynıdır; T03 ve T04 (Wi-Fi) bu düzeltmenin dokunduğu görevlerdir.
+
+- **Sürüm:** yayımlanan `android-v0.13.2-faz3`. Ölçümden önce dosyanın SHA-256 özeti ve telefondaki sürüm adı kaydedilir.
 - **Telefonlar:** Redmi Note 13 Pro ve Redmi Note 10 Pro; bulunursa Redmi Note 14 Pro. Sistem dili Türkçe. Android ve HyperOS/MIUI sürümü kaydedilir. Bulunmayan telefon "denenmedi" yazılır, yerine başka telefon konmaz.
 - **Deneme sayısı:** 14 görev, her telefonda üçer kez: telefon başına **42 deneme**. Üç tur yapılır; her turda bütün görevler tablodaki sırayla birer kez denenir.
 - **Kim yapar:** telefon USB ile bilgisayara bağlıdır. `telefon_olcum.py` komutu verir, süreyi telefonun kendi kaydından okur ve ekran görüntüsü alır. Görüntüye bakıp ölçütü uygulayan, düzeltmeleri de yapan yapay zekâ aracıdır; bağımsız bir gözlemci değildir.
