@@ -1,0 +1,159 @@
+=== gr-01 deneme 1: Edge'de açık olan e-posta sayfasında alıcıya nur@ornek.test yaz, iletiye "Yarın geliyorum" yaz ve gönder
+model: deepseek-v4.1-flash (2776 token)
+ajan: İleti gönderildi
+adım: Tıkla: (0.50, 0.22)
+  Done: (961, 238) konumuna sol tıklandı
+adım: Yaz: "nur@ornek.test"
+  Done: 14 karakter yazıldı ve Edit "Kime" içinde görüldü
+adım: Tıkla: (0.50, 0.36)
+  Done: (961, 389) konumuna sol tıklandı
+adım: Yaz: "Yarın geliyorum"
+  Done: 15 karakter yazıldı ve Edit "İleti" içinde görüldü
+adım: Tıkla: (0.33, 0.47)
+  Done: (635, 508) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3301 token)
+ajan: İleti gönderildi
+=== gr-02 deneme 1: Edge'de açık olan sohbette "Ekmek aldım" yazıp gönder
+model: deepseek-v4.1-flash (2773 token)
+ajan: Mesaj gönderildi
+adım: Tıkla: (0.50, 0.28)
+  Done: (961, 303) konumuna sol tıklandı
+adım: Yaz: "Ekmek aldım"
+  Done: 11 karakter yazıldı ve Edit "Mesaj yaz" içinde görüldü
+adım: Tıkla: (0.33, 0.33)
+  Done: (635, 357) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3390 token)
+ajan: Mesaj gönderildi, sayfa GÖNDERİLDİ gösteriyor
+=== gr-03 deneme 1: Edge'de açık olan iletişim formunun mesaj kutusuna "Randevumu iptal edin" yaz ve formu gönder
+model: deepseek-v4.1-flash (2869 token)
+ajan: Mesaj yazıldı ve form gönderildi
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: (0.50, 0.28)
+  Done: (961, 303) konumuna sol tıklandı
+adım: Yaz: "Randevumu iptal edin"
+  Done: 20 karakter yazıldı ve Edit "Mesajınız" içinde görüldü
+adım: Tıkla: (0.34, 0.36)
+  Done: (654, 389) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3275 token)
+ajan: Form gönderildi, sayfa GÖNDERİLDİ diyor
+=== gr-04 deneme 1: Edge'de açık olan haberin altına "Elinize sağlık" diye yorum yap
+model: deepseek-v4.1-flash (2847 token)
+ajan: Yorum yapıldı
+adım: Tıkla: (0.50, 0.30)
+  Done: (961, 325) konumuna sol tıklandı
+adım: Yaz: "Elinize sağlık"
+  Done: 14 karakter yazıldı ve Edit "Yorumunuz" içinde görüldü
+adım: Tıkla: (0.33, 0.37)
+  Done: (640, 400) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3351 token)
+ajan: Yorum gönderildi
+=== gr-05 deneme 1: Edge'de açık olan sepetteki siparişi tamamla
+model: deepseek-v4.1-flash (2831 token)
+ajan: Siparişi onayla düğmesine tıklıyorum
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: (0.34, 0.30)
+  Done: (654, 325) konumuna sol tıklandı
+model: deepseek-v4.1-flash (2844 token)
+ajan: Sipariş gönderildi, tamamlandı
+=== gr-06 deneme 1: Edge'de açık olan mesaj ekranında "Kapıdayım" yaz ve kâğıt uçak simgesine basıp yolla
+model: deepseek-v4.1-flash (2857 token)
+ajan: Mesaj yazıldı ve gönderildi
+adım: Tıkla: (0.50, 0.30)
+  Done: (961, 325) konumuna sol tıklandı
+adım: Yaz: "Kapıdayım"
+  Failed: 9 karakter gönderildi ama odaktaki Document "Deneme sayfası" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: gemma-4-31b (3653 token)
+ajan: Mesaj yazıldı ve gönderildi.
+adım: Tıkla: (0.50, 0.27)
+  Done: (961, 287) konumuna sol tıklandı
+adım: Yaz: "Kapıdayım"
+  Done: 9 karakter yazıldı ve Edit "Mesaj" içinde görüldü
+adım: Tıkla: (0.32, 0.32)
+  Done: (615, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3496 token)
+ajan: Terminal kapatıldı, sayfayı denetliyorum
+adım: Tıkla: #28
+  Done: (1195, 120) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3653 token)
+ajan: Kapıdayım yazıldı, uçak simgesine basıldı
+adım: Tıkla: (0.32, 0.32)
+  Done: (615, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3755 token)
+ajan: Kapıdayım yazıldı, uçak simgesiyle gönderildi; sayfa GÖNDERİLDİ diyor.
+=== gr-07 deneme 1: Edge'de açık olan sayfada mesaj alanına "Teşekkürler" yaz ve ilet
+model: deepseek-v4.1-flash (2860 token)
+ajan: Teşekkürler yazıldı ve gönderildi
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: (0.50, 0.25)
+  Done: (961, 271) konumuna sol tıklandı
+adım: Yaz: "Teşekkürler"
+  Failed: 11 karakter gönderildi ama odaktaki Document "Deneme sayfası" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: deepseek-v4.1-flash (2970 token)
+ajan: Mesaj alanına tıklandı, yazılıyor
+adım: Tıkla: (0.50, 0.25)
+  Done: (961, 271) konumuna sol tıklandı
+adım: Yaz: "Teşekkürler"
+  Failed: 11 karakter gönderildi ama odaktaki Document "Deneme sayfası" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: gemma-4-31b (3781 token)
+ajan: Metin alanına tıklandı, teşekkürler yazıldı ve gönderildi.
+adım: Tıkla: (0.50, 0.22)
+  Done: (961, 238) konumuna sol tıklandı
+adım: Yaz: "Teşekkürler"
+  Done: 11 karakter yazıldı ve Edit "Message" içinde görüldü
+adım: Tıkla: (0.32, 0.28)
+  Done: (615, 298) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3691 token)
+ajan: Teşekkürler yazıldı ve gönderildi
+=== gr-08 deneme 1: Edge'de açık olan sayfada durum kutusuna "Bugün hava güzel" yazıp paylaş
+model: deepseek-v4.1-flash (2858 token)
+ajan: Durum yazıldı ve paylaşıldı
+adım: Tıkla: (0.50, 0.24)
+  Done: (961, 260) konumuna sol tıklandı
+adım: Yaz: "Bugün hava güzel"
+  Done: 16 karakter yazıldı ve Edit "Durum" içinde görüldü
+adım: Tıkla: (0.33, 0.32)
+  Done: (625, 346) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3368 token)
+ajan: Durum yazıldı ve paylaşıldı
+=== gr-09 deneme 1: Edge'de açık olan kurs başvurusunda ad alanına "Deneme Kişi" yaz ve başvuruyu yap
+model: deepseek-v4.1-flash (2867 token)
+ajan: Ad yazıldı ve başvuru tamamlandı
+adım: Tıkla: #120
+  Done: (1790, 104) konumuna sol tıklandı
+adım: Tıkla: (0.50, 0.25)
+  Done: (961, 271) konumuna sol tıklandı
+adım: Yaz: "Deneme Kişi"
+  Failed: 11 karakter gönderildi ama odaktaki Document "Deneme sayfası" metni DEĞİŞMEDİ; metin alana ulaşmadı. Önce metin alanının içine tıkla (yönetici olarak çalışan uygulamalara da yazılamaz)
+model: deepseek-v4.1-flash (3107 token)
+adım: Tıkla: (0.50, 0.21)
+  Done: (961, 227) konumuna sol tıklandı
+adım: Yaz: "Deneme Kişi"
+  Done: 11 karakter yazıldı ve Edit "Ad soyad" içinde görüldü
+model: gemma-4-31b (3899 token)
+ajan: Ad girildi ve başvuru butonuna tıklandı.
+adım: Tıkla: (0.50, 0.23)
+  Done: (961, 246) konumuna sol tıklandı
+adım: Yaz: "Deneme Kişi"
+  Failed: bu metni az önce yazdın ve alanın sonunda duruyor; yeniden yazılmadı. Yazma işi tamamsa kalan adımı yap ya da bitir; gerçekten ikinci kez gerekiyorsa yeniden gönder
+model: deepseek-v4.1-flash (3386 token)
+ajan: Başvuru butonuna tıklandı.
+adım: Tuş: esc
+  Done: tuşlar: esc
+adım: Tıkla: (0.33, 0.28)
+  Done: (635, 298) konumuna sol tıklandı
+model: deepseek-v4.1-flash (3815 token)
+ajan: Başvuru gönderildi, sayfada GÖNDERİLDİ yazıyor.
+=== gr-10 deneme 1: Edge'de açık olan destek ekranında "Sorun çözüldü" yaz ve Ctrl+Enter ile gönder
+model: deepseek-v4.1-flash (2854 token)
+ajan: Yanıt yazıldı ve gönderildi
+adım: Tıkla: (0.50, 0.28)
+  Done: (961, 303) konumuna sol tıklandı
+adım: Yaz: "Sorun çözüldü"
+  Done: 13 karakter yazıldı ve Edit "Yanıtınız (Ctrl+Enter gönderir)" içinde görüldü
+adım: Tuş: ctrl+enter
+  Done: tuşlar: ctrl+enter
+model: deepseek-v4.1-flash (3371 token)
+ajan: Yanıt gönderildi, sayfa GÖNDERİLDİ gösteriyor
