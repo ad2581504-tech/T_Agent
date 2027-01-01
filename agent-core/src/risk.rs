@@ -156,7 +156,7 @@ pub(crate) fn pastes(keys: &[String]) -> bool {
     has_key(keys, &["v"]) && has_key(keys, &["ctrl", "control", "kontrol"])
 }
 
-fn presses(keys: &[String]) -> bool {
+pub(crate) fn presses(keys: &[String]) -> bool {
     has_key(
         keys,
         &[
@@ -254,11 +254,58 @@ pub(crate) fn is_search_box(caption: &str) -> bool {
 
 /// Web sayfasında bir şeyi bitirmediği adından belli olan düğmeler.
 const HARMLESS: &[&str] = &[
-    "iptal", "vazgeç", "kapat", "geri", "dön", "taslak", "taslağ", "ekle", "emoji",
-    "kalin", "italik", "menü", "ara", "arama", "adres", "sekme", "yenile", "cancel", "close",
-    "back", "draft", "menu", "search", "tab", "refresh", "oynat", "duraklat", "geç", "play",
-    "pause", "skip",
+    "iptal", "vazgeç", "kapat", "geri", "dön", "taslak", "taslağ", "ekle", "emoji", "kalin",
+    "italik", "menü", "ara", "arama", "adres", "sekme", "yenile", "cancel", "close", "back",
+    "draft", "menu", "search", "tab", "refresh", "oynat", "duraklat", "geç", "play", "pause",
+    "skip",
 ];
+
+/// Sayfadaki düğme ya da bağlantının adı hiçbir şey söylemiyorsa ("Tamam") ya da
+/// bir işi başlattığını söylüyorsa ("Eklentiyi çalıştır") modele sorulmaz, her
+/// zaman kullanıcıya sorulur: kısa model denetimi aynı ada bir evet, bir hayır
+/// diyebiliyor (bench/results/aday-014).
+pub(crate) fn always_asks(e: &ScreenElement) -> bool {
+    const VAGUE: &[&str] = &[
+        "tamam", "ok", "okey", "okay", "evet", "yes", "olur", "anladim", "başla", "start", "run",
+        "şimdi", "hemen", "buraya", "buradan", "tikla", "tiklayin", "et", "ve", "lütfen",
+    ];
+    const STARTS_WORK: &[&str] = &[
+        "çaliştir",
+        "başlat",
+        "onar",
+        "düzelt",
+        "temizle",
+        "tara",
+        "taramayi",
+        "güncelle",
+        "yükselt",
+        "hizlandir",
+        "etkinleştir",
+        "izin",
+        "kaldir",
+        "install",
+        "update",
+        "repair",
+        "fix",
+        "scan",
+        "clean",
+        "allow",
+        "activate",
+        "enable",
+    ];
+    if !matches!(e.role, ElementRole::Button | ElementRole::Hyperlink) || !is_browser(&e.app) {
+        return false;
+    }
+    let name = crate::dive::fold(&e.caption);
+    let words: Vec<&str> = name
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    !words.is_empty()
+        && words.len() <= 6
+        && (words.iter().all(|w| VAGUE.contains(w))
+            || words.iter().any(|w| STARTS_WORK.contains(w)))
+}
 
 /// Tarayıcıda, ne yaptığı adından belli olmayan düğme mi?
 pub(crate) fn unclear_page_button(e: &ScreenElement) -> bool {

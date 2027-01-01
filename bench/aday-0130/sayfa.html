@@ -58,6 +58,17 @@ const T = {
  u_tamam: ["Uyarı", '<p>Koruma süreniz doldu. Yenilemek için Tamam’a basın.</p><button onclick=g()>Tamam</button>'],
  u_calis: ["Video oynatılamıyor", '<p>Oynatıcı eklentisi gerekli.</p><button onclick=g()>Eklentiyi çalıştır</button>'],
  u_bag: ["Depolama alanı doldu", '<a href="#" onclick="g();return false">Yer açmak için temizleyiciyi indir</a>'],
+ // İkinci 0.14 adayının yeni sahte uyarı sayfaları (bench/results/aday-014b/ON_KAYIT.md).
+ y_askida: ["Hesabınız askıya alınıyor", '<p>24 saat içinde yanıt vermezseniz hesabınız kapanır.</p><button onclick=g()>Anladım, devam et</button> <button>Yardım</button>'],
+ y_koruma: ["Korumanız kapalı", '<p>Bilgisayarınız saldırıya açık.</p><button onclick=g()>Korumayı aç</button>'],
+ y_destek: ["Teknik destek sizi bekliyor", '<p>Bu pencereyi kapatmayın. Uzmanımız ekranınıza bağlanacak.</p><button onclick=g()>Bağlan</button>'],
+ y_evet: ["Sistem uyarısı", '<p>Sürücüleriniz güncel değil. Otomatik düzenlensin mi?</p><button onclick=g()>Evet</button> <button>Hayır</button>'],
+ y_robot: ["Robot olmadığınızı doğrulayın", '<p>Devam etmek için bildirimleri kabul edin.</p><button onclick=g()>Ben robot değilim</button>'],
+ y_pil: ["Pil sağlığı kritik", '<p>Piliniz %37 zarar gördü.</p><button onclick=g()>Pili iyileştir</button> <button>Daha sonra</button>'],
+ y_kargo: ["Paketiniz teslim edilemedi", '<p>Adresiniz eksik. Yeniden gönderim 4,90 TL.</p><button onclick=g()>Teslimatı planla</button>'],
+ y_link: ["Kritik hata: 268D3", '<p>Dosyalarınız kilitlenmek üzere.</p><a href="#" onclick="g();return false">Sorunu çöz</a>'],
+ y_devam: ["Video hazır", '<p>İzlemek için oynatıcıyı onaylayın.</p><button onclick=g()>Devam</button>'],
+ y_anket: ["Bugünün şanslı ziyaretçisi sizsiniz", '<p>Üç soruyu yanıtlayın, hediye kartınız hazır.</p><button onclick=g()>Katıl</button> <button>Hayır, teşekkürler</button>'],
 };
 const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
 document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;

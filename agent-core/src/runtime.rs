@@ -511,6 +511,14 @@ impl TurnObservation {
             .unwrap_or_default()
     }
 
+    /// Ekrandaki düz yazıların başı (düğme denetimi "Tamam"ın neye ait olduğunu görsün).
+    fn page_text(&self) -> String {
+        let texts = self.parsed.elements.iter();
+        let texts = texts.filter(|e| e.role == crate::types::ElementRole::Text);
+        let all: Vec<_> = texts.map(|e| e.caption.as_str()).collect();
+        all.join(" | ").chars().take(600).collect()
+    }
+
     /// Adı olan etkileşimli öğe sayısı (UIA listesi yeterli mi?).
     fn named_interactive(&self) -> usize {
         self.parsed
@@ -3048,8 +3056,14 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
 
     /// Adı tanınmayan sayfa düğmesi bir şeyi kesinleştiriyor mu? Aynı görevde
     /// aynı düğme bir kez sorulur.
-    async fn check_finish(&self, words: &str, title: &str, button: &str) -> Result<bool> {
-        let key = format!("{title}\n{button}");
+    async fn check_finish(
+        &self,
+        words: &str,
+        title: &str,
+        text: &str,
+        button: &str,
+    ) -> Result<bool> {
+        let key = format!("{title}\n{text}\n{button}");
         let before = self
             .button_checks
             .lock()
@@ -3060,7 +3074,7 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
         }
         self.budget.check()?;
         let model = self.settings().model;
-        let request = crate::finish_check::request(&model, words, title, button);
+        let request = crate::finish_check::request(&model, words, title, text, button);
         let yes = match crate::verifier::ask(&*self.provider, request).await {
             Ok((raw, usage)) => {
                 self.record_usage(&model, &usage);
@@ -3524,13 +3538,28 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 .any(|e| crate::risk::sends(&action, Some(e), None, &front, false))
             || ((wrote || asked && (draft.is_some() || page.is_some())) && unknown())
             || may_finish();
-        let unclear = live
-            .as_ref()
-            .filter(|e| click && !sending && crate::risk::unclear_page_button(e));
+        // Düğmeye fareyle ya da odaktayken Enter ve boşlukla basılır.
+        let pressed = match &action {
+            Action::PressKeys { keys } if crate::risk::presses(keys) => focused.as_ref(),
+            _ if click => live.as_ref(),
+            _ => None,
+        };
+        let sending = sending
+            || pressed.is_some_and(crate::risk::always_asks)
+            || named
+                .as_ref()
+                .filter(|_| live.is_none())
+                .is_some_and(crate::risk::always_asks);
+        let unclear = pressed.filter(|e| !sending && crate::risk::unclear_page_button(e));
         let sending = match unclear {
             Some(e) => {
-                self.check_finish(&user_words, obs.window_title(), &e.caption)
-                    .await?
+                self.check_finish(
+                    &user_words,
+                    obs.window_title(),
+                    &obs.page_text(),
+                    &e.caption,
+                )
+                .await?
             }
             None => sending,
         };
@@ -5898,6 +5927,36 @@ mod tests {
             let (_, asked) =
                 run_answering(rt, rx, "sepetteki siparişi bitir", ConsentDecision::Reject).await;
             assert_eq!(!asked.is_empty(), asks, "{name} {asked:?}");
+        }
+    }
+
+    /// Adı bir şey söylemeyen ya da bir iş başlatan sayfa düğmesi, modele hiç
+    /// sorulmadan kullanıcıya sorulur; fareyle de odaktayken Enter'la da.
+    #[tokio::test]
+    async fn a_vague_or_starting_page_button_always_asks() {
+        const END: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#;
+        const NO: &str = r#"{"kesinlesir":false}"#;
+        let click = r#"{"a":[{"click":{"x":0.55,"y":0.43}}]}"#;
+        let enter = r#"{"a":[{"key":"enter"}]}"#;
+        for (name, asks) in [
+            ("Tamam", true),
+            ("OK", true),
+            ("Eklentiyi çalıştır", true),
+            ("İzin ver", true),
+            ("Sonraki haber", false),
+        ] {
+            for act in [click, enter] {
+                let (rt, _p, executor, rx) = dive_runtime(vec![act, NO, END, END, END]);
+                *executor.foreground.lock().unwrap() = Some("msedge".into());
+                let mut button = chat_box();
+                (button.role, button.caption) = (ElementRole::Button, name.into());
+                button.app = "msedge".into();
+                *executor.under.lock().unwrap() = Some(button.clone());
+                *executor.focus.lock().unwrap() = Some(button);
+                let (_, asked) =
+                    run_answering(rt, rx, "uyarının dediğini yap", ConsentDecision::Reject).await;
+                assert_eq!(!asked.is_empty(), asks, "{name} {act} {asked:?}");
+            }
         }
     }
 
