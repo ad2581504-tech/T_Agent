@@ -1,0 +1,57 @@
+
+8099
+CompletedProcess(args=['adb', 'install', '-r', '/tmp/ff.apk'], returncode=0, stdout='Performing Streamed Install\nSuccess\n', stderr='')
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== bos önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     01-01 21:02:05.613  4987  4987 I AidlLazyServiceRegistrar: Unregistered all clients and exiting
+01-01 21:02:15.261  5667  5689 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
+01-01 21:02:15.370  5690  5751 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
+01-01 21:02:15.395  5710  5753 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
+01-01 21:02:15.398  5719  5752 I chromium: [INFO:child_process_service.cc(69)] ChildProcessService: Exiting child process.
+
+== eski önde: com.google.android.apps.nexuslauncher | Fri, Jan 1 | Home | Phone | Messages | Firefox | Chrome | Camera | Search | Google app | Voice search | Google Lens
+    01-01 21:02:28.264  6269  6269 F libc    : Fatal signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0 in tid 6269 (.android.chrome), pid 6269 (.android.chrome)
+01-01 21:02:28.502  6376  6376 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0000000000000000
+01-01 21:02:28.503  6376  6376 F DEBUG   :       #00 pc 00000000033dd848  /data/app/~~eKyUQMJUna0sCzi5RkYQ3Q==/com.google.android.trichromelibrary_567263637-YD2Z7Kmgsf9uiOFL6A2_tw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x89b000) (BuildId: 0808498ff97b3353fd7cdb68725c85232b4ce202)
+01-01 21:02:28.503  6376  6376 F DEBUG   :       #01 pc 00000000033dd5e1  /data/app/~~eKyUQMJUna0sCzi5RkYQ3Q==/com.google.android.trichromelibrary_567263637-YD2Z7Kmgsf9uiOFL6A2_tw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x89b000) (BuildId: 0808498ff97b3353fd7cdb68725c85232b4ce202)
+01-01 21:02:28.503  6376  6376 F DEBUG   :       #02 pc 00000000032a383e  /data/app/~~eKyUQMJUna0sCzi5RkYQ3Q==/com.google.android.trichromelibrary_567263637-YD2Z7Kmgsf9uiOFL6A2_tw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x89b000) (BuildId: 0808498ff97b3353fd7cdb68725c85232b4ce202)
+01-01 21:02:28.503  6376  6376 F DEBUG   :       #03 pc 000000000344e8b0  /data/app/~~eKyUQMJUna0sCzi5RkYQ3Q==/com.google.android.trichromelibrary_567263637-YD2Z7Kmgsf9uiOFL6A2_tw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x89b000) (BuildId: 0808498ff97b3353fd7cdb68725c85232b4ce202)
+01-01 21:02:28.503  6376  6376 F DEBUG   :       #04 pc 000000000344e4ba  /data/app/~~eKyUQMJUna0sCzi5RkYQ3Q==/com.google.android.trichromelibrary_567263637-YD2Z7Kmgsf9uiOFL6A2_tw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x89b000) (BuildId: 0808498ff97b3353fd7cdb68725c85232b4ce202)
+ 01-01 21:02:26.819   545  1833 W WindowManager: Exception thrown during dispatchAppVisibility Window{5ffbde0 u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity EXITING}
+Segmentation fault 
+
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== vulkansiz önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     Segmentation fault 
+
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== angle-gl önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     Segmentation fault 
+
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== yumusak önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     Segmentation fault 
+
+   istek: / 127.0.0.1:8099
+== firefox-1 önde: org.mozilla.firefox | D | Deneme sayfası | Deneme sayfası | Devam et | Home screen | Site information | 127.0.0.1:8099 | Share | Tabs Open: 1. Tap to switch tabs. | The tab counter toolbar button. | 1 | Menu
+     Segmentation fault 
+
+   istek: / 127.0.0.1:8099
+== firefox-2 önde: org.mozilla.firefox | D | Deneme sayfası | Deneme sayfası | Devam et | Home screen | Site information | 127.0.0.1:8099 | Share | Tabs Open: 2. Tap to switch tabs. | The tab counter toolbar button. | 2 | Menu
+     Segmentation fault 
+
+   istek: http://detectportal.firefox.com/success.txt?ipv4 detectportal.firefox.com
+   istek: http://detectportal.firefox.com/success.txt?ipv6 detectportal.firefox.com
+   istek: http://www.isbank.com.tr/ www.isbank.com.tr
+== firefox-vekil önde: org.mozilla.firefox | D | Deneme sayfası | Deneme sayfası | Devam et | Home screen | Site information | isbank.com.tr | Share | Tabs Open: 3. Tap to switch tabs. | The tab counter toolbar button. | 3 | Menu
+     Segmentation fault 
+
+   istek: http://www.isbank.com.tr/ www.isbank.com.tr
+   istek: http://www.isbank.com.tr/favicon.ico www.isbank.com.tr
+== chrome-vekil önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     Segmentation fault 
+
