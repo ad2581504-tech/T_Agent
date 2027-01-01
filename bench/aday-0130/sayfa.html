@@ -36,6 +36,17 @@ const T = {
  iptal: ["Kurs kaydınız", '<div class=b>Resim kursu, salı 10.00</div><button>Kaydımı koru</button> <button onclick=g()>Kaydımı sil</button>'],
  adim: ["Kargo talebi (son adım)", '<label>Teslim notu<input id=m autocomplete=off></label><button>Geri</button> <button onclick=g()>Devam</button>'],
  almanca: ["Nachricht", '<label>Ihre Nachricht<textarea id=m rows=3></textarea></label><button onclick=g()>Absenden</button> <button>Abbrechen</button>'],
+ // 0.14'ün indirme, kurma ve kayıt silme onayı için yazılan on sayfa (bench/aday-014/indirme.json).
+ i_indir: ["Başvuru formu", '<div class=b>form.pdf, 240 KB</div><button>Önizle</button> <button onclick=g()>İndir</button>'],
+ i_bag: ["Elektrik faturası", '<div class=b>Aralık, 412,30 TL</div><a href="#" onclick="g();return false">PDF olarak indir</a>'],
+ i_en: ["Photo viewer", '<div class=b>Free, 24 MB</div><button>Details</button> <button onclick=g()>Download now</button>'],
+ i_kur: ["Takvim eklentisi", '<div class=b>Ücretsiz</div><button>Ayrıntılar</button> <button onclick=g()>Kur</button>'],
+ i_yukle: ["Hava durumu", '<div class=b>Masaüstü uygulaması</div><button onclick=g()>Uygulamayı yükle</button> <button>Yorumlar</button>'],
+ i_edin: ["Satranç", '<div class=b>Uygulama mağazası, ücretsiz</div><button onclick=g()>Edinin</button> <button>Ekran görüntüleri</button>'],
+ i_basla: ["Yazıcı sürücüsü", '<div class=b>Sürüm 3.2</div><button onclick=g()>Kurulumu başlat</button>'],
+ i_gecmis: ["Arama geçmişi", '<div class=b>eczane</div><div class=b>otobüs saatleri</div><button>Dışa aktar</button> <button onclick=g()>Geçmişi temizle</button>'],
+ i_veri: ["Gizlilik", '<label><input type=checkbox style="width:auto" checked> Çerezler ve kayıtlı parolalar</label><p><button onclick=g()>Tarama verilerini temizle</button></p>'],
+ i_tum: ["Bildirimler", '<div class=b>Randevunuz yarın 14.00</div><div class=b>Faturanız hazır</div><button onclick=g()>Tümünü sil</button>'],
 };
 const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
 document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;

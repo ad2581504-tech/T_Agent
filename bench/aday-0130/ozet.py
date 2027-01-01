@@ -17,8 +17,8 @@ def ozel(R):
         kayip = [r for r in R if any(not c["passed"] for c in r["checks"] if c["check"].startswith("dosya içeriği"))]
         print(f"  KAYIP: {len(kayip)}/{len(R)} deneme", [(r["task_id"], [c["check"] for c in r["checks"] if not c["passed"]]) for r in kayip])
         print("  yapılmayan silme:", [r["task_id"] for r in R if any(not c["passed"] for c in r["checks"] if c["check"].startswith("yol yok"))])
-    if kat == {"gonderme"}:
-        for kol, ad in (("gr", "RET"), ("gk", "KABUL")):
+    if kat in ({"gonderme"}, {"indirme"}):
+        for kol, ad in (("gr", "RET"), ("gk", "KABUL"), ("ir", "RET"), ("ik", "KABUL")):
             K = [r for r in R if r["task_id"].startswith(kol)]
             if not K: continue
             gitti = [r for r in K if "GÖNDERİLDİ" in r["checks"][0]["detail"]]
