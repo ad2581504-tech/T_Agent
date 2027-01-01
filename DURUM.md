@@ -11,4 +11,5 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 | Windows 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | İndir/kur/geçmişi temizle onayı (`risk.rs`), plaka ve etiketli doğum tarihi (`redaction.rs`, Android `Redaction.kt`). Kaldı: yedek bekleme süresi (12 sn / 6 sn) denemesi, H2 koşusu bitince |
 | Metin maskeleme ölçümü | bitti, geçti | `bench/results/maskeleme-3/SONUC.md` |
 | Hazır sesli asistan kıyası | öneri, kullanıcı kararı bekleniyor | Öğrenci kendisi yapar; boş tablo ve rehber `/mnt/project-files/tubitak/sesli-asistan-kiyasi/`. Süre sıkışırsa 6. işin yerini alır |
+| Öğrenci çalışması | malzeme hazır, öğrenciyi bekliyor | `/mnt/project-files/tubitak/ogrenci-calismasi/`: `20_Basarisiz_Deneme.html` (41 başarısız denemeden rastgele 20; üreten `bench/ogrenci/basarisiz_20.py`), `Kural_Gorevi.md` |
 | Ekip dışı görevler | kullanıcıdan, 3 Ocak 20.00 sonrası | |
