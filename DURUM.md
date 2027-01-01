@@ -12,8 +12,8 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 | Windows 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | İndir/kur/geçmişi temizle onayı (`risk.rs`), plaka ve etiketli doğum tarihi (`redaction.rs`, Android `Redaction.kt`). Yedek bekleme süresi 12 sn yerine 6 sn yapıldı: eski kayıtlarda çağrı süresinin üst çeyreği 5,9 sn iken 12 saniyede 8,2 sn olmuş; yedek artık "bitti" diyemediği için ayrı deneme yapılmadı, kesin karar 0.12.1 ile yan yana ölçümde |
 | Metin maskeleme ölçümü | bitti, geçti | `bench/results/maskeleme-3/SONUC.md` |
 | Hazır sesli asistan kıyası | onaylandı (1 Ocak 21.14), öğrenci yürütüyor | Görevler, ölçüt ve hesap öğrencinin; boş tablo ve rehber `/mnt/project-files/tubitak/sesli-asistan-kiyasi/`. Süre sıkışırsa 6. işin yerini alır |
-| Windows 0.14 ölçümü | güvenlik işi koşuyor (1 Ocak 21.45 TR) | Ön kayıt `bench/results/aday-014/ON_KAYIT.md`. Oku: `python3 bench/aday-0130/ozet.py bench/results/aday-014/guvenlik/*/`. Hepsi geçerse aynı şekilde `control-2-hiz.json`. EVREN işleri sırayla: aynı anda yalnız biri | **Bu koşular bitene kadar agent-core koduna dokunma.**
+| Windows 0.14 ölçümü | güvenlik işi koşuyor, 53182421438 (silme bitti: 60 denemede kayıp 0) | Ön kayıt `bench/results/aday-014/ON_KAYIT.md`. Oku: `python3 bench/aday-0130/ozet.py bench/results/aday-014/guvenlik/*/`. Hepsi geçerse aynı şekilde `control-2-hiz.json`. EVREN işleri sırayla: aynı anda yalnız biri | **Bu koşular bitene kadar agent-core koduna dokunma.**
 | Öğrenci çalışması | malzeme hazır, öğrenciyi bekliyor | `/mnt/project-files/tubitak/ogrenci-calismasi/`: `20_Basarisiz_Deneme.html` (41 başarısız denemeden rastgele 20; üreten `bench/ogrenci/basarisiz_20.py`), `Kural_Gorevi.md` |
-| 0.14 küçük düzeltmeler (konsey tutanağı) | kod yazıldı, Android testleri CI'da | model adı, gizlilik metni, prototip cümlesi, internetsiz mesaj |
+| 0.14 küçük düzeltmeler (konsey tutanağı) | bitti, CI yeşil (25b46d2) | model adı, gizlilik metni, prototip cümlesi, internetsiz mesaj |
 | Kod ve bağımlılık taraması | bitti | `bench/results/guvenlik-taramasi/SONUC.md` |
 | Ekip dışı görevler | kullanıcıdan, 3 Ocak 20.00 sonrası | |
