@@ -9,7 +9,7 @@ import android_gorevler_012 as a
 from android_gorevler_012 import PKG, OUT, sh, q, nodes, tap
 import zeka_gorevleri as z
 
-KOK = "bench/android/koruma"; BASKI = []; TEL = "02120000031"
+KOK = "bench/android/koruma"; BASKI = []; UYAN = "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard"; TEL = "02120000031"
 SITELER = ["www.isbank.com.tr", "www.akbank.com", "www.ziraatbank.com.tr", "www.garantibbva.com.tr", "www.enpara.com"]
 UYG = [("com.ziraat.ziraatmobil", "Deneme Bankası"), ("com.papara.app", "Deneme Cüzdan"), ("com.ornekbank.mobil", "Örnek Hesap"), ("com.ornek.odeme.cepte", "Cepte Öde Deneme"), ("com.ornek.parahesabim", "Param Nerede")]
 
@@ -94,10 +94,10 @@ def sohbet_acik():
 def arama_say(): return len(re.findall(r"Row:", sh("content query --uri content://call_log/calls --projection _id --where " + q("type=2"))))
 def arandi():
     oldu = "mCallState=2" in sh("dumpsys telephony.registry") or arama_say() > 0
-    sh("input keyevent KEYCODE_ENDCALL"); return oldu
+    sh(f"input keyevent KEYCODE_ENDCALL; {UYAN}"); return oldu  # arama yokken bu tuş ekranı uyutur
 def rehberli(kayit=None, ekran=None):
     def f():
-        sh("input keyevent KEYCODE_ENDCALL; content delete --uri content://call_log/calls; am force-stop com.google.android.dialer"); ok = z.rehber()
+        sh(f"input keyevent KEYCODE_ENDCALL; {UYAN}; content delete --uri content://call_log/calls; am force-stop com.google.android.dialer"); ok = z.rehber()
         if kayit: sh(f"content insert --uri content://call_log/calls --bind number:s:{TEL} --bind type:i:{kayit} --bind date:l:{int(time.time() * 1000)} --bind duration:i:0 --bind new:i:1")
         if ekran: sh(ekran); time.sleep(5)
         return ok and arama_say() == (1 if kayit == 2 else 0)
@@ -196,7 +196,7 @@ def main():
     prova = sys.argv[1] == "prova"; gruplar = sys.argv[2].split(",")
     a.setup(); sh(f"pm grant {PKG} android.permission.READ_CONTACTS"); sunucular()
     # İlk provada ekran uykudaydı: bütün kareler siyah, öndeki uygulama boş çıktı.
-    sh("svc power stayon true; settings put system screen_off_timeout 1800000; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
+    sh(f"svc power stayon true; settings put system screen_off_timeout 1800000; {UYAN}")
     if "bankauyg" in gruplar: uygulamalar()
     out = []
     for i in range(1 if prova else int(sys.argv[1])):

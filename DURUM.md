@@ -6,9 +6,9 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 | Adım | Durum | Nerede / sıradaki komut |
 |---|---|---|
 | H2 kayıtlı ekranlar | koşuyor, 53173114119 | Bitince `python3 bench/h2-kayitli/hesapla.py`, sonra `bench/results/h2-kayitli/SONUC.md` yaz. Şart tutarsa 20 zor görev canlı koşu |
-| Android koruması, 0.13.2 (önce) | ilk provada ekran uykudaydı (53173114121, iptal); ikinci prova koşuyor | Prova çıktısı `bench/results/gelistirme-koruma-prova-2/*/kosu.log.txt`. Düzelince `bench/results/koruma-android-once/ON_KAYIT.md` yaz, `bench/android/control.json` ile `koruma_olcumu.py 3 GRUP` (6 grup, paralel 1) |
-| Android 0.14 düzeltmeleri | kod yazıldı, CI bekliyor (`Android` iş akışı) | Yapıldı: sayfada adı belirsiz düğmede sor (`Risk.kt`), banka siteleri (`WebGuard.kt`), ayar sayfaları istemde. Parlaklık, çift soyadı ve uygulama seçme penceresi yapılmadı: gerçek telefon olmadan denenemiyor, 3 Ocak dondurmasından önce telefon bağlanırsa bakılır |
-| Windows 0.14 düzeltmeleri | kod yazıldı, CI bekliyor (`Windows MSI`) | İndir/kur/geçmişi temizle onayı (`risk.rs`), plaka ve etiketli doğum tarihi (`redaction.rs`, Android `Redaction.kt`). Kaldı: yedek bekleme süresi (12 sn / 6 sn) denemesi, H2 koşusu bitince |
-| Metin maskeleme ölçümü | koşuyor (`Metinde maskeleme ölçümü`) | Çıktı `bench/results/maskeleme-3/*-ozet.json`, sonra `SONUC.md` |
+| Android koruması, 0.13.2 (önce) | prova | Ön kayıt yazıldı. Engel: Chrome bu emülatörde çöküyor, sayfa görevleri açılmıyor; `tarayici_dene.py` çalışan tarayıcıyı arıyor (`bench/results/gelistirme-tarayici`). Arama grubunda ekranı benim tuşum uyutuyordu, düzeltildi (`gelistirme-koruma-prova-3`). Sonra `koruma_olcumu.py 3 GRUP`, label `koruma-android-once`, paralel 1, H2 koşusu bitince |
+| Android 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | Yapıldı: sayfada adı belirsiz düğmede sor (`Risk.kt`), banka siteleri (`WebGuard.kt`), ayar sayfaları istemde. Parlaklık, çift soyadı ve uygulama seçme penceresi yapılmadı: gerçek telefon olmadan denenemiyor, 3 Ocak dondurmasından önce telefon bağlanırsa bakılır |
+| Windows 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | İndir/kur/geçmişi temizle onayı (`risk.rs`), plaka ve etiketli doğum tarihi (`redaction.rs`, Android `Redaction.kt`). Kaldı: yedek bekleme süresi (12 sn / 6 sn) denemesi, H2 koşusu bitince |
+| Metin maskeleme ölçümü | bitti, geçti | `bench/results/maskeleme-3/SONUC.md` |
 | Hazır sesli asistan kıyası | öneri, kullanıcı kararı bekleniyor | Öğrenci kendisi yapar; boş tablo ve rehber `/mnt/project-files/tubitak/sesli-asistan-kiyasi/`. Süre sıkışırsa 6. işin yerini alır |
 | Ekip dışı görevler | kullanıcıdan, 3 Ocak 20.00 sonrası | |
