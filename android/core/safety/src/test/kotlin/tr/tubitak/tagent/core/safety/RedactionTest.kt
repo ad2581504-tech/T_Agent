@@ -5,6 +5,16 @@ import org.junit.Test
 
 /** `agent-core/src/redaction.rs` testlerinin Kotlin karşılıkları + Android'e özgü vakalar. */
 class RedactionTest {
+    @Test
+    fun `plates and labelled birth dates are hidden and come back`() {
+        for (t in listOf("Araç 34 ABC 123 geldi", "06 A 1234", "35BC4567", "Doğum Tarihi: 12.03.1950", "DOĞUM TARİHİ 1950-03-12", "doğum tarihim 12 Mart 1950")) {
+            val masked = Redaction.mask(t)
+            assertThat(masked).containsMatch("\\[MASKELİ:(PLAKA|DOGUM)-")
+            assertThat(Redaction.restore(masked)).isEqualTo(t)
+        }
+        for (t in listOf("16 GB 512 GB", "31 DEC 2026", "50 TL 250", "Tarih: 12.03.2026", "34 ABC 12345", "90 ABC 123")) assertThat(Redaction.mask(t)).isEqualTo(t)
+    }
+
 
     @Test
     fun `tckn checksum validates a known test number`() {

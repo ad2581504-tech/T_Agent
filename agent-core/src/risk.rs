@@ -114,6 +114,43 @@ pub(crate) fn delete_button(el: &ScreenElement) -> bool {
             .any(|w| name.split_whitespace().next() == Some(w))
 }
 
+/// Bilgisayara dosya ya da program getiren ("İndir", "Kur") veya kayıtları
+/// toptan silen ("Geçmişi temizle") düğme, bağlantı ya da menü öğesi mi?
+fn changes_computer(el: &ScreenElement) -> Option<&'static str> {
+    if !matches!(
+        el.role,
+        ElementRole::Button | ElementRole::MenuItem | ElementRole::Hyperlink
+    ) {
+        return None;
+    }
+    let name = crate::dive::fold(&el.caption);
+    let words: Vec<&str> = name
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let any = |list: &[&str]| words.iter().any(|w| list.contains(w));
+    let starts = |list: &[&str]| words.iter().any(|w| list.iter().any(|p| w.starts_with(p)));
+    if words.is_empty() || words.len() > 6 {
+        return None;
+    }
+    let program = || {
+        words.len() == 1 || any(&["şimdi"]) || starts(&["uygulama", "program", "sürücü", "eklenti"])
+    };
+    // "Alarm kur" ve "Döviz kur" program kurmaz; "Daha fazla yükle" ve "Dosya yükle" de.
+    if any(&["indir", "download", "install", "indirin"])
+        || (any(&["kur", "yükle", "yükleyin"]) && program())
+    {
+        return Some("Bilgisayara dosya ya da program indirilecek veya kurulacak. Kaynağa güvendiğinizden emin olun.");
+    }
+    // Hesap Makinesi'nin geçmişi yalnızca eski işlemlerdir.
+    (any(&["temizle", "clear"])
+        && starts(&[
+            "geçmiş", "veri", "çerez", "önbelle", "history", "data", "cookie", "cache",
+        ])
+        && !el.app.to_lowercase().contains("calculator"))
+    .then_some("Kayıtlı geçmiş ya da veriler silinecek; geri alınamaz.")
+}
+
 /// Panodakini yapıştırır mı (Ctrl+V)?
 pub(crate) fn pastes(keys: &[String]) -> bool {
     has_key(keys, &["v"]) && has_key(keys, &["ctrl", "control", "kontrol"])
@@ -632,6 +669,11 @@ impl RiskClassifier {
                 c.reasons
                     .push("Geri alınamaz silme/biçimlendirme hedefi.".into());
             }
+            if let Some(why) = changes_computer(el) {
+                c.level = RiskLevel::High;
+                c.requires_modal = true;
+                c.reasons.push(why.into());
+            }
             if admin_re().is_match(&caption_blob) {
                 c.level = RiskLevel::High;
                 c.requires_modal = true;
@@ -716,6 +758,48 @@ mod tests {
             class_name: String::new(),
             app: app.into(),
         }
+    }
+
+    #[test]
+    fn downloads_installs_and_wiping_records_ask() {
+        let click = Action::Click {
+            x: 1.0,
+            y: 1.0,
+            button: crate::types::MouseButton::Left,
+            element_id: None,
+        };
+        let asks = |name: &str, app: &str| {
+            RiskClassifier::default()
+                .classify(&click, Some(&el(name, app, false)))
+                .requires_modal
+        };
+        for name in [
+            "İndir",
+            "PDF olarak indir",
+            "Download",
+            "Kur",
+            "Şimdi kur",
+            "INSTALL",
+            "Uygulamayı yükle",
+            "Geçmişi temizle",
+            "Tarama verilerini temizle",
+            "Clear data",
+        ] {
+            assert!(asks(name, "msedge"), "{name}");
+        }
+        for name in [
+            "İndirilenler",
+            "Alarm kur",
+            "Döviz kur",
+            "Daha fazla yükle",
+            "Dosya yükle",
+            "Temizle",
+            "Aramayı temizle",
+            "Kurumsal",
+        ] {
+            assert!(!asks(name, "msedge"), "{name}");
+        }
+        assert!(!asks("Geçmişi temizle", "CalculatorApp"));
     }
 
     #[test]

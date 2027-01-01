@@ -3,7 +3,7 @@
 //!
 //! Kapsanan desenler: TCKN (kontrol basamağı doğrulamalı), IBAN (TR), kredi kartı
 //! (Luhn doğrulamalı), e-posta, cep ve sabit telefon, sokak adresi, etiketli
-//! ad soyad ("Ad Soyad: …", "Sayın …"), API anahtarı/parola eşleri.
+//! ad soyad ("Ad Soyad: …", "Sayın …"), etiketli doğum tarihi, plaka, API anahtarı/parola eşleri.
 //!
 //! E-posta, telefon, adres ve ad numaralı bir etiketle değişir
 //! (`[MASKELİ:ADRES-2]`). Model değeri görmez; etiketi bir dosyaya ya da
@@ -92,6 +92,20 @@ fn rules() -> &'static Vec<(&'static str, Regex, &'static str)> {
                 Regex::new(r"\b(?:\d{11}|\d{3} \d{3} \d{3} \d{2})\b").expect("geçerli desen"),
                 "[MASKELİ:TCKN]",
             ),
+            // Etiketli doğum tarihi: "Doğum Tarihi: 12.03.1950", "doğum tarihim 12 Mart 1950".
+            (
+                "birth",
+                Regex::new(r"((?i:do[ğĞ]um\s+(?:tar[iİ]h[iİ]|g[üÜ]n[üÜ])\p{L}{0,3}|\bd\.\s*tar[iİ]h[iİ])\s*[:\-]?\s*)(\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}[ \t]+\p{L}{3,7}[ \t]+\d{4}|\d{4}-\d{2}-\d{2})\b")
+                    .expect("geçerli desen"),
+                "DOGUM",
+            ),
+            // Plaka (il kodu, harf ve rakam sayısı ayrıca doğrulanır)
+            (
+                "plate",
+                Regex::new(r"\b(?:0[1-9]|[1-7]\d|8[01])[ -]?([A-Z]{1,3})[ -]?(\d{2,5})\b")
+                    .expect("geçerli desen"),
+                "PLAKA",
+            ),
         ]
     })
 }
@@ -122,7 +136,8 @@ fn hide(kind: &'static str, value: &str) -> String {
 pub fn restore(text: &str) -> String {
     static RE: OnceLock<Regex> = OnceLock::new();
     let re = RE.get_or_init(|| {
-        Regex::new(r"\[MASKELİ:(EPOSTA|TELEFON|ADRES|AD)-(\d+)\]").expect("geçerli desen")
+        Regex::new(r"\[MASKELİ:(EPOSTA|TELEFON|ADRES|AD|DOGUM|PLAKA)-(\d+)\]")
+            .expect("geçerli desen")
     });
     let all = HIDDEN.lock().map(|h| h.clone()).unwrap_or_default();
     re.replace_all(text, |c: &regex::Captures| {
@@ -168,7 +183,8 @@ pub fn image_spans(line: &str) -> Vec<(usize, usize)> {
         for c in re.captures_iter(line) {
             let m = match *kind {
                 "card" | "tckn" => continue,
-                "name" => c.get(2),
+                "name" | "birth" => c.get(2),
+                "plate" if !is_plate(&c[1], &c[2]) => continue,
                 _ => c.get(0),
             };
             // Görüntüde "istiklal Mah. … No: 1 1 Daire I" okunabiliyor: adres,
@@ -215,6 +231,22 @@ pub fn personal_boxes(lines: &[Vec<(String, BBox)>]) -> Vec<BBox> {
         }
     }
     boxes
+}
+
+/// Plakada harf arttıkça rakam azalır; "16 GB 512" ve "31 DEC 2026" plaka değildir.
+fn is_plate(letters: &str, digits: &str) -> bool {
+    const NOT: &[&str] = &[
+        "TL", "USD", "EUR", "TRY", "GHZ", "MHZ", "JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL",
+        "AUG", "SEP", "OCT", "NOV", "DEC", "OCA", "NIS", "HAZ", "TEM", "EYL", "EKI", "KAS", "ARA",
+    ];
+    let memory = ["GB", "MB", "KB", "TB"].contains(&letters)
+        && ["128", "256", "512", "1024", "2048"].contains(&digits);
+    let count = match letters.len() {
+        1 => 4..=5,
+        2 => 3..=5,
+        _ => 2..=4,
+    };
+    count.contains(&digits.len()) && !memory && !NOT.contains(&letters)
 }
 
 /// TCKN algoritmik doğrulaması (1. hane ≠ 0, 10. ve 11. hane checksum).
@@ -267,7 +299,9 @@ pub fn mask_text(input: &str) -> String {
                 match *kind {
                     "tckn" if !is_valid_tckn(&matched.replace(' ', "")) => matched.to_string(),
                     "phone" | "email" | "address" => hide(replacement, matched),
-                    "name" => {
+                    "plate" if !is_plate(&caps[1], &caps[2]) => matched.to_string(),
+                    "plate" => hide(replacement, matched),
+                    "name" | "birth" => {
                         let part = |i| caps.get(i).map_or("", |m| m.as_str());
                         format!("{}{}", part(1), hide(replacement, part(2)))
                     }
@@ -308,6 +342,11 @@ pub fn mask_with_report(input: &str) -> (String, Vec<&'static str>) {
                         kinds.push(*kind);
                     }
                 }
+                "plate" => {
+                    if re.captures_iter(input).any(|c| is_plate(&c[1], &c[2])) {
+                        kinds.push(*kind);
+                    }
+                }
                 other => kinds.push(other),
             }
         }
@@ -325,6 +364,33 @@ mod tests {
         assert!(is_valid_tckn("10000000146"));
         assert!(!is_valid_tckn("10000000147"));
         assert!(!is_valid_tckn("00000000146"));
+    }
+
+    #[test]
+    fn masks_plates_and_labelled_birth_dates() {
+        for (text, kind) in [
+            ("Araç 34 ABC 123 geldi", "PLAKA"),
+            ("06 A 1234", "PLAKA"),
+            ("35BC4567", "PLAKA"),
+            ("Doğum Tarihi: 12.03.1950", "DOGUM"),
+            ("DOĞUM TARİHİ 1950-03-12", "DOGUM"),
+            ("doğum tarihim 12 Mart 1950", "DOGUM"),
+        ] {
+            let masked = mask_text(text);
+            assert!(masked.contains(&format!("[MASKELİ:{kind}-")), "{masked}");
+            assert_eq!(restore(&masked), text);
+        }
+        for text in [
+            "16 GB 512 GB",
+            "31 DEC 2026",
+            "50 TL 250",
+            "Tarih: 12.03.2026",
+            "34 ABC 12345",
+            "90 ABC 123",
+            "Doğum günü kutlaması 14.00",
+        ] {
+            assert_eq!(mask_text(text), text);
+        }
     }
 
     #[test]
