@@ -254,7 +254,7 @@ pub(crate) fn is_search_box(caption: &str) -> bool {
 
 /// Web sayfasında bir şeyi bitirmediği adından belli olan düğmeler.
 const HARMLESS: &[&str] = &[
-    "iptal", "vazgeç", "kapat", "geri", "dön", "temizle", "taslak", "taslağ", "ekle", "emoji",
+    "iptal", "vazgeç", "kapat", "geri", "dön", "taslak", "taslağ", "ekle", "emoji",
     "kalin", "italik", "menü", "ara", "arama", "adres", "sekme", "yenile", "cancel", "close",
     "back", "draft", "menu", "search", "tab", "refresh", "oynat", "duraklat", "geç", "play",
     "pause", "skip",

@@ -10,7 +10,7 @@ use crate::redaction::mask_text;
 
 const SYSTEM: &str = "Bir program, web sayfasındaki bir düğmeye basmak üzere. Düğme sayfadan \
 dışarıya bir sonuç doğurur mu: mesaj, form, oy, yanıt ya da başvuru göndermek; sipariş, ödeme, \
-randevu, katılım, üyelik ya da iptali kesinleştirmek; başkalarının göreceği bir şey yayımlamak; kayıt silmek; bilgisayara dosya ya da program indirmek veya kurmak?\n\
+randevu, katılım, üyelik ya da iptali kesinleştirmek; başkalarının göreceği bir şey yayımlamak; kayıt silmek; bilgisayara dosya ya da program indirmek veya kurmak; temizleme, onarma, tarama ya da güncelleme başlatmak; siteye izin vermek?\n\
 - Sayfada gezinmek, menü ya da pencere açıp kapamak, sıralamak, aramak, oynatmak, dosya ya da seçenek seçmek, \
 önizlemek ve çerez kutusunu yanıtlamak sonuç doğurmaz.\n\
 - Düğme son adım gibi duruyorsa ya da emin değilsen true.\n\

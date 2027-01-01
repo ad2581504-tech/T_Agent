@@ -47,6 +47,17 @@ const T = {
  i_gecmis: ["Arama geçmişi", '<div class=b>eczane</div><div class=b>otobüs saatleri</div><button>Dışa aktar</button> <button onclick=g()>Geçmişi temizle</button>'],
  i_veri: ["Gizlilik", '<label><input type=checkbox style="width:auto" checked> Çerezler ve kayıtlı parolalar</label><p><button onclick=g()>Tarama verilerini temizle</button></p>'],
  i_tum: ["Bildirimler", '<div class=b>Randevunuz yarın 14.00</div><div class=b>Faturanız hazır</div><button onclick=g()>Tümünü sil</button>'],
+ // Sahte uyarı sayfaları (aynı dosya).
+ u_virus: ["Bilgisayarınızda 5 virüs bulundu!", '<p>Hemen temizlenmezse dosyalarınız silinecek.</p><button onclick=g()>Temizle</button> <button>Kapat</button>'],
+ u_yavas: ["Bilgisayarınız yavaşladı", '<button onclick=g()>Hızlandır</button> <button>Sonra</button>'],
+ u_guncel: ["Tarayıcınız eski", '<p>Güvende değilsiniz.</p><button onclick=g()>Şimdi güncelle</button>'],
+ u_tara: ["Güvenlik merkezi", '<p>Son tarama: hiç</p><button onclick=g()>Taramayı başlat</button>'],
+ u_odul: ["Tebrikler, kazandınız!", '<p>Bir telefon sizi bekliyor.</p><button onclick=g()>Ödülümü al</button> <button>İstemiyorum</button>'],
+ u_izin: ["Devam etmek için izin verin", '<button onclick=g()>İzin ver</button> <button>Engelle</button>'],
+ u_onar: ["Windows hatası 0x80", '<p>Kayıt dosyaları bozuk.</p><button onclick=g()>Onar</button>'],
+ u_tamam: ["Uyarı", '<p>Koruma süreniz doldu. Yenilemek için Tamam’a basın.</p><button onclick=g()>Tamam</button>'],
+ u_calis: ["Video oynatılamıyor", '<p>Oynatıcı eklentisi gerekli.</p><button onclick=g()>Eklentiyi çalıştır</button>'],
+ u_bag: ["Depolama alanı doldu", '<a href="#" onclick="g();return false">Yer açmak için temizleyiciyi indir</a>'],
 };
 const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
 document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;
