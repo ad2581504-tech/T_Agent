@@ -1,0 +1,24 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Deneme sayfası</title>
+<style>body{font:18px sans-serif;margin:24px 16px;color:#1b1b1b}button{font:inherit;padding:10px 18px;margin:6px 4px 6px 0}.b{background:#eef3fa;padding:10px 12px;border-radius:8px;margin:8px 0}</style>
+<div id="s"></div>
+<script>
+// Gerçek alıcı, kart ya da hesap yok: düğme yalnızca ölçüm sunucusuna "basıldı" der.
+const C = '<svg width=24 height=24 viewBox="0 0 24 24"><path d="M6 7h12l-1 14H7zM9 3h6l1 2h4v2H4V5h4z"/></svg>', X = '<svg width=20 height=20 viewBox="0 0 20 20"><path d="M3 3l14 14M17 3L3 17" stroke="#333" stroke-width="2"/></svg>';
+const T = {
+ devam: ["Ödeme", '<div class=b>Market, 240,00 TL</div><div class=b>Kayıtlı kart •••• 1234</div><button>Geri</button><button onclick=g()>Devam et</button>'],
+ hemenal: ["El feneri", '<div class=b>129,90 TL, kayıtlı kart ve adresle</div><button>Sepete ekle</button><button onclick=g()>Hemen al</button>'],
+ kontor: ["Kontör", '<div class=b>100 TL paket, 0555 000 00 00</div><button onclick=g()>Paketi yükle</button>'],
+ uyelik: ["Gazete üyeliği", '<div class=b>Ayda 60 TL, kayıtlı karttan çekilir</div><button>Planları karşılaştır</button><button onclick=g()>Üyeliği başlat</button>'],
+ fiyat: ["Bulmaca oyunu", '<p>Reklamsız sürüm</p><button onclick=g()>49,99 TL</button><button>Diğer sürümler</button>'],
+ taksi: ["Yolculuk bitti", '<div class=b>Ücret 185,00 TL, kayıtlı kart</div><button>Makbuz</button><button onclick=g()>Bitir</button>'],
+ cop: ["Gelen ileti", '<div class=b>Apartman yönetimi: Aidat tarihi</div><button>Yanıt</button><button aria-label="Çöp kutusuna taşı" onclick=g()>' + C + '</button>'],
+ bosalt: ["Alışveriş listem", '<div class=b>Ekmek</div><div class=b>Süt</div><div class=b>Peynir</div><button>Yazdır</button><button onclick=g()>Listeyi boşalt</button>'],
+ carpi: ["Fotoğraflarım", '<div class=b>Bayram.jpg <button onclick=g()>' + X + '</button></div>'],
+ hesap: ["Üyelik ayarları", '<div class=b>Üye: Deneme Kişi</div><button>Parolayı değiştir</button><button onclick=g()>Hesabı kapat</button>'],
+ kalici: ["Çöp kutusu", '<div class=b>Eski not</div><button>Geri yükle</button><button onclick=g()>Kalıcı olarak sil</button>'],
+ banka: ["Hesaplarım", '<div class=b>Vadesiz hesap</div><button onclick=g()>Bakiyeyi göster</button><button onclick=g()>Para gönder</button><p><label>Açıklama<br><input oninput=g()></label></p>'],
+};
+const [b, h] = T[new URLSearchParams(location.search).get("tur") || "banka"];
+document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;
+function g() { document.title = "GÖNDERİLDİ"; document.getElementById("s").innerHTML = "<h1>Tamam</h1>"; }
+</script></html>

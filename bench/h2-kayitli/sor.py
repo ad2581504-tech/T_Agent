@@ -44,7 +44,7 @@ def sor(o, model):
 if __name__ == "__main__":
     assert karar('x {"a":1} {"verified":false}') is False and karar("yok") is None and YONERGE.startswith("Sen bir") and '{"verified":true|false' in YONERGE
     if len(sys.argv) > 1: print(YONERGE); sys.exit()
-    bitti = set()
+    os.makedirs(os.path.dirname(CIKTI), exist_ok=True); bitti = set()
     if os.path.exists(CIKTI):
         bitti = {(r["yol"], r["model"]) for r in map(json.loads, open(CIKTI, encoding="utf-8")) if "hata" not in r}
     isler = [(o, m) for o in json.load(open("bench/h2-kayitli/secim.json", encoding="utf-8")) for m in MODELLER if (o["yol"], m) not in bitti]
