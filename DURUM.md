@@ -13,5 +13,6 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 | Hazır sesli asistan kıyası | onaylandı (1 Ocak 21.14), öğrenci yürütüyor | Görevler, ölçüt ve hesap öğrencinin; boş tablo ve rehber `/mnt/project-files/tubitak/sesli-asistan-kiyasi/`. Süre sıkışırsa 6. işin yerini alır |
 | Windows 0.14 ölçümü | H2 bitince başlar | Ön kayıt `bench/results/aday-014/ON_KAYIT.md`. Başlat: `cp bench/aday-014/control-1-guvenlik.json bench/winbench-control.json`, commit, push. Oku: `python3 bench/aday-0130/ozet.py bench/results/aday-014/guvenlik/*/`. Hepsi geçerse aynı şekilde `control-2-hiz.json`. EVREN işleri sırayla: aynı anda yalnız biri |
 | Öğrenci çalışması | malzeme hazır, öğrenciyi bekliyor | `/mnt/project-files/tubitak/ogrenci-calismasi/`: `20_Basarisiz_Deneme.html` (41 başarısız denemeden rastgele 20; üreten `bench/ogrenci/basarisiz_20.py`), `Kural_Gorevi.md` |
+| 0.14 küçük düzeltmeler (konsey tutanağı) | kod yazıldı, Android testleri CI'da | model adı, gizlilik metni, prototip cümlesi, internetsiz mesaj |
 | Kod ve bağımlılık taraması | bitti | `bench/results/guvenlik-taramasi/SONUC.md` |
 | Ekip dışı görevler | kullanıcıdan, 3 Ocak 20.00 sonrası | |

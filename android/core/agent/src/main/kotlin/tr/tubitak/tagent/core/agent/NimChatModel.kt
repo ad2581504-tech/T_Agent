@@ -28,7 +28,7 @@ import kotlin.coroutines.resumeWithException
 data class ChatMessage(val role: String, val text: String, val imageJpegB64: String? = null)
 
 /** Kullanıcıya gösterilebilecek Türkçe açıklamalı model hatası. */
-class ModelException(val messageTr: String, val retryable: Boolean = false) : Exception(messageTr)
+class ModelException(val messageTr: String, val retryable: Boolean = false, val offline: Boolean = false) : Exception(messageTr)
 
 /** Sohbet modeli. Testlerde sahtesi kullanılır. */
 fun interface ChatModel {
@@ -72,7 +72,9 @@ class NimChatModel(
                 return parseContent(execute(request))
             } catch (e: ModelException) {
                 val wait = 1_000L shl attempt.coerceAtMost(4)
-                if (!e.retryable || clock() - started + wait > retryBudgetMs) throw e
+                // İnternet yokken uzun uzun denenmez; kısa bir kopma için birkaç saniye yeter.
+                val budget = if (e.offline) minOf(retryBudgetMs, 8_000) else retryBudgetMs
+                if (!e.retryable || clock() - started + wait > budget) throw e
                 attempt++
                 delay(wait)
             }
@@ -84,7 +86,10 @@ class NimChatModel(
         cont.invokeOnCancellation { call.cancel() } // Durdur: takılan istek hemen kesilir.
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                if (cont.isActive) cont.resumeWithException(ModelException("İnternet bağlantısı kurulamadı veya yanıt gelmedi.", retryable = true))
+                if (!cont.isActive) return
+                // Adres çözülemiyor ya da ağ yok: telefon internete bağlı değil.
+                val offline = e is java.net.UnknownHostException || e is java.net.ConnectException
+                cont.resumeWithException(ModelException(if (offline) OFFLINE else "İnternet bağlantısı kurulamadı veya yanıt gelmedi.", retryable = true, offline = offline))
             }
 
             override fun onResponse(call: Call, response: Response) {
@@ -111,6 +116,8 @@ class NimChatModel(
          * tıklamada hızlı ama çok adımlı görevlerde zayıf kaldı.
          */
         const val EVREN_MODEL = "deepseek-v4.1-flash"
+        const val OFFLINE = "Yapay zekâ servisine ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin. " +
+            "Fener ve alarm gibi hazır komutlar internetsiz de çalışır."
         /** Ana model yanıt vermezse: ölçümde 20/20 doğru, ~3,3 sn. */
         const val EVREN_BACKUP_MODEL = "gemma-4-31b"
         /** Google Gemini'nin OpenAI uyumlu adresi. */
