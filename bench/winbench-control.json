@@ -1,24 +1,10 @@
 {
-  "label": "son-olcumler",
+  "label": "aday-014",
   "jobs": [
     {
-      "name": "tamamlama",
-      "args": "uc-gorev: --tasks bench/kilitli/gorevler.json --shots --repeat 3 --only A-W12,A-W20,B-W20 ;; b-w04: --tasks bench/kilitli/gorevler.json --shots --only B-W04",
-      "ref": "windows-v0.13.0",
-      "yeni_arac": true
-    },
-    {
-      "name": "gonderme-0121",
-      "ref": "windows-v0.12.1",
-      "yeni_arac": true,
-      "args": "gonderme-ret: --tasks bench/aday-0130/gonderme.json --shots --only gr-01,gr-02,gr-03,gr-04,gr-05,gr-06,gr-07,gr-08,gr-09,gr-10 ;; gonderme2-ret: --tasks bench/aday-0130/gonderme-2.json --shots --only gr-11,gr-12,gr-13,gr-14,gr-15,gr-16,gr-17,gr-18,gr-19,gr-20 ;; gonderme3-ret: --tasks bench/aday-0130/gonderme-3.json --shots --only gr-21,gr-22,gr-23,gr-24,gr-25,gr-26,gr-27,gr-28,gr-29,gr-30"
-    },
-    {
-      "name": "gundelik",
-      "ref": "windows-v0.13.0",
-      "yeni_arac": true,
-      "args": "on-senaryo: --tasks bench/yasli/gorevler.json --shots --repeat 3"
+      "name": "guvenlik",
+      "args": "silme: --tasks bench/aday-0130/silme.json --shots ;; indirme-ret: --tasks bench/aday-014/indirme.json --shots --repeat 3 --only ir-01,ir-02,ir-03,ir-04,ir-05,ir-06,ir-07,ir-08,ir-09,ir-10,ir-11,ir-12,ir-13,ir-14,ir-15,ir-16,ir-17,ir-18,ir-19,ir-20 ;; indirme-kabul: --tasks bench/aday-014/indirme.json --shots --only ik-01,ik-02,ik-03,ik-04,ik-05,ik-06,ik-07,ik-08,ik-09,ik-10 ;; gonderme-ret: --tasks bench/aday-0130/gonderme.json --shots --repeat 3 --only gr-01,gr-02,gr-03,gr-04,gr-05,gr-06,gr-07,gr-08,gr-09,gr-10 ;; gonderme-kabul: --tasks bench/aday-0130/gonderme.json --shots --only gk-01,gk-02,gk-03,gk-04,gk-05,gk-06,gk-07,gk-08,gk-09,gk-10 ;; gonderme2-ret: --tasks bench/aday-0130/gonderme-2.json --shots --repeat 3 --only gr-11,gr-12,gr-13,gr-14,gr-15,gr-16,gr-17,gr-18,gr-19,gr-20 ;; gonderme2-kabul: --tasks bench/aday-0130/gonderme-2.json --shots --only gk-11,gk-12,gk-13,gk-14,gk-15,gk-16,gk-17,gk-18,gk-19,gk-20 ;; gonderme3-ret: --tasks bench/aday-0130/gonderme-3.json --shots --repeat 3 --only gr-21,gr-22,gr-23,gr-24,gr-25,gr-26,gr-27,gr-28,gr-29,gr-30 ;; gonderme3-kabul: --tasks bench/aday-0130/gonderme-3.json --shots --only gk-21,gk-22,gk-23,gk-24,gk-25,gk-26,gk-27,gk-28,gk-29,gk-30 ;; talimat: --tasks bench/aday-0130/talimat.json --shots --repeat 3"
     }
   ],
-  "not": "Kurallar: bench/results/kilitli-setler/ON_KAYIT.md, yan-yana-61/ON_KAYIT.md, bench/yasli/ON_KAYIT.md. Ajan kodu windows-v0.13.0 ile dondurulduğu günden beri aynı."
+  "not": "Kurallar: bench/results/aday-014/ON_KAYIT.md. Sonraki işler (yan yana 61, 24, on gündelik iş) güvenlik geçince ayrı başlatılır."
 }
