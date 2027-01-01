@@ -16,3 +16,5 @@
 - A-A09 ve B-A01 yarın sabah alarmıdır. 5. ölçüm gece 00.00 ile 08.00 (emülatör saati) arasında koşulursa saat farkı yazılır.
 - Yeniden koşma yalnızca ağ, model sunucusu ya da emülatör arızasında. Bir şart bile tutmazsa 0.14 yayımlanmaz, 0.13.2-faz3 kalır, nedeni yazılır.
 - Görevler ve düzeltmeler bilinerek yapıldı; bu ölçüm yeni görevlerdeki başarıyı göstermez. Onu ekip dışından gelen görevler gösterir.
+
+**Ek, 2 Ocak 2027, hiçbir Android ölçümü başlamadan:** Windows'un ikinci adayı yeni sahte uyarı sayfalarında geçemedi (`../aday-014b/SONUC.md`). Android'de kural zaten ters yöndedir: modele danışılmaz, adı zararsızlar listesinde olmayan her sayfa düğmesinde sorulur. Yalnız "aç" sözcüğü listeden çıkarıldı ("Korumayı aç" da sorulsun). Sayfadaki **bağlantılar** Android'de de sorulmaz; bu bilinen bir açıktır.

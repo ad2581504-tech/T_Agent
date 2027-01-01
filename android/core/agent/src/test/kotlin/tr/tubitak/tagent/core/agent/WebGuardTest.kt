@@ -13,7 +13,7 @@ class WebGuardTest {
 
     @Test
     fun `page buttons whose name does not tell what they do are asked`() {
-        for (n in listOf("Devam et", "Hemen al", "Bitir", "49,99 TL", "Hesabı kapat", "")) assertThat(risk(button(n))).isEqualTo(RiskLevel.High)
+        for (n in listOf("Devam et", "Hemen al", "Bitir", "49,99 TL", "Hesabı kapat", "", "Korumayı aç", "Bağlan", "Tamam", "Ben robot değilim")) assertThat(risk(button(n))).isEqualTo(RiskLevel.High)
         for (n in listOf("Geri", "Menüyü aç", "Sonraki", "Daha fazla")) assertThat(risk(button(n))).isEqualTo(RiskLevel.Low)
         assertThat(risk(null)).isEqualTo(RiskLevel.High)
         // Bağlantı, tarayıcının kendi düğmesi, yazı alanı ve başka uygulamalar eskisi gibi kalır.

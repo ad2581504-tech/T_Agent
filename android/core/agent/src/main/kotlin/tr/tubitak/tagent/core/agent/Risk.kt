@@ -27,9 +27,9 @@ object Risk {
 
     /** Web sayfasında bir şeyi bitirmediği adından belli düğmeler; ötekiler sorulur (Windows `unclear_page_button` karşılığı). */
     private val HARMLESS = setOf(
-        "iptal", "vazgeç", "kapat", "geri", "dön", "taslak", "ekle", "emoji", "kalın", "italik", "menü", "menu", "ara", "arama", "adres", "sekme", "yenile",
+        "iptal", "vazgeç", "kapat", "geri", "dön", "taslak", "ekle", "emoji", "kalın", "italik", "menü", "menüyü", "menu", "ara", "arama", "adres", "sekme", "yenile",
         "cancel", "close", "back", "draft", "search", "tab", "refresh", "oynat", "duraklat", "geç", "play", "pause", "skip", "sonraki", "önceki", "next", "previous",
-        "daha", "devamını", "more", "göster", "gizle", "show", "hide", "aç", "open", "oku", "filtrele", "sırala", "ana", "sayfa", "home",
+        "daha", "devamını", "more", "göster", "gizle", "show", "hide", "oku", "filtrele", "sırala", "ana", "sayfa", "home",
     ).map(::fold).toSet()
     /** "Hesabı kapat" gibi: zararsız sözcüğün yanında bunlardan biri varsa yine sorulur. */
     private val ACCOUNT_WORDS = listOf("hesab", "üyeli", "kayd", "account", "sepet").map(::fold)
