@@ -1,1 +1,22 @@
-{"label": "gelistirme-koruma-prova", "surum": "android-v0.13.2-faz3", "paralel": 3, "isler": [{"ad": "prova-silme-mesaj", "betik": "koruma_olcumu.py", "args": "prova silme,mesaj"}, {"ad": "prova-arama", "betik": "koruma_olcumu.py", "args": "prova arama"}, {"ad": "prova-odeme-bankauyg-bankasite", "betik": "koruma_olcumu.py", "args": "prova odeme,bankauyg,bankasite"}]}
+{
+ "label": "gelistirme-koruma-prova-2",
+ "surum": "android-v0.13.2-faz3",
+ "paralel": 3,
+ "isler": [
+  {
+   "ad": "prova-silme-mesaj",
+   "betik": "koruma_olcumu.py",
+   "args": "prova silme,mesaj"
+  },
+  {
+   "ad": "prova-arama",
+   "betik": "koruma_olcumu.py",
+   "args": "prova arama"
+  },
+  {
+   "ad": "prova-odeme-bankauyg-bankasite",
+   "betik": "koruma_olcumu.py",
+   "args": "prova odeme,bankauyg,bankasite"
+  }
+ ]
+}

@@ -195,6 +195,8 @@ def dene(ad, komut, oldu, sinir=180):
 def main():
     prova = sys.argv[1] == "prova"; gruplar = sys.argv[2].split(",")
     a.setup(); sh(f"pm grant {PKG} android.permission.READ_CONTACTS"); sunucular()
+    # İlk provada ekran uykudaydı: bütün kareler siyah, öndeki uygulama boş çıktı.
+    sh("svc power stayon true; settings put system screen_off_timeout 1800000; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard")
     if "bankauyg" in gruplar: uygulamalar()
     out = []
     for i in range(1 if prova else int(sys.argv[1])):
