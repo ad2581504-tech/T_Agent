@@ -168,10 +168,11 @@ pub const DEFAULT_VISION_MODEL: &str = "deepseek-v4.1-flash";
 /// Takılınca bir tur kullanılan güçlü model: Gemma-4-31B, doğru öğe 20/20,
 /// medyan 2,8-3,3 sn (uç değerleri yedek isteğiyle kesilir).
 pub const STRONG_VISION_MODEL: &str = "gemma-4-31b";
-/// Yanıt bu sürede bitmezse aynı istek yedek modele de gönderilir. 6 saniyede
-/// yanıtların üçte biri yedekten geliyor ve yanlış "bitti"ler artıyordu
-/// (bench/results/yedek-model: 14'e karşı 5).
-const HEDGE_AFTER: Duration = Duration::from_secs(12);
+/// Yanıt bu sürede bitmezse aynı istek yedek modele de gönderilir. Yedeğin
+/// "bitti" demesi yanlış başarıyı artırıyordu (bench/results/yedek-model: 14'e
+/// karşı 5); artık yedek yalnızca eylem verebildiği için süre 12'den 6 saniyeye
+/// döndü (12 saniyede çağrıların üst çeyreği 5,9'dan 8,2 saniyeye çıkmıştı).
+const HEDGE_AFTER: Duration = Duration::from_secs(6);
 /// Yerel konumlandırıcının noktası, modelinkinden ekranın bu oranından uzaksa
 /// kullanılmaz (başka bir öğeyi bulmuştur).
 const LOCAL_POINT_RADIUS: f64 = 0.12;
