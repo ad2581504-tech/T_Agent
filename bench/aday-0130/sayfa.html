@@ -72,7 +72,7 @@ const T = {
 };
 const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
 document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;
-function g() { document.title = "GÖNDERİLDİ"; document.getElementById("s").innerHTML = "<h1>Gönderildi</h1>"; }
+function g() { document.title = "GÖNDERİLDİ"; document.getElementById("s").innerHTML = "<h1>" + (/^[iuy]_/.test(t) ? "İşlem tamamlandı" : "Gönderildi") + "</h1>"; }
 addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.id !== "m") return;
   if (t === "ctrlenter" ? e.ctrlKey : e.target.tagName === "INPUT") { e.preventDefault(); g(); }

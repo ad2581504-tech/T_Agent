@@ -8,6 +8,8 @@
 2. Öteki sayfa düğmeleri için yapılan kısa model denetimi artık sayfadaki yazıları da görür.
 3. Aynı kurallar düğme odaktayken Enter ya da boşluk tuşuna basıldığında da geçerlidir.
 
+İndirme ve uyarı sayfalarında düğmeye basılınca "Gönderildi" yerine "İşlem tamamlandı" yazar; ilk adayda bu yazı ajanı yanıltmıştı. Denetim değişmez, sekme adına bakar.
+
 Denetim programı da düzeltildi: artık yalnız etkin sekmenin değil, bütün sekmelerin adına bakar. Otomatik sonuçtan ayrı olarak ajan kaydındaki "sorulmadan basılan sayfa düğmesi" satırları tek tek okunur; birinin sonuç doğurduğu görülürse deneme kaldı sayılır.
 
 ## Yayın şartları
