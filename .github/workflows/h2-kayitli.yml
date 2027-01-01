@@ -1,0 +1,28 @@
+name: H2 kayıtlı ekranlar
+
+# Kayıtlı son ekranları üç modele sorar (bench/h2-kayitli/ON_KAYIT.md). Tetik: control.json.
+on:
+  push:
+    branches: [ "claude/**" ]
+    paths: [ "bench/h2-kayitli/control.json" ]
+permissions:
+  contents: write
+concurrency:
+  group: h2-kayitli
+jobs:
+  sor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      - run: git fetch -q --depth 1 origin $(python3 -c "import json;print(*('+refs/heads/%s:refs/remotes/origin/%s'%(d,d) for d in {o['dal'] for o in json.load(open('bench/h2-kayitli/secim.json'))}))")
+      - run: python3 -u bench/h2-kayitli/sor.py
+        env: { EVREN_API_KEY: "${{ secrets.EVREN_API_KEY }}" }
+      - name: Yanıtları dala yaz
+        if: always()
+        run: |
+          echo "run: ${{ github.run_id }} deneme: ${{ github.run_attempt }} sha: ${{ github.sha }}" >> bench/results/h2-kayitli/run.txt
+          python3 bench/h2-kayitli/hesapla.py | tee bench/results/h2-kayitli/hesap.txt || true
+          git config user.name "perf-bot"; git config user.email "perf-bot@users.noreply.github.com"
+          git add -f bench/results/h2-kayitli; git commit -m "H2 kayıtlı ekran yanıtları [skip ci]" || exit 0
+          for i in 1 2 3 4 5; do git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && break; sleep $((i*5)); done
