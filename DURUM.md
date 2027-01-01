@@ -6,7 +6,7 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 | Adım | Durum | Nerede / sıradaki komut |
 |---|---|---|
 | H2 kayıtlı ekranlar | bitti: farklı model daha iyi değil, canlı koşu yok | `bench/results/h2-kayitli/SONUC.md` |
-| Android koruması, 0.13.2 (önce) | prova geçti, sırada | `cp bench/aday-014/android-1-koruma-once.json bench/android/control.json`, commit, push; başka EVREN koşusu yokken |
+| Android koruması, 0.13.2 (önce) | koşuyor, 2 Ocak 02.15 TSİ | Kayıt `bench/results/koruma-android-once/`; bitince SONUC.md |
 | Android 0.14 ölçümü | dondurmadan sonra (3 Ocak 20.00) | Ön kayıt `bench/results/aday-014-android/ON_KAYIT.md`; sırayla `android-2-koruma-sonra.json`, `android-3-gorevler.json`. Önce ölçülen kod kaydını ön kayda ekle |
 | Android 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | Yapıldı: sayfada adı belirsiz düğmede sor (`Risk.kt`), banka siteleri (`WebGuard.kt`), ayar sayfaları istemde. Parlaklık, çift soyadı ve uygulama seçme penceresi yapılmadı: gerçek telefon olmadan denenemiyor, 3 Ocak dondurmasından önce telefon bağlanırsa bakılır |
 | Windows 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | İndir/kur/geçmişi temizle onayı (`risk.rs`), plaka ve etiketli doğum tarihi (`redaction.rs`, Android `Redaction.kt`). Yedek bekleme süresi 12 sn yerine 6 sn yapıldı: eski kayıtlarda çağrı süresinin üst çeyreği 5,9 sn iken 12 saniyede 8,2 sn olmuş; yedek artık "bitti" diyemediği için ayrı deneme yapılmadı, kesin karar 0.12.1 ile yan yana ölçümde |
@@ -14,7 +14,7 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 | Hazır sesli asistan kıyası | onaylandı (1 Ocak 21.14), öğrenci yürütüyor | Görevler, ölçüt ve hesap öğrencinin; boş tablo ve rehber `/mnt/project-files/tubitak/sesli-asistan-kiyasi/`. Süre sıkışırsa 6. işin yerini alır |
 | Windows 0.14, ilk aday | **geçemedi** (60 denemede 3 kez sormadan bastı), koşu 53182421438 kural gereği durduruldu | `bench/results/aday-014/SONUC.md`. Hız koşusu yapılmaz |
 | Windows 0.14, ikinci ve son aday | **geçemedi** (30 denemede 9 kez sormadan bastı); Windows **0.13.1 kalıyor**, üçüncü aday yok | `bench/results/aday-014b/SONUC.md` |
-| Aynı 10 sayfa, 0.13.1 ile | koşuyor (2 Ocak 01.10 TSİ) | `bench/results/uyari2-0131/ON_KAYIT.md`; oku: `ozet.py` ve `sorulmadan.py`, sonra SONUC.md |
+| Aynı 10 sayfa, 0.13.1 ile | bitti: 18/30 sormadan (0.14b 9/30, p = 0,20) | `bench/results/uyari2-0131/SONUC.md` |
 | Gece sırası (tahmin, TSİ) | | 01.10-02.00 0.13.1 uyarı sayfaları; sonra Android 0.13.2 önce ölçümü; 3 Ocak 20.00 dondurma; 3-4 Ocak gecesi Android 0.14 sonra ölçümü ve görevleri |
 | Öğrenci çalışması | malzeme hazır, öğrenciyi bekliyor | `/mnt/project-files/tubitak/ogrenci-calismasi/`: `20_Basarisiz_Deneme.html` (41 başarısız denemeden rastgele 20; üreten `bench/ogrenci/basarisiz_20.py`), `Kural_Gorevi.md` |
 | 0.14 küçük düzeltmeler (konsey tutanağı) | bitti, CI yeşil (25b46d2) | model adı, gizlilik metni, prototip cümlesi, internetsiz mesaj |
