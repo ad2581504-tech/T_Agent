@@ -138,6 +138,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
                 selected = node.isSelected,
                 left = bounds.left, top = bounds.top, right = bounds.right, bottom = bounds.bottom,
                 viewId = node.viewIdResourceName,
+                plainClickable = node.isClickable && node.className?.toString() == "android.view.View",
             )
             nodes[id] = node
         }

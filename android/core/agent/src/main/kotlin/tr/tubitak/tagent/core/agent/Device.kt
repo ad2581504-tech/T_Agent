@@ -20,6 +20,8 @@ data class UiElement(
     val bottom: Int = 0,
     /** Android görünüm kimliği (ör. `com.whatsapp:id/send`); modele gönderilmez. */
     val viewId: String? = null,
+    /** Dokunulabilir ama düğme olarak tanıtılmamış (web sayfasında çoğunlukla bağlantı). */
+    val plainClickable: Boolean = false,
 )
 
 /** Bir turdaki ekran gözlemi. */

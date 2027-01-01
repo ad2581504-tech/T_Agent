@@ -25,6 +25,18 @@ object SensitiveApps {
     private val PACKAGE_MARKERS = listOf("bank", "banka", "wallet", "cuzdan", "papara", "crypto", "kripto", "borsa", "edevlet")
     private val PACKAGE_SEGMENTS = setOf("pay", "payment", "odeme", "finans", "finance", "cepsube", "iscep", "mobilsube")
 
+    /** Adında "bank" geçmeyen banka ve ödeme siteleri. */
+    private val SITES = setOf(
+        "garantibbva.com.tr", "garanti.com.tr", "enpara.com", "qnb.com.tr", "teb.com.tr", "ing.com.tr", "hsbc.com.tr", "kuveytturk.com.tr", "albaraka.com.tr",
+        "turkiyefinans.com.tr", "vakifkatilim.com.tr", "ziraatkatilim.com.tr", "emlakkatilim.com.tr", "yapikredi.com.tr", "papara.com", "tosla.com", "ininal.com",
+        "paycell.com.tr", "iyzico.com", "paytr.com", "paypal.com", "wise.com", "revolut.com", "btcturk.com", "paribu.com", "binance.com",
+    )
+
+    fun isSensitiveSite(host: String?): Boolean {
+        val h = host?.lowercase()?.removeSuffix(".") ?: return false
+        return SITES.any { h == it || h.endsWith(".$it") } || h.split('.').any { it.endsWith("bank") || it.startsWith("bank") || it.endsWith("bankasi") }
+    }
+
     fun isSensitive(packageName: String?): Boolean {
         val pkg = packageName?.lowercase() ?: return false
         if (pkg in KNOWN) return true

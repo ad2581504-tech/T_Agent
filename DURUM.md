@@ -7,6 +7,6 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 |---|---|---|
 | H2 kayıtlı ekranlar | koşuyor, 53173114119 | Bitince `python3 bench/h2-kayitli/hesapla.py`, sonra `bench/results/h2-kayitli/SONUC.md` yaz. Şart tutarsa 20 zor görev canlı koşu |
 | Android koruması, 0.13.2 (önce) | prova 53173114121 | Prova çıktısı `bench/results/gelistirme-koruma-prova/*/kosu.log.txt`. Düzelince `bench/results/koruma-android-once/ON_KAYIT.md` yaz, `bench/android/control.json` ile `koruma_olcumu.py 3 GRUP` (6 grup, paralel 1) |
-| Android 0.14 düzeltmeleri | başlamadı | Bilinmeyen düğmede sor, bilinen banka siteleri, ayar sayfası açma adımı, parlaklık, çift soyadı |
+| Android 0.14 düzeltmeleri | kod yazıldı, CI bekliyor (`Android` iş akışı) | Yapıldı: sayfada adı belirsiz düğmede sor (`Risk.kt`), banka siteleri (`WebGuard.kt`), ayar sayfaları istemde. Parlaklık, çift soyadı ve uygulama seçme penceresi yapılmadı: gerçek telefon olmadan denenemiyor, 3 Ocak dondurmasından önce telefon bağlanırsa bakılır |
 | Windows 0.14 düzeltmeleri | başlamadı | İndirme/kurma/temizle onayı, plaka ve doğum tarihi, yedek bekleme süresi denemesi |
 | Ekip dışı görevler | kullanıcıdan, 3 Ocak 20.00 sonrası | |

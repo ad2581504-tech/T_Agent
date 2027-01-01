@@ -164,6 +164,8 @@ class AgentRuntime(
         var openedPackage: String? = null // lastOpened açılınca önde görülen uygulama
         var lastTyped: Pair<String, String?>? = null // (yazılan metin, uygulama)
         var unknownScreens = 0
+        /** Tarayıcıda en son okunan alan adı: sayfa kaydırılınca adres çubuğu gizlenir, site değişmez. */
+        var site: Pair<String, String>? = null
         var unreadable = 0
         var blank = 0
         var idleReminder = false
@@ -360,6 +362,17 @@ class AgentRuntime(
                 throw Stop(
                     AgentState.Stopped,
                     "${observation.appLabel ?: "Bu uygulama"} bir banka veya ödeme uygulaması. Güvenliğiniz için bu sürümde yalnızca açıyorum; içinde işlem yapmıyorum.",
+                )
+            }
+
+            val address = WebGuard.host(observation)
+            if (pkg != null && address != null) site = pkg to address
+            // Adres çubuğu serbesttir: kullanıcı açık kalmış bir banka sayfasından başka bir siteye gidebilsin.
+            val bank = site?.takeIf { it.first == pkg && WebGuard.isSensitive(it.second) }
+            if (acting && bank != null && !WebGuard.isAddressBar(elementOf(action, observation))) {
+                throw Stop(
+                    AgentState.Stopped,
+                    "${bank.second} bir banka veya ödeme sitesi. Güvenliğiniz için bu sürümde bu sitede işlem yapmıyorum; sayfa açık, siz devam edebilirsiniz.",
                 )
             }
 

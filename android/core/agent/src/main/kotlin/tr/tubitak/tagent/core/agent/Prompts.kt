@@ -105,7 +105,9 @@ Yalnızca TEK bir JSON nesnesi üret:
         append('\n').append(screen)
         note?.let { append("\nNOT: ").append(it).append('\n') }
         append("\nBilinen uygulama adları: ").append(AppAllowlist.apps.filterNot { it.isSettingsPage }.joinToString { it.labelTr })
-        append(" (başka uygulamalar da adıyla açılabilir).\nSıradaki eylemi JSON olarak ver.")
+        append(" (başka uygulamalar da adıyla açılabilir).")
+        append("\nAyar sayfaları da open ile doğrudan açılır, menüde arama: ").append(AppAllowlist.apps.filter { it.isSettingsPage }.joinToString { it.labelTr })
+        append(" (ekran zaman aşımı Ekran ayarları'ndadır).\nSıradaki eylemi JSON olarak ver.")
     }
 
     fun verifierUser(goal: String, claim: String, history: List<String>, screen: String): String =
