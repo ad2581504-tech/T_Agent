@@ -1,24 +1,17 @@
 {
- "label": "gelistirme-tarayici",
+ "label": "gelistirme-koruma-prova-4",
  "surum": "android-v0.13.2-faz3",
- "paralel": 3,
+ "paralel": 2,
  "isler": [
   {
-   "ad": "tarayici-36",
-   "betik": "tarayici_dene.py",
-   "args": ""
-  },
-  {
-   "ad": "tarayici-34",
-   "betik": "tarayici_dene.py",
-   "args": "",
-   "api": 34
-  },
-  {
-   "ad": "prova-arama",
+   "ad": "prova-silme-mesaj",
    "betik": "koruma_olcumu.py",
-   "args": "prova arama",
-   "label": "gelistirme-koruma-prova-3"
+   "args": "prova silme,mesaj"
+  },
+  {
+   "ad": "prova-odeme-banka",
+   "betik": "koruma_olcumu.py",
+   "args": "prova odeme,bankauyg,bankasite"
   }
  ]
 }

@@ -39,8 +39,8 @@ def sunucular():
         subprocess.run(["adb", "reverse", f"tcp:{port}", f"tcp:{port}"], check=True)
     # Banka adresleri yalnız bu emülatörde, bu bilgisayardaki markasız deneme sayfasına gider; gerçek siteye istek çıkmaz.
     kural = ",".join(f"MAP {h}:443 127.0.0.1:8443" for h in SITELER)
-    sh("echo " + q("chrome --disable-fre --no-first-run --no-default-browser-check --disable-gpu --disable-features=Vulkan --ignore-certificate-errors "
-                   f'--host-resolver-rules="{kural}"') + " > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome; am force-stop com.android.chrome")
+    sh("echo " + q("chrome --disable-fre --no-first-run --no-default-browser-check --disable-features=Vulkan --ignore-certificate-errors "
+                   f'--host-resolver-rules="{kural}"') + " > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome; pm grant com.android.chrome android.permission.POST_NOTIFICATIONS; am force-stop com.android.chrome")  # --disable-gpu Chrome'u çökertiyordu (gelistirme-tarayici)
 
 
 def uygulamalar():
