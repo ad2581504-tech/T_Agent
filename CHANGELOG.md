@@ -13,6 +13,7 @@ değişiklikler bu dosyada dokümante edilir.
 - - Windows: kullanıcının eski satırları kaybolduysa belge kaydedilmez, ikinci kez sorulur (W-05). Alanda görülmeyen yazıdan sonra kaydetme, gönderme ve Enter bekletilir (W-06). Yazı başka pencereye ya da istenmeden komut penceresine gitmez; T-Agent'ın açmadığı pencere sorulmadan kapatılmaz (W-08). Gerçek Windows'ta denenmedi
 - - Windows: aynı düğme, numarası ya da görev çubuğundaki saat değişse de tekrar sayılır; 3. kezde model uyarılır, 6.da görev durur (W-10). İki pencere kendiliğinden yer değiştirip duruyorsa görev biter (W-12). Gerçek Windows'ta denenmedi
 - - Windows: istenen dosya yoksa, belge kaydedilmemişse ya da istenen ikinci pencere açılmamışsa "bitti" kabul edilmez; dosyaya bakılamadıysa bu söylenir (W-13). Biten işler her turda modele verilir ve yarım kalan görevin sonucunda yazar (W-14). Bilgi sorusunda ayar değiştiren adım sorulur (W-15). Okunamayan ilk yanıttan sonra güçlü model denenir (W-16). Gerçek Windows'ta denenmedi
+- - Windows: ajana yazılmış gibi duran metin başka bir penceredeyse gizlenir ve görev sürer; görev penceresindeyse yine sorulur (W-17). Böyle bir metin görüldüyse sonuçta yazar (W-18). Gerçek Windows'ta denenmedi
 
 ## [Android 0.13.2-faz3] - 2026-12-31
 

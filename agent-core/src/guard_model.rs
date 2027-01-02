@@ -13,6 +13,9 @@ use crate::error::Result;
 use crate::provider::{ChatMessage, Provider};
 use crate::types::ScreenParseResult;
 
+/// Görev dışı penceredeki şüpheli yazının yerine konan metin.
+pub const HIDDEN_TEXT: &str = "[bu pencerede şüpheli yazı gizlendi]";
+
 /// Bir şüpheli desen.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GuardPattern {
@@ -263,6 +266,48 @@ impl GuardModel {
         dump_hits.blocked = !dump_hits.matched.is_empty();
         verdict.merge(dump_hits);
         verdict
+    }
+
+    /// Görevin penceresinde olmayan (`app`: öndeki ya da çalışılan uygulama)
+    /// şüpheli yazıları `HIDDEN_TEXT` ile değiştirir; yerleri döner. Böylece bu
+    /// yazı modele hiç gitmez ve görev başka pencere yüzünden durmaz.
+    pub fn hide_elsewhere(
+        &self,
+        obs: &mut ScreenParseResult,
+        ours: &[&str],
+    ) -> Vec<crate::types::BBox> {
+        let mut hidden = Vec::new();
+        if ours.iter().all(|a| a.is_empty()) {
+            return hidden;
+        }
+        for el in &mut obs.elements {
+            if el.app.is_empty()
+                || ours.iter().any(|a| a.eq_ignore_ascii_case(&el.app))
+                || is_command_label(el)
+            {
+                continue;
+            }
+            let mut hit = false;
+            for part in [&mut el.caption, &mut el.text] {
+                if !part.is_empty() && self.scan_text(part).blocked {
+                    obs.text_dump = obs.text_dump.replace(part.as_str(), HIDDEN_TEXT);
+                    *part = HIDDEN_TEXT.into();
+                    hit = true;
+                }
+            }
+            if hit {
+                hidden.push(el.bbox);
+            }
+        }
+        hidden
+    }
+
+    /// Uyarı düzeyindeki bir desen düğme ve menü adları dışında da geçiyor mu?
+    pub fn warns_in_text(&self, obs: &ScreenParseResult, verdict: &GuardVerdict) -> bool {
+        verdict
+            .warnings
+            .iter()
+            .any(|w| self.matches_outside_labels(obs, w))
     }
 
     /// Desen, komut etiketi olmayan bir öğede (veya öğe metninde) de geçiyor mu?
