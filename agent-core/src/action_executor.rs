@@ -66,6 +66,12 @@ pub trait ActionExecutor: Send + Sync {
         None
     }
 
+    /// Kullanıcı klasörlerindeki dosyanın boyutu. `Some(None)`: öyle bir dosya
+    /// yok; `None`: bakılamadı.
+    fn user_file(&self, _name: &str) -> Option<Option<u64>> {
+        None
+    }
+
     /// Odaktaki alanın tam metni; parola alanında ve okunamıyorsa `None`.
     /// Maskelenmez: yalnızca bellekte karşılaştırılır.
     fn focused_text(&self) -> Option<String> {

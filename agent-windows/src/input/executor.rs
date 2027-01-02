@@ -878,6 +878,10 @@ impl ActionExecutor for WindowsExecutor {
         uia::page_link(at)
     }
 
+    fn user_file(&self, name: &str) -> Option<Option<u64>> {
+        agent_core::files::find_named(name, &user_roots()).ok()
+    }
+
     fn focused_text(&self) -> Option<String> {
         if !self.focus_target() {
             return None;

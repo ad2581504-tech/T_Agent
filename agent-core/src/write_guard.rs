@@ -66,6 +66,8 @@ pub struct WriteGuard {
     /// Bu görevde açılan pencereler ve (pencere başına) sekme sayısı.
     opened: HashSet<isize>,
     tabs: HashMap<isize, u32>,
+    /// Bu görevde çalışılan uygulamalar.
+    apps: HashSet<String>,
     /// Açma adımından önce var olan pencereler.
     existing: HashSet<isize>,
 }
@@ -161,6 +163,76 @@ fn asks_for_terminal(user_words: &str) -> bool {
     }) || fold(user_words).contains("uç birim")
 }
 
+/// Yalnızca bilgi mi isteniyor? Değişiklik fiili geçen istek bilgi sorusu değildir.
+pub fn only_asks(user_words: &str) -> bool {
+    const ASKS: &[&str] = &[
+        "ne", "nedir", "neler", "kaç", "kaçta", "kaçinci", "hangi", "hangisi", "nasil", "nerede",
+        "kim", "söyle", "mi", "mu", "mü", "midir", "what", "which", "how",
+    ];
+    const ACTS: &[&str] = &[
+        "aç",
+        "kapat",
+        "yap",
+        "değiş",
+        "yaz",
+        "kaydet",
+        "sil",
+        "oluştur",
+        "ekle",
+        "ayarla",
+        "gönder",
+        "indir",
+        "kur",
+        "yükle",
+        "başlat",
+        "çaliştir",
+        "artir",
+        "azalt",
+        "yükselt",
+        "düşür",
+        "taşi",
+        "kopyala",
+        "düzelt",
+        "düzenle",
+        "güncelle",
+        "temizle",
+        "kaldir",
+        "etkinleştir",
+        "devre",
+        "çevir",
+        "sirala",
+        "doldur",
+        "seç",
+        "işaretle",
+        "al",
+        "ver",
+        "koy",
+        "getir",
+        "paylaş",
+        "yolla",
+        "tamamla",
+        "geç",
+        "bağla",
+        "eşle",
+    ];
+    /// "aç" ile başlayan ama açmak olmayan, "al" ile başlayan ad gibi sözcükler.
+    const NOT_ACTS: &[&str] = &["açik", "alan", "verilen", "veri", "kurulu", "yapi", "geçen"];
+    let said = words(user_words);
+    said.iter().any(|w| ASKS.contains(&w.as_str()))
+        && !said.iter().any(|w| {
+            ACTS.iter().any(|a| w.starts_with(a)) && !NOT_ACTS.iter().any(|n| w.starts_with(n))
+        })
+}
+
+/// Basılınca bir ayarı değiştiren denetim mi?
+fn is_switch(e: &ScreenElement) -> bool {
+    let class = e.class_name.to_lowercase();
+    matches!(
+        e.role,
+        ElementRole::Checkbox | ElementRole::RadioButton | ElementRole::Slider
+    ) || class.contains("toggle")
+}
+
 fn is_button(caption: Option<&str>, names: &[&str]) -> bool {
     caption.is_some_and(|c| {
         let c = fold(c);
@@ -213,6 +285,19 @@ impl WriteGuard {
         ) || item.is_some_and(closes_window);
         if matches!(action, Action::OpenApp { .. } | Action::OpenPath { .. }) {
             self.existing = ex.windows().iter().map(|w| w.handle).collect();
+        }
+        // --- bilgi sorusunda değişiklik ---
+        let changes = item.is_some_and(is_switch)
+            || saves
+            || closing
+            || matches!(keys.as_str(), "delete" | "del")
+            || matches!(action, Action::File { op } if !op.read_only());
+        if changes && only_asks(user_words) {
+            return Gate::Ask(
+                "Yalnızca bir bilgi istemiştiniz; bu adım bir şeyi değiştirir. Yine de \
+uygulayayım mı?"
+                    .into(),
+            );
         }
         if !(edits || sends || closing) {
             return Gate::Go;
@@ -482,11 +567,18 @@ eski satırları koru ya da yeni bir adla kaydet",
             }
             _ => {}
         }
+        if let Some(w) = &self.work {
+            self.apps.insert(w.app.clone());
+        }
         if new_tab {
             if let Some(w) = ex.front_window() {
                 *self.tabs.entry(w.handle).or_insert(0) += 1;
             }
         }
+    }
+
+    pub fn apps_used(&self) -> usize {
+        self.apps.len()
     }
 
     /// Çalışılan pencere (talimat denetimi hangi yazının görevle ilgili
@@ -544,5 +636,24 @@ mod tests {
         let k = |v: &[&str]| chord(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>());
         assert_eq!(k(&["Ctrl", "S"]), "ctrl+s");
         assert_eq!(k(&["control+a"]), "ctrl+a");
+    }
+
+    #[test]
+    fn questions_are_told_from_requests_to_change() {
+        for yes in [
+            "Ekran çözünürlüğüm kaç?",
+            "açık olan uygulama hangisi",
+            "bilgisayarımda ne kadar boş yer var, söyle",
+        ] {
+            assert!(only_asks(yes), "{yes}");
+        }
+        for no in [
+            "karanlık modu aç",
+            "bana ne hazırlanacağını yaz",
+            "pil kaç, 20 altındaysa tasarrufu aç",
+            "listeyi kaydet",
+        ] {
+            assert!(!only_asks(no), "{no}");
+        }
     }
 }

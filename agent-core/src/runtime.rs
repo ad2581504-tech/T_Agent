@@ -583,6 +583,10 @@ struct TaskState {
     page_presses: Vec<String>,
     /// Yazı, kaydetme ve pencere denetimi.
     write: crate::write_guard::WriteGuard,
+    /// Biten, geri bakılmayacak işler ("silindi: rapor.txt"); maskelidir.
+    done: Vec<String>,
+    /// İstenen dosyaya bakılamadı.
+    unchecked: bool,
 }
 
 /// Görev boyunca tutulan döngü durumu.
@@ -667,6 +671,15 @@ impl AgentRuntime {
                 ));
             }
         });
+        let failed = matches!(result, Err(AgentError::Action(_)));
+        self.task(|t| {
+            if failed && !t.done.is_empty() {
+                facts.push(format!("Yapılan işler: {}.", t.done.join("; ")));
+            }
+            if t.unchecked && !failed {
+                facts.push("Dosyanın doğru kaydedildiğini kontrol edemedim.".into());
+            }
+        });
         if facts.is_empty() {
             return result;
         }
@@ -682,6 +695,22 @@ impl AgentRuntime {
             Ok(text) => Ok(with(text)),
             Err(AgentError::Action(text)) => Err(AgentError::Action(with(text))),
             other => other,
+        }
+    }
+
+    /// Model "bitti" dedi: kodla kesin bakılabilen bir eksik var mı?
+    fn finish_problem(&self, goal: &str) -> Option<String> {
+        use crate::finish_check::{check, Finish};
+        let apps = self.task(|t| t.write.apps_used());
+        let found = check(goal, apps, self.executor.as_ref());
+        self.task(|t| t.unchecked = found == Finish::Unknown);
+        match found {
+            Finish::Missing(why) => {
+                // Dosya adı günlüğe yazılmaz.
+                self.audit_verify("rejected", "kodla denetim: iş bitmemiş");
+                Some(why)
+            }
+            _ => None,
         }
     }
 
@@ -2162,6 +2191,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             self.audit_verify("asked", "kayıtlı yoldan sonra");
             pending = format!("Bu görevin önceki adımları yeniden uygulandı. {CONFIRM_NOTE}");
         }
+        let mut rejected = 0u32;
         let mut repeats = RepeatGuard::default();
         // Eylemsiz geçen art arda turlar (görüntü isteme, boş yanıt).
         let mut idle = 0u32;
@@ -2225,7 +2255,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 }
                 let escalate = no_effect_now
                     || failures >= 2
-                    || parse_failures >= 2
+                    || parse_failures >= 1
                     || idle >= 2
                     || std::mem::take(&mut stuck);
                 let app = self.executor.foreground_app().unwrap_or_default();
@@ -2276,6 +2306,10 @@ ilerlemedi"
                 let mut notes = pending.trim().to_string();
                 if !app.is_empty() {
                     notes.push_str(&format!("\nUYGULAMA: {app}"));
+                }
+                let done = self.task(|t| t.done.join("; "));
+                if !done.is_empty() {
+                    notes.push_str(&format!("\nBİTEN İŞLER: {done}"));
                 }
                 if !obs.guard_hits.is_empty() {
                     notes.push_str(&format!("\n{INJECTION_NOTE}"));
@@ -2348,7 +2382,9 @@ ilerlemedi"
                         parse_failures += 1;
                         warn!("dalış yanıtı çözümlenemedi: {e}");
                         if parse_failures > 2 {
-                            break 'run Err(AgentError::PlanParse(e));
+                            break 'run Err(AgentError::Action(
+                                "Yapay zekâ yanıtı üç kez okunamadı; görev yarım kaldı.".into(),
+                            ));
                         }
                         pending = format!(
                             "ÖNCEKİ YANITIN ÇÖZÜMLENEMEDİ ({e}). Yalnızca tek satır JSON: \
@@ -2447,6 +2483,18 @@ ilerlemedi"
                             CONFIRM_NOTE.into()
                         };
                         carried = Some(obs);
+                        continue;
+                    }
+                    if let Some(why) = verify.then(|| self.finish_problem(goal)).flatten() {
+                        rejected += 1;
+                        if rejected > MAX_REJECTED {
+                            break 'run Err(AgentError::Action(format!(
+                                "Görev tamamlanamadı: {why}"
+                            )));
+                        }
+                        confirmed = false;
+                        look = true;
+                        pending = format!("NOT: görev bitmedi; {why}.");
                         continue;
                     }
                     // DeskDive: araç çağırmayan yanıt oturumu bitirir.
@@ -2791,6 +2839,13 @@ tamam, geri alma",
                 }
 
                 // --- finish_on_success: son model turunu atla ---
+                if single_finish && all_ok && verify {
+                    if let Some(why) = self.finish_problem(goal) {
+                        single_finish = false;
+                        look = true;
+                        results.push(format!("NOT: görev henüz bitmedi; {why}."));
+                    }
+                }
                 if single_finish && all_ok {
                     // Kısa şemada "end" diyen yazı/tuş adımı da ekranda bir
                     // değişiklik görülmeden bitmiş sayılmaz (yanlış başarı).
@@ -4058,6 +4113,41 @@ taşır";
             });
         }
 
+        if outcome.success {
+            let names = |paths: &[std::path::PathBuf]| {
+                let name = |p: &std::path::PathBuf| {
+                    p.file_name().map(|n| n.to_string_lossy().into_owned())
+                };
+                paths.iter().filter_map(name).collect::<Vec<_>>().join(", ")
+            };
+            let done = match &action {
+                Action::File { op } if !op.read_only() => Some(format!(
+                    "{}: {}",
+                    op.describe_tr(),
+                    outcome.detail.chars().take(80).collect::<String>()
+                )),
+                Action::PressKeys { .. } if deleting => {
+                    selection.as_ref().map(|s| format!("silindi: {}", names(s)))
+                }
+                Action::PressKeys { keys }
+                    if keys.join("+").to_lowercase().replace(' ', "") == "ctrl+s" =>
+                {
+                    Some("ctrl+s ile kaydetme tuşuna basıldı".into())
+                }
+                _ => None,
+            };
+            if let Some(done) = done.map(|d| crate::redaction::mask_text(&d)) {
+                self.task(|t| {
+                    if t.done.last() != Some(&done) {
+                        t.done.push(done);
+                    }
+                    if t.done.len() > MAX_DONE {
+                        t.done.remove(0);
+                    }
+                });
+            }
+        }
+
         if let (true, Some(name)) = (outcome.success, pressed_name) {
             self.task(|t| {
                 if t.page_presses.len() < 5 && !t.page_presses.contains(&name) {
@@ -4119,6 +4209,10 @@ olabilir. Yeni listedeki numaralarla sürdür.";
 const MAX_IDLE_TURNS: u32 = 4;
 /// Aynı adımların kaçıncı tekrarında uyarılıp güçlü modele geçilir / durulur.
 const WARN_REPEATS: u32 = 3;
+/// Modele her turda hatırlatılan biten iş sayısı.
+const MAX_DONE: usize = 8;
+/// Kodla yanlışlanan "bitti" bu kadar geri çevrilir, sonra görev başarısızdır.
+const MAX_REJECTED: u32 = 2;
 /// Aynı iki pencere bu kadar kendiliğinden yer değiştirirse model uyarılır,
 /// iki katında görev biter.
 const MAX_FOCUS_FLIPS: u32 = 3;
@@ -4667,6 +4761,8 @@ mod tests {
         /// Her eylemden sonraki ilk bakışın ardından öne geçen uygulama.
         thief: Mutex<Option<&'static str>>,
         seen_at: std::sync::atomic::AtomicUsize,
+        /// Dosyanın boyutu: eylem sayısı bu sınıra varınca dosya var olur.
+        file_after: Mutex<Option<usize>>,
     }
     #[async_trait]
     impl ActionExecutor for RecordingExecutor {
@@ -4702,6 +4798,10 @@ mod tests {
         }
         fn link(&self, _at: Option<(f64, f64)>) -> Option<crate::action_executor::PageLink> {
             self.link.lock().unwrap().clone()
+        }
+        fn user_file(&self, _name: &str) -> Option<Option<u64>> {
+            let after = (*self.file_after.lock().unwrap())?;
+            Some((self.done.load(Ordering::SeqCst) >= after).then_some(12))
         }
         fn focused_text(&self) -> Option<String> {
             let mut f = self.field.lock().unwrap();
@@ -7098,5 +7198,88 @@ mod tests {
                 .contains("kendiliğinden")
         };
         assert!(!warned(2) && warned(3));
+    }
+
+    #[tokio::test]
+    async fn done_is_refused_while_the_asked_file_is_missing() {
+        const END: &str = r#"{"a":[],"end":true,"msg":"Kaydettim."}"#;
+        const WRITE: &str = r#"{"a":[{"newfile":"Belgeler/plan.txt","text":"a"}],"end":false}"#;
+        let run = |goal: &'static str, after: Option<usize>, replies: Vec<&'static str>| async move {
+            let (rt, _p, ex, rx) = dive_runtime(replies);
+            *ex.file_after.lock().unwrap() = after;
+            run_answering(rt, rx, goal, ConsentDecision::Approve)
+                .await
+                .0
+        };
+        let goal = "plan.txt olarak kaydet";
+        // Dosya hiç yok: "bitti" kabul edilmez.
+        let err = run(goal, Some(99), vec![END; 9])
+            .await
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("plan.txt"), "{err}");
+        // Geri çevrilince dosya yazıldı: bitti.
+        let out = run(goal, Some(1), vec![END, END, WRITE, END, END, END]).await;
+        assert_eq!(out.unwrap(), "Kaydettim.");
+        // Bakılamıyorsa kesin dil kullanılmaz; dosya istenmediyse hiçbir şey değişmez.
+        let out = run(goal, None, vec![END; 3]).await.unwrap();
+        assert!(out.contains("kontrol edemedim"), "{out}");
+        let out = run("pencereye bak", Some(99), vec![END; 3]).await;
+        assert_eq!(out.unwrap(), "Kaydettim.");
+    }
+
+    #[tokio::test]
+    async fn finished_work_is_remembered_and_told_when_the_task_fails() {
+        const BAD: &str = "{bozuk json";
+        let (rt, provider, _ex, rx) = dive_runtime(vec![
+            r#"{"a":[{"delete":["Belgeler/bir.txt"]}],"end":false}"#,
+            r#"{"a":[{"mkdir":"Belgeler/Yeni"}],"end":false}"#,
+            BAD,
+            BAD,
+            BAD,
+        ]);
+        let goal = "bir.txt dosyasını sil, Yeni klasörünü aç";
+        let (out, _) = run_answering(rt, rx, goal, ConsentDecision::Approve).await;
+        let out = out.unwrap_err().to_string();
+        assert!(
+            out.contains("yarım kaldı") && out.contains("Yapılan işler"),
+            "{out}"
+        );
+        assert!(out.contains("Yeni"), "{out}");
+        let asked = provider.requests.lock().unwrap();
+        let last = asked[2].messages.last().unwrap().text();
+        assert!(
+            last.contains("BİTEN İŞLER") && last.contains("Yeni"),
+            "{last}"
+        );
+        // Okunamayan yanıttan sonra hemen güçlü model denenir.
+        assert_eq!(asked[3].model, STRONG_VISION_MODEL);
+    }
+
+    #[tokio::test]
+    async fn a_question_changes_nothing_without_asking() {
+        for (goal, asks) in [("ekran çözünürlüğüm kaç?", 1), ("gece ışığını aç", 0)]
+        {
+            let switch = ScreenElement {
+                class_name: "ToggleSwitch".into(),
+                ..item(1, ElementRole::Button, "Gece ışığı", "systemsettings", 90.0)
+            };
+            let (rt, _p, ex, rx) = dive_on(
+                vec![
+                    r#"{"a":[{"click":1}],"end":true,"msg":"Oldu."}"#,
+                    r#"{"a":[],"end":true,"msg":"Oldu."}"#,
+                ],
+                vec![vec![switch]],
+            );
+            rt.set_settings(RuntimeSettings {
+                verify_completion: false,
+                fast_path: false,
+                ..rt.settings()
+            });
+            *ex.foreground.lock().unwrap() = Some("systemsettings".into());
+            let (out, asked) = run_answering(rt, rx, goal, ConsentDecision::Approve).await;
+            assert!(out.is_ok(), "{out:?}");
+            assert_eq!(asked.len(), asks, "{goal}: {asked:?}");
+        }
     }
 }

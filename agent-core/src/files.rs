@@ -723,6 +723,43 @@ fn copy_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Kullanıcı klasörlerinde adı `name` ile biten dosyanın boyutu (en büyüğü).
+/// `Ok(None)`: yok. `Err`: klasörler bitmeden sınıra gelindi, bilinmiyor.
+pub fn find_named(name: &str, roots: &Roots) -> Result<Option<u64>, ()> {
+    const MAX_DEPTH: usize = 4;
+    const MAX_ENTRIES: usize = 20_000;
+    let name = crate::dive::fold(name);
+    let mut todo: Vec<(PathBuf, usize)> = roots.named.iter().map(|(_, p)| (p.clone(), 0)).collect();
+    let (mut found, mut count, mut cut) = (None, 0usize, todo.is_empty());
+    while let Some((dir, depth)) = todo.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else {
+            cut = true;
+            continue;
+        };
+        for e in entries.flatten() {
+            count += 1;
+            if count > MAX_ENTRIES {
+                return found.map(Some).ok_or(());
+            }
+            let Ok(kind) = e.file_type() else { continue };
+            if kind.is_dir() {
+                if depth < MAX_DEPTH {
+                    todo.push((e.path(), depth + 1));
+                } else {
+                    cut = true;
+                }
+            } else if crate::dive::fold(&e.file_name().to_string_lossy()).ends_with(&name) {
+                let size = e.metadata().map_or(0, |m| m.len());
+                found = Some(found.unwrap_or(0).max(size));
+            }
+        }
+    }
+    match found {
+        None if cut => Err(()),
+        other => Ok(other),
+    }
+}
+
 /// Klasör ya da güvenli türde belge açılabilir mi? Mutlak yolu döndürür.
 pub fn openable(raw: &str, roots: &Roots) -> Result<PathBuf, String> {
     let p = existing(resolve(raw, roots)?, roots)?;
@@ -1055,5 +1092,24 @@ mod tests {
         assert!(deletable(&["Masaüstü".into()], &r).is_err());
         assert!(deletable(&["C:/Windows".into()], &r).is_err());
         std::fs::remove_dir_all(base).unwrap();
+    }
+
+    #[test]
+    fn a_saved_file_is_found_in_the_users_folders() {
+        let (base, r) = home("bul");
+        let dir = r.home.join("Masa").join("iş");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("Haftalık Plan.txt"), "abc").unwrap();
+        std::fs::write(dir.join("boş.txt"), "").unwrap();
+        assert_eq!(find_named("plan.txt", &r), Ok(Some(3)));
+        assert_eq!(find_named("boş.txt", &r), Ok(Some(0)));
+        assert_eq!(find_named("yok.txt", &r), Ok(None));
+        // Okunamayan klasör varsa "yok" denmez.
+        let broken = Roots {
+            home: r.home.clone(),
+            named: vec![(DESKTOP, r.home.join("olmayan"))],
+        };
+        assert_eq!(find_named("yok.txt", &broken), Err(()));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

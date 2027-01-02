@@ -51,6 +51,102 @@ pub fn finishes(raw: &str) -> bool {
     crate::json_extract::first_as::<Verdict>(raw).is_none_or(|v| v.kesinlesir)
 }
 
+/// "Bitti" sözünün kodla denetlenen yanı.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Finish {
+    Ok,
+    /// İş bitmemiş: neden.
+    Missing(String),
+    /// İstek denetlenebilir türdeydi ama bakılamadı.
+    Unknown,
+}
+
+fn said(words: &[&str], any: &[&str]) -> bool {
+    words.iter().any(|w| any.iter().any(|a| w.starts_with(a)))
+}
+
+/// İstekte kaydedilmesi ya da oluşturulması istenen dosya. Birden çok ad
+/// geçiyorsa fiilden hemen önceki; kaynak ya da silinecek dosyaya bakılmaz.
+pub fn wanted_file(goal: &str) -> Option<String> {
+    const KINDS: &[&str] = &[
+        "txt", "md", "csv", "rtf", "log", "json", "xml", "html", "docx", "doc", "xlsx", "xls",
+        "pptx", "ppt", "pdf", "png", "jpg", "jpeg", "bmp", "gif", "odt", "ods", "zip",
+    ];
+    let file = |w: &str| {
+        let w = w.rsplit(['/', '\\']).next().unwrap_or(w);
+        let w = w.trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != '-');
+        let (stem, rest) = w.rsplit_once('.')?;
+        // "plan.txt'ye", "plan.txt," → plan.txt
+        let ext: String = rest.chars().take_while(|c| c.is_alphanumeric()).collect();
+        (!stem.is_empty() && KINDS.contains(&ext.to_lowercase().as_str()))
+            .then(|| format!("{stem}.{ext}"))
+    };
+    let words: Vec<&str> = goal.split_whitespace().collect();
+    let verb = words.iter().position(|w| {
+        let w = crate::dive::fold(w);
+        ["kaydet", "oluştur", "save", "create"]
+            .iter()
+            .any(|v| w.starts_with(v))
+    })?;
+    let before = words[..verb].iter().rev().find_map(|w| file(w));
+    before.or_else(|| words[verb..].iter().find_map(|w| file(w)))
+}
+
+/// Modele yeniden sormadan, kodla kesin bakılabilenlere bakar.
+pub fn check(
+    goal: &str,
+    apps_used: usize,
+    ex: &dyn crate::action_executor::ActionExecutor,
+) -> Finish {
+    let folded = crate::dive::fold(goal);
+    let words: Vec<&str> = folded
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let front = ex.front_window();
+    let saves = said(&words, &["kaydet"]) && !words.contains(&"kaydetme");
+    if let Some(w) = front
+        .as_ref()
+        .filter(|w| saves && !crate::risk::is_browser(&w.app))
+    {
+        let title = w.title.trim();
+        if title.starts_with(['*', '●']) || title.contains(" ●") || title.contains("● ") {
+            return Finish::Missing(
+                "öndeki belge henüz kaydedilmemiş (başlığında kaydedilmedi işareti var)".into(),
+            );
+        }
+    }
+    let two = words
+        .windows(4)
+        .chain([&words[words.len().saturating_sub(4)..]])
+        .any(|w| {
+            let n = w.iter().position(|x| matches!(*x, "iki" | "2"));
+            n.is_some_and(|n| w[n..].iter().any(|x| x.starts_with("pencere")))
+        });
+    if let (true, Some(front)) = (two && apps_used < 2, &front) {
+        let open = ex.windows();
+        let same = open.iter().filter(|w| w.app == front.app).count();
+        if !open.is_empty() && same < 2 {
+            return Finish::Missing(
+                "iki ayrı pencere istendi ama yalnızca bir pencere açık (sekme pencere değildir)"
+                    .into(),
+            );
+        }
+    }
+    let Some(name) = wanted_file(goal) else {
+        return Finish::Ok;
+    };
+    let empty_ok = words.contains(&"boş") || words.contains(&"empty");
+    match ex.user_file(&name) {
+        None => Finish::Unknown,
+        Some(None) => Finish::Missing(format!(
+            "\"{name}\" dosyası kullanıcı klasörlerinde bulunamadı"
+        )),
+        Some(Some(0)) if !empty_ok => Finish::Missing(format!("\"{name}\" dosyası boş")),
+        Some(Some(_)) => Finish::Ok,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -65,6 +161,22 @@ mod tests {
             r#"{"kesinlesir":"false"}"#,
         ] {
             assert!(finishes(raw), "{raw}");
+        }
+    }
+
+    #[test]
+    fn the_file_to_look_for_is_the_one_being_made() {
+        for (goal, want) in [
+            ("Belgeler'e liste.txt olarak kaydet", Some("liste.txt")),
+            (
+                "eski.txt dosyasını sil ve yeni.docx oluştur",
+                Some("yeni.docx"),
+            ),
+            ("oluştur: Masaüstü/plan.txt", Some("plan.txt")),
+            ("hava.txt dosyasını oku", None),
+            ("www.ornek.com sayfasını kaydet", None),
+        ] {
+            assert_eq!(wanted_file(goal).as_deref(), want, "{goal}");
         }
     }
 }
