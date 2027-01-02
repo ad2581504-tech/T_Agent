@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
@@ -30,6 +31,27 @@ class KnownBugsTest {
             addActivityIfNotPresent(name)
             addIntentFilterForActivity(name, filter.apply { addCategory(Intent.CATEGORY_DEFAULT) })
         }
+    }
+
+    @Test
+    fun webSearchNeverOpensTheChooser() = runTest {
+        shadowOf(app.packageManager).setShouldShowActivityChooser(true)
+        install("com.example.arama1", IntentFilter(Intent.ACTION_WEB_SEARCH))
+        install("com.example.arama2", IntentFilter(Intent.ACTION_WEB_SEARCH))
+        install("com.example.tarayici", IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("https"); addCategory(Intent.CATEGORY_BROWSABLE) })
+        AndroidFastActionExecutor(app).execute(FastPath.match("Hava durumu nasıl")!!.action)
+        val started = shadowOf(app).nextStartedActivity
+        assertThat(started.`package`).isEqualTo("com.example.tarayici")
+        assertThat(started.data.toString()).startsWith("https://www.google.com/search?q=hava")
+    }
+
+    @Test
+    fun theOnlySearchAppIsUsedByName() = runTest {
+        install("com.example.arama1", IntentFilter(Intent.ACTION_WEB_SEARCH))
+        AndroidFastActionExecutor(app).execute(FastAction.WebSearch("hava durumu"))
+        val started = shadowOf(app).nextStartedActivity
+        assertThat(started.action).isEqualTo(Intent.ACTION_WEB_SEARCH)
+        assertThat(started.`package`).isEqualTo("com.example.arama1")
     }
 
     @Test

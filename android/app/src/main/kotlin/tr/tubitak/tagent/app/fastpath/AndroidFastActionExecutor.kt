@@ -95,12 +95,11 @@ class AndroidFastActionExecutor(
             ),
         )
         is FastAction.Say -> FastOutcome(true, verified = true, detailTr = action.text)
-        is FastAction.Translate -> launch(
+        is FastAction.Translate -> launchWeb(
             Intent(
                 Intent.ACTION_VIEW,
                 Uri.parse("https://translate.google.com/?sl=auto&tl=${action.language}&op=translate&text=" + Uri.encode(action.text)),
             ),
-            missing = "Telefonda internet tarayıcısı bulunamadı.",
             note = "${action.languageTr} çevirisi ekranda.",
         )
         FastAction.Camera -> launch(
@@ -174,6 +173,7 @@ class AndroidFastActionExecutor(
             context.packageManager.checkPermission("android.permission.$it", pkg) == android.content.pm.PackageManager.PERMISSION_GRANTED
         }
     }
+
     /** Ayar şu an açık mı, telefonun kendi kaydından (ek izin gerekmez). Okunamıyorsa `null`: o zaman ekrandaki anahtara bakılır. */
     fun settingOn(action: FastAction): Boolean? = runCatching {
         val resolver = context.contentResolver
@@ -194,7 +194,6 @@ class AndroidFastActionExecutor(
             else -> null
         }
     }.getOrNull()
-
 
     /** Telefonun sıradaki alarmı (izin gerekmez) bu saatte mi? */
     fun nextAlarmIs(hour: Int, minute: Int): Boolean = nextAlarm()?.let { it.hour == hour && it.minute == minute } == true
@@ -245,7 +244,7 @@ class AndroidFastActionExecutor(
             val chrome = launch(Intent(view).setPackage("com.android.chrome"), missing = "")
             if (chrome.success) return chrome
         }
-        val outcome = launch(view, missing = "Telefonda internet tarayıcısı bulunamadı.")
+        val outcome = launchWeb(view)
         return if (inChrome && outcome.success) outcome.copy(detailTr = "Chrome bulunamadı; varsayılan tarayıcıda açtım.") else outcome
     }
 
@@ -440,10 +439,23 @@ class AndroidFastActionExecutor(
     private fun webSearch(query: String, inChrome: Boolean = false): FastOutcome {
         if (inChrome) return openUrl("https://www.google.com/search?q=" + Uri.encode(query), inChrome = true)
         val search = Intent(Intent.ACTION_WEB_SEARCH).putExtra(android.app.SearchManager.QUERY, query)
-        val outcome = launch(search, missing = "")
-        if (outcome.success) return outcome
-        val url = Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))
-        return launch(Intent(Intent.ACTION_VIEW, url), missing = "Telefonda internet tarayıcısı bulunamadı.")
+        // Birden çok arama uygulaması varken sistem "hangisiyle açılsın" penceresi açıyor ve iş orada kalıyordu: yalnızca varsayılanı belliyse o açılır.
+        handlerOf(search)?.let { pkg -> launch(search.setPackage(pkg), missing = "").takeIf { it.success }?.let { return it } }
+        return launchWeb(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))))
+    }
+
+    /** İsteği karşılayacak tek uygulama; sistem kullanıcıya soracaksa (seçim ekranı) ya da karşılayan yoksa `null`. */
+    private fun handlerOf(intent: Intent): String? =
+        context.packageManager.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+            ?.takeIf { it != "android" && "resolver" !in it }
+
+    /** Web adresini açar. Karşılayan uygulama belli değilse varsayılan tarayıcıda, o da yoksa Chrome'da: seçim ekranı çıkmasın. */
+    private fun launchWeb(view: Intent, note: String? = null): FastOutcome {
+        val browser = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
+        for (pkg in listOf(handlerOf(view) ?: handlerOf(browser), "com.android.chrome").filterNotNull().distinct()) {
+            launch(Intent(view).setPackage(pkg), missing = "", note = note).takeIf { it.success }?.let { return it }
+        }
+        return launch(view, missing = "Telefonda internet tarayıcısı bulunamadı.", note = note)
     }
 
     private fun global(kind: FastPath.GlobalKind): FastOutcome {
