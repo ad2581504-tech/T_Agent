@@ -37,7 +37,7 @@ object SensitiveApps {
         return SITES.any { h == it || h.endsWith(".$it") } || h.split('.').any { it.endsWith("bank") || it.startsWith("bank") || it.endsWith("bankasi") }
     }
 
-    private val MONEY_BUTTONS = listOf("bakiye|balance", "para (gönder|transfer|yatır|çek|iste)|(send|transfer) money", "havale|\\beft\\b", "\\biban\\b", "hesap hareket|hesaplarım|kartlarım", "fatura öde|kart borc")
+    private val MONEY_BUTTONS = listOf("bakiye|balance", "para (gönder|transfer|yatır|çek|iste)|(send|transfer) money", "havale|\\beft\\b", "\\b[iı]ban\\b", "hesap hareket|hesaplarım|kartlarım", "fatura öde|kart borc")
         .map { Regex(it) }
 
     /** Adından tanınmayan banka/ödeme uygulaması: ekranında en az iki ayrı para işi düğmesi var. Uzun yazılar (banka SMS'i gibi) sayılmaz. */
