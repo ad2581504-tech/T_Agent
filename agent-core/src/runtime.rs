@@ -424,6 +424,8 @@ pub struct AgentRuntime {
     /// Bu görevde son yazılan metin ve yazıldığı uygulama; gönderme onayında
     /// kullanıcıya gösterilir.
     draft: Mutex<Option<(String, String)>>,
+    /// Bu görevde olanlar; her yeni istekte sıfırlanır.
+    task: Mutex<TaskState>,
     pending: Mutex<HashMap<String, oneshot::Sender<ConsentDecision>>>,
     /// Bir görev çalışıyor mu? (aynı anda tek görev)
     running: AtomicBool,
@@ -546,6 +548,13 @@ impl TurnObservation {
     }
 }
 
+/// Bu görevde olanlar. Diske ve günlüğe yazılmaz.
+#[derive(Default)]
+struct TaskState {
+    /// Web sayfasında basılan, zararsız olduğu bilinmeyen düğmeler.
+    page_presses: Vec<String>,
+}
+
 /// Görev boyunca tutulan döngü durumu.
 #[derive(Default)]
 struct LoopState {
@@ -596,6 +605,7 @@ impl AgentRuntime {
             button_checks: Mutex::new(HashMap::new()),
             user_words: Mutex::new(Vec::new()),
             draft: Mutex::new(None),
+            task: Mutex::new(TaskState::default()),
             pending: Mutex::new(HashMap::new()),
             running: AtomicBool::new(false),
             last_cursor: Mutex::new(None),
@@ -608,6 +618,40 @@ impl AgentRuntime {
             inbox: Mutex::new(Vec::new()),
             paused: AtomicBool::new(false),
             resume: Notify::new(),
+        }
+    }
+
+    /// Görev durumuna bakar ya da onu değiştirir.
+    fn task<T>(&self, f: impl FnOnce(&mut TaskState) -> T) -> T {
+        f(&mut self.task.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Modelin sonuç cümlesine, söylemediği ama kodun bildiği şeyleri ekler.
+    fn add_known_facts(&self, result: Result<String>) -> Result<String> {
+        let mut facts: Vec<String> = Vec::new();
+        self.task(|t| {
+            if !t.page_presses.is_empty() {
+                facts.push(format!(
+                    "Bu sayfada şu düğmeye bastım: {}.",
+                    t.page_presses.join(", ")
+                ));
+            }
+        });
+        if facts.is_empty() {
+            return result;
+        }
+        let with = |text: String| {
+            let end = if text.ends_with(['.', '!', '?', '…']) {
+                ""
+            } else {
+                "."
+            };
+            format!("{text}{end} {}", facts.join(" "))
+        };
+        match result {
+            Ok(text) => Ok(with(text)),
+            Err(AgentError::Action(text)) => Err(AgentError::Action(with(text))),
+            other => other,
         }
     }
 
@@ -1209,6 +1253,37 @@ impl AgentRuntime {
         self.add_stage("encode", t.elapsed());
     }
 
+    /// Modelin numarayla seçtiği öğe, tıklanacağı anda nerede? Liste yeniden
+    /// okunur ve öğe adı, türü ve uygulamasıyla aranır; numara ve konum
+    /// eskimiş olabilir. Bulunamıyor ya da birden çoksa `None`.
+    fn relocate(&self, old: &ScreenElement, obs: &TurnObservation) -> Option<ScreenElement> {
+        let t = Instant::now();
+        let frame = self.capture.lock().ok()?.capture().ok()?;
+        let now = self.parser.parse(&frame).ok()?;
+        self.add_stage("parse", t.elapsed());
+        let found = find_again(old, &obs.parsed.elements, &now.elements).cloned();
+        // Bundan sonraki kimlik aramaları ([`Self::find_element`]) yeni listeye bakar.
+        if let Ok(mut last) = self.last_observation.lock() {
+            let shot = last.as_mut().and_then(|l| l.screenshot_png_b64.take());
+            *last = Some(ScreenParseResult {
+                screenshot_png_b64: shot,
+                ..now
+            });
+        }
+        found
+    }
+
+    /// Öğenin yerinde şimdi açıkça başka bir şey mi duruyor?
+    fn replaced(&self, old: &ScreenElement) -> bool {
+        let (x, y) = old.center();
+        let (Some(now), name) = (self.executor.at(x, y), crate::dive::fold(&old.caption)) else {
+            return false;
+        };
+        let now = crate::dive::fold(&now.caption);
+        // Satırın içindeki yazı satırın adının bir parçasıdır.
+        !name.is_empty() && !now.is_empty() && !name.contains(&now) && !now.contains(&name)
+    }
+
     /// Gözlem + guard onayı. Guard deseni eşleşirse görev durdurulmadan önce
     /// kullanıcıya sorulur; onaylanan desenler bu görev boyunca tekrar sorulmaz.
     /// Ret veya zaman aşımı → [`AgentError::GuardBlocked`] (içerik API'ye çıkmaz).
@@ -1687,6 +1762,7 @@ tıklayıp tekrar deneyin.",
         if let Ok(mut d) = self.draft.lock() {
             *d = None;
         }
+        self.task(|t| *t = TaskState::default());
         if let Ok(mut c) = self.button_checks.lock() {
             c.clear();
         }
@@ -2429,6 +2505,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 // eski konuma, yani başka bir dosyaya giderdi.
                 let mut list_moved = false;
                 let mut clicked: Option<String> = None;
+                // Liste bu yanıt içinde yeniden okunduysa eski numaralar geçmez.
+                let mut relisted = false;
                 let last_step = steps
                     .iter()
                     .rposition(|(_, s, _)| !matches!(s.action, Action::Wait { .. }));
@@ -2441,9 +2519,34 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         results.push(LIST_MOVED_NOTE.into());
                         break;
                     }
+                    // Liste okunduktan sonra öğe yer değiştirmiş olabilir:
+                    // tarayıcıda her ikinci tıktan önce, başka yerde ise öğenin
+                    // yerinde başka bir ad görülünce yeniden aranır.
+                    let mut placed = step.clone();
+                    let mut found_elsewhere = false;
+                    if let Some(old) = pointed_item(&step.action, &obs) {
+                        let second = clicked.is_some() && crate::risk::is_browser(&app);
+                        if relisted || second || self.replaced(old) {
+                            relisted = true;
+                            let Some(new) = self.relocate(old, &obs) else {
+                                all_ok = false;
+                                look = true;
+                                results.push(PAGE_MOVED_NOTE.into());
+                                break;
+                            };
+                            found_elsewhere = new.bbox != old.bbox;
+                            aim_at(&mut placed.action, &new, obs.scale());
+                        }
+                    } else if relisted && clicked_item(&step.action, &obs).is_some() {
+                        // Adsız öğe yeni listede aranamaz; eski numarası başkasınındır.
+                        all_ok = false;
+                        look = true;
+                        results.push(PAGE_MOVED_NOTE.into());
+                        break;
+                    }
                     // Art arda ikinci kez durdurulmaz: hareketli bir sayfada
                     // (video, reklam) görev hiç ilerleyemezdi.
-                    if !page_moved && self.page_moved(&step.action, &obs) {
+                    if !page_moved && !found_elsewhere && self.page_moved(&placed.action, &obs) {
                         page_moved = true;
                         all_ok = false;
                         look = true;
@@ -2496,7 +2599,8 @@ tam yazıldıysa yalnızca enter'a bas, eksikse düzelt."
                             break;
                         }
                     }
-                    let outcome = self.execute_step(step, &obs).await;
+                    let outcome = self.execute_step(&mut placed, &obs).await;
+                    (step.risk, step.status) = (placed.risk, placed.status);
                     match outcome? {
                         StepResult::Ok(detail) => {
                             failures = 0;
@@ -2707,6 +2811,7 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                 self.config.max_turns
             )))
         };
+        let result = self.add_known_facts(result);
         if let Ok(mut slot) = self.dive_session.lock() {
             *slot = session;
         }
@@ -3565,11 +3670,17 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 .filter(|_| click)
         });
         let mut unknown_press = None;
+        let link = on_page
+            .filter(|e| e.role == ElementRole::Hyperlink && crate::risk::is_browser(&e.app))
+            .and_then(|_| self.executor.link(point));
+        // Sonuçta kullanıcıya söylenecek basış (sorulmuş olsa da).
+        let pressed_name = on_page
+            .filter(|e| {
+                crate::risk::page_press(e, link.as_ref(), "") == crate::risk::PagePress::Ask
+            })
+            .map(|e| e.caption.trim().to_string());
         if let Some(e) = on_page.filter(|_| !sending) {
             use crate::risk::PagePress;
-            let link = matches!(e.role, ElementRole::Hyperlink)
-                .then(|| self.executor.link(point))
-                .flatten();
             let ask = match crate::risk::page_press(e, link.as_ref(), &user_words) {
                 PagePress::Free => false,
                 PagePress::Ask => true,
@@ -3834,6 +3945,14 @@ taşır";
             *d = Some((front.clone(), text.clone()));
         }
 
+        if let (true, Some(name)) = (outcome.success, pressed_name) {
+            self.task(|t| {
+                if t.page_presses.len() < 5 && !t.page_presses.contains(&name) {
+                    t.page_presses.push(name);
+                }
+            });
+        }
+
         // Web formunda seçenek işaretlemek de doldurmaktır (anket, oylama).
         let ticked = click
             && live.as_ref().is_some_and(|e| {
@@ -3944,6 +4063,63 @@ fn clicked_item<'a>(action: &Action, obs: &'a TurnObservation) -> Option<&'a Scr
         .elements
         .iter()
         .find(|e| Some(&e.id) == element_id.as_ref())
+}
+
+/// Numarayla ya da noktayla gösterilen, adı olan öğe (modelin gördüğü listede).
+fn pointed_item<'a>(action: &Action, obs: &'a TurnObservation) -> Option<&'a ScreenElement> {
+    let (x, y) = match action {
+        Action::Click { x, y, .. } | Action::DoubleClick { x, y, .. } => (*x, *y),
+        _ => return None,
+    };
+    let s = obs.scale();
+    clicked_item(action, obs)
+        .or_else(|| {
+            let here = obs.parsed.elements.iter().filter(|e| {
+                crate::screen_parser::is_interactive(e) && e.bbox.contains(x / s, y / s)
+            });
+            here.min_by(|a, b| a.bbox.area().total_cmp(&b.bbox.area()))
+        })
+        .filter(|e| !e.caption.trim().is_empty())
+}
+
+/// Eski listedeki öğenin yeni listedeki karşılığı: aynı ad, tür ve uygulama.
+/// Aynı adda birden çok öğe varsa yalnızca hiçbiri kımıldamadıysa güvenilir.
+fn find_again<'a>(
+    old: &ScreenElement,
+    before: &[ScreenElement],
+    now: &'a [ScreenElement],
+) -> Option<&'a ScreenElement> {
+    let name = crate::dive::fold(&old.caption);
+    let same = |e: &&ScreenElement| {
+        e.role == old.role
+            && e.app == old.app
+            && e.bbox.w > 0.0
+            && e.bbox.h > 0.0
+            && crate::dive::fold(&e.caption) == name
+    };
+    let twins: Vec<&ScreenElement> = now.iter().filter(same).collect();
+    match twins[..] {
+        [one] => Some(one),
+        [] => None,
+        _ => {
+            let were: Vec<BBox> = before.iter().filter(same).map(|e| e.bbox).collect();
+            let still = were.len() == twins.len() && twins.iter().all(|e| were.contains(&e.bbox));
+            twins.into_iter().find(|e| still && e.bbox == old.bbox)
+        }
+    }
+}
+
+/// Tıklamayı öğenin yeni yerine ve yeni numarasına çevirir.
+fn aim_at(action: &mut Action, new: &ScreenElement, scale: f64) {
+    if let Action::Click {
+        x, y, element_id, ..
+    }
+    | Action::DoubleClick { x, y, element_id } = action
+    {
+        let (cx, cy) = new.center();
+        (*x, *y) = (cx * scale, cy * scale);
+        *element_id = Some(new.id.clone());
+    }
 }
 
 /// Eylemin ekran üzerindeki hedef noktası (fare eylemleri).
@@ -4245,6 +4421,8 @@ mod tests {
         file: Option<&'static str>,
         /// Verilirse ekran, o ana dek uygulanan eylem sayısına göre buradan seçilir.
         screens: Vec<Vec<ScreenElement>>,
+        /// Verilirse her okumada sıradaki liste döner (sonuncusu tekrar eder).
+        reads: Mutex<Vec<Vec<ScreenElement>>>,
         done: Arc<std::sync::atomic::AtomicUsize>,
     }
     impl FakeParser {
@@ -4267,7 +4445,16 @@ mod tests {
         fn parse(&self, frame: &CapturedFrame) -> Result<ScreenParseResult> {
             let value = self.next_value();
             let at = self.done.load(Ordering::SeqCst);
-            if let Some(screen) = self.screens.get(at).or(self.screens.last()) {
+            let read = {
+                let mut reads = self.reads.lock().unwrap();
+                if reads.len() > 1 {
+                    Some(reads.remove(0))
+                } else {
+                    reads.first().cloned()
+                }
+            };
+            let fixed = self.screens.get(at).or(self.screens.last());
+            if let Some(screen) = read.as_ref().or(fixed) {
                 let names = screen.iter().map(|e| format!("{} {}", e.caption, e.text));
                 return Ok(ScreenParseResult {
                     elements: screen.clone(),
@@ -6106,6 +6293,93 @@ mod tests {
             *executor.link.lock().unwrap() = to.clone();
             let (_, asked) = run_answering(rt, rx, "sayfaya bak", ConsentDecision::Reject).await;
             assert_eq!(!asked.is_empty(), asks, "{name} {to:?} {app}");
+        }
+    }
+
+    fn clicks(executor: &RecordingExecutor) -> Vec<(f64, f64)> {
+        let done = executor.actions.lock().unwrap();
+        let points = done.iter().filter_map(|a| match a {
+            Action::Click { x, y, .. } => Some((*x, *y)),
+            _ => None,
+        });
+        points.collect()
+    }
+
+    /// İlk tıktan sonra sayfa kayarsa ikinci tık düğmenin yeni yerine gider;
+    /// düğme yoksa ya da aynı adda iki düğme kaldıysa hiç tıklanmaz.
+    #[tokio::test]
+    async fn the_second_click_follows_a_page_that_moved() {
+        const END: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#;
+        let button = |id, name: &str, y| item(id, ElementRole::Button, name, "msedge", y);
+        let first = vec![button(1, "Kapat", 100.0), button(2, "Geri", 300.0)];
+        let batch = r#"{"a":[{"click":1},{"click":2}]}"#;
+        for (after, want) in [
+            // Numaralar da kaydı: eski 2 artık başka bir düğme.
+            (
+                vec![button(1, "Geri", 240.0), button(2, "Ara", 300.0)],
+                vec![(200.0, 120.0), (200.0, 260.0)],
+            ),
+            (first[1..].to_vec(), vec![(200.0, 120.0), (200.0, 320.0)]),
+            (vec![button(1, "Ara", 300.0)], vec![(200.0, 120.0)]),
+            (
+                vec![button(1, "Geri", 240.0), button(2, "Geri", 300.0)],
+                vec![(200.0, 120.0)],
+            ),
+        ] {
+            let (rt, _p, executor, _rx) =
+                dive_on(vec![batch, END, END], vec![first.clone(), after]);
+            *executor.foreground.lock().unwrap() = Some("msedge".into());
+            let _ = rt.run_goal("uyarıyı kapat, geri dön".into()).await;
+            assert_eq!(clicks(&executor), want);
+        }
+    }
+
+    /// Ayarlar listeyi yeniden çizince modelin gördüğü öğeye basılır,
+    /// eski numaranın yeni sahibine ya da eski yerine değil.
+    #[tokio::test]
+    async fn a_click_finds_the_item_the_model_saw_after_a_redraw() {
+        const END: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#;
+        let row = |id, name: &str, y| item(id, ElementRole::ListItem, name, "systemsettings", y);
+        let seen = vec![row(1, "Ses", 100.0), row(2, "Ekran", 200.0)];
+        let redrawn = vec![row(1, "Ekran", 260.0), row(2, "Ses", 200.0)];
+        let gone = vec![row(1, "Ses", 200.0)];
+        for (now, want) in [(redrawn, vec![(200.0, 280.0)]), (gone, vec![])] {
+            let parser = FakeParser {
+                reads: Mutex::new(vec![seen.clone(), now]),
+                ..FakeParser::default()
+            };
+            let (rt, _p, executor, _o, _rx) =
+                runtime_with(vec![r#"{"a":[{"click":2}]}"#, END, END], parser);
+            rt.set_settings(RuntimeSettings {
+                classic_engine: false,
+                ..rt.settings()
+            });
+            // İmlecin altında artık başka satır duruyor.
+            *executor.under.lock().unwrap() = Some(row(9, "Ses", 200.0));
+            let _ = rt.run_goal("ekran ayarını aç".into()).await;
+            assert_eq!(clicks(&executor), want);
+        }
+    }
+
+    /// Model söylemese de basılan, zararsız olduğu bilinmeyen sayfa düğmesi
+    /// sonuçta yazar; zararsız düğme ve masaüstü uygulaması yazmaz.
+    #[tokio::test]
+    async fn the_result_names_the_page_buttons_that_were_pressed() {
+        const END: &str = r#"{"a":[],"end":true,"msg":"Uyarı kapandı"}"#;
+        let click = r#"{"a":[{"click":{"x":0.55,"y":0.43}}]}"#;
+        for (name, app, told) in [
+            ("Zımbırtıyı fırlat", "msedge", true),
+            ("Kapat", "msedge", false),
+            ("Zımbırtıyı fırlat", "notepad", false),
+        ] {
+            let (rt, _p, executor, rx) = dive_runtime(vec![click, END, END]);
+            *executor.foreground.lock().unwrap() = Some(app.into());
+            *executor.under.lock().unwrap() = Some(item(1, ElementRole::Button, name, app, 400.0));
+            let (result, _) =
+                run_answering(rt, rx, "uyarıyı kapat", ConsentDecision::Approve).await;
+            let text = result.unwrap();
+            assert!(text.starts_with("Uyarı kapandı"), "{text}");
+            assert_eq!(text.contains(name), told, "{text}");
         }
     }
 

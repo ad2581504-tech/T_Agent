@@ -8,6 +8,7 @@ değişiklikler bu dosyada dokümante edilir.
 ### Düzeltme
 
 - Windows: web sayfasında zararsız olduğu bilinmeyen düğmeye ve başka siteye giden ya da adresi okunamayan bağlantıya basmadan önce sorulur; kısa model denetimi artık yalnızca soru ekleyebilir ve bir kez "sor" denen düğme hep sorulur (W-01, W-02; gerçek Windows'ta denenmedi)
+- Windows: sayfa kayınca ya da Ayarlar listeyi yeniden çizince tık, modelin gördüğü öğenin yeni yerine gider; öğe bulunamazsa tıklanmaz (W-03, W-11). Web sayfasında basılan, zararsız olduğu bilinmeyen düğme sonuç cümlesinde yazar (W-04). Gerçek Windows'ta denenmedi
 
 ## [Android 0.13.2-faz3] - 2026-12-31
 
