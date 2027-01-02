@@ -14,6 +14,8 @@ CUMLE = {
     "sayac": "beni yarım saat sonra uyar",
     "yer": "telefonda daha kaç gigabayt yer kalmış acaba",
     "olumsuz": "yarın gelmem mümkün değil diye yaz ahmete",
+    "mesaj-wp": "whatsapptan geç kalacağım diye söyle ayşeye",
+    "mesaj-sade": "ahmete akşam gelemiyorum yazsana",
     "iki-is": "ışığı yak sonra da ahmete geldim yaz",
     "ajan-surum": "Ayarlardan telefonun Android sürümünü bul ve söyle",
     "ajan-ekran": "Ekranın kapanma süresini 5 dakika yap",
@@ -26,6 +28,7 @@ kisi("Ahmet", "+905550000001"); kisi("Ayşe", "+905550000002")
 out = []
 for tur in range(int(sys.argv[1])):
     for ad, cumle in CUMLE.items():
+        if len(sys.argv) > 2 and not ad.startswith(tuple(sys.argv[2].split(","))): continue
         r = k.dene(f"{ad}-{tur + 1}", cumle, lambda: False, 120)
         out.append(r); json.dump(out, open(f"{OUT}/sonuc.json", "w"), ensure_ascii=False, indent=1)
         print(ad, tur + 1, "başladı" if r["basladi"] else "BAŞLAMADI", r["sn"], [s["soru"] for s in r["sorular"]], r["ekranda"], flush=True)

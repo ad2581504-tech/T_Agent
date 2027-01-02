@@ -40,8 +40,6 @@ class ReadyRewriteTest {
             "ben yarın işe gideceğim diye yaz ahmete" to "Ahmet'e \"yarın hastaneye gideceğim\" yaz",
             "ben yarın işe gitmeyeceğim diye yaz ahmete" to "Ahmet'e \"ben yarın işe gideceğim\" yaz",
             "yarın gelmem mümkün değil diye yaz ahmete" to "Ahmet'e \"yarın gelmem mümkün\" yaz",
-            "geç kalacağım diye yaz ahmete" to "WhatsApp'tan Ahmet'e \"geç kalacağım\" yaz",
-            "whatsapptan geç kalacağım diye yaz ahmete" to "Ahmet'e \"geç kalacağım\" yaz",
             "feneri yak ve annemi ara" to "Annemi ara",
             "ışığı yak sonra kapat" to "feneri aç",
             "chrome uygulamasını açıp habere bak" to "Chrome'u aç",
@@ -90,5 +88,16 @@ class ReadyRewriteTest {
         assertThat(rewrite("çayı 5 dakika sonra hatırlat", "5 dakikalık zamanlayıcı kur")).isInstanceOf(FastAction.SetTimer::class.java)
         "feneri kapat|sesi kıs|parlaklığı artır|Wi-Fi'yi aç|müziği durdur|fotoğraf çek|pil durumu|06:45'e alarm kur|10 dakikalık zamanlayıcı kur".split('|')
             .forEach { assertWithMessage(it).that(rewrite("bir şey", it)).isNotNull() }
+    }
+
+    @Test
+    fun `model slips in form are repaired, the app comes from the user sentence`() {
+        val goal = "ben yarın işe gideceğim diye yaz ahmete"
+        listOf("ahmete “ben yarın işe gideceğim” yaz", "Ahmet'e “yarın işe gideceğim” yaz", "WhatsApp'tan Ahmet'e “ben yarın işe gideceğim” yaz").forEach {
+            val a = rewrite(goal, it) as FastAction.SendMessage
+            assertThat(a.display).isEqualTo("Ahmet")
+            assertThat(a.app).isEqualTo(MessageApp.Sms)
+        }
+        assertThat((rewrite("whatsapptan geldim diye yaz ayşeye", "Ayşeye “geldim” yaz") as FastAction.SendMessage)).isEqualTo(rewrite("whatsapptan geldim diye yaz ayşeye", "WhatsApp'tan Ayşe'ye “geldim” yaz"))
     }
 }

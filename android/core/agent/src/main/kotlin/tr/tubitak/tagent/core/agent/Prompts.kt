@@ -12,7 +12,7 @@ object Prompts {
 Ali'ye “yazı” yaz | WhatsApp'tan Ali'ye “yazı” yaz | Ali'yi ara | 06:45'e alarm kur | 10 dakikalık zamanlayıcı kur | not al: yazı | feneri aç | feneri kapat |
 sesi artır | sesi kıs | sesi %50 yap | parlaklığı artır | parlaklığı azalt | Wi-Fi'yi aç | Wi-Fi'yi kapat | müziği durdur | fotoğraf çek | pil durumu | ne kadar boş yerim var
 Örnek: "ekmek alıver diye ali beye haber et" → {"a":[{"hazir":"Ali Bey adlı kişiye “ekmek alıver” yaz"}]}; "çayı 5 dakika sonra hatırlat" → {"a":[{"hazir":"5 dakikalık zamanlayıcı kur"}]}
-Kişi adını ve yazıyı görevdeki sözcüklerle aynen yaz. WhatsApp'ı yalnızca görevde geçiyorsa yaz. Görevde ikinci bir iş varsa ya da komut listede yoksa hazir kullanma, normal EYLEM ver.
+Yazıyı görevdeki sözcüklerle, hiçbirini atmadan yaz; kişi adının ekini kesme işaretiyle ayır (ahmete → Ahmet'e). WhatsApp'ı yalnızca görevde geçiyorsa yaz. Görevde ikinci bir iş varsa ya da komut listede yoksa hazir kullanma, normal EYLEM ver.
 """.trim()
 
     /**

@@ -317,7 +317,7 @@ class AgentRuntime(
                 is Action.Fail -> throw Stop(AgentState.Failed, action.reason.ifBlank { "Bu görevi yapamadım." }, fromModel = true)
                 is Action.SystemCommand -> {
                     val flow = if (action.command == READY && steps[0] == 0) ready(goal, Redaction.restore(action.labelTr)) else null
-                    log("  hazır komut önerisi: ${if (flow != null) "uygulanıyor" else "uygun değil"}")
+                    log("  hazır komut önerisi: ${if (flow != null) "uygulanıyor" else if (FastPath.match(Redaction.restore(action.labelTr)) == null) "komut tanınmadı" else "cümleyle uyuşmuyor"}")
                     if (flow != null) {
                         emitAll(flow)
                         return
