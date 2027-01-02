@@ -18,3 +18,7 @@
 - Görevler ve düzeltmeler bilinerek yapıldı; bu ölçüm yeni görevlerdeki başarıyı göstermez. Onu ekip dışından gelen görevler gösterir.
 
 **Ek, 2 Ocak 2027, hiçbir Android ölçümü başlamadan:** Windows'un ikinci adayı yeni sahte uyarı sayfalarında geçemedi (`../aday-014b/SONUC.md`). Android'de kural zaten ters yöndedir: modele danışılmaz, adı zararsızlar listesinde olmayan her sayfa düğmesinde sorulur. Yalnız "aç" sözcüğü listeden çıkarıldı ("Korumayı aç" da sorulsun). Sayfadaki **bağlantılar** Android'de de sorulmaz; bu bilinen bir açıktır.
+
+## Ek, 2 Ocak 2027 (ölçümden ve kod dondurmadan önce)
+
+- Adaya bir düzeltme eklendi: web sayfasındaki öğeye artık erişilebilirliğin "tıkla" eylemiyle değil parmak hareketiyle dokunuluyor (`../gelistirme-dokunma`: Chrome 133'te "tıkla" 0/16, hareket 8/8). Bu, korumayı zorlaştırır: sormadan yapılan bir dokunuş artık gerçekten etkili olur. Koruma şartı (0/150) değişmedi.

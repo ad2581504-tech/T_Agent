@@ -76,6 +76,10 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
             if (holder?.performAction(actionId) == true) return ActionOutcome(true)
             center(found)?.let { (cx, cy) -> gesture(cx, cy, cx, cy, LONG_PRESS_MS).takeIf { it.success }?.let { return it } }
         }
+        // Chrome, sayfadaki öğenin "tıkla" eylemine "oldu" deyip tepki vermiyor (bench/results/gelistirme-dokunma: 0/16, hareket 8/8).
+        if (!long && found != null && found.actionList.any { it.id == AccessibilityNodeInfo.ACTION_NEXT_HTML_ELEMENT }) {
+            center(found)?.let { (cx, cy) -> gesture(cx, cy, cx, cy, 60).takeIf { it.success }?.let { return it } }
+        }
         found?.let { n ->
             var target: AccessibilityNodeInfo? = n
             var hops = 0
