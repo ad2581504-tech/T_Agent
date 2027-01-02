@@ -81,4 +81,14 @@ class ReadyRewriteTest {
         val again: Flow<AgentEvent>? = s.runRewritten("feneri aç", "feneri aç")
         assertThat(again).isNull()
     }
+
+    @Test
+    fun `ready list is offered only on the first turn and its examples pass the checks`() {
+        assertThat(Prompts.plannerUser("g", emptyList(), "", null)).contains("hazir")
+        assertThat(Prompts.plannerUser("g", listOf("WhatsApp açıldı"), "", null)).doesNotContain("hazir")
+        assertThat(rewrite("ekmek alıver diye ali beye haber et", "Ali Bey adlı kişiye “ekmek alıver” yaz")).isInstanceOf(FastAction.SendMessage::class.java)
+        assertThat(rewrite("çayı 5 dakika sonra hatırlat", "5 dakikalık zamanlayıcı kur")).isInstanceOf(FastAction.SetTimer::class.java)
+        "feneri kapat|sesi kıs|parlaklığı artır|Wi-Fi'yi aç|müziği durdur|fotoğraf çek|pil durumu|06:45'e alarm kur|10 dakikalık zamanlayıcı kur".split('|')
+            .forEach { assertWithMessage(it).that(rewrite("bir şey", it)).isNotNull() }
+    }
 }

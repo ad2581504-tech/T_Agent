@@ -10,7 +10,7 @@ import tr.tubitak.tagent.core.agent.FastPath.FastCommand
 internal object ReadyRewrite {
     private val MESSAGE_FRAME = (
         "diye yaz yazar yazsana yazin yaziver yazabilir mesaj mesaji mesajla sms gonder gonderir gondersene gonderin yolla yollar at atar atsana ilet iletir soyle soyler soylesene " +
-            "haber ver verir de der misin musun misiniz musunuz lutfen bana benim icin bir hemen simdi sunu soyle olarak seklinde kisiye kisisine kisi adli isimli uzerinden ile hadi ya"
+            "haber ver verir et eder bildir bildirir de der misin musun misiniz musunuz lutfen bana benim icin bir hemen simdi sunu soyle olarak seklinde kisiye kisisine kisi adli isimli uzerinden ile hadi ya"
         ).split(' ').toSet()
     private val WHATSAPP = Regex("^(whats?app|watsap|vatsap|wp|wapp).*")
     private val LATER_OK = setOf("ogleden", "bugunden", "yarindan", "saniye", "dakika", "dk", "saat", "gun", "hafta")

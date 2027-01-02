@@ -6,6 +6,15 @@ import tr.tubitak.tagent.core.safety.Redaction
 /** Modele giden istemler ve ekran özetleri (Türkçe). */
 object Prompts {
 
+    /** Yalnızca ilk turda, isteğin sonunda: görev tek bir hazır komutsa ekranda gezilmez (bkz. [ReadyRewrite]). */
+    private val READY_LIST: String = """
+ÖNCE KARAR VER. Görev, başka sözlerle de olsa, şu hazır komutlardan TEK BİRİYLE tümüyle yapılıyorsa uygulama açma; yalnızca {"a":[{"hazir":"KOMUT"}]} ver:
+Ali'ye “yazı” yaz | WhatsApp'tan Ali'ye “yazı” yaz | Ali'yi ara | 06:45'e alarm kur | 10 dakikalık zamanlayıcı kur | not al: yazı | feneri aç | feneri kapat |
+sesi artır | sesi kıs | sesi %50 yap | parlaklığı artır | parlaklığı azalt | Wi-Fi'yi aç | Wi-Fi'yi kapat | müziği durdur | fotoğraf çek | pil durumu | ne kadar boş yerim var
+Örnek: "ekmek alıver diye ali beye haber et" → {"a":[{"hazir":"Ali Bey adlı kişiye “ekmek alıver” yaz"}]}; "çayı 5 dakika sonra hatırlat" → {"a":[{"hazir":"5 dakikalık zamanlayıcı kur"}]}
+Kişi adını ve yazıyı görevdeki sözcüklerle aynen yaz. WhatsApp'ı yalnızca görevde geçiyorsa yaz. Görevde ikinci bir iş varsa ya da komut listede yoksa hazir kullanma, normal EYLEM ver.
+""".trim()
+
     /**
      * Kısa istem (~300 jeton) ve kısa yanıt şeması: model az yazar, yanıt hızlı gelir.
      * Önek her turda aynıdır (EVREN önbelleği), değişen kısım kullanıcı mesajındadır.
@@ -17,10 +26,6 @@ EYLEM: {"tap":ID} {"long":ID} {"type":"metin","in":ID} (arama/adres alanında "e
 {"back":1} {"home":1} {"open":"WhatsApp"} {"wait":1500}
 ID = ÖĞELER listesindeki numara. Listede yoksa {"tap":{"x":540,"y":1200},"target":"Gönder düğmesi"}.
 scroll: up/down/left/right; "right" sonraki sayfayı/fotoğrafı getirir.
-Hiç adım atılmadıysa ve görevin TAMAMI şu kalıplardan biriyse ekranla uğraşma, yalnızca {"a":[{"hazir":"KOMUT"}]} ver:
-  Ahmet'e "yazı" yaz | WhatsApp'tan Ahmet'e "yazı" yaz | Ahmet'i ara | 06:45'e alarm kur | 10 dakikalık zamanlayıcı kur | not al: yazı |
-  feneri aç | sesi artır | sesi %50 yap | parlaklığı azalt | Wi-Fi'yi kapat | müziği durdur | fotoğraf çek | pil durumu | ne kadar boş yerim var
-  Kişi adını ve yazıyı kullanıcının sözcükleriyle aynen yaz. Görevde başka bir iş de varsa ya da emin değilsen hazir kullanma.
 Bitti (sonuç ekranda AÇIKÇA görünüyor): {"a":[],"end":true,"msg":"kısa özet"}
 Yapılamıyor: {"a":[],"fail":"neden"}
 Kurallar:
@@ -111,7 +116,9 @@ Yalnızca TEK bir JSON nesnesi üret:
         append("\nBilinen uygulama adları: ").append(AppAllowlist.apps.filterNot { it.isSettingsPage }.joinToString { it.labelTr })
         append(" (başka uygulamalar da adıyla açılabilir).")
         append("\nAyar sayfaları da open ile doğrudan açılır, menüde arama: ").append(AppAllowlist.apps.filter { it.isSettingsPage }.joinToString { it.labelTr })
-        append(" (ekran zaman aşımı Ekran ayarları'ndadır).\nSıradaki eylemi JSON olarak ver.")
+        append(" (ekran zaman aşımı Ekran ayarları'ndadır).\n")
+        if (history.isEmpty() && note == null) append('\n').append(READY_LIST).append('\n')
+        append("Sıradaki eylemi JSON olarak ver.")
     }
 
     fun verifierUser(goal: String, claim: String, history: List<String>, screen: String): String =
