@@ -52,6 +52,7 @@ class SaveFlowTest {
         answer: ConsentDecision = ConsentDecision.Approve,
         contactSaved: suspend (String, String) -> Boolean? = { _, _ -> null },
         permissionOn: suspend (FastAction.RevokePermission) -> Boolean? = { null },
+        settingOn: (FastAction) -> Boolean? = { null },
     ): Pair<List<AgentEvent>, Boolean> {
         var handedOff = false
         val fallback = object : AgentSession {
@@ -63,7 +64,7 @@ class SaveFlowTest {
             override fun stop(source: String) = Unit
             override fun resolveConsent(id: String, decision: ConsentDecision) = false
         }
-        val session = FastPathAgentSession(phone, fallback, saves = SaveFlow(phone, phone, { _, _ -> phone.alarmOn }, clock = { NOON + currentTime }, contactSaved = contactSaved, permissionOn = permissionOn), clock = { currentTime })
+        val session = FastPathAgentSession(phone, fallback, saves = SaveFlow(phone, phone, { _, _ -> phone.alarmOn }, clock = { NOON + currentTime }, contactSaved = contactSaved, permissionOn = permissionOn, settingOn = settingOn), clock = { currentTime })
         val events = mutableListOf<AgentEvent>()
         session.start(goal).collect { e ->
             events += e
@@ -409,12 +410,29 @@ class SaveFlowTest {
         val good = Phone().apply { onExecute = { front = editor; FastOutcome(true) } }
         good.onPerform = { if (good.performed.size == 2) good.front = screen("com.miui.notes", label(1, text)) }
         assertThat(run(good, "notlara '$text' yaz").first.end().result.verified).isTrue()
-        // Liste başka bir klasörde açıldı: "All"a geçilince not görünür (23 Aralık telefon testi).
-        val folder = Phone()
-        folder.onExecute = { folder.front = if (it is FastAction.NewNote) editor else screen("com.miui.notes", button(5, "All", 100, 300), label(6, "No notes here yet")); FastOutcome(true) }
-        folder.onPerform = { folder.front = if (it is Action.Tap) screen("com.miui.notes", button(5, "All", 100, 300), label(1, text)) else home }
+        // Liste başka bir klasörde açıldı: "All"a geçilince not görünür, sonra o klasöre dönülür (23 Aralık telefon testi).
+        fun notes(selected: String?, vararg more: UiElement) = screen("com.miui.notes", button(5, "All", 100, 300).copy(selected = selected == "All"), button(7, "İş", 300, 300).copy(selected = selected == "İş"), *more)
+        fun folders(marks: Boolean, returns: Boolean = true) = Phone().apply {
+            onExecute = { front = if (it is FastAction.NewNote) editor else notes("İş".takeIf { marks }, label(6, "No notes here yet")); FastOutcome(true) }
+            onPerform = {
+                front = when (it) {
+                    Action.Tap(elementId = "5") -> notes("All", label(1, text))
+                    Action.Tap(elementId = "7") -> if (returns) notes("İş") else front
+                    else -> home
+                }
+            }
+        }
+        val folder = folders(marks = true)
         assertThat(run(folder, "notlara '$text' yaz").first.end().result.verified).isTrue()
-        assertThat(folder.performed).containsExactly(Action.Back, Action.Tap(elementId = "5")).inOrder()
+        assertThat(folder.performed).containsExactly(Action.Back, Action.Tap(elementId = "5"), Action.Tap(elementId = "7")).inOrder()
+        // Dönülemedi: özel notlar ekranda kalmasın diye ana ekrana çıkılır.
+        val lost = folders(marks = true, returns = false)
+        run(lost, "notlara '$text' yaz")
+        assertThat(lost.performed.last()).isEqualTo(Action.Home)
+        // Hangi klasörde olduğu bilinmiyor: "All"a hiç dokunulmaz, "kaydedildi" denmez.
+        val unmarked = folders(marks = false)
+        assertThat(run(unmarked, "notlara '$text' yaz").first.end().result.verified).isFalse()
+        assertThat(unmarked.performed).containsExactly(Action.Back)
         // Açık kalmış eski bir notun içinde aynı söz geçiyor: o not kaydedilmez.
         val old = Phone().apply { onExecute = { front = editor.copy(elements = editor.elements.map { it.copy(text = "pazar: süt al, çay al") }); FastOutcome(true) } }
         val (oldEvents, oldHandedOff) = run(old, "notlara '$text' yaz")
@@ -625,5 +643,200 @@ class SaveFlowTest {
         assertThat(run(phone, "Ekran parlaklığını artır").first.end().result.verified).isTrue()
         assertThat(phone.slider).isWithin(0.001f).of(0.45f)
         assertThat(run(Phone(), "Ekran parlaklığını azalt").first.end().result.verified).isFalse()
+    }
+
+    // ---- Bilinen hatalar (A-01 … A-17) ----
+
+    @Test
+    fun `a surname the contacts app wrote twice is fixed before saving`() = runTest {
+        fun form(first: String, last: String) = screen("com.google.android.contacts", button(1, "Save", 950, 150), field(2, first, 600), field(3, last, 750), field(4, "0212 000 00 99", 900))
+        fun phone(first: String, last: String, writes: Boolean = true) = Phone().apply {
+            onExecute = { front = form(first, last); FastOutcome(true) }
+            onPerform = { a ->
+                if (a is Action.TypeText && writes) front = front.copy(elements = front.elements.map { if (it.id.toString() == a.elementId) it.copy(text = a.text) else it })
+                if (a is Action.Tap) front = screen("com.google.android.contacts", label(1, "Kişi"))
+            }
+        }
+        val goal = "Rehbere Ayşe Deneme adıyla 02120000099 numarasını kaydet"
+        val twice = phone("Ayşe Deneme", "Deneme")
+        run(twice, goal)
+        assertThat(twice.performed).containsExactly(Action.TypeText("Ayşe", "2"), Action.Tap(elementId = "1")).inOrder()
+        val single = phone("Ayşe Deneme Deneme", "")
+        run(single, goal)
+        assertThat(single.performed.first()).isEqualTo(Action.TypeText("Ayşe Deneme", "2"))
+        // Düzeltilemiyorsa kaydedilmez; doğru form ve "Ali Ali" gibi gerçek adlar ellenmez.
+        val stuck = phone("Ayşe Deneme", "Deneme", writes = false)
+        val (events, _) = run(stuck, goal)
+        assertThat(events.asked()).isEmpty()
+        assertThat(events.end().state).isEqualTo(AgentState.Failed)
+        assertThat(stuck.performed.filterIsInstance<Action.Tap>()).isEmpty()
+        val right = phone("Ayşe", "Deneme")
+        run(right, goal)
+        assertThat(right.performed).containsExactly(Action.Tap(elementId = "1"))
+        assertThat(ContactNames.doubled(listOf("Ali", "Ali"), "Ali Ali")).isFalse()
+    }
+
+    @Test
+    fun `a contact shown with a doubled surname is not a success`() = runTest {
+        for ((shown, ok) in listOf("Ayşe Deneme Deneme" to false, "Ayşe Deneme" to true)) {
+            val phone = Phone().apply { onExecute = { front = contactForm("Ayşe Deneme", "0212 000 00 99"); FastOutcome(true) } }
+            phone.onPerform = { phone.front = screen("com.google.android.contacts", label(1, shown)) }
+            assertThat(run(phone, "Rehbere Ayşe Deneme adıyla 02120000099 numarasını kaydet").first.end().result.verified).isEqualTo(ok)
+        }
+    }
+
+    @Test
+    fun `a calendar that asks for an account ends with a clear message`() = runTest {
+        val asks = Phone().apply { onExecute = { front = screen("com.google.android.calendar", button(1, "Hesap ekle", 500, 900)); FastOutcome(true) } }
+        val (events, handedOff) = run(asks, goalCal)
+        assertThat(handedOff).isFalse()
+        assertThat(events.end().state).isEqualTo(AgentState.Failed)
+        assertThat(events.end().result.summaryTr).contains("önce hesap ekleyin")
+        assertThat(asks.performed).isEmpty()
+        val blank = Phone().apply { onExecute = { front = screen("com.google.android.calendar", label(1, "Ocak")); FastOutcome(true) } }
+        assertThat(run(blank, goalCal).first.end().result.summaryTr).contains("göremedim")
+    }
+
+    @Test
+    fun `a labelled alarm missing from the list is not claimed`() = runTest {
+        val goal = "Yarın sabah 7'ye 'Spor' etiketli alarm kur"
+        for ((list, ok) in listOf(oneAlarm("05:00") to false, alarmList(on = true) to true)) {
+            val phone = Phone().apply { onExecute = { front = list; FastOutcome(true, verified = true, detailTr = "Telefonun sıradaki alarmı yarın 07:00.") } }
+            val end = run(phone, goal).first.end()
+            assertThat(end.result.verified).isEqualTo(ok)
+            if (!ok) assertThat(end.result.summaryTr).doesNotContain("kuruldu")
+        }
+    }
+
+    @Test
+    fun `an alarm the list cannot show is believed only when the phone recorded it after the request`() = runTest {
+        fun phone() = Phone().apply { onExecute = { front = screen(clockApp, label(1, "Alarm")); FastOutcome(true) } }
+        val late = phone().apply { val show = onExecute; onExecute = { if (it is FastAction.OpenApp) alarmOn = true; show(it) } }
+        assertThat(run(late, "Yarın sabah 7'ye alarm kur").first.end().result.verified).isTrue()
+        val old = phone().apply { alarmOn = true }
+        assertThat(run(old, "Yarın sabah 7'ye alarm kur").first.end().result.verified).isFalse()
+    }
+
+    private fun tiles(text: String, on: Boolean?) = screen("com.android.systemui", UiElement(7, "Anahtar", text, checked = on, clickable = true, left = 0, right = 500, top = 300, bottom = 500))
+
+    private fun tilePhone(on: Boolean?, text: String = "Uçak modu, Kapalı", reacts: Boolean = true) = Phone().apply {
+        onExecute = {
+            if (it is FastAction.Panel) front = screen("com.android.settings", label(1, "Uçak modu"))
+            if (it == FastAction.Global(FastPath.GlobalKind.QuickSettings)) front = tiles(text, on)
+            FastOutcome(true, detailTr = "anahtarına dokunun.")
+        }
+        onPerform = { if (reacts) front = tiles("Uçak modu, Açık", true) }
+    }
+
+    @Test
+    fun `a switch missing from the settings page is changed from its quick settings tile`() = runTest {
+        val phone = tilePhone(on = false)
+        val (events, _) = run(phone, "Uçak modunu aç")
+        assertThat(phone.performed).containsExactly(Action.Tap(elementId = "7"))
+        assertThat(events.end().result.verified).isTrue()
+        assertThat(phone.executed.last()).isEqualTo(FastAction.Global(FastPath.GlobalKind.CloseShade))
+        // Zaten açık, durumu okunmayan ya da başka adlı kutucuğa dokunulmaz.
+        for (other in listOf(tilePhone(on = true), tilePhone(on = null), tilePhone(on = false, text = "Uyku modu, Kapalı"))) {
+            run(other, "Uçak modunu aç")
+            assertThat(other.performed).isEmpty()
+        }
+        // Dokunuldu ama durum değişmedi: "açıldı" denmez.
+        val dead = tilePhone(on = false, reacts = false)
+        val end = run(dead, "Uçak modunu aç").first.end()
+        assertThat(end.result.verified).isFalse()
+        assertThat(end.result.summaryTr).contains("göremedim")
+    }
+
+    @Test
+    fun `the phone's own record decides whether a setting changed`() = runTest {
+        // Ekranda anahtar yerinde duruyor ama telefonun kaydı değişti.
+        var on = true
+        val phone = Phone().apply { onExecute = { front = wifiPanel(true); FastOutcome(true) }; onPerform = { on = false } }
+        assertThat(run(phone, "Wi-Fi'yi kapat", settingOn = { on }).first.end().result.verified).isTrue()
+        // Ekran değişti ama telefonun kaydı değişmedi: "kapatıldı" denmez.
+        val fake = Phone().apply { onExecute = { front = wifiPanel(true); FastOutcome(true) }; onPerform = { front = wifiPanel(false) } }
+        assertThat(run(fake, "Wi-Fi'yi kapat", settingOn = { true }).first.end().result.verified).isFalse()
+        val already = Phone().apply { onExecute = { front = wifiPanel(true); FastOutcome(true) } }
+        assertThat(run(already, "Wi-Fi'yi kapat", settingOn = { false }).first.end().result.summaryTr).contains("zaten kapalı")
+        assertThat(already.performed).isEmpty()
+    }
+
+    private fun setting(id: Int, text: String, y: Int) = UiElement(id, "Düğme", text, clickable = true, left = 0, right = 1080, top = y, bottom = y + 150)
+    private fun choices(vararg texts: String, chosen: String) = screen(
+        "com.android.settings",
+        *texts.flatMapIndexed { i, t -> listOf(setting(20 + 2 * i, t, 500 + 200 * i), UiElement(21 + 2 * i, "Seçenek", "", checked = t == chosen, left = 950, right = 1050, top = 530 + 200 * i, bottom = 620 + 200 * i)) }.toTypedArray(),
+    )
+
+    @Test
+    fun `screen timeout is chosen in turkish and english and read back`() = runTest {
+        for ((row, options) in listOf(
+            "Ekran zaman aşımı · 30 saniye etkin değilse" to listOf("30 saniye", "5 dakika", "10 dakika"),
+            "Screen timeout · After 30 seconds of inactivity" to listOf("30 seconds", "5 minutes", "10 minutes"),
+        )) {
+            val phone = Phone().apply { onExecute = { front = screen("com.android.settings", setting(1, "Parlaklık", 300), setting(2, row, 600)); FastOutcome(true) } }
+            phone.onPerform = { a -> phone.front = choices(*options.toTypedArray(), chosen = if (a == Action.Tap(elementId = "22")) options[1] else options[0]) }
+            val (events, _) = run(phone, "Ekran 5 dakika sonra kapansın")
+            assertThat(phone.performed).containsExactly(Action.Tap(elementId = "2"), Action.Tap(elementId = "22")).inOrder()
+            assertThat(events.end().result.verified).isTrue()
+        }
+    }
+
+    @Test
+    fun `screen timeout is looked for on the lock screen page and never guessed`() = runTest {
+        // HyperOS: Ekran sayfasında yok, Kilit ekranı sayfasında "Uyku" adıyla.
+        val phone = Phone().apply {
+            onExecute = { front = screen("com.android.settings", if (it is FastAction.OpenApp) setting(3, "Kilit ekranı", 400) else setting(1, "Parlaklık", 300)); FastOutcome(true) }
+            onPerform = {
+                front = when (it) {
+                    Action.Tap(elementId = "3") -> screen("com.android.settings", setting(4, "Uyku · 1 dakika", 400))
+                    Action.Tap(elementId = "4") -> choices("1 dakika", "2 dakika", chosen = "1 dakika")
+                    else -> front
+                }
+            }
+        }
+        // İstenen süre listede yok: hiçbir seçeneğe dokunulmaz.
+        val (events, _) = run(phone, "Ekran 5 dakika sonra kapansın")
+        assertThat(phone.performed.last()).isEqualTo(Action.Back)
+        assertThat(events.end().result.verified).isFalse()
+        // Seçenek var ama seçildiği okunmadı.
+        phone.performed.clear()
+        assertThat(run(phone, "Ekran 2 dakika sonra kapansın").first.end().result.verified).isFalse()
+        assertThat(phone.performed.last()).isEqualTo(Action.Tap(elementId = "22"))
+        // Zaten istenen süre: satıra dokunulmaz.
+        phone.performed.clear()
+        assertThat(run(phone, "Ekran 1 dakika sonra kapansın").first.end().result.summaryTr).contains("zaten")
+        assertThat(phone.performed).doesNotContain(Action.Tap(elementId = "4"))
+    }
+
+    @Test
+    fun `without a brightness slider the display settings are left open`() = runTest {
+        val phone = Phone()
+        val end = run(phone, "Ekran parlaklığını azalt").first.end()
+        assertThat(phone.executed.last()).isEqualTo(FastAction.OpenApp("settings:display"))
+        assertThat(end.result.summaryTr).contains("değiştiremedim")
+    }
+
+    /** A-09: soru hem adada hem bildirimde durur; ilk yanıt geçerlidir, yanıtsız kalan soru "hayır" sayılır. */
+    @Test
+    fun `the first answer counts and silence means no`() = runTest {
+        suspend fun ask(answers: List<ConsentDecision>): Pair<Phone, List<AgentEvent>> {
+            val phone = Phone().apply { onExecute = { front = calEditor; FastOutcome(true) } }
+            val flow = SaveFlow(phone, phone, { _, _ -> false }, clock = { NOON + currentTime })
+            val events = mutableListOf<AgentEvent>()
+            flow.run(FastPath.match(goalCal)!!, KillSwitch()) { }.collect { e ->
+                events += e
+                if (e is AgentEvent.ConsentRequested) answers.forEach { flow.resolveConsent(e.request.id, it) }
+            }
+            return phone to events
+        }
+        val (denied, _) = ask(listOf(ConsentDecision.Deny, ConsentDecision.Approve))
+        assertThat(denied.performed).isEmpty()
+        val (approved, _) = ask(listOf(ConsentDecision.Approve, ConsentDecision.Deny))
+        assertThat(approved.performed).isNotEmpty()
+        val start = currentTime
+        val (silent, events) = ask(emptyList())
+        assertThat(silent.performed).isEmpty()
+        assertThat(events.end().state).isEqualTo(AgentState.Stopped)
+        assertThat(currentTime - start).isAtLeast(180_000)
     }
 }

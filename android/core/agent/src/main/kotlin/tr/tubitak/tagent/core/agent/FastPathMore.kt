@@ -25,6 +25,7 @@ internal object FastPathMore {
         while (words.isNotEmpty() && words.last() in FastPath.QUESTION) words.removeAt(words.lastIndex)
         if (words.isEmpty()) return null
         calculate(raw)?.let { return it }
+        screenTimeout(words)?.let { return it }
         // "ve", "sonra" birden fazla iş demektir: modele gider.
         if ("ve" in words || ("sonra" in words && "öğleden" !in words)) return null
         return emergency(words)
@@ -44,9 +45,9 @@ internal object FastPathMore {
         "telefonumun", "cihazda", "cihazımda", "depolamam", "depolamamda", "hafıza", "hafızam", "hafızamda", "hafızası", "depolaması", "yeri", "dolu", "doldu", "durumu", "kullanılabilir", "boşta", "gigabayt", "mi", "mı", "mu")
     private val MEMORY = listOf("depolama", "hafıza")
     private val NEXT_ALARM = setOf("sıradaki", "sonraki", "ilk", "alarm", "alarmı", "alarmım", "kaçta", "kaça", "ne", "zaman", "zamana", "saat", "hangi", "saatte", "kurulu", "var")
-    private val NETWORK = setOf("internet", "internetim", "internete", "bağlı", "bağlıyım", "mıyım", "var", "bağlantım", "bağlantısı", "telefon", "telefonum", "çalışıyor")
     internal val DATE = setOf("bugün", "bugünün", "bugünkü", "tarih", "tarihi", "tarihini", "gün", "günü", "gününü", "günlerden", "ayın", "kaçı", "kaçıncı", "kaç", "kaçında", "kaçındayız", "hangi", "ne", "nedir",
         "ay", "ayda", "aydayız", "yıl", "yılda", "yıldayız", "gündeyiz", "söyle", "söyler", "göster", "neydi", "günde")
+    private val NETWORK = setOf("internet", "internetim", "internete", "bağlı", "bağlıyım", "mıyım", "var", "bağlantım", "bağlantısı", "telefon", "telefonum", "çalışıyor")
 
     /** "Ne kadar boş yerim var", "sıradaki alarmım kaçta", "internetim var mı": bütün sözcükler tanınmalı. */
     private fun phoneInfo(words: List<String>): FastCommand? {
@@ -55,7 +56,6 @@ internal object FastPathMore {
             words.size < 2 -> null
             words.all { it in STORAGE } && words.any { it in setOf("yer", "yerim", "alan", "alanı", "alanım") } && words.any { it == "boş" || it == "kaldı" || it == "kalmış" } ->
                 cmd(FastAction.InfoKind.Storage, "Boş yeri oku")
-            words.all { it in NEXT_ALARM } && words.any { it.startsWith("alarm") } && words.any { it in setOf("kaçta", "kaça", "zaman", "zamana", "saatte") } ->
             // "Depolamam doldu mu", "telefonun hafızası ne kadar", "telefonda ne kadar yer var".
             words.all { it in STORAGE } && words.any { w -> MEMORY.any(w::startsWith) || w.startsWith("telefon") && words.any { it == "yer" || it == "yerim" || it == "alan" } } &&
                 (words.zipWithNext().any { (a, b) -> a == "ne" && b == "kadar" } || words.any { it == "kaç" || it == "boş" || it == "doldu" || it == "dolu" || it == "durumu" }) ->
@@ -63,10 +63,10 @@ internal object FastPathMore {
             words.size in 3..4 && MEMORY.any(words[0]::startsWith) && words.last() in setOf("aç", "açar", "göster", "git") &&
                 words.subList(1, words.size - 1).all { w -> listOf("ayar", "sayfa", "ekran", "alan").any(w::startsWith) } ->
                 FastCommand("open:settings:storage", FastAction.OpenApp("settings:storage"), "Depolama ayarlarını aç", "Depolama ayarları açıldı.")
+            words.all { it in NEXT_ALARM } && words.any { it.startsWith("alarm") } && words.any { it in setOf("kaçta", "kaça", "zaman", "zamana", "saatte") } ->
                 cmd(FastAction.InfoKind.NextAlarm, "Sıradaki alarmı oku")
             words.all { it in NETWORK } && words[0].startsWith("internet") && words.any { it in setOf("var", "bağlı", "bağlıyım", "çalışıyor") } ->
                 cmd(FastAction.InfoKind.Network, "İnternet bağlantısını oku")
-            else -> null
             // "Hangi gündeyiz", "bugünkü tarih", "ayın kaçındayız", "hangi yıldayız": bütün sözcükler tarihle ilgili olmalı.
             words.size <= 6 && words.all { it in DATE } && (
                 words.any { it.startsWith("bugün") } && words.any { it.startsWith("tarih") || it.startsWith("gün") || it == "ayın" } && words.size > 1 ||
@@ -74,7 +74,38 @@ internal object FastPathMore {
                     words.any { it.startsWith("tarih") } && words.any { it == "ne" || it == "nedir" || it == "kaç" || it.startsWith("söyle") || it == "göster" }
                 ) ->
                 FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
+            else -> null
         }
+    }
+
+    // ---- Ekranın kapanma süresi ----
+
+    private val TIMEOUT_WORDS = setOf("ekran", "ekranı", "ekranım", "ekranın", "telefonun", "telefonumun", "sonra", "kendiliğinden", "otomatik", "olarak", "olsun", "yap", "ayarla", "kapansın", "kararsın", "sönsün",
+        "zaman", "aşımı", "aşımını", "kapanma", "süresi", "süresini", "uyku")
+
+    /** "Ekran 5 dakika sonra kapansın", "ekran zaman aşımını 2 dakika yap". "10 dakika sonra ekranı kapat" bir kerelik iştir, eşleşmez. */
+    private fun screenTimeout(words: List<String>): FastCommand? {
+        if (words.size !in 4..8 || words.none { it.startsWith("ekran") }) return null
+        val asks = words.any { it in setOf("kapansın", "kararsın", "sönsün") } ||
+            words.any { it.startsWith("aşımı") || it.startsWith("süresi") } && words.last() in setOf("yap", "ayarla", "olsun")
+        if (!asks) return null
+        var seconds: Int? = null
+        var i = 0
+        while (i < words.size) {
+            val unit = words.getOrNull(i + 1)?.let { u -> if (u.startsWith("dakika") || u == "dk") 60 else if (u.startsWith("saniye") || u == "sn") 1 else null }
+            val n = if (words[i] == "yarım" && unit == 60) 30 else unit?.let { (words[i].toIntOrNull() ?: UNITS_WORDS[words[i]])?.times(it) }
+            if (n != null) {
+                if (seconds != null) return null
+                seconds = n
+                i += 2
+            } else {
+                if (words[i] !in TIMEOUT_WORDS) return null
+                i++
+            }
+        }
+        val s = seconds?.takeIf { it in 5..3_600 } ?: return null
+        val t = FastPath.describeDuration(s)
+        return FastCommand("timeout:$s", FastAction.ScreenTimeout(s), "Ekranın kapanma süresini $t yap", "Ekran artık $t sonra kapanacak.")
     }
 
     // ---- Acil durum ----

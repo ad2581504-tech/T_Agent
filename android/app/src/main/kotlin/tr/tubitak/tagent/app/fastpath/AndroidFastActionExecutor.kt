@@ -69,6 +69,10 @@ class AndroidFastActionExecutor(
         is FastAction.Ringer -> ringer(action.vibrate)
         is FastAction.Panel -> panel(action.feature, action.on)
         is FastAction.Brightness -> panel(FastPath.Feature.Brightness, action.up)
+        is FastAction.ScreenTimeout -> launchFirst(
+            listOf(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)),
+            note = "Ekran ayarlarındaki \"Ekran zaman aşımı\" ya da \"Uyku\" satırından ${FastPath.describeDuration(action.seconds)} seçin.",
+        )
         is FastAction.NewNote -> newNote(action.text)
         is FastAction.WebSearch -> webSearch(action.query, action.inChrome)
         is FastAction.Global -> global(action.kind)
@@ -170,6 +174,27 @@ class AndroidFastActionExecutor(
             context.packageManager.checkPermission("android.permission.$it", pkg) == android.content.pm.PackageManager.PERMISSION_GRANTED
         }
     }
+    /** Ayar şu an açık mı, telefonun kendi kaydından (ek izin gerekmez). Okunamıyorsa `null`: o zaman ekrandaki anahtara bakılır. */
+    fun settingOn(action: FastAction): Boolean? = runCatching {
+        val resolver = context.contentResolver
+        fun flag(value: Int) = if (value < 0) null else value > 0
+        when ((action as? FastAction.Panel)?.feature) {
+            null -> if (action is FastAction.Wifi) @Suppress("DEPRECATION") context.getSystemService(WifiManager::class.java)?.isWifiEnabled else null
+            FastPath.Feature.Bluetooth -> flag(Settings.Global.getInt(resolver, Settings.Global.BLUETOOTH_ON, -1))
+            FastPath.Feature.Airplane -> flag(Settings.Global.getInt(resolver, Settings.Global.AIRPLANE_MODE_ON, -1))
+            FastPath.Feature.Rotation -> flag(Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, -1))
+            FastPath.Feature.Location ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) context.getSystemService(android.location.LocationManager::class.java)?.isLocationEnabled else null
+            FastPath.Feature.BatterySaver -> context.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode
+            FastPath.Feature.DarkMode -> when (context.getSystemService(android.app.UiModeManager::class.java)?.nightMode) {
+                android.app.UiModeManager.MODE_NIGHT_YES -> true
+                android.app.UiModeManager.MODE_NIGHT_NO -> false
+                else -> null
+            }
+            else -> null
+        }
+    }.getOrNull()
+
 
     /** Telefonun sıradaki alarmı (izin gerekmez) bu saatte mi? */
     fun nextAlarmIs(hour: Int, minute: Int): Boolean = nextAlarm()?.let { it.hour == hour && it.minute == minute } == true

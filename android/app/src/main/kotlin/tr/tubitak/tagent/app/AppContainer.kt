@@ -132,6 +132,7 @@ class AppContainer(context: Context) {
                 log = { taskLog.add(it) },
                 contactSaved = fast::contactSaved,
                 permissionOn = fast::permissionOn,
+                settingOn = fast::settingOn,
             ),
         )
     }

@@ -5,12 +5,25 @@ import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Test
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
 
-/** Bilinen hatalar: A-04 (boş alan), A-18 (bilinmeyen site), A-19 (tarih, kronometre). */
+/** Bilinen hatalar: A-03 (ekran zaman aşımı), A-04 (boş alan), A-18 (bilinmeyen site), A-19 (tarih, kronometre). */
 class KnownBugSentencesTest {
     private fun a(goal: String) = FastPath.match(goal)?.action
     private fun check(want: FastAction, yes: List<String>, no: List<String>) {
         for (g in yes) assertWithMessage(g).that(a(g)).isEqualTo(want)
         for (g in no) assertWithMessage(g).that(a(g)).isNotEqualTo(want)
+    }
+
+    @Test
+    fun `screen timeout sentences`() {
+        check(
+            FastAction.ScreenTimeout(300),
+            listOf("Ekran 5 dakika sonra kapansın", "Ekran beş dakika sonra kendiliğinden kapansın", "Ekran zaman aşımını 5 dakika yap", "Ekranın kapanma süresini 5 dakika olarak ayarla"),
+            emptyList(),
+        )
+        assertThat(a("Ekran 30 saniye sonra sönsün")).isEqualTo(FastAction.ScreenTimeout(30))
+        for (g in listOf("5 dakika sonra ekranı kapat", "Ekran kapansın", "5 dakika sonra müzik kapansın", "Ekran 5 dakika sonra kapansın ve alarm kur", "5 dakika sonra ekran görüntüsü al")) {
+            assertWithMessage(g).that(a(g)).isNotInstanceOf(FastAction.ScreenTimeout::class.java)
+        }
     }
 
     @Test

@@ -83,6 +83,9 @@ object FastPath {
         /** Ekran parlaklığını artır/azalt ya da [percent] yap (hızlı ayarlar panelindeki çubuktan). */
         data class Brightness(val up: Boolean, val percent: Int? = null) : FastAction
 
+        /** Ekran [seconds] saniye sonra kendiliğinden kapansın (ayar sayfasından seçilir ve geri okunur). */
+        data class ScreenTimeout(val seconds: Int) : FastAction
+
         /** Yeni not: not uygulaması verilen yazıyla açılır ("Not Defteri'ne 'süt al' yaz", "not al: ilaç saat 9"). */
         data class NewNote(val text: String) : FastAction
 
@@ -186,7 +189,8 @@ object FastPath {
             get() = action is FastAction.SendMessage || action is FastAction.SetAlarm || action is FastAction.CalendarEvent ||
                 action is FastAction.NewNote || action is FastAction.Calculate || action is FastAction.AddContact ||
                 action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile ||
-                action is FastAction.Wifi || action is FastAction.Panel || action is FastAction.Brightness
+                action is FastAction.Wifi || action is FastAction.Panel || action is FastAction.Brightness ||
+                action is FastAction.ScreenTimeout
     }
 
     private class SimpleCommand(
