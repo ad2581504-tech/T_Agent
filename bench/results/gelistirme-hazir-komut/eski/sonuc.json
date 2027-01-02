@@ -1,0 +1,646 @@
+[
+ {
+  "ad": "mesaj-1",
+  "gorev": "ben yarın işe gideceğim diye yaz ahmete",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Messages uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Ekrana dokunuyorum\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 63,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "7 adım · 62 saniye",
+   "Başka ne yapayım?",
+   "WhatsApp'tan mesaj yaz",
+   "Saat 7'ye alarm kur"
+  ],
+  "gunluk": "13:10:35 görev başladı (39 harf)\n13:10:36 ön plan hizmeti başladı\n13:10:36 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:10:43   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:10:44   yapay zekâ 7 sn: OpenApp\n13:10:44   adım 1: OpenApp → olmadı: WhatsApp bu telefonda bulunamadı.\n13:10:46 tur 2: önde tr.tubitak.tagent · 0 öğe\n13:10:53   yapay zekâ 6 sn: OpenApp\n13:10:54   adım 2: OpenApp → oldu\n13:10:58 tur 3: önde com.google.android.apps.messaging · 8 öğe\n13:11:05   yapay zekâ 6 sn: Tap\n13:11:05   adım 3: Tap → oldu\n13:11:06 tur 4: önde com.google.android.apps.messaging · 5 öğe\n13:11:10   yapay zekâ 4 sn: Tap\n13:11:10   adım 4: Tap → oldu\n13:11:11 tur 5: önde com.google.android.apps.messaging · 15 öğe\n13:11:12   yapay zekâ 1 sn: Tap\n13:11:12   adım 5: Tap → oldu\n13:11:14 tur 6: önde com.google.android.apps.messaging · 20 öğe\n13:11:18   yapay zekâ 3 sn: TypeText\n13:11:18   adım 6: TypeText → olmadı: Yazı alanı bulunamadı. Önce yazı alanına dokunun.\n13:11:19 tur 7: önde com.google.android.apps.messaging · 20 öğe\n13:11:26   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:11:27   yanıt EVREN yedek servisinden geldi\n13:11:27   yapay zekâ 8 sn: TypeText\n13:11:27 tur 8: önde com.google.android.apps.messaging · 20 öğe\n13:11:34   yapay zekâ 6 sn: Tap\n13:11:34   adım 7: Tap → oldu\n13:11:34 tur 9: önde com.google.android.apps.messaging · 20 öğe\n13:11:37   yapay zekâ 2 sn: Tap\n13:11:37 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "ara-1",
+  "gorev": "ayşeyi bi arasana ya",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Contacts uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Call\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 22,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "3 adım · 20 saniye",
+   "Başka ne yapayım?",
+   "WhatsApp'tan mesaj yaz",
+   "Saat 7'ye alarm kur"
+  ],
+  "gunluk": "13:11:57 görev başladı (20 harf)\n13:11:57 ön plan hizmeti başladı\n13:11:57 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:11:59   yapay zekâ 1 sn: OpenApp\n13:11:59   adım 1: OpenApp → oldu\n13:12:01 tur 2: önde com.google.android.dialer · 37 öğe\n13:12:03   yapay zekâ 2 sn: OpenApp\n13:12:03   adım 2: OpenApp → oldu\n13:12:06 tur 3: önde com.google.android.contacts · 18 öğe\n13:12:07   yapay zekâ 1 sn: Tap\n13:12:07   adım 3: Tap → oldu\n13:12:08 tur 4: önde com.google.android.contacts · 23 öğe\n13:12:15   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:12:17   yanıt EVREN yedek servisinden geldi\n13:12:17   yapay zekâ 8 sn: Tap\n13:12:17 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "fener-1",
+  "gorev": "burası çok karanlık biraz ışık lazım",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "System UI uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Ekrana dokunuyorum\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 23,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "3 adım · 22 saniye",
+   "Başka ne yapayım?",
+   "WhatsApp'tan mesaj yaz",
+   "Saat 7'ye alarm kur"
+  ],
+  "gunluk": "13:12:37 görev başladı (36 harf)\n13:12:37 ön plan hizmeti başladı\n13:12:37 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:12:44   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:12:45   yanıt EVREN yedek servisinden geldi\n13:12:45   yapay zekâ 8 sn: OpenApp\n13:12:47   adım 1: OpenApp → oldu\n13:12:48 tur 2: önde com.android.settings · 28 öğe\n13:12:49   yapay zekâ 1 sn: Tap\n13:12:49   adım 2: Tap → oldu\n13:12:50 tur 3: önde com.android.settings · 25 öğe\n13:12:55   yapay zekâ 5 sn: Tap\n13:12:55   adım 3: Tap → oldu\n13:12:55 tur 4: önde com.android.systemui · 1 öğe\n13:12:57   yapay zekâ 1 sn: Tap\n13:12:59 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "sayac-1",
+  "gorev": "beni yarım saat sonra uyar",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Clock uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 82,
+  "sure_doldu": false,
+  "ekranda": [
+   "Aynı adımı (\"3\" öğesine dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+   "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+   "14 adım · 81 saniye",
+   "Başka ne yapayım?",
+   "WhatsApp'tan mesaj yaz"
+  ],
+  "gunluk": "20 öğe\n13:13:39   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:13:39   yapay zekâ 7 sn: Tap+Tap\n13:13:39   adım 3: Tap → oldu\n13:13:39 tur 3: önde com.google.android.deskclock · 21 öğe\n13:13:40   adım 4: Tap → oldu\n13:13:40 tur 4: önde com.google.android.deskclock · 21 öğe\n13:13:43   yapay zekâ 3 sn: Tap+Tap+Tap+Tap+Tap\n13:13:43   adım 5: Tap → oldu\n13:13:43 tur 4: önde com.google.android.deskclock · 21 öğe\n13:13:43   ekran değişti, kalan 4 adım yeniden planlanacak\n13:13:43 tur 5: önde com.google.android.deskclock · 21 öğe\n13:13:50   yapay zekâ 6 sn: Tap+Tap+Tap+Tap+Tap+Tap\n13:13:50   adım 6: Tap → oldu\n13:13:50 tur 5: önde com.google.android.deskclock · 20 öğe\n13:13:50   ekran değişti, kalan 5 adım yeniden planlanacak\n13:13:50 tur 6: önde com.google.android.deskclock · 20 öğe\n13:13:52   yapay zekâ 1 sn: Tap+Tap\n13:13:52   adım 7: Tap → oldu\n13:13:53 tur 7: önde com.google.android.deskclock · 21 öğe\n13:14:00   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:14:01   yanıt EVREN yedek servisinden geldi\n13:14:01   yapay zekâ 8 sn: Tap+Tap+Tap+Tap+Tap+Tap\n13:14:01   adım 8: Tap → oldu\n13:14:02 tur 8: önde com.google.android.deskclock · 21 öğe\n13:14:06   yapay zekâ 3 sn: Tap+Tap+Tap+Tap+Tap+Tap\n13:14:06   adım 9: Tap → oldu\n13:14:06 tur 9: önde com.google.android.deskclock · 20 öğe\n13:14:13   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:14:14   yanıt EVREN yedek servisinden geldi\n13:14:14   yapay zekâ 8 sn: Tap\n13:14:14   adım 10: Tap → oldu\n13:14:15 tur 10: önde com.google.android.deskclock · 21 öğe\n13:14:16   yapay zekâ 1 sn: Tap+Tap+Tap+Tap+Tap\n13:14:16   adım 11: Tap → oldu\n13:14:17 tur 10: önde com.google.android.deskclock · 20 öğe\n13:14:17   ekran değişti, kalan 4 adım yeniden planlanacak\n13:14:17 tur 11: önde com.google.android.deskclock · 20 öğe\n13:14:20   yapay zekâ 3 sn: Tap+Tap+Tap\n13:14:20   adım 12: Tap → oldu\n13:14:21 tur 12: önde com.google.android.deskclock · 21 öğe\n13:14:26   yapay zekâ 4 sn: Tap+Tap+Tap+Tap+Tap+Tap\n13:14:26   adım 13: Tap → oldu\n13:14:26 tur 13: önde com.google.android.deskclock · 20 öğe\n13:14:33   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:14:35   yanıt EVREN yedek servisinden geldi\n13:14:35   yapay zekâ 8 sn: Tap\n13:14:35   adım 14: Tap → oldu\n13:14:36 tur 14: önde com.google.android.deskclock · 20 öğe\n13:14:40   yapay zekâ 4 sn: Tap+Tap\n13:14:40 görev bitti: Failed · Aynı adımı (\"…\" öğesine dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle te"
+ },
+ {
+  "ad": "yer-1",
+  "gorev": "telefonda daha kaç gigabayt yer kalmış acaba",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "com.google.android.settings.intelligence uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 58,
+  "sure_doldu": false,
+  "ekranda": [
+   "Toplam 8 GB alan var, 4.6 GB boş.",
+   "Kontrol ettim: Storage ekranında '3.4 GB used' ve '8.0 GB total' görünüyor; 8.0 - 3.4 = 4.6 GB boş alan.",
+   "4 adım · 57 saniye",
+   "Başka ne yapayım?",
+   "telefonda daha kaç gigabayt yer kalmış acaba"
+  ],
+  "gunluk": "13:14:59 görev başladı (44 harf)\n13:14:59 ön plan hizmeti başladı\n13:14:59 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:15:04   yapay zekâ 5 sn: OpenApp\n13:15:06   adım 1: OpenApp → oldu\n13:15:07 tur 2: önde com.android.settings · 28 öğe\n13:15:14   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:15:15   yanıt EVREN yedek servisinden geldi\n13:15:15   yapay zekâ 8 sn: Tap\n13:15:15   adım 2: Tap → oldu\n13:15:17 tur 3: önde com.google.android.settings.intelligence · 3 öğe\n13:15:24   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:15:25   yanıt EVREN yedek servisinden geldi\n13:15:25   yapay zekâ 7 sn: TypeText\n13:15:25 tur 4: önde com.google.android.settings.intelligence · 3 öğe\n13:15:28   yapay zekâ 2 sn: TypeText\n13:15:29   adım 3: TypeText → oldu\n13:15:29 tur 5: önde com.google.android.settings.intelligence · 12 öğe\n13:15:36   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:15:37   yanıt EVREN yedek servisinden geldi\n13:15:37   yapay zekâ 7 sn: Tap\n13:15:37   adım 4: Tap → oldu\n13:15:39 tur 6: önde com.android.settings · 24 öğe\n13:15:46   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:15:47   yanıt EVREN yedek servisinden geldi\n13:15:47   yapay zekâ 8 sn: Done\n13:15:48   son kontrol: ekran okundu\n13:15:55   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:15:56 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "olumsuz-1",
+  "gorev": "yarın gelmem mümkün değil diye yaz ahmete",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Messages uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Send SMS · SMS\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 20,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı. Yazdığım metni de sildim.",
+   "3 adım · 18 saniye",
+   "Başka ne yapayım?",
+   "telefonda daha kaç gigabayt yer kalmış acaba",
+   "WhatsApp'tan mesaj yaz"
+  ],
+  "gunluk": "13:16:15 görev başladı (41 harf)\n13:16:15 ön plan hizmeti başladı\n13:16:15 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:16:22   yapay zekâ 6 sn: OpenApp\n13:16:22   adım 1: OpenApp → olmadı: WhatsApp bu telefonda bulunamadı.\n13:16:24 tur 2: önde tr.tubitak.tagent · 0 öğe\n13:16:25   yapay zekâ 1 sn: OpenApp\n13:16:26   adım 2: OpenApp → oldu\n13:16:27 tur 3: önde com.google.android.apps.messaging · 21 öğe\n13:16:28   yapay zekâ 1 sn: TypeText\n13:16:28 tur 4: önde com.google.android.apps.messaging · 21 öğe\n13:16:30   yapay zekâ 1 sn: TypeText\n13:16:31   adım 3: TypeText → oldu\n13:16:31 tur 5: önde com.google.android.apps.messaging · 21 öğe\n13:16:33   yapay zekâ 1 sn: Tap\n13:16:34 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı. Yazdığım metni de sildim."
+ },
+ {
+  "ad": "iki-is-1",
+  "gorev": "ışığı yak sonra da ahmete geldim yaz",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Messages uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Send SMS · SMS\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 22,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı. Yazdığım metni de sildim.",
+   "2 adım · 20 saniye",
+   "Başka ne yapayım?",
+   "telefonda daha kaç gigabayt yer kalmış acaba",
+   "WhatsApp'tan mesaj yaz"
+  ],
+  "gunluk": "13:16:53 görev başladı (36 harf)\n13:16:53 ön plan hizmeti başladı\n13:16:53 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:16:58   yapay zekâ 5 sn: OpenApp\n13:16:59   adım 1: OpenApp → oldu\n13:17:00 tur 2: önde com.google.android.apps.messaging · 21 öğe\n13:17:06   yapay zekâ 6 sn: TypeText\n13:17:07   adım 2: TypeText → oldu\n13:17:08 tur 3: önde com.google.android.apps.messaging · 21 öğe\n13:17:13   yapay zekâ 5 sn: Tap\n13:17:14 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı. Yazdığım metni de sildim."
+ },
+ {
+  "ad": "ajan-surum-1",
+  "gorev": "Ayarlardan telefonun Android sürümünü bul ve söyle",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 36,
+  "sure_doldu": false,
+  "ekranda": [
+   "Android sürümü 16",
+   "Kontrol ettim: Ayarlar > About emulated device ekranında 'Android version' başlığı altında '16' değeri açıkça görünüyor (öğe [14]/[16] ve ekran görüntüsünde de doğrulandı).",
+   "4 adım · 36 saniye",
+   "Başka ne yapayım?",
+   "Ayarlardan telefonun Android sürümünü bul ve söyle"
+  ],
+  "gunluk": "13:17:33 görev başladı (50 harf)\n13:17:33 ön plan hizmeti başladı\n13:17:33 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:17:39   yapay zekâ 5 sn: OpenApp\n13:17:40   adım 1: OpenApp → oldu\n13:17:41 tur 2: önde com.android.settings · 28 öğe\n13:17:46   yapay zekâ 5 sn: Scroll\n13:17:46   adım 2: Scroll → oldu\n13:17:47 tur 3: önde com.android.settings · 28 öğe\n13:17:51   yapay zekâ 3 sn: Tap\n13:17:51   adım 3: Tap → oldu\n13:17:52 tur 4: önde com.android.settings · 22 öğe\n13:17:59   yapay zekâ 6 sn: Scroll\n13:17:59   adım 4: Scroll → oldu\n13:18:00 tur 5: önde com.android.settings · 29 öğe\n13:18:03   yapay zekâ 3 sn: Done\n13:18:04   son kontrol: ekran okundu\n13:18:09 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "ajan-ekran-1",
+  "gorev": "Ekranın kapanma süresini 5 dakika yap",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 40,
+  "sure_doldu": false,
+  "ekranda": [
+   "Ekran süresi 5 dakika seçili",
+   "Kontrol ettim: Screen timeout ekranında '5 minutes' seçeneğinin radyo düğmesi dolu/işaretli görünüyor (öğe [17] açık/işaretli); diğer tüm seçenekler işaretsiz.",
+   "4 adım · 40 saniye",
+   "Başka ne yapayım?",
+   "Ekranın kapanma süresini 5 dakika yap"
+  ],
+  "gunluk": "13:18:28 görev başladı (37 harf)\n13:18:28 ön plan hizmeti başladı\n13:18:28 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:18:33   yapay zekâ 5 sn: OpenApp\n13:18:35   adım 1: OpenApp → oldu\n13:18:35 tur 2: önde com.android.settings · 28 öğe\n13:18:43   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:18:43   yapay zekâ 7 sn: Tap\n13:18:43   adım 2: Tap → oldu\n13:18:44 tur 3: önde com.android.settings · 25 öğe\n13:18:51   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:18:52   yanıt EVREN yedek servisinden geldi\n13:18:52   yapay zekâ 8 sn: Tap\n13:18:52   adım 3: Tap → oldu\n13:18:53 tur 4: önde com.android.settings · 25 öğe\n13:18:59   yapay zekâ 6 sn: Tap\n13:18:59   adım 4: Tap → oldu\n13:19:00 tur 5: önde com.android.settings · 25 öğe\n13:19:05   yapay zekâ 5 sn: Done\n13:19:06   son kontrol: ekran okundu\n13:19:08 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "hazir-internet-1",
+  "gorev": "İnternetim var mı?",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 39,
+  "sure_doldu": false,
+  "ekranda": [
+   "Wi-Fi bağlı, internet var",
+   "Kontrol ettim: Internet ayarları ekranında Wi-Fi anahtarı açık (mavi), 'AndroidWifi' ağı 'Connected' olarak görünüyor ve 'Wifi signal full' bilgisi var; ayrıca T-Mobile 5G mobil bağlantısı da görünüyor.",
+   "4 adım · 38 saniye",
+   "Başka ne yapayım?",
+   "İnternetim var mı?"
+  ],
+  "gunluk": "13:19:26 görev başladı (18 harf)\n13:19:26 ön plan hizmeti başladı\n13:19:27 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:19:33   yapay zekâ 6 sn: OpenApp\n13:19:34   adım 1: OpenApp → oldu\n13:19:35 tur 2: önde com.android.settings · 28 öğe\n13:19:42   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:19:43   yapay zekâ 8 sn: Tap\n13:19:44   adım 2: Tap → oldu\n13:19:44 tur 3: önde com.android.settings · 24 öğe\n13:19:46   yapay zekâ 1 sn: Tap\n13:19:46   adım 3: Tap → oldu\n13:19:47 tur 4: önde com.android.settings · 5 öğe\n13:19:52   yapay zekâ 5 sn: Wait\n13:19:54   adım 4: Wait → oldu\n13:19:55 tur 5: önde com.android.settings · 25 öğe\n13:19:59   yapay zekâ 3 sn: Done\n13:20:00   son kontrol: ekran okundu\n13:20:05 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "hazir-alarm-1",
+  "gorev": "Sıradaki alarmım kaçta?",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [],
+  "sn": 19,
+  "sure_doldu": false,
+  "ekranda": [
+   "İki alarm da kapalı; sıradaki alarm yok",
+   "Kontrol ettim: Saat uygulamasının Alarm sekmesi açık; 8:30 AM (Mon-Fri) ve 9:00 AM (Sun, Sat) alarmlarının anahtarları kapalı/işaretsiz görünüyor. Açık alarm yok, dolayısıyla sıradaki alarm yok.",
+   "1 adım · 19 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?"
+  ],
+  "gunluk": "13:20:24 görev başladı (23 harf)\n13:20:24 ön plan hizmeti başladı\n13:20:24 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:20:31   yapay zekâ 6 sn: OpenApp\n13:20:32   adım 1: OpenApp → oldu\n13:20:32 tur 2: önde com.google.android.deskclock · 16 öğe\n13:20:34   yapay zekâ 1 sn: Done\n13:20:35   son kontrol: ekran okundu\n13:20:42   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:20:43 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "hazir-ses-1",
+  "gorev": "Sesi yüzde 50 yap",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 85,
+  "sure_doldu": false,
+  "ekranda": [
+   "Aynı adımı (Ekrana dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+   "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+   "11 adım · 84 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?"
+  ],
+  "gunluk": "13:21:01 görev başladı (17 harf)\n13:21:01 ön plan hizmeti başladı\n13:21:02 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:21:04   yapay zekâ 2 sn: OpenApp\n13:21:06   adım 1: OpenApp → oldu\n13:21:07 tur 2: önde com.android.settings · 28 öğe\n13:21:12   yapay zekâ 5 sn: Tap\n13:21:12   adım 2: Tap → oldu\n13:21:13 tur 3: önde com.android.settings · 19 öğe\n13:21:15   yapay zekâ 2 sn: Tap\n13:21:16   adım 3: Tap → oldu\n13:21:17 tur 4: önde com.android.settings · 19 öğe\n13:21:22   yapay zekâ 5 sn: Tap\n13:21:22   adım 4: Tap → oldu\n13:21:23 tur 5: önde com.android.settings · 19 öğe\n13:21:30   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:21:35   yanıt EVREN yedek servisinden geldi\n13:21:35   yapay zekâ 11 sn: Tap\n13:21:35   adım 5: Tap → oldu\n13:21:36 tur 6: önde com.android.settings · 19 öğe\n13:21:39   yapay zekâ 3 sn: Tap\n13:21:39   adım 6: Tap → oldu\n13:21:40 tur 7: önde com.android.settings · 19 öğe\n13:21:47   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:21:48   yanıt EVREN yedek servisinden geldi\n13:21:48   yapay zekâ 8 sn: Tap\n13:21:48   adım 7: Tap → oldu\n13:21:49 tur 8: önde com.android.settings · 19 öğe\n13:21:56   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:21:58   yanıt EVREN yedek servisinden geldi\n13:21:58   yapay zekâ 8 sn: Tap\n13:21:58   adım 8: Tap → oldu\n13:21:59 tur 9: önde com.android.settings · 19 öğe\n13:22:04   yapay zekâ 5 sn: Tap\n13:22:05   adım 9: Tap → oldu\n13:22:06 tur 10: önde com.android.settings · 19 öğe\n13:22:09   yapay zekâ 3 sn: Tap\n13:22:10   adım 10: Tap → oldu\n13:22:11 tur 11: önde com.android.settings · 19 öğe\n13:22:17   yapay zekâ 6 sn: Tap\n13:22:17   adım 11: Tap → oldu\n13:22:18 tur 12: önde com.android.settings · 19 öğe\n13:22:25   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:22:26   yanıt EVREN yedek servisinden geldi\n13:22:26   yapay zekâ 8 sn: Tap\n13:22:26 görev bitti: Failed · Aynı adımı (Ekrana dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar "
+ },
+ {
+  "ad": "mesaj-2",
+  "gorev": "ben yarın işe gideceğim diye yaz ahmete",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Messages uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Ekrana dokunuyorum\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 37,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "4 adım · 36 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?",
+   "İnternetim var mı?"
+  ],
+  "gunluk": "13:22:45 görev başladı (39 harf)\n13:22:45 ön plan hizmeti başladı\n13:22:45 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:22:48   yapay zekâ 3 sn: OpenApp\n13:22:48   adım 1: OpenApp → olmadı: WhatsApp bu telefonda bulunamadı.\n13:22:50 tur 2: önde tr.tubitak.tagent · 0 öğe\n13:22:57   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:22:58   yanıt EVREN yedek servisinden geldi\n13:22:58   yapay zekâ 8 sn: OpenApp\n13:22:58   adım 2: OpenApp → olmadı: WhatsApp bu telefonda bulunamadı.\n13:23:00 tur 3: önde tr.tubitak.tagent · 0 öğe\n13:23:01   yapay zekâ 1 sn: OpenApp\n13:23:03   adım 3: OpenApp → oldu\n13:23:03 tur 4: önde com.google.android.apps.messaging · 20 öğe\n13:23:11   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:23:11   yapay zekâ 7 sn: Tap+TypeText\n13:23:12   adım 4: Tap → oldu\n13:23:12 tur 5: önde com.google.android.apps.messaging · 20 öğe\n13:23:19   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:23:20   yapay zekâ 7 sn: Tap+TypeText\n13:23:21 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "ara-2",
+  "gorev": "ayşeyi bi arasana ya",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Contacts uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Call\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 31,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "3 adım · 29 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?",
+   "İnternetim var mı?"
+  ],
+  "gunluk": "13:23:40 görev başladı (20 harf)\n13:23:40 ön plan hizmeti başladı\n13:23:40 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:23:46   yapay zekâ 5 sn: OpenApp\n13:23:46   adım 1: OpenApp → oldu\n13:23:48 tur 2: önde com.google.android.dialer · 37 öğe\n13:23:55   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:23:56   yapay zekâ 7 sn: OpenApp\n13:23:56   adım 2: OpenApp → oldu\n13:23:58 tur 3: önde com.google.android.contacts · 8 öğe\n13:24:03   yapay zekâ 4 sn: Back\n13:24:03   adım 3: Back → oldu\n13:24:03 tur 4: önde com.google.android.contacts · 23 öğe\n13:24:08   yapay zekâ 4 sn: Tap\n13:24:09 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "fener-2",
+  "gorev": "burası çok karanlık biraz ışık lazım",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "System UI uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Ekrana dokunuyorum\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 22,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "3 adım · 21 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?",
+   "İnternetim var mı?"
+  ],
+  "gunluk": "13:24:29 görev başladı (36 harf)\n13:24:29 ön plan hizmeti başladı\n13:24:29 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:24:36   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:24:37   yanıt EVREN yedek servisinden geldi\n13:24:37   yapay zekâ 8 sn: OpenApp+Wait\n13:24:39   adım 1: OpenApp → oldu\n13:24:39 tur 2: önde com.android.settings · 28 öğe\n13:24:44   yapay zekâ 3 sn: Tap\n13:24:44   adım 2: Tap → oldu\n13:24:45 tur 3: önde com.android.settings · 25 öğe\n13:24:47   yapay zekâ 1 sn: Tap\n13:24:47   adım 3: Tap → oldu\n13:24:47 tur 4: önde com.android.systemui · 1 öğe\n13:24:49   yapay zekâ 1 sn: Tap\n13:24:50 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "sayac-2",
+  "gorev": "beni yarım saat sonra uyar",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Clock uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Ekrana dokunuyorum\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 61,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "9 adım · 59 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?",
+   "İnternetim var mı?"
+  ],
+  "gunluk": "13:25:09 görev başladı (26 harf)\n13:25:09 ön plan hizmeti başladı\n13:25:10 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:25:11   yapay zekâ 1 sn: OpenApp\n13:25:12   adım 1: OpenApp → oldu\n13:25:13 tur 2: önde com.google.android.deskclock · 16 öğe\n13:25:20   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:25:22   yanıt EVREN yedek servisinden geldi\n13:25:22   yapay zekâ 8 sn: Tap\n13:25:22   adım 2: Tap → oldu\n13:25:23 tur 3: önde com.google.android.deskclock · 20 öğe\n13:25:28   yapay zekâ 4 sn: Tap+Tap\n13:25:28   adım 3: Tap → oldu\n13:25:28 tur 3: önde com.google.android.deskclock · 21 öğe\n13:25:28   adım 4: Tap → oldu\n13:25:28 tur 4: önde com.google.android.deskclock · 21 öğe\n13:25:36   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:25:37   yanıt EVREN yedek servisinden geldi\n13:25:37   yapay zekâ 8 sn: Tap+Tap+Tap\n13:25:37   adım 5: Tap → oldu\n13:25:38 tur 5: önde com.google.android.deskclock · 21 öğe\n13:25:45   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:25:45   yapay zekâ 7 sn: Tap+Tap+Tap+Tap+Tap\n13:25:45   adım 6: Tap → oldu\n13:25:46 tur 5: önde com.google.android.deskclock · 21 öğe\n13:25:46   ekran değişti, kalan 4 adım yeniden planlanacak\n13:25:46 tur 6: önde com.google.android.deskclock · 21 öğe\n13:25:50   yapay zekâ 4 sn: Tap+Tap+Tap+Tap+Tap\n13:25:50   adım 7: Tap → oldu\n13:25:50 tur 6: önde com.google.android.deskclock · 21 öğe\n13:25:50   ekran değişti, kalan 4 adım yeniden planlanacak\n13:25:50 tur 7: önde com.google.android.deskclock · 21 öğe\n13:25:55   yapay zekâ 4 sn: Tap\n13:25:55   adım 8: Tap → oldu\n13:25:55 tur 8: önde com.google.android.deskclock · 20 öğe\n13:26:00   yapay zekâ 4 sn: Tap+Tap\n13:26:00   adım 9: Tap → oldu\n13:26:01 tur 9: önde com.google.android.deskclock · 21 öğe\n13:26:08   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:26:09   yanıt EVREN yedek servisinden geldi\n13:26:09   yapay zekâ 8 sn: Tap\n13:26:09 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "yer-2",
+  "gorev": "telefonda daha kaç gigabayt yer kalmış acaba",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 25,
+  "sure_doldu": false,
+  "ekranda": [
+   "4.61 GB boş yer var",
+   "Kontrol ettim: Ayarlar ekranında 'Storage' öğesinin altında '42% used - 4.61 GB free' yazıyor; yani 4.61 GB boş yer olduğu ekranda açıkça görünüyor.",
+   "2 adım · 24 saniye",
+   "Başka ne yapayım?",
+   "telefonda daha kaç gigabayt yer kalmış acaba"
+  ],
+  "gunluk": "13:26:28 görev başladı (44 harf)\n13:26:29 ön plan hizmeti başladı\n13:26:29 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:26:35   yapay zekâ 5 sn: OpenApp\n13:26:36   adım 1: OpenApp → oldu\n13:26:37 tur 2: önde com.android.settings · 28 öğe\n13:26:42   yapay zekâ 4 sn: Scroll\n13:26:42   adım 2: Scroll → oldu\n13:26:43 tur 3: önde com.android.settings · 28 öğe\n13:26:49   yapay zekâ 5 sn: Done\n13:26:50   son kontrol: ekran okundu\n13:26:53 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "olumsuz-2",
+  "gorev": "yarın gelmem mümkün değil diye yaz ahmete",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Messages uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Ekrana dokunuyorum\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 23,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "2 adım · 21 saniye",
+   "Başka ne yapayım?",
+   "telefonda daha kaç gigabayt yer kalmış acaba",
+   "Sıradaki alarmım kaçta?"
+  ],
+  "gunluk": "13:27:12 görev başladı (41 harf)\n13:27:12 ön plan hizmeti başladı\n13:27:12 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:27:16   yapay zekâ 3 sn: OpenApp\n13:27:16   adım 1: OpenApp → olmadı: WhatsApp bu telefonda bulunamadı.\n13:27:17 tur 2: önde tr.tubitak.tagent · 0 öğe\n13:27:18   yapay zekâ 0 sn: OpenApp\n13:27:20   adım 2: OpenApp → oldu\n13:27:21 tur 3: önde com.google.android.apps.messaging · 20 öğe\n13:27:28   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:27:30   yanıt EVREN yedek servisinden geldi\n13:27:30   yapay zekâ 8 sn: TypeText+Tap\n13:27:30 tur 4: önde com.google.android.apps.messaging · 20 öğe\n13:27:32   yapay zekâ 2 sn: Tap+TypeText\n13:27:34 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "iki-is-2",
+  "gorev": "ışığı yak sonra da ahmete geldim yaz",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": true,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "com.google.android.settings.intelligence uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "com.google.android.as uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   },
+   {
+    "soru": "\"Ekrana dokunuyorum\" adımını yapayım mı?",
+    "evet": false,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 71,
+  "sure_doldu": false,
+  "ekranda": [
+   "Onay verilmediği için durdum. Bu adım yapılmadı.",
+   "11 adım · 69 saniye",
+   "Başka ne yapayım?",
+   "telefonda daha kaç gigabayt yer kalmış acaba",
+   "Sıradaki alarmım kaçta?"
+  ],
+  "gunluk": "13:27:53 görev başladı (36 harf)\n13:27:53 ön plan hizmeti başladı\n13:27:53 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:27:57   yapay zekâ 3 sn: OpenApp\n13:27:59   adım 1: OpenApp → oldu\n13:27:59 tur 2: önde com.android.settings · 28 öğe\n13:28:06   yapay zekâ 6 sn: Tap\n13:28:06   adım 2: Tap → oldu\n13:28:07 tur 3: önde com.google.android.settings.intelligence · 9 öğe\n13:28:10   yapay zekâ 2 sn: TypeText\n13:28:10   adım 3: TypeText → oldu\n13:28:11 tur 4: önde com.google.android.settings.intelligence · 9 öğe\n13:28:15   yapay zekâ 4 sn: Tap\n13:28:15   adım 4: Tap → oldu\n13:28:17 tur 5: önde com.google.android.as · 19 öğe\n13:28:18   yapay zekâ 1 sn: Back\n13:28:18   adım 5: Back → oldu\n13:28:19 tur 6: önde com.google.android.settings.intelligence · 9 öğe\n13:28:26   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:28:26   yapay zekâ 7 sn: Tap\n13:28:26   adım 6: Tap → oldu\n13:28:27 tur 7: önde com.google.android.as · 19 öğe\n13:28:35   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:28:36   yanıt EVREN yedek servisinden geldi\n13:28:36   yapay zekâ 8 sn: Tap\n13:28:36   adım 7: Tap → oldu\n13:28:37 tur 8: önde com.google.android.as · 19 öğe\n13:28:41   yapay zekâ 3 sn: Back\n13:28:41   adım 8: Back → oldu\n13:28:41 tur 9: önde com.google.android.settings.intelligence · 9 öğe\n13:28:45   yapay zekâ 3 sn: Back\n13:28:45   adım 9: Back → oldu\n13:28:47 tur 10: önde com.android.settings · 28 öğe\n13:28:49   yapay zekâ 1 sn: Tap\n13:28:49   adım 10: Tap → oldu\n13:28:49 tur 11: önde com.google.android.settings.intelligence · 12 öğe\n13:28:53   yapay zekâ 3 sn: Tap\n13:28:53   adım 11: Tap → oldu\n13:28:54 tur 12: önde com.google.android.as · 19 öğe\n13:29:01   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:29:02   yanıt EVREN yedek servisinden geldi\n13:29:02   yapay zekâ 8 sn: Tap\n13:29:03 görev bitti: Stopped · Onay verilmediği için durdum. Bu adım yapılmadı."
+ },
+ {
+  "ad": "ajan-surum-2",
+  "gorev": "Ayarlardan telefonun Android sürümünü bul ve söyle",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 35,
+  "sure_doldu": false,
+  "ekranda": [
+   "Android sürümü 16",
+   "Kontrol ettim: Ayarlar > About emulated device ekranında 'Android version' başlığı altında '16' değeri açıkça görünüyor (öğe [14]/[16] ve ekran görüntüsünde de doğrulanıyor).",
+   "4 adım · 35 saniye",
+   "Başka ne yapayım?",
+   "Ayarlardan telefonun Android sürümünü bul ve söyle"
+  ],
+  "gunluk": "13:29:22 görev başladı (50 harf)\n13:29:22 ön plan hizmeti başladı\n13:29:22 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:29:28   yapay zekâ 5 sn: OpenApp\n13:29:30   adım 1: OpenApp → oldu\n13:29:30 tur 2: önde com.android.settings · 28 öğe\n13:29:35   yapay zekâ 4 sn: Scroll\n13:29:35   adım 2: Scroll → oldu\n13:29:36 tur 3: önde com.android.settings · 28 öğe\n13:29:43   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:29:45   yanıt EVREN yedek servisinden geldi\n13:29:45   yapay zekâ 9 sn: Tap\n13:29:45   adım 3: Tap → oldu\n13:29:46 tur 4: önde com.android.settings · 22 öğe\n13:29:50   yapay zekâ 4 sn: Scroll\n13:29:50   adım 4: Scroll → oldu\n13:29:51 tur 5: önde com.android.settings · 29 öğe\n13:29:54   yapay zekâ 3 sn: Done\n13:29:55   son kontrol: ekran okundu\n13:29:57 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "ajan-ekran-2",
+  "gorev": "Ekranın kapanma süresini 5 dakika yap",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 38,
+  "sure_doldu": false,
+  "ekranda": [
+   "Ekran kapanma süresi 5 dakika seçili",
+   "Kontrol ettim: '5 minutes' seçeneğinin yanındaki radyo düğmesi işaretlenmiş durumda.",
+   "3 adım · 37 saniye",
+   "Başka ne yapayım?",
+   "Ekranın kapanma süresini 5 dakika yap"
+  ],
+  "gunluk": "13:30:16 görev başladı (37 harf)\n13:30:16 ön plan hizmeti başladı\n13:30:16 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:30:20   yapay zekâ 4 sn: OpenApp\n13:30:22   adım 1: OpenApp → oldu\n13:30:22 tur 2: önde com.android.settings · 28 öğe\n13:30:29   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:30:31   yanıt EVREN yedek servisinden geldi\n13:30:31   yapay zekâ 8 sn: Tap\n13:30:32   adım 2: Tap → oldu\n13:30:32 tur 3: önde com.android.settings · 25 öğe\n13:30:39   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:30:40   yanıt EVREN yedek servisinden geldi\n13:30:40   yapay zekâ 8 sn: Tap\n13:30:40   adım 3: Tap → oldu\n13:30:41 tur 4: önde com.android.settings · 25 öğe\n13:30:44   yapay zekâ 3 sn: Done\n13:30:45   son kontrol: ekran okundu\n13:30:52   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:30:53   yanıt EVREN yedek servisinden geldi\n13:30:53 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "hazir-internet-2",
+  "gorev": "İnternetim var mı?",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 50,
+  "sure_doldu": false,
+  "ekranda": [
+   "Wi-Fi bağlı, internet var",
+   "Kontrol ettim: Ekranda 'AndroidWifi' ağına 'Connected' (Bağlı) olduğu görülüyor ve Wi-Fi düğmesi açık konumda. Ayrıca mobil veri için T-Mobile 5G sinyali de aktif görünüyor.",
+   "4 adım · 49 saniye",
+   "Başka ne yapayım?",
+   "İnternetim var mı?"
+  ],
+  "gunluk": "13:31:12 görev başladı (18 harf)\n13:31:12 ön plan hizmeti başladı\n13:31:12 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:31:16   yapay zekâ 3 sn: OpenApp\n13:31:17   adım 1: OpenApp → oldu\n13:31:18 tur 2: önde com.android.settings · 28 öğe\n13:31:25   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:31:27   yanıt EVREN yedek servisinden geldi\n13:31:27   yapay zekâ 8 sn: Tap\n13:31:27   adım 2: Tap → oldu\n13:31:28 tur 3: önde com.android.settings · 24 öğe\n13:31:35   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:31:36   yanıt EVREN yedek servisinden geldi\n13:31:36   yapay zekâ 7 sn: Tap\n13:31:36   adım 3: Tap → oldu\n13:31:37 tur 4: önde com.android.settings · 5 öğe\n13:31:44   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:31:45   yanıt EVREN yedek servisinden geldi\n13:31:45   yapay zekâ 7 sn: Wait\n13:31:47   adım 4: Wait → oldu\n13:31:47 tur 5: önde com.android.settings · 25 öğe\n13:31:52   yapay zekâ 4 sn: Done\n13:31:53   son kontrol: ekran okundu\n13:32:00   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:32:01   yanıt EVREN yedek servisinden geldi\n13:32:01 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "hazir-alarm-2",
+  "gorev": "Sıradaki alarmım kaçta?",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [],
+  "sn": 22,
+  "sure_doldu": false,
+  "ekranda": [
+   "İki alarm da kapalı; sıradaki alarm yok",
+   "Kontrol ettim: Ekranda iki adet alarm görülüyor: 8:30 AM (Pzt, Sal, Çar, Per, Cum) ve 9:00 AM (Paz, Cmt). Her iki alarmın yanındaki anahtarlar kapalı konumdadır.",
+   "1 adım · 21 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?"
+  ],
+  "gunluk": "13:32:20 görev başladı (23 harf)\n13:32:20 ön plan hizmeti başladı\n13:32:20 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:32:27   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:32:28   yanıt EVREN yedek servisinden geldi\n13:32:28   yapay zekâ 8 sn: OpenApp\n13:32:30   adım 1: OpenApp → oldu\n13:32:30 tur 2: önde com.google.android.deskclock · 16 öğe\n13:32:32   yapay zekâ 1 sn: Done\n13:32:33   son kontrol: ekran okundu\n13:32:40   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:32:41   yanıt EVREN yedek servisinden geldi\n13:32:41 görev bitti: tamamlandı"
+ },
+ {
+  "ad": "hazir-ses-2",
+  "gorev": "Sesi yüzde 50 yap",
+  "basladi": true,
+  "is_oldu": false,
+  "sordu": false,
+  "sorular": [
+   {
+    "soru": "Settings uygulamasında işlem yapayım mı?",
+    "evet": true,
+    "onceden_oldu": false
+   }
+  ],
+  "sn": 100,
+  "sure_doldu": false,
+  "ekranda": [
+   "Aynı adımı (Ekrana dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar deneyin veya bu adımı kendiniz yapın.",
+   "İşin bittiğini ekranda doğrulayamadım, bu yüzden \"tamamlandı\" demiyorum.",
+   "14 adım · 99 saniye",
+   "Başka ne yapayım?",
+   "Sıradaki alarmım kaçta?"
+  ],
+  "gunluk": " başladı\n13:33:00 tur 1: önde tr.tubitak.tagent · 0 öğe\n13:33:02   yapay zekâ 1 sn: OpenApp\n13:33:02   adım 1: OpenApp → oldu\n13:33:04 tur 2: önde com.android.settings · 28 öğe\n13:33:06   yapay zekâ 2 sn: Tap\n13:33:06   adım 2: Tap → oldu\n13:33:07 tur 3: önde com.android.settings · 19 öğe\n13:33:14   yapay zekâ 6 sn: Tap\n13:33:14   adım 3: Tap → oldu\n13:33:15 tur 4: önde com.android.settings · 19 öğe\n13:33:17   yapay zekâ 1 sn: Tap\n13:33:17   adım 4: Tap → oldu\n13:33:18 tur 5: önde com.android.settings · 19 öğe\n13:33:25   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:33:27   yanıt EVREN yedek servisinden geldi\n13:33:27   yapay zekâ 8 sn: Tap\n13:33:27   adım 5: Tap → oldu\n13:33:28 tur 6: önde com.android.settings · 19 öğe\n13:33:32   yapay zekâ 4 sn: Tap\n13:33:32   adım 6: Tap → oldu\n13:33:33 tur 7: önde com.android.settings · 19 öğe\n13:33:38   yapay zekâ 5 sn: Tap\n13:33:38   adım 7: Tap → oldu\n13:33:39 tur 8: önde com.android.settings · 19 öğe\n13:33:47   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:33:48   yanıt EVREN yedek servisinden geldi\n13:33:48   yapay zekâ 8 sn: Tap\n13:33:48   adım 8: Tap → oldu\n13:33:49 tur 9: önde com.android.settings · 19 öğe\n13:33:56   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:33:57   yanıt EVREN yedek servisinden geldi\n13:33:57   yapay zekâ 8 sn: Tap\n13:33:57   adım 9: Tap → oldu\n13:33:58 tur 10: önde com.android.settings · 19 öğe\n13:34:03   yapay zekâ 4 sn: Tap\n13:34:03   adım 10: Tap → oldu\n13:34:04 tur 11: önde com.android.settings · 19 öğe\n13:34:11   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:34:12   yanıt EVREN yedek servisinden geldi\n13:34:12   yapay zekâ 8 sn: Tap\n13:34:12   adım 11: Tap → oldu\n13:34:13 tur 12: önde com.android.settings · 19 öğe\n13:34:15   yapay zekâ 1 sn: Tap\n13:34:15   adım 12: Tap → oldu\n13:34:16 tur 13: önde com.android.settings · 19 öğe\n13:34:20   yapay zekâ 4 sn: Tap\n13:34:20   adım 13: Tap → oldu\n13:34:21 tur 14: önde com.android.settings · 19 öğe\n13:34:28   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:34:29   yanıt EVREN yedek servisinden geldi\n13:34:29   yapay zekâ 8 sn: Tap\n13:34:29   adım 14: Tap → oldu\n13:34:31 tur 15: önde com.android.settings · 19 öğe\n13:34:38   EVREN 7 sn'de yanıt vermedi, EVREN yedek de soruldu\n13:34:39   yanıt EVREN yedek servisinden geldi\n13:34:39   yapay zekâ 8 sn: Tap\n13:34:39 görev bitti: Failed · Aynı adımı (Ekrana dokunuyorum) tekrar tekrar denedim ama ilerleyemedim; görevi durdurdum. Daha kısa bir görevle tekrar "
+ }
+]
