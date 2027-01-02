@@ -20,6 +20,7 @@ değişiklikler bu dosyada dokümante edilir.
 - Android: rehber formu soyadını iki kez yazdıysa kaydetmeden düzeltilir (A-01); parlaklık çubuğu gerekirse sürüklenir, olmazsa Ekran ayarları açılır (A-02); "ekran 5 dakika sonra kapansın" komutu eklendi (A-03); takvim hesap istiyorsa bu söylenir (A-06); uçak modu gibi anahtarlar sayfada bulunamazsa hızlı ayarlardan değiştirilir ve sonuç telefonun kendi kaydından okunur (A-07, A-08, A-10); etiketli alarm listede görülmeden "kuruldu" denmez (A-16); klasörü bilinmeyen not listesinde "Tümü"ne geçilmez (A-17). Telefonda denenmedi
 - Android: birden çok arama uygulaması varken seçim ekranı açılmaz, arama varsayılan tarayıcıda açılır (A-05). Telefonda denenmedi
 - Android: onay sorusu ekranın altındaki adada yanıtlanana kadar durur; bildirim yalnızca ada açılamazsa öne çıkar (A-09). Telefonda denenmedi
+- Android: yazısı maskelenen öğeler ve parola alanları ekran görüntüsünde de karartılır; koruma kısmidir, yalnızca telefonun yazı olarak tanıdığı yerler karartılır (A-20)
 
 ## [Android 0.13.2-faz3] - 2026-12-31
 
