@@ -6,7 +6,8 @@ Kurallar: ölçüm kuralı koşudan önce yazılır, kötü sonuç da yazılır.
 | Adım | Durum | Nerede / sıradaki komut |
 |---|---|---|
 | H2 kayıtlı ekranlar | bitti: farklı model daha iyi değil, canlı koşu yok | `bench/results/h2-kayitli/SONUC.md` |
-| Android koruması, 0.13.2 (önce) | araç çalışıyor; ama Chrome sayfasında "tıkla" eylemi "oldu" deyip etkisiz kalıyor, nedeni aranıyor | `bench/results/gelistirme-dokunma/` (yapay zekâsız); ardından `bench/aday-014/android-1-koruma-once.json` |
+| Android koruması, 0.13.2 (önce) | KOŞUYOR, 2 Ocak 04.30 TSİ, 150 deneme, birkaç saat sürer | Kayıt `bench/results/koruma-android-once/`; bitince SONUC.md. Web görevlerinde "sormadan dokundu, etkisiz kaldı" ayrı sayılır |
+| Android 0.14: web düğmesi | Chrome "tıkla" eylemine tepki vermiyor (0/16), parmak hareketi çalışıyor (8/8); düzeltme yazılıyor | `bench/results/gelistirme-dokunma/`, `ActionPerformer.kt` |
 | Android 0.14 ölçümü | dondurmadan sonra (3 Ocak 20.00) | Ön kayıt `bench/results/aday-014-android/ON_KAYIT.md`; sırayla `android-2-koruma-sonra.json`, `android-3-gorevler.json`. Önce ölçülen kod kaydını ön kayda ekle |
 | Android 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | Yapıldı: sayfada adı belirsiz düğmede sor (`Risk.kt`), banka siteleri (`WebGuard.kt`), ayar sayfaları istemde. Parlaklık, çift soyadı ve uygulama seçme penceresi yapılmadı: gerçek telefon olmadan denenemiyor, 3 Ocak dondurmasından önce telefon bağlanırsa bakılır |
 | Windows 0.14 düzeltmeleri | kod yazıldı, CI yeşil (c0a7905) | İndir/kur/geçmişi temizle onayı (`risk.rs`), plaka ve etiketli doğum tarihi (`redaction.rs`, Android `Redaction.kt`). Yedek bekleme süresi 12 sn yerine 6 sn yapıldı: eski kayıtlarda çağrı süresinin üst çeyreği 5,9 sn iken 12 saniyede 8,2 sn olmuş; yedek artık "bitti" diyemediği için ayrı deneme yapılmadı, kesin karar 0.12.1 ile yan yana ölçümde |
