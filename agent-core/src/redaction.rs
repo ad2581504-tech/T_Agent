@@ -239,12 +239,12 @@ pub fn personal_boxes(lines: &[Vec<(String, BBox)>]) -> Vec<BBox> {
 
 /// "E-posta:" etiketi okunup yanındaki adres okunamadıysa etiketin sağı.
 fn unread_email(text: &str, line: &[(String, BBox)], spans: &[(usize, usize)]) -> Option<BBox> {
-    static LABEL: OnceLock<Regex> = OnceLock::new();
+    static LABEL: OnceLock<Option<Regex>> = OnceLock::new();
     let label = LABEL
         .get_or_init(|| {
-            Regex::new(r"(?i:\be[- ]?(?:posta|ma[iıİ]l))(?i:\s+adres\p{L}*)?\s*[:;]")
-                .expect("geçerli desen")
+            Regex::new(r"(?i:\be[- ]?(?:posta|ma[iıİ]l))(?i:\s+adres\p{L}*)?\s*[:;]").ok()
         })
+        .as_ref()?
         .find(text)?;
     if spans.iter().any(|(_, b)| *b > label.end()) {
         return None;
