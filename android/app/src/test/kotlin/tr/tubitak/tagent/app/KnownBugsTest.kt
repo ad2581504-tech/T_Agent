@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.provider.Settings
+import android.view.Gravity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -14,9 +15,12 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import tr.tubitak.tagent.app.agent.AgentTaskService
 import tr.tubitak.tagent.app.fastpath.AndroidFastActionExecutor
 import tr.tubitak.tagent.core.agent.FastPath
 import tr.tubitak.tagent.core.agent.FastPath.FastAction
+import tr.tubitak.tagent.platform.accessibility.AgentOverlay
+import tr.tubitak.tagent.platform.accessibility.OverlayState
 
 /** Bilinen hatalar: A-05 (arama seçim ekranı), A-08 (ayar kaydı), A-09 (onay adada), A-20 (görüntü karartma). */
 @RunWith(AndroidJUnit4::class)
@@ -64,5 +68,18 @@ class KnownBugsTest {
         assertThat(executor.settingOn(airplane)).isTrue()
         // Kaydı okunamayan ayar "kapalı" sayılmaz.
         assertThat(executor.settingOn(FastAction.Panel(FastPath.Feature.Nfc, on = true))).isNull()
+    }
+
+    @Test
+    fun theQuestionPopsUpAsANotificationOnlyWhenTheIslandCannotShowIt() {
+        fun channel(quiet: Boolean) = AgentTaskService.buildConsentNotification(app, "c1", "Kaydedeyim mi?", "Ayrıntı", quiet).channelId
+        assertThat(channel(quiet = true)).isEqualTo("gorev")
+        assertThat(channel(quiet = false)).isEqualTo("onay")
+    }
+
+    @Test
+    fun theQuestionDoesNotCoverTheTopOfTheForm() {
+        assertThat(AgentOverlay.gravityFor(OverlayState("Bekliyorum", "c1", "Kaydedeyim mi?")) and Gravity.VERTICAL_GRAVITY_MASK).isEqualTo(Gravity.BOTTOM)
+        assertThat(AgentOverlay.gravityFor(OverlayState("Çalışıyorum")) and Gravity.VERTICAL_GRAVITY_MASK).isEqualTo(Gravity.TOP)
     }
 }
