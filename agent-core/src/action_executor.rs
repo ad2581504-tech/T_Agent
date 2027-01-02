@@ -5,6 +5,13 @@ use async_trait::async_trait;
 use crate::error::Result;
 use crate::types::{Action, ActionOutcome, ScreenElement};
 
+/// Web sayfasındaki bağlantının gittiği adres ve üzerinde durduğu sayfanın adresi.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PageLink {
+    pub to: String,
+    pub page: String,
+}
+
 /// Eylemleri gerçek girdiye çeviren platform implementasyonu.
 ///
 /// Güvenlik sözleşmesi:
@@ -41,6 +48,12 @@ pub trait ActionExecutor: Send + Sync {
     /// O anda bu noktada duran öğe. Ekran okunduktan sonra pencereler yer
     /// değiştirebilir; tıklamadan önce neye basılacağı buradan sorulur.
     fn at(&self, _x: f64, _y: f64) -> Option<ScreenElement> {
+        None
+    }
+
+    /// Bu noktadaki (`None`: klavye odağındaki) sayfa bağlantısının adresi.
+    /// Okunamıyorsa `None`; o bağlantı kullanıcıya sorulur.
+    fn link(&self, _at: Option<(f64, f64)>) -> Option<PageLink> {
         None
     }
 

@@ -874,6 +874,10 @@ impl ActionExecutor for WindowsExecutor {
         uia::element_at(x, y)
     }
 
+    fn link(&self, at: Option<(f64, f64)>) -> Option<agent_core::action_executor::PageLink> {
+        uia::page_link(at)
+    }
+
     fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
         // Kullanıcı onay verince öne T-Agent geçmiş olabilir.
         self.focus_target()

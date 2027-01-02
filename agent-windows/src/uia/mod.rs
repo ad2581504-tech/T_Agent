@@ -279,6 +279,51 @@ pub fn element_at(x: f64, y: f64) -> Option<ScreenElement> {
     )
 }
 
+/// Noktadaki (`None`: odaktaki) sayfa bağlantısının adresi ve durduğu sayfanın
+/// adresi. Tarayıcılar ikisini de `ValuePattern` ile verir; vermeyende `None`.
+pub fn page_link(at: Option<(f64, f64)>) -> Option<agent_core::action_executor::PageLink> {
+    const LINK_PARENTS: usize = 4;
+    const PAGE_PARENTS: usize = 60;
+    let automation = automation()?;
+    let mut el = match at {
+        Some((x, y)) => automation
+            .element_from_point(uiautomation::types::Point::new(
+                x.round() as i32,
+                y.round() as i32,
+            ))
+            .ok()?,
+        None => automation.get_focused_element().ok()?,
+    };
+    let value = |el: &UIElement| {
+        el.get_pattern::<uiautomation::patterns::UIValuePattern>()
+            .and_then(|v| v.get_value())
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+    };
+    let walker = automation.get_control_view_walker().ok()?;
+    let mut to = None;
+    for _ in 0..LINK_PARENTS {
+        if matches!(el.get_control_type(), Ok(ControlType::Hyperlink)) {
+            to = Some(value(&el)?);
+            break;
+        }
+        el = walker.get_parent(&el).ok()?;
+    }
+    let to = to?;
+    // Çerçeve içindeki reklam da bir "belge"dir; kullanıcının açtığı sayfa en dıştakidir.
+    let mut page = None;
+    for _ in 0..PAGE_PARENTS {
+        if matches!(el.get_control_type(), Ok(ControlType::Document)) {
+            page = value(&el).or(page);
+        }
+        match walker.get_parent(&el) {
+            Ok(parent) => el = parent,
+            Err(_) => break,
+        }
+    }
+    Some(agent_core::action_executor::PageLink { to, page: page? })
+}
+
 /// Yazmadan önce odağın durumu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextFocus {

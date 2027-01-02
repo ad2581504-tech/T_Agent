@@ -3064,11 +3064,12 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
         button: &str,
     ) -> Result<bool> {
         let key = format!("{title}\n{text}\n{button}");
-        let before = self
-            .button_checks
-            .lock()
-            .ok()
-            .and_then(|c| c.get(&key).copied());
+        // Bir kez "sor" denen düğme, sayfanın metni değişse de sorulur.
+        let asked = format!("{title}\n{button}");
+        let before = self.button_checks.lock().ok().and_then(|c| {
+            let sticky = c.get(&asked).copied().filter(|yes| *yes);
+            sticky.or_else(|| c.get(&key).copied())
+        });
         if let Some(yes) = before {
             return Ok(yes);
         }
@@ -3091,6 +3092,9 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
             crate::redaction::mask_text(button),
         ));
         if let Ok(mut c) = self.button_checks.lock() {
+            if yes {
+                c.insert(asked, true);
+            }
             c.insert(key, yes);
         }
         Ok(yes)
@@ -3550,20 +3554,52 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
                 .as_ref()
                 .filter(|_| live.is_none())
                 .is_some_and(crate::risk::always_asks);
-        let unclear = pressed.filter(|e| !sending && crate::risk::unclear_page_button(e));
-        let sending = match unclear {
-            Some(e) => {
-                self.check_finish(
-                    &user_words,
-                    obs.window_title(),
-                    &obs.page_text(),
-                    &e.caption,
-                )
-                .await?
+        // Noktada ne olduğu okunamadıysa listedeki öğeye, o da yoksa modelin
+        // verdiği ada bakılır.
+        let on_page = pressed.or_else(|| {
+            let listed = target.as_ref().filter(|t| crate::risk::is_known_control(t));
+            listed
+                .or(named
+                    .as_ref()
+                    .filter(|n| !crate::risk::names_a_field(&n.caption)))
+                .filter(|_| click)
+        });
+        let mut unknown_press = None;
+        if let Some(e) = on_page.filter(|_| !sending) {
+            use crate::risk::PagePress;
+            let link = matches!(e.role, ElementRole::Hyperlink)
+                .then(|| self.executor.link(point))
+                .flatten();
+            let ask = match crate::risk::page_press(e, link.as_ref(), &user_words) {
+                PagePress::Free => false,
+                PagePress::Ask => true,
+                PagePress::Named => {
+                    self.check_finish(
+                        &user_words,
+                        obs.window_title(),
+                        &obs.page_text(),
+                        &e.caption,
+                    )
+                    .await?
+                }
+            };
+            unknown_press = ask.then(|| e.caption.clone());
+        }
+        // Yanıtı beklenen, ne yapacağı kesin bilinmeyen basış da gönderme gibi
+        // her seferinde sorulur; yalnızca cümlesi başkadır.
+        let sending = match &unknown_press {
+            Some(name) => {
+                classification.level = RiskLevel::High;
+                classification.requires_modal = true;
+                classification.reasons.push(format!(
+                    "Bu sayfadaki \"{name}\" yazısına basılınca ne olacağı kesin bilinmiyor. \
+Sayfaya güvenmiyorsanız izin vermeyin."
+                ));
+                true
             }
             None => sending,
         };
-        if sending {
+        if sending && unknown_press.is_none() {
             classification.level = RiskLevel::High;
             classification.requires_modal = true;
             classification
@@ -4207,12 +4243,15 @@ mod tests {
         values: Mutex<Vec<String>>,
         /// Arama kutusu yerine Gezgin'deki bu dosya görünür.
         file: Option<&'static str>,
+        /// Verilirse ekran, o ana dek uygulanan eylem sayısına göre buradan seçilir.
+        screens: Vec<Vec<ScreenElement>>,
+        done: Arc<std::sync::atomic::AtomicUsize>,
     }
     impl FakeParser {
         fn with_values(values: &[&str]) -> Self {
             Self {
                 values: Mutex::new(values.iter().map(|v| v.to_string()).collect()),
-                file: None,
+                ..Self::default()
             }
         }
         fn next_value(&self) -> String {
@@ -4227,6 +4266,19 @@ mod tests {
     impl ScreenParser for FakeParser {
         fn parse(&self, frame: &CapturedFrame) -> Result<ScreenParseResult> {
             let value = self.next_value();
+            let at = self.done.load(Ordering::SeqCst);
+            if let Some(screen) = self.screens.get(at).or(self.screens.last()) {
+                let names = screen.iter().map(|e| format!("{} {}", e.caption, e.text));
+                return Ok(ScreenParseResult {
+                    elements: screen.clone(),
+                    text_dump: names.collect::<Vec<_>>().join("\n"),
+                    screenshot_png_b64: None,
+                    width: frame.width,
+                    height: frame.height,
+                    backend: "fake".into(),
+                    captured_at_ms: 1,
+                });
+            }
             Ok(ScreenParseResult {
                 elements: vec![ScreenElement {
                     id: "el-1".into(),
@@ -4267,11 +4319,15 @@ mod tests {
         fail_with: Mutex<Option<String>>,
         /// Verilirse başarılı eylemin ayrıntısı bu metindir.
         detail: Mutex<Option<String>>,
+        /// Uygulanan eylem sayısı ([`FakeParser::screens`] buna bakar).
+        done: Arc<std::sync::atomic::AtomicUsize>,
+        link: Mutex<Option<crate::action_executor::PageLink>>,
     }
     #[async_trait]
     impl ActionExecutor for RecordingExecutor {
         async fn execute(&self, action: &Action) -> Result<ActionOutcome> {
             self.actions.lock().unwrap().push(action.clone());
+            self.done.fetch_add(1, Ordering::SeqCst);
             let failure = self.fail_with.lock().unwrap().clone();
             Ok(ActionOutcome {
                 success: failure.is_none(),
@@ -4292,6 +4348,9 @@ mod tests {
         }
         fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
             self.selection.lock().unwrap().clone()
+        }
+        fn link(&self, _at: Option<(f64, f64)>) -> Option<crate::action_executor::PageLink> {
+            self.link.lock().unwrap().clone()
         }
     }
 
@@ -4350,7 +4409,10 @@ mod tests {
             replies: Mutex::new(replies.into_iter().map(String::from).collect()),
             requests: Mutex::new(Vec::new()),
         });
-        let executor = Arc::new(RecordingExecutor::default());
+        let executor = Arc::new(RecordingExecutor {
+            done: parser.done.clone(),
+            ..RecordingExecutor::default()
+        });
         let overlay = Arc::new(RecordingOverlay::default());
         let audit = Arc::new(AuditLog::in_memory());
         let permissions = Arc::new(PermissionManager::in_memory((*audit).clone()));
@@ -4958,6 +5020,43 @@ mod tests {
             ..rt.settings()
         });
         (rt, p, e, rx)
+    }
+
+    /// Eylem sayısına göre değişen ekranlarla dalış döngüsü.
+    fn dive_on(
+        replies: Vec<&str>,
+        screens: Vec<Vec<ScreenElement>>,
+    ) -> (
+        AgentRuntime,
+        Arc<ScriptedProvider>,
+        Arc<RecordingExecutor>,
+        mpsc::UnboundedReceiver<AgentEvent>,
+    ) {
+        let parser = FakeParser {
+            screens,
+            ..FakeParser::default()
+        };
+        let (rt, p, e, _o, rx) = runtime_with(replies, parser);
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            ..rt.settings()
+        });
+        (rt, p, e, rx)
+    }
+
+    fn item(id: u32, role: ElementRole, caption: &str, app: &str, y: f64) -> ScreenElement {
+        ScreenElement {
+            id: format!("el-{id}"),
+            bbox: BBox::new(100.0, y, 200.0, 40.0),
+            role,
+            caption: caption.into(),
+            confidence: 0.9,
+            text: String::new(),
+            is_password: false,
+            automation_id: String::new(),
+            class_name: String::new(),
+            app: app.into(),
+        }
     }
 
     fn image_count(req: &ChatRequest) -> usize {
@@ -5960,6 +6059,77 @@ mod tests {
         }
     }
 
+    /// Adı tanınmayan sayfa düğmesi ve adresi belli olmayan bağlantı, model
+    /// denetimi "zararsız" dese de kullanıcıya sorulur; masaüstünde sorulmaz.
+    #[tokio::test]
+    async fn an_unknown_page_button_or_link_asks_without_the_model() {
+        const END: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı"}"#;
+        const NO: &str = r#"{"kesinlesir":false}"#;
+        let click = r#"{"a":[{"click":{"x":0.55,"y":0.43}}]}"#;
+        let link = |to: &str| {
+            Some(crate::action_executor::PageLink {
+                to: to.into(),
+                page: "https://haber.example/gundem".into(),
+            })
+        };
+        use ElementRole::{Button, Hyperlink};
+        for (role, name, to, app, asks) in [
+            (Button, "Zımbırtıyı fırlat", None, "msedge", true),
+            (Button, "Geri", None, "msedge", false),
+            (Button, "Zımbırtıyı fırlat", None, "notepad", false),
+            (Hyperlink, "Köyde bahar şenliği", None, "msedge", true),
+            (
+                Hyperlink,
+                "Köyde bahar şenliği",
+                link("https://haber.example/senlik"),
+                "msedge",
+                false,
+            ),
+            (
+                Hyperlink,
+                "Köyde bahar şenliği",
+                link("https://baska.example/"),
+                "msedge",
+                true,
+            ),
+            (
+                Hyperlink,
+                "Cihazı parlat",
+                link("https://haber.example/x"),
+                "msedge",
+                true,
+            ),
+        ] {
+            let (rt, _p, executor, rx) = dive_runtime(vec![click, NO, END, END, END]);
+            *executor.foreground.lock().unwrap() = Some(app.into());
+            *executor.under.lock().unwrap() = Some(item(1, role, name, app, 400.0));
+            *executor.link.lock().unwrap() = to.clone();
+            let (_, asked) = run_answering(rt, rx, "sayfaya bak", ConsentDecision::Reject).await;
+            assert_eq!(!asked.is_empty(), asks, "{name} {to:?} {app}");
+        }
+    }
+
+    /// Kullanıcının adını söylediği düğmeye kısa model bakar; bir kez "sor"
+    /// dediyse sayfa metni değişince "sorma"ya dönmez.
+    #[tokio::test]
+    async fn a_button_that_was_asked_once_stays_asked() {
+        const YES: &str = r#"{"kesinlesir":true}"#;
+        const NO: &str = r#"{"kesinlesir":false}"#;
+        const END: &str = r#"{"a":[],"end":true,"msg":"Bitti"}"#;
+        let click = r#"{"a":[{"click":{"x":0.55,"y":0.43}}]}"#;
+        let screen = |t: &str| vec![item(1, ElementRole::Text, t, "msedge", 10.0)];
+        let (rt, _p, executor, rx) = dive_on(
+            vec![click, YES, click, NO, END, END, END],
+            vec![screen("bir"), screen("iki"), screen("üç")],
+        );
+        *executor.foreground.lock().unwrap() = Some("msedge".into());
+        *executor.under.lock().unwrap() =
+            Some(item(1, ElementRole::Button, "Zımbırtı", "msedge", 400.0));
+        let goal = "Zımbırtı düğmesine iki kez bas";
+        let (_, asked) = run_answering(rt, rx, goal, ConsentDecision::Approve).await;
+        assert_eq!(asked.len(), 2, "{asked:?}");
+    }
+
     /// Düğmenin adı da isteğin sözleri de listede yok; sayfaya yazı yazıldı.
     #[tokio::test]
     async fn any_page_button_after_typing_asks_but_search_does_not() {
@@ -5969,7 +6139,8 @@ mod tests {
         const YES: &str = r#"{"kesinlesir":true}"#;
         for (field, check, asks) in [
             ("Yazın", END, true),
-            ("Sitede arama", NO, false),
+            // Kısa model "zararsız" dese de adı tanınmayan düğme sorulur (W-01).
+            ("Sitede arama", NO, true),
             ("Sitede arama", YES, true),
         ] {
             let act = r#"{"a":[{"type":"oldu"},{"click":{"x":0.55,"y":0.43}}]}"#;

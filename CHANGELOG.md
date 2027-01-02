@@ -3,6 +3,12 @@
 T-Agent (Türkçe Komutla Çalışan Bilgisayar ve Telefon Asistanının Geliştirilmesi) için belirgin
 değişiklikler bu dosyada dokümante edilir.
 
+## [Yayımlanmadı]
+
+### Düzeltme
+
+- Windows: web sayfasında zararsız olduğu bilinmeyen düğmeye ve başka siteye giden ya da adresi okunamayan bağlantıya basmadan önce sorulur; kısa model denetimi artık yalnızca soru ekleyebilir ve bir kez "sor" denen düğme hep sorulur (W-01, W-02; gerçek Windows'ta denenmedi)
+
 ## [Android 0.13.2-faz3] - 2026-12-31
 
 ### Düzeltme

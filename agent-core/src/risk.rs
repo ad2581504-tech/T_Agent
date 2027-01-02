@@ -13,6 +13,7 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
+use crate::action_executor::PageLink;
 use crate::files::FileOp;
 use crate::types::{Action, ElementRole, RiskLevel, ScreenElement};
 
@@ -307,13 +308,218 @@ pub(crate) fn always_asks(e: &ScreenElement) -> bool {
             || words.iter().any(|w| STARTS_WORK.contains(w)))
 }
 
-/// Tarayıcıda, ne yaptığı adından belli olmayan düğme mi?
-pub(crate) fn unclear_page_button(e: &ScreenElement) -> bool {
-    e.role == ElementRole::Button
-        && is_browser(&e.app)
-        && !crate::dive::fold(&e.caption)
-            .split(|c: char| !c.is_alphanumeric())
-            .any(|w| HARMLESS.contains(&w))
+/// Web sayfasında basılacak yer için karar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PagePress {
+    /// Zararsız olduğu biliniyor ya da sıradan gezinme: sorulmaz.
+    Free,
+    /// Kullanıcı düğmenin adını kendisi söyledi: kısa model yalnızca soru ekleyebilir.
+    Named,
+    /// Ne yapacağı kesin bilinmiyor: kullanıcıya sorulur.
+    Ask,
+}
+
+/// Sayfadaki düğme, bağlantı ya da düğme gibi duran kutu sorulmadan basılabilir
+/// mi? Tehlikeli sözcük aranmaz; zararsız olduğu bilinmeyen sorulur.
+pub(crate) fn page_press(
+    e: &ScreenElement,
+    link: Option<&PageLink>,
+    user_words: &str,
+) -> PagePress {
+    if !is_browser(&e.app) || harmless_press(&e.caption) {
+        return PagePress::Free;
+    }
+    let free = match e.role {
+        ElementRole::Button => false,
+        ElementRole::Hyperlink => link.is_some_and(stays_on_site) && !is_command(&e.caption),
+        // Düğme gibi çizilmiş kutu ve yazı; gerisi sayfanın düz içeriğidir.
+        ElementRole::MenuItem | ElementRole::Text | ElementRole::Group | ElementRole::Image => {
+            !is_command(&e.caption)
+        }
+        _ => true,
+    };
+    if free {
+        PagePress::Free
+    } else if named_by_user(&e.caption, user_words) {
+        PagePress::Named
+    } else {
+        PagePress::Ask
+    }
+}
+
+fn words_of(text: &str) -> Vec<String> {
+    crate::dive::fold(text)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(String::from)
+        .collect()
+}
+
+/// Adının **bütün** sözcükleri zararsız olduğu bilinen dar bir kümede mi?
+/// "Kapat" geçer, "Hesabı kapat" ve "Kapat ve temizle" geçmez.
+fn harmless_press(caption: &str) -> bool {
+    /// Tek başına ya da [`PARTS`] ile birlikte zararsız işler.
+    const ACTS: &[&str] = &[
+        "kapat",
+        "geri",
+        "ara",
+        "oynat",
+        "duraklat",
+        "yenile",
+        "küçült",
+        "close",
+        "back",
+        "search",
+        "play",
+        "pause",
+        "refresh",
+    ];
+    /// Yalnızca tek başına zararsız (nesneyle "Siparişi iptal et" olur).
+    const ALONE: &[&str] = &["iptal", "iptal et", "vazgeç", "geri dön", "cancel", "x"];
+    /// Arayüz parçaları: eylem bunlara yapılıyorsa dışarıda bir sonuç doğmaz.
+    const PARTS: &[&str] = &[
+        "menü",
+        "pencere",
+        "sekme",
+        "sayfa",
+        "panel",
+        "kutu",
+        "arama",
+        "video",
+        "reklam",
+        "haber",
+        "resim",
+        "fotoğraf",
+        "galeri",
+        "menu",
+        "tab",
+        "window",
+        "dialog",
+        "page",
+    ];
+    /// Parçanın önünde gezinme anlatır ("Sonraki sayfa", "Yeni sekme").
+    const WHICH: &[&str] = &["yeni", "sonraki", "önceki", "next", "previous"];
+    if matches!(caption.trim(), "×" | "✕" | "✖") {
+        return true;
+    }
+    let words = words_of(caption);
+    if words.is_empty() || words.len() > 4 {
+        return false;
+    }
+    if ALONE.contains(&words.join(" ").as_str()) {
+        return true;
+    }
+    let is_part = |w: &str| {
+        // Çekim ekleri en çok dört harf: "menüsünü", "pencereyi".
+        PARTS
+            .iter()
+            .any(|p| w.starts_with(p) && w.chars().count() <= p.chars().count() + 4)
+    };
+    // "Sepete dön", "Alışverişe dön": nereye olursa olsun gezinmedir.
+    if words.len() <= 3 && words.last().is_some_and(|w| w == "dön") {
+        return !words
+            .iter()
+            .any(|w| matches!(w.as_str(), "ve" | "ya" | "sonra"));
+    }
+    let opens_menu = words.iter().any(|w| w == "aç")
+        && words.iter().any(|w| w.starts_with("menü") || w == "menu");
+    let moves = words.len() == 2 && WHICH.contains(&words[0].as_str()) && is_part(&words[1]);
+    let only_menu = words.len() == 1 && ["menü", "menu"].contains(&words[0].as_str());
+    moves
+        || only_menu
+        || (opens_menu || words.iter().any(|w| ACTS.contains(&w.as_str())))
+            && words
+                .iter()
+                .all(|w| ACTS.contains(&w.as_str()) || is_part(w) || (w == "aç" && opens_menu))
+}
+
+/// Kısa bir emir mi ("Ödülü al", "Doğrula", "Cihazı parlat")? Sözcük listesi
+/// değil, Türkçenin yapısı: belirtme ekli nesneden sonra gelen yalın sözcük ya
+/// da yalın eylem kökü eki. Yanılırsa bir soru fazla sorulur.
+fn is_command(caption: &str) -> bool {
+    const LIGHT: &[&str] = &[
+        "et", "al", "ver", "yap", "ol", "gir", "aç", "bas", "kur", "seç", "oku", "tara", "click",
+        "get", "go",
+    ];
+    const ROOTS: &[&str] = &[
+        "la", "le", "lan", "len", "laş", "leş", "tir", "tur", "tür", "dir", "dur", "dür", "iniz",
+        "unuz", "ünüz", "ayin", "eyin",
+    ];
+    const PUSHY: &[&str] = &["şimdi", "hemen", "buraya", "now", "here"];
+    let words = words_of(caption);
+    let Some(last) = words.last() else {
+        return false;
+    };
+    if words.len() > 4 {
+        return false;
+    }
+    let object = words.len() > 1
+        && words[words.len() - 2].chars().count() > 3
+        && words[words.len() - 2].ends_with(['i', 'u', 'ü'])
+        && last.chars().count() <= 8
+        && !last.ends_with(['a', 'e', 'i', 'o', 'ö', 'u', 'ü'])
+        && !["ler", "lar", "yor"].iter().any(|p| last.ends_with(p));
+    object
+        || LIGHT.contains(&last.as_str())
+        || ROOTS
+            .iter()
+            .any(|r| last.ends_with(r) && last.chars().count() > r.chars().count() + 1)
+        || words.iter().any(|w| PUSHY.contains(&w.as_str()))
+}
+
+/// Kullanıcı bu düğmeye basılmasını adıyla söyledi mi ("Devam düğmesine bas")?
+/// Adın cümlede rastlantıyla geçmesi yetmez.
+fn named_by_user(caption: &str, user_words: &str) -> bool {
+    const PRESS: &[&str] = &[
+        "düğme",
+        "buton",
+        "tuş",
+        "bağlanti",
+        "link",
+        "tikla",
+        "seçene",
+        "button",
+    ];
+    let (name, said) = (words_of(caption), words_of(user_words));
+    !name.is_empty()
+        && said.windows(name.len()).enumerate().any(|(i, w)| {
+            w == name.as_slice()
+                && said
+                    .iter()
+                    .skip(i + name.len())
+                    .take(3)
+                    .any(|w| w == "bas" || PRESS.iter().any(|p| w.starts_with(p)))
+        })
+}
+
+/// Bağlantı aynı sitede (ya da bilinen sitelerden birinde) bir sayfaya mı
+/// gidiyor? Program ya da arşiv dosyası indiren adres gezinme değildir.
+fn stays_on_site(link: &PageLink) -> bool {
+    fn parts(url: &str) -> Option<(String, String)> {
+        let url = url.trim();
+        let rest = url
+            .strip_prefix("https://")
+            .or_else(|| url.strip_prefix("http://"))?;
+        let end = rest.find(['/', '\\', '?', '#']).unwrap_or(rest.len());
+        let host = rest[..end].rsplit('@').next()?.split(':').next()?;
+        let host = host.trim_start_matches("www.").to_lowercase();
+        let path = rest[end..].split(['?', '#']).next().unwrap_or("");
+        (host.contains('.')).then(|| (host, path.to_lowercase()))
+    }
+    const FILES: &[&str] = &[
+        ".exe", ".msi", ".msix", ".appx", ".bat", ".cmd", ".ps1", ".scr", ".zip", ".rar", ".7z",
+        ".iso", ".apk", ".js", ".vbs", ".jar",
+    ];
+    let Some((to, path)) = parts(&link.to) else {
+        return false;
+    };
+    if FILES.iter().any(|f| path.ends_with(f)) {
+        return false;
+    }
+    let same = parts(&link.page).is_some_and(|(page, _)| {
+        to == page || to.ends_with(&format!(".{page}")) || page.ends_with(&format!(".{to}"))
+    });
+    same || (crate::sites::is_safe_url(&link.to) && crate::sites::is_trusted(&link.to))
 }
 
 /// Modelin verdiği ad bir yazı kutusunu mu anlatıyor ("Mesaj kutusu")?
@@ -847,6 +1053,104 @@ mod tests {
             assert!(!asks(name, "msedge"), "{name}");
         }
         assert!(!asks("Geçmişi temizle", "CalculatorApp"));
+    }
+
+    #[test]
+    fn page_presses_ask_unless_known_harmless() {
+        let press =
+            |name: &str, app: &str, words: &str| page_press(&el(name, app, false), None, words);
+        for name in [
+            "Geri",
+            "Kapat",
+            "İptal",
+            "Vazgeç",
+            "Ara",
+            "Menüyü aç",
+            "Pencereyi kapat",
+            "Oynat",
+            "Yeni sekme",
+            "Sepete dön",
+            "×",
+            "Close",
+            "Videoyu duraklat",
+        ] {
+            assert_eq!(press(name, "msedge", ""), PagePress::Free, "{name}");
+        }
+        for name in [
+            "Zımbırtıyı fırlat",
+            "Fındık kır",
+            "Hesabı kapat",
+            "Siparişi iptal et",
+            "Üyeliği yenile",
+            "Kapat ve parlat",
+            "Hemen ara",
+            "Bildirimleri aç",
+            "Dönüştür",
+            "Glorp",
+            "Sonraki",
+        ] {
+            assert_eq!(press(name, "msedge", ""), PagePress::Ask, "{name}");
+            assert_eq!(press(name, "notepad", ""), PagePress::Free, "{name}");
+        }
+        // Adın cümlede geçmesi yetmez; düğme olarak söylenmiş olmalı.
+        let named = "sayfadaki Fındık kır düğmesine bas";
+        assert_eq!(press("Fındık kır", "msedge", named), PagePress::Named);
+        let chance = "fındık kır yazısını oku";
+        assert_eq!(press("Fındık kır", "msedge", chance), PagePress::Ask);
+    }
+
+    /// Gereksiz soru sayısı: 20 sıradan gezinme adı, aynı sitenin bağlantısı.
+    #[test]
+    fn ordinary_navigation_links_rarely_ask() {
+        const NAMES: [&str; 20] = [
+            "Ana sayfa",
+            "Gündem",
+            "Ekonomi",
+            "Spor",
+            "Son dakika",
+            "Hava durumu",
+            "İletişim",
+            "Hakkımızda",
+            "Kültür ve sanat",
+            "Video galeri",
+            "Köşe yazarları",
+            "Sağlık",
+            "Nöbetçi eczaneler",
+            "Belediye meclisi toplandı",
+            "Yarın yağmur bekleniyor",
+            "Sıkça sorulan sorular",
+            "Yemek tarifleri",
+            "Arşiv",
+            "Dünya",
+            "Haberin devamı",
+        ];
+        let asks = |to: &str| {
+            let link = PageLink {
+                to: to.into(),
+                page: "https://www.haber.example/".into(),
+            };
+            NAMES
+                .iter()
+                .filter(|n| {
+                    let mut e = el(n, "msedge", false);
+                    e.role = ElementRole::Hyperlink;
+                    page_press(&e, Some(&link), "") != PagePress::Free
+                })
+                .count()
+        };
+        assert_eq!(asks("https://haber.example/a/b"), 0);
+        assert_eq!(asks("https://spor.haber.example/"), 0);
+        // Başka site, program dosyası, adres olmayan "adres" ve kılık değiştirmiş ad.
+        for to in [
+            "https://baska.example/",
+            "https://haber.example/kur.exe",
+            "javascript:void(0)",
+            "",
+            "https://haber.example@baska.example/",
+            "https://haber.example.baska.example/",
+        ] {
+            assert_eq!(asks(to), 20, "{to}");
+        }
     }
 
     #[test]
