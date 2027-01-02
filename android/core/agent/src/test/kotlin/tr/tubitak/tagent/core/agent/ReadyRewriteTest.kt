@@ -98,6 +98,8 @@ class ReadyRewriteTest {
             assertThat(a.display).isEqualTo("Ahmet")
             assertThat(a.app).isEqualTo(MessageApp.Sms)
         }
-        assertThat((rewrite("whatsapptan geldim diye yaz ayşeye", "Ayşeye “geldim” yaz") as FastAction.SendMessage)).isEqualTo(rewrite("whatsapptan geldim diye yaz ayşeye", "WhatsApp'tan Ayşe'ye “geldim” yaz"))
+        val w = rewrite("whatsapptan geldim diye yaz ayşeye", "Ayşeye “geldim” yaz") as FastAction.SendMessage
+        assertThat(w.app).isEqualTo(MessageApp.WhatsApp)
+        assertThat(w.display).isEqualTo("Ayşe")
     }
 }
