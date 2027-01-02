@@ -70,7 +70,7 @@ internal object FastPathExtra {
         val known = KNOWN_SITES[name]?.takeIf { saysSite || words.size == 2 && (words.last() in GO || name !in APP_SITES) }
         if (known != null) return openUrl(known)
         // Adresini bilmediğimiz site tahmin edilmez, adıyla aranır.
-        return if (saysSite && "web" !in name.split(' ')) searchFor(name, inChrome = false) else null
+        return if (saysSite && "web" !in name.split(' ')) unknownSite(name, inChrome = false) else null
     }
 
     /** "tübitak sitesini" → "tübitak", "e-devlet'e" → "e-devlet". */
@@ -84,6 +84,10 @@ internal object FastPathExtra {
 
     private fun searchFor(query: String, inChrome: Boolean) =
         FastCommand("search", FastAction.WebSearch(query, inChrome), "İnternette \"$query\" ara", "\"$query\" için arama açıldı.")
+
+    /** Adresi bilinmeyen site: tahmin edilen adres sahte olabilir, adıyla aranır ve bu söylenir. */
+    private fun unknownSite(name: String, inChrome: Boolean) =
+        searchFor(name, inChrome).copy(summaryTr = "\"$name\" sitesinin adresini bilmiyorum, sizin için aradım. Açmadan önce adresin doğru olduğuna bakın.")
 
     // ---- Tarayıcı adıyla: "Chrome'da TÜBİTAK sitesini aç", "Chrome aç, TÜBİTAK araması yap" ----
     private val BROWSER = Regex("^(chrome|krom|tarayıcı|internet)('?\\p{L}{0,4})$")
@@ -111,7 +115,7 @@ internal object FastPathExtra {
             DOMAIN.find(pairs.first().first.lowercase(T))?.takeIf { words.size <= 3 }?.let { return openUrl("https://${it.groupValues[1]}", chrome) }
             val name = siteName(words.dropLast(1))
             KNOWN_SITES[name]?.let { return openUrl(it, chrome) }
-            return if (words[words.size - 2].startsWith("site") && name.isNotBlank()) searchFor(name, chrome) else null
+            return if (words[words.size - 2].startsWith("site") && name.isNotBlank()) unknownSite(name, chrome) else null
         }
         val count = when {
             words.last() in SEARCH_VERBS -> words.size - 1

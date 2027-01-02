@@ -444,7 +444,8 @@ object FastPath {
         if (("bugün" in words || "bugünün" in words) && words.any { it == "gün" || it == "günü" } && words.any { it == "hangi" || it == "ne" }) {
             return FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
         }
-        if (words.any { it in dateWords } && (asks || "bugün" in words || "bugünün" in words)) {
+        // "Yarınki toplantının tarihi ne", "fatura tarihi ne": bugünün tarihi sorulmuyor.
+        if (words.any { it in dateWords } && (asks || "bugün" in words || "bugünün" in words) && words.all { it == "ve" || it in FastPathMore.DATE }) {
             return FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
         }
         return null

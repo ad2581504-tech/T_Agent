@@ -40,9 +40,13 @@ internal object FastPathMore {
 
     // ---- Telefondan okunan bilgiler ----
 
-    private val STORAGE = setOf("telefonda", "telefonumda", "telefonun", "telefonumun", "hafızada", "hafızasında", "depolamada", "depolama", "alanı", "alanım", "alan", "ne", "kadar", "kaç", "gb", "boş", "yer", "yerim", "var", "kaldı", "kalmış")
+    private val STORAGE = setOf("telefonda", "telefonumda", "telefonun", "telefonumun", "hafızada", "hafızasında", "depolamada", "depolama", "alanı", "alanım", "alan", "ne", "kadar", "kaç", "gb", "boş", "yer", "yerim", "var", "kaldı", "kalmış",
+        "telefonumun", "cihazda", "cihazımda", "depolamam", "depolamamda", "hafıza", "hafızam", "hafızamda", "hafızası", "depolaması", "yeri", "dolu", "doldu", "durumu", "kullanılabilir", "boşta", "gigabayt", "mi", "mı", "mu")
+    private val MEMORY = listOf("depolama", "hafıza")
     private val NEXT_ALARM = setOf("sıradaki", "sonraki", "ilk", "alarm", "alarmı", "alarmım", "kaçta", "kaça", "ne", "zaman", "zamana", "saat", "hangi", "saatte", "kurulu", "var")
     private val NETWORK = setOf("internet", "internetim", "internete", "bağlı", "bağlıyım", "mıyım", "var", "bağlantım", "bağlantısı", "telefon", "telefonum", "çalışıyor")
+    internal val DATE = setOf("bugün", "bugünün", "bugünkü", "tarih", "tarihi", "tarihini", "gün", "günü", "gününü", "günlerden", "ayın", "kaçı", "kaçıncı", "kaç", "kaçında", "kaçındayız", "hangi", "ne", "nedir",
+        "ay", "ayda", "aydayız", "yıl", "yılda", "yıldayız", "gündeyiz", "söyle", "söyler", "göster", "neydi", "günde")
 
     /** "Ne kadar boş yerim var", "sıradaki alarmım kaçta", "internetim var mı": bütün sözcükler tanınmalı. */
     private fun phoneInfo(words: List<String>): FastCommand? {
@@ -52,10 +56,24 @@ internal object FastPathMore {
             words.all { it in STORAGE } && words.any { it in setOf("yer", "yerim", "alan", "alanı", "alanım") } && words.any { it == "boş" || it == "kaldı" || it == "kalmış" } ->
                 cmd(FastAction.InfoKind.Storage, "Boş yeri oku")
             words.all { it in NEXT_ALARM } && words.any { it.startsWith("alarm") } && words.any { it in setOf("kaçta", "kaça", "zaman", "zamana", "saatte") } ->
+            // "Depolamam doldu mu", "telefonun hafızası ne kadar", "telefonda ne kadar yer var".
+            words.all { it in STORAGE } && words.any { w -> MEMORY.any(w::startsWith) || w.startsWith("telefon") && words.any { it == "yer" || it == "yerim" || it == "alan" } } &&
+                (words.zipWithNext().any { (a, b) -> a == "ne" && b == "kadar" } || words.any { it == "kaç" || it == "boş" || it == "doldu" || it == "dolu" || it == "durumu" }) ->
+                cmd(FastAction.InfoKind.Storage, "Boş yeri oku")
+            words.size in 3..4 && MEMORY.any(words[0]::startsWith) && words.last() in setOf("aç", "açar", "göster", "git") &&
+                words.subList(1, words.size - 1).all { w -> listOf("ayar", "sayfa", "ekran", "alan").any(w::startsWith) } ->
+                FastCommand("open:settings:storage", FastAction.OpenApp("settings:storage"), "Depolama ayarlarını aç", "Depolama ayarları açıldı.")
                 cmd(FastAction.InfoKind.NextAlarm, "Sıradaki alarmı oku")
             words.all { it in NETWORK } && words[0].startsWith("internet") && words.any { it in setOf("var", "bağlı", "bağlıyım", "çalışıyor") } ->
                 cmd(FastAction.InfoKind.Network, "İnternet bağlantısını oku")
             else -> null
+            // "Hangi gündeyiz", "bugünkü tarih", "ayın kaçındayız", "hangi yıldayız": bütün sözcükler tarihle ilgili olmalı.
+            words.size <= 6 && words.all { it in DATE } && (
+                words.any { it.startsWith("bugün") } && words.any { it.startsWith("tarih") || it.startsWith("gün") || it == "ayın" } && words.size > 1 ||
+                    words.any { it.endsWith("yız") || it.endsWith("yiz") } ||
+                    words.any { it.startsWith("tarih") } && words.any { it == "ne" || it == "nedir" || it == "kaç" || it.startsWith("söyle") || it == "göster" }
+                ) ->
+                FastCommand("date", FastAction.TellTime(date = true), "Tarihi söyle", "")
         }
     }
 

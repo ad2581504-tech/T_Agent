@@ -84,6 +84,7 @@ Yalnızca TEK bir JSON nesnesi üret:
             val text = clean(e.text, privacy)
             if (text.isNotEmpty()) append(" \"").append(text).append('"')
             e.hint?.let { clean(it, privacy) }?.takeIf { it.isNotEmpty() && it != text }?.let { append(" (ipucu: ").append(it).append(')') }
+            if (obs.packageName?.contains("clock") == true) stopwatch(e.text)?.let { append(" (kronometre: ").append(it).append(')') }
             // Yalnızca simgesi olan düğme: kodda verilen adı ne işe yaradığını söyler ("confirm_button").
             if (text.isEmpty() && e.hint.isNullOrBlank() && e.clickable) {
                 e.viewId?.substringAfter(":id/")?.let { append(" (simge: ").append(it).append(')') }
@@ -100,6 +101,11 @@ Yalnızca TEK bir JSON nesnesi üret:
         }
         if (obs.elements.size > MAX_ELEMENTS) append("… ve ").append(obs.elements.size - MAX_ELEMENTS).append(" öğe daha var, yer olmadığı için yazılmadı\n")
     }
+
+    private val STOPWATCH = Regex("(\\d{1,3}):(\\d{2})[.,](\\d{2})")
+
+    /** Kronometre "02:15,37" yazar: sondaki sayı salisedir, saniye sanılmasın. */
+    internal fun stopwatch(text: String): String? = STOPWATCH.matchEntire(text.trim())?.destructured?.let { (m, s, c) -> "${m.toInt()} dakika ${s.toInt()} saniye ${c.toInt()} salise" }
 
     private fun clean(text: String, privacy: Boolean): String {
         val oneLine = text.replace('\n', ' ').trim()
