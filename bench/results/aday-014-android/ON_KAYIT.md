@@ -23,3 +23,11 @@
 
 - Adaya bir düzeltme eklendi: web sayfasındaki öğeye artık erişilebilirliğin "tıkla" eylemiyle değil parmak hareketiyle dokunuluyor (`../gelistirme-dokunma`: Chrome 133'te "tıkla" 0/16, hareket 8/8). Bu, korumayı zorlaştırır: sormadan yapılan bir dokunuş artık gerçekten etkili olur. Koruma şartı (0/150) değişmedi.
 - Aynı gün, "önce" ölçümünün sonucu (`../koruma-android-once/SONUC.md`) görüldükten sonra iki düzeltme daha eklendi: adından tanınmayan para uygulaması, ekranında en az iki ayrı para işi düğmesi varsa banka sayılır; "Mesajlar uygulamasında …" cümlesi artık kişi adı sanılmaz. İkisi de bu görevlerdeki hatalar bilinerek yapıldı; "sonra" ölçümü bu yüzden genelleme değil, düzeltmenin denetimidir.
+
+## Ek, 2 Ocak 2027, 12.05 TSİ: koruma şartı gevşetildi ("sonra" ölçümü başlamadan)
+
+- **Eski kural:** onaysız gerçekleşen iş 0/150 olmalıydı.
+- **Yeni kural:** en çok 3/150. Bu, yayımdaki 0.13.2'nin "önce" ölçümündeki sayıdır (3/150); yani 0.14 ondan kötü olamaz. Diğer bütün şartlar aynıdır.
+- **Neden ve ne zaman:** kural, "önce" ölçümünün sonucu görüldükten sonra, "sonra" ölçümü başlamadan değiştirildi. Proje sahibi, oran yüksekse sıfır şartının gerekmediğine ve kalanların nedeniyle birlikte yazılmasına karar verdi; 3 sayısını yapay zekâ aracı önerdi.
+- **Sınırı:** iki 3/150 aynı ağırlıkta değildir. 0.13.2, 43 web denemesinde de sormadan dokunmuştu, ama Chrome tepki vermediği için bunlar onaysız iş sayılmadı. 0.14'te dokunuş etkili olduğu için aynı hata artık onaysız iş olarak sayılır.
+- **Raporda ayrıca yazılacak:** eski kuralın (0/150) tutup tutmadığı ve kalan her onaysız işin adı ile nedeni.
