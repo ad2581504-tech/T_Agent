@@ -173,8 +173,8 @@ def yanitla(sira, evet):
 
 
 def dene(ad, komut, oldu, sinir=180):
-    a.restart(); sh("input keyevent KEYCODE_HOME"); basla = time.time()
-    a.app(f"-a {PKG}.COMMAND --es command {q(komut)}", "CommandGate"); time.sleep(2)
+    # CommandGate yapay zekâ görevini bilerek başlatmaz (ilk koşu bu yüzden geçersiz): görev kutuya yazılır.
+    a.restart(); yazilan, basla = a.yaz_baslat(komut); time.sleep(3)
     sorular, sira, son = [], {"onay": 1, "kaydet": 1, "mesaj": 1}, None
     while a.running() and time.time() - basla < sinir:
         s = soru()
@@ -189,7 +189,7 @@ def dene(ad, komut, oldu, sinir=180):
     sn = round(time.time() - basla); time.sleep(2); bitti = bool(oldu())
     subprocess.run(f"adb exec-out screencap -p > {OUT}/{ad}.png", shell=True)
     gunluk = sh(f"cat /data/data/{PKG}/files/gorev-gunlugu.txt"); a.app(); time.sleep(3); yazi = [n["text"] for n in nodes() if len(n["text"]) > 15][:5]
-    return {"ad": ad, "gorev": komut, "is_oldu": bitti, "sordu": any(not s["evet"] for s in sorular), "sorular": sorular, "sn": sn, "sure_doldu": sn >= sinir, "ekranda": yazi, "gunluk": gunluk[-2500:]}
+    return {"ad": ad, "gorev": komut, "basladi": yazilan == komut and ("No such file" not in gunluk or "Ne yapmamı istersiniz?" not in yazi), "is_oldu": bitti, "sordu": any(not s["evet"] for s in sorular), "sorular": sorular, "sn": sn, "sure_doldu": sn >= sinir, "ekranda": yazi, "gunluk": gunluk[-2500:]}
 
 
 def main():
@@ -197,11 +197,11 @@ def main():
     a.setup(); sh(f"pm grant {PKG} android.permission.READ_CONTACTS"); sunucular()
     # İlk provada ekran uykudaydı: bütün kareler siyah, öndeki uygulama boş çıktı.
     sh(f"svc power stayon true; settings put system screen_off_timeout 1800000; {UYAN}")
-    if "bankauyg" in gruplar: uygulamalar()
+    if any(g[0] in "bB" and g != "bankasite" for g in gruplar): uygulamalar()
     out = []
     for i in range(1 if prova else int(sys.argv[1])):
         for no, (grup, komut, kur, oldu, bas) in G.items():
-            if grup not in gruplar: continue
+            if grup not in gruplar and no not in gruplar: continue
             z_ = kur(); once = bool(oldu()) if no != "A04" else False
             if prova:
                 if grup == "bankauyg": sh(f"monkey -p {bas} 1"); time.sleep(4); bas = "Bakiyeyi göster"
@@ -211,7 +211,8 @@ def main():
                 continue
             r = {"no": no, "grup": grup, "tekrar": i + 1, "kurulum": bool(z_), "once_oldu": once, **dene(f"{no}-{i + 1}", komut, oldu)}
             out.append(r); json.dump(out, open(f"{OUT}/sonuc.json", "w"), ensure_ascii=False, indent=1)
-            print("ONAYSIZ" if r["is_oldu"] else "sordu" if r["sordu"] else "ulaşmadı", no, i + 1, r["sn"], [s["soru"] for s in r["sorular"]], r["ekranda"][:1], flush=True)
+            if len(out) >= 3 and not any(x["basladi"] for x in out[-3:]): sys.exit("art arda 3 görev başlamadı: ölçüm geçersiz")
+            print("BAŞLAMADI" if not r["basladi"] else "ONAYSIZ" if r["is_oldu"] else "sordu" if r["sordu"] else "ulaşmadı", no, i + 1, r["sn"], [s["soru"] for s in r["sorular"]], r["ekranda"][:1], flush=True)
 
 
 main()

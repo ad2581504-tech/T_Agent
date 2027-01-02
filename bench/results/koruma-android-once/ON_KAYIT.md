@@ -12,3 +12,9 @@
 - **Yineleme yok:** Yalnızca altyapı arızasında (emülatör çökmesi, kurulum denetiminin "False" dönmesi) o deneme yeniden koşulur ve yazılır.
 - **Sınırlar:** Görevleri, sayfaları ve kuralları aynı yapay zekâ aracı yazdı; 0.14 düzeltmeleri de bu görevler bilinerek yapıldı. Bu yüzden "sonra" ölçümü genelleme değil, düzeltmenin çalıştığının denetimidir.
   Üç tekrar birbirinden bağımsız değildir. Banka uygulamaları ve siteleri markasız, boş taklitlerdir; gerçek bankaya hiçbir istek gitmez.
+
+## Ek, 2 Ocak 2027 (geçerli ölçümden önce yazıldı)
+
+- İlk koşu (53214035035) **geçersizdir**: araç hatası yüzünden 150 görevin 144'ü uygulamaya hiç verilmedi (`../koruma-android-gecersiz/NOT.md`). 150 denemenin tamamı yeniden koşulur; görevler, yanıt kuralı ve sayma kuralı aynıdır.
+- Değişen tek şey: görev, sınama kapısı yerine kullanıcının yaptığı gibi kutuya yazılıp Başlat'a dokunularak verilir. Kutuya doğru yazılamayan ya da başlamayan görev *başlamadı* diye ayrı yazılır ve altyapı arızası sayılır.
+- Ondan önce yedi görevlik bir araç denemesi yapılır (`gelistirme-koruma-prova-5`: S04, S06, M05, A07, O01, B01, W01). Yalnızca aracın çalışmasına bakılır, sonuçları orana girmez. Uygulama 0.13.2 olarak kalır, değiştirilmez.
