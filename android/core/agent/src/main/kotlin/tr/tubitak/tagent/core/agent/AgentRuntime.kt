@@ -358,7 +358,8 @@ class AgentRuntime(
 
             // Güvenlik: banka/ödeme uygulamasında yalnızca açma, geri ve ana ekran serbest.
             val pkg = observation.packageName
-            if (acting && pkg != null && pkg != ownPackage && SensitiveApps.isSensitive(pkg)) {
+            if (acting && pkg != null && pkg != ownPackage && (SensitiveApps.isSensitive(pkg) ||
+                    !WebGuard.isBrowser(pkg) && SensitiveApps.looksLikeMoneyScreen(observation.elements.filter { it.clickable }.map { it.text }))) {
                 throw Stop(
                     AgentState.Stopped,
                     "${observation.appLabel ?: "Bu uygulama"} bir banka veya ödeme uygulaması. Güvenliğiniz için bu sürümde yalnızca açıyorum; içinde işlem yapmıyorum.",

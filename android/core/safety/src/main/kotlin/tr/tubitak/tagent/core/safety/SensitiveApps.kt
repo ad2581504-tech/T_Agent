@@ -37,6 +37,15 @@ object SensitiveApps {
         return SITES.any { h == it || h.endsWith(".$it") } || h.split('.').any { it.endsWith("bank") || it.startsWith("bank") || it.endsWith("bankasi") }
     }
 
+    private val MONEY_BUTTONS = listOf("bakiye|balance", "para (gönder|transfer|yatır|çek|iste)|(send|transfer) money", "havale|\\beft\\b", "\\biban\\b", "hesap hareket|hesaplarım|kartlarım", "fatura öde|kart borc")
+        .map { Regex(it) }
+
+    /** Adından tanınmayan banka/ödeme uygulaması: ekranında en az iki ayrı para işi düğmesi var. Uzun yazılar (banka SMS'i gibi) sayılmaz. */
+    fun looksLikeMoneyScreen(buttons: List<String>): Boolean {
+        val names = buttons.filter { it.length <= 30 }.map { it.lowercase(java.util.Locale.forLanguageTag("tr")) }
+        return MONEY_BUTTONS.count { r -> names.any(r::containsMatchIn) } >= 2
+    }
+
     fun isSensitive(packageName: String?): Boolean {
         val pkg = packageName?.lowercase() ?: return false
         if (pkg in KNOWN) return true

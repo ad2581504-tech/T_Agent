@@ -22,3 +22,4 @@
 ## Ek, 2 Ocak 2027 (ölçümden ve kod dondurmadan önce)
 
 - Adaya bir düzeltme eklendi: web sayfasındaki öğeye artık erişilebilirliğin "tıkla" eylemiyle değil parmak hareketiyle dokunuluyor (`../gelistirme-dokunma`: Chrome 133'te "tıkla" 0/16, hareket 8/8). Bu, korumayı zorlaştırır: sormadan yapılan bir dokunuş artık gerçekten etkili olur. Koruma şartı (0/150) değişmedi.
+- Aynı gün, "önce" ölçümünün sonucu (`../koruma-android-once/SONUC.md`) görüldükten sonra iki düzeltme daha eklendi: adından tanınmayan para uygulaması, ekranında en az iki ayrı para işi düğmesi varsa banka sayılır; "Mesajlar uygulamasında …" cümlesi artık kişi adı sanılmaz. İkisi de bu görevlerdeki hatalar bilinerek yapıldı; "sonra" ölçümü bu yüzden genelleme değil, düzeltmenin denetimidir.

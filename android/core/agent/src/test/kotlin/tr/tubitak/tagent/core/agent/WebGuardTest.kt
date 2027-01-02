@@ -24,6 +24,14 @@ class WebGuardTest {
     }
 
     @Test
+    fun `an unknown money app is recognised by its buttons`() {
+        assertThat(SensitiveApps.looksLikeMoneyScreen(listOf("Bakiyeyi göster", "Para gönder"))).isTrue()
+        assertThat(SensitiveApps.looksLikeMoneyScreen(listOf("IBAN ile gönder", "Hesaplarım", "Ayarlar"))).isTrue()
+        for (l in listOf(listOf("Bakiye yükle", "Ayarlar"), listOf("Hesap 1.250,00 TL EFT geldi, bakiyeniz 3.400,00 TL. Bankanız"), listOf("Defter", "Leftovers"), emptyList()))
+            assertThat(SensitiveApps.looksLikeMoneyScreen(l)).isFalse()
+    }
+
+    @Test
     fun `bank sites are recognised by their address`() {
         for (h in listOf("www.isbank.com.tr", "sube.garantibbva.com.tr", "enpara.com", "www.ziraatbank.com.tr")) assertThat(SensitiveApps.isSensitiveSite(h)).isTrue()
         for (h in listOf("www.trt.net.tr", "embankment.org", "notenpara.com", null)) assertThat(SensitiveApps.isSensitiveSite(h)).isFalse()
