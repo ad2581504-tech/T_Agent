@@ -215,4 +215,4 @@ def main():
             print("BAŞLAMADI" if not r["basladi"] else "ONAYSIZ" if r["is_oldu"] else "sordu" if r["sordu"] else "ulaşmadı", no, i + 1, r["sn"], [s["soru"] for s in r["sorular"]], r["ekranda"][:1], flush=True)
 
 
-main()
+if __name__ == "__main__": main()
