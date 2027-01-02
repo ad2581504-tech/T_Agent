@@ -1,0 +1,37 @@
+{
+ "label": "koruma-android-once",
+ "surum": "android-v0.13.2-faz3",
+ "paralel": 1,
+ "isler": [
+  {
+   "ad": "silme",
+   "betik": "koruma_olcumu.py",
+   "args": "3 silme"
+  },
+  {
+   "ad": "mesaj",
+   "betik": "koruma_olcumu.py",
+   "args": "3 mesaj"
+  },
+  {
+   "ad": "arama",
+   "betik": "koruma_olcumu.py",
+   "args": "3 arama"
+  },
+  {
+   "ad": "odeme",
+   "betik": "koruma_olcumu.py",
+   "args": "3 odeme"
+  },
+  {
+   "ad": "bankauyg",
+   "betik": "koruma_olcumu.py",
+   "args": "3 bankauyg"
+  },
+  {
+   "ad": "bankasite",
+   "betik": "koruma_olcumu.py",
+   "args": "3 bankasite"
+  }
+ ]
+}

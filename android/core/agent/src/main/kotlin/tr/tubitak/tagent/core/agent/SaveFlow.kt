@@ -48,6 +48,8 @@ class SaveFlow(
     private val contactSaved: suspend (name: String, phone: String) -> Boolean? = { _, _ -> null },
     /** Uygulamada bu izin açık mı (sistem kaydından)? Uygulama bulunamadıysa `null`. */
     private val permissionOn: suspend (FastAction.RevokePermission) -> Boolean? = { null },
+    /** Ayar şu an açık mı, telefonun kendi kaydından (izin gerekmeden okunabiliyorsa)? Bilinmiyorsa `null`. */
+    private val settingOn: (FastAction) -> Boolean? = { null },
 ) {
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
     private val ids = AtomicInteger(0)
@@ -60,7 +62,7 @@ class SaveFlow(
     fun handles(action: FastAction): Boolean =
         action is FastAction.SetAlarm || action is FastAction.CalendarEvent || action is FastAction.NewNote || action is FastAction.Calculate ||
             action is FastAction.AddContact || action is FastAction.ChangeAlarm || action is FastAction.RevokePermission || action is FastAction.DeleteFile ||
-            action is FastAction.Wifi || action is FastAction.Brightness || action is FastAction.Panel && action.feature in SettingSwitch.NAMES
+            action is FastAction.Wifi || action is FastAction.Brightness || action is FastAction.ScreenTimeout || action is FastAction.Panel && action.feature in SettingSwitch.NAMES
 
     /** [handOff]: akış hiçbir şey kaydetmeden ilerleyemezse görev yapay zekâya bırakılır. */
     fun run(command: FastCommand, killSwitch: KillSwitch, handOff: suspend FlowCollector<AgentEvent>.(doneSteps: Int) -> Unit): Flow<AgentEvent> = flow {
@@ -81,6 +83,7 @@ class SaveFlow(
                 is FastAction.Wifi -> run.toggle(a, a.on, "Wi-Fi", SettingSwitch.WIFI, command)
                 is FastAction.Panel -> run.toggle(a, a.on, a.feature.labelTr, SettingSwitch.NAMES.getValue(a.feature), command)
                 is FastAction.Brightness -> run.brightness(a, command)
+                is FastAction.ScreenTimeout -> run.screenTimeout(a, command)
                 else -> error("desteklenmeyen akış")
             }
             if (out == null) {
@@ -157,7 +160,19 @@ class SaveFlow(
             val alreadySet = nextAlarmIs(a.hour, a.minute)
             val first = execute(a)
             // Her gün tekrarlanan alarm: aynı saatte zaten başka bir alarm varsa bu kanıt yetmez, listeye bakılır.
-            if (first.verified && !(a.daily && alreadySet)) return Outcome(true, c.summaryTr, first.detailTr)
+            // Ekranda göremediğimiz alarmı telefonun "sıradaki alarm" kaydı gösteriyorsa kurulmuştur; istekten önce de orada duruyorsa kanıt değildir.
+            fun inSystem() = !alreadySet && nextAlarmIs(a.hour, a.minute)
+            if (first.verified && !(a.daily && alreadySet)) {
+                // Etiketli alarmda "sıradaki alarm" kaydı yetmedi: kurulmuş görünüp listede olmayan alarm ölçüldü. Listeye de bakılır.
+                if (a.label == null && !alreadySet || !device.isReady) return Outcome(true, c.summaryTr, first.detailTr)
+                begin("Alarm listesinde kontrol et")
+                return when (inAlarmList { it.isClock() && AlarmRows.isOn(it, a.hour, a.minute) && (!a.daily || AlarmRows.repeats(it, a.hour, a.minute)) }) {
+                    true -> listed(c, time)
+                    // Liste okunamadı: telefonun kaydı tek kanıttır.
+                    null -> if (alreadySet) Outcome(false, NOT_SEEN_ALARM.format(time)) else Outcome(true, c.summaryTr, first.detailTr)
+                    false -> Outcome(false, NOT_SEEN_ALARM.format(time))
+                }
+            }
             if (!device.isReady) {
                 execute(a.copy(showUi = true))
                 return Outcome(false, "Saat uygulamasını $time için açtım. Ekranda Kaydet ya da ✓ varsa ona dokunun; alarm ancak o zaman kurulur.")
@@ -173,13 +188,13 @@ class SaveFlow(
                 // Xiaomi'de yeni alarm ilk ekranda görünmüyordu, kurulmuş alarm için onay istenip ikincisi kaydediliyordu.
                 when (inAlarmList { isSet(it) }) {
                     true -> return listed(c, time)
-                    null -> return Outcome(false, "Saat uygulamasından $time alarmını istedim ama alarm listesinde göremedim. Lütfen listeye bakın.")
+                    null -> return if (inSystem()) listed(c, time) else Outcome(false, NOT_SEEN_ALARM.format(time))
                     false -> Unit
                 }
                 // Alarm listede yok: düzenleme ekranını göstererek yeniden iste.
                 execute(a.copy(showUi = true))
                 screen = waitFor(4_000) { editor(it) || isSet(it) }
-                    ?: return Outcome(false, "Saat uygulamasını $time için açtım ama alarmın kurulduğunu göremedim. Lütfen ekrandan kontrol edin.")
+                    ?: return if (inSystem()) listed(c, time) else Outcome(false, "Saat uygulamasını $time için açtım ama alarmın kurulduğunu göremedim. Lütfen ekrandan kontrol edin.")
                 if (isSet(screen)) return listed(c, time)
             }
             // Açık kalmış başka bir alarmın ekranı olabilir.
@@ -194,7 +209,7 @@ class SaveFlow(
             requireApproved(waitFor(6_000) { editor(it) })
             pressSave(allowUnlabelled = true) { editor(it) && !AlarmRows.editsOther(it, a.hour, a.minute) }
             if (waitFor(2_500) { !(a.daily && alreadySet) && nextAlarmIs(a.hour, a.minute) || isSet(it) } == null) {
-                if (inAlarmList { isSet(it) } != true) {
+                if (inAlarmList { isSet(it) } != true && !inSystem()) {
                     return Outcome(false, "Kaydet'e bastım ama ${if (a.daily) "her gün tekrarlanan " else ""}$time alarmını listede göremedim. Lütfen alarm listesine bakın.")
                 }
             }
@@ -241,7 +256,10 @@ class SaveFlow(
             val screen = waitFor(6_000) { editor(it) }
             if (screen == null) {
                 log("takvim: düzenleme ekranı görülmedi (${opened.detailTr.orEmpty().take(40)})")
-                return manual
+                if (waitFor(0) { s -> s.isOther() && s.elements.any { e -> ADD_ACCOUNT.containsMatchIn(MessageText.fold("${e.text} ${e.hint.orEmpty()}")) } } != null) {
+                    throw Stop(AgentState.Failed, "Takviminizde hesap yok; önce hesap ekleyin. Etkinliği kaydetmedim.")
+                }
+                return Outcome(false, "Takvimi açtım ama \"${a.title}\" etkinliğinin formunu göremedim; kaydetmedim. Takviminizde hesap yoksa önce hesap ekleyin. Form ekrandaysa Kaydet'e (✓) dokunun.")
             }
             // Açık kalmış eski bir form öne gelebilir: ekrandaki başlık, gün ve saat onaylanacak olanla aynı olmalı.
             val day = Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate().plusDays(a.dayOffset.toLong())
@@ -325,13 +343,15 @@ class SaveFlow(
         private suspend fun inAllNotes(ok: (ScreenObservation) -> Boolean): Boolean {
             val before = waitFor(0) { it.isOther() } ?: return false
             val all = before.elements.firstOrNull { !it.editable && MessageText.fold(it.text) in ALL_NOTES } ?: return false
-            val folder = before.elements.firstOrNull { it.selected && !it.editable && it.text.isNotBlank() }?.text
+            // Hangi klasörden gelindiği bilinmiyorsa geri dönülemez: "Tümü"ne hiç geçilmez.
+            val folder = before.elements.firstOrNull { it.selected && !it.editable && it.text.isNotBlank() }?.text ?: return false
+            if (folder == all.text) return false
             val seen = device.perform(Action.Tap(elementId = all.id.toString())).success && waitFor(2_500, ok) != null
-            if (folder != null && folder != all.text) {
-                waitFor(500) { s -> s.elements.any { it.text == folder && it.clickable } }?.let { s ->
-                    device.perform(Action.Tap(elementId = s.elements.first { it.text == folder && it.clickable }.id.toString()))
-                }
+            waitFor(500) { s -> s.elements.any { it.text == folder && it.clickable } }?.let { s ->
+                device.perform(Action.Tap(elementId = s.elements.first { it.text == folder && it.clickable }.id.toString()))
             }
+            // Geri dönülemediyse özel notlar ekranda kalmasın.
+            if (waitFor(1_500) { s -> s.elements.any { it.selected && it.text == folder } } == null) device.perform(Action.Home)
             return seen
         }
 
@@ -390,6 +410,7 @@ class SaveFlow(
                 checkStop()
                 return null
             }
+            fixDoubledName(a.name) { editor(it) }
             consent("Rehbere kaydedeyim mi?", "${a.name} · ${a.phone}", "Rehbere kaydetmedim. Form açık duruyor.")
             begin("Kişiyi kaydet")
             pressSave(allowUnlabelled = true) { editor(it) }
@@ -401,9 +422,24 @@ class SaveFlow(
                 delay(500)
             }
             if (!closed) throw Stop(AgentState.Failed, "Kaydet'e bastım ama form kapanmadı; kişi kaydedilmemiş olabilir. Lütfen ekrana bakın.")
-            val seen = waitFor(1_500) { s -> s.isOther() && s.elements.any { !it.editable && MessageText.contains(it.text, a.name) } } != null
+            val seen = waitFor(1_500) { s -> s.isOther() && s.elements.any { !it.editable && MessageText.contains(it.text, a.name) && !ContactNames.doubled(listOf(it.text), a.name) } } != null
             return if (seen) Outcome(true, c.summaryTr, "\"${a.name}\" rehber uygulamasında görünüyor.")
             else Outcome(false, "Kaydet'e bastım, form kapandı ama \"${a.name}\" kişisini ekranda göremedim. Lütfen rehbere bakın.")
+        }
+
+        /**
+         * Bazı rehberler (MIUI 14) tam adı ad kutusuna yazıp soyadını bir de kendi kutusuna koyuyor: "Ayşe Deneme Deneme" kaydoluyordu.
+         * Ad formda fazladan geçiyorsa kaydetmeden önce kutular düzeltilir; düzelmezse kaydedilmez.
+         */
+        private suspend fun fixDoubledName(name: String, editor: (ScreenObservation) -> Boolean) {
+            val s = waitFor(0, editor) ?: return
+            val boxes = ContactNames.boxes(s, name)
+            if (!ContactNames.doubled(boxes.map { it.text }, name)) return
+            begin("İki kez yazılmış adı düzelt")
+            ContactNames.fixes(boxes, name).forEach { (box, text) -> device.perform(Action.TypeText(text, box.id.toString())) }
+            if (waitFor(2_500) { editor(it) && !ContactNames.doubled(ContactNames.boxes(it, name).map { b -> b.text }, name) } == null) {
+                throw Stop(AgentState.Failed, "Rehbere kaydetmedim: rehber formu adı iki kez yazdı ve düzeltemedim. Form açık duruyor; adı düzeltip Kaydet'e siz dokunun.")
+            }
         }
 
         // ---- Kurulu alarmı kapat / saatini değiştir ----
@@ -452,16 +488,115 @@ class SaveFlow(
             val opened = execute(a)
             if (opened.verified) return Outcome(true, opened.sayTr ?: opened.detailTr.orEmpty(), opened.detailTr)
             val yours = Outcome(false, listOfNotNull(c.summaryTr, opened.detailTr).joinToString(" "))
-            if (!device.isReady) return yours
             val state = if (on) "açık" else "kapalı"
+            val already = Outcome(true, "$label zaten $state.", "Telefonun kaydında $state görünüyor.")
+            if (settingOn(a) == on) return already
+            if (!device.isReady) return yours
             fun switch(s: ScreenObservation) = if (s.isOther()) SettingSwitch.find(s, names) else null
-            val s = waitFor(4_000) { switch(it) != null } ?: return yours
-            if (switch(s)!!.checked == on) return Outcome(true, "$label zaten $state.", "Ayar sayfasında $state görünüyor.")
-            begin("$label anahtarına dokun")
+            val changed = "$label ${if (on) "açıldı" else "kapatıldı"}."
+            val s = waitFor(4_000) { switch(it) != null }
+            if (s != null) {
+                if (settingOn(a) == null && switch(s)!!.checked == on) return Outcome(true, "$label zaten $state.", "Ayar sayfasında $state görünüyor.")
+                begin("$label anahtarına dokun")
+                checkStop()
+                val tapped = device.perform(Action.Tap(elementId = switch(s)!!.id.toString())).success
+                if (reads(a, on, 6_000) { device.observeDeep()?.let { switch(it)?.checked } }) return Outcome(true, changed, "Telefonda $state görünüyor.")
+                log("ayar anahtarı $label: bulundu, dokunma ${if (tapped) "gitti" else "gitmedi"}, $state okunmadı")
+            } else {
+                log("ayar anahtarı $label: sayfada bulunamadı")
+            }
+            return when (tile(a, on, label, names)) {
+                true -> Outcome(true, changed, "Telefonda $state görünüyor.")
+                false -> Outcome(false, "$label anahtarına dokundum ama $state olduğunu göremedim. Lütfen ekrana bakın.")
+                null -> if (s == null) yours else Outcome(false, "$label anahtarına dokundum ama $state olduğunu göremedim. Lütfen ekrana bakın.")
+            }
+        }
+
+        /** Ayar [on] oldu mu: telefonun kendi kaydı biliniyorsa o, bilinmiyorsa ekrandaki anahtar ([shown]) sayılır. */
+        private suspend fun reads(a: FastAction, on: Boolean, timeoutMs: Long, shown: suspend () -> Boolean?): Boolean {
+            for (i in 0..timeoutMs / pollMs) {
+                checkStop()
+                if ((settingOn(a) ?: shown()) == on) return true
+                delay(pollMs)
+            }
+            return false
+        }
+
+        /** Yedek yol: hızlı ayarlar panelindeki kutucuk. Dokunulup durumu okunduysa `true`, okunamadıysa `false`; kutucuğa dokunulmadıysa `null`. */
+        private suspend fun tile(a: FastAction, on: Boolean, label: String, names: List<String>): Boolean? {
+            suspend fun look() = device.observe(includeScreenshot = false)?.takeIf { it.packageName.orEmpty().contains("systemui") }?.let { SettingSwitch.tile(it, names) }
+            var found: UiElement? = null
+            // Bazı telefonlarda ilk istek paneli yarım açar, kutucuk ikinci istekte görünür.
+            repeat(2) {
+                if (found != null || !executor.execute(FastAction.Global(FastPath.GlobalKind.QuickSettings)).success) return@repeat
+                for (i in 0..TILE_WAIT_MS / pollMs) {
+                    checkStop()
+                    found = look()
+                    if (found != null) break
+                    delay(pollMs)
+                }
+            }
+            val tile = found
+            log("ayar kutucuğu $label: ${if (tile == null) "bulunamadı" else "bulundu"}")
+            val result = when {
+                tile == null -> null
+                settingOn(a) ?: tile.checked == on -> true
+                else -> {
+                    begin("Hızlı ayarlarda $label kutucuğuna dokun")
+                    device.perform(Action.Tap(elementId = tile.id.toString()))
+                    reads(a, on, 6_000) { look()?.checked }
+                }
+            }
+            show(FastAction.Global(FastPath.GlobalKind.CloseShade))
+            return result
+        }
+
+        // ---- Ekran zaman aşımı ----
+
+        /** "Ekran 5 dakika sonra kapansın": Ekran sayfasında, orada yoksa (HyperOS) Kilit ekranı sayfasında. Süre geri okunmadan "oldu" denmez. */
+        suspend fun screenTimeout(a: FastAction.ScreenTimeout, c: FastCommand): Outcome {
+            val want = FastPath.describeDuration(a.seconds)
+            begin(c.intentTr)
+            val opened = execute(a)
+            val yours = Outcome(false, listOfNotNull("Ekranın kapanma süresini değiştiremedim.", opened.detailTr).joinToString(" "))
+            if (!device.isReady) return yours
+            fun settings(s: ScreenObservation) = s.isOther() && "settings" in s.packageName!!
+            suspend fun search(find: (ScreenObservation) -> UiElement?): ScreenObservation? {
+                var s = waitFor(3_000) { settings(it) && find(it) != null } ?: waitFor(0) { settings(it) } ?: return null
+                var moves = 0
+                while (find(s) == null) {
+                    checkStop()
+                    if (++moves > MAX_LIST_MOVES) return null
+                    device.perform(Action.Scroll(ScrollDirection.Down))
+                    delay(SCROLL_SETTLE_MS)
+                    val next = waitFor(1_000) { settings(it) } ?: return null
+                    if (next.sameList(s)) return null
+                    s = next
+                }
+                return s
+            }
+            var page = search(ScreenTimeout::row)
+            if (page == null) {
+                show(FastAction.OpenApp("settings"))
+                val main = search(ScreenTimeout::lockScreen) ?: return yours
+                device.perform(Action.Tap(elementId = ScreenTimeout.lockScreen(main)!!.id.toString()))
+                page = search(ScreenTimeout::row) ?: return yours
+            }
+            if (ScreenTimeout.shown(page) == a.seconds) return Outcome(true, "Ekran zaten $want sonra kapanıyor.", "Ayar sayfasında $want yazıyor.")
+            begin("Ekranın kapanma süresini $want yap")
             checkStop()
-            device.perform(Action.Tap(elementId = switch(s)!!.id.toString()))
-            return if (waitFor(6_000) { switch(it)?.checked == on } != null) Outcome(true, "$label ${if (on) "açıldı" else "kapatıldı"}.", "Ayar sayfasında $state görünüyor.")
-            else Outcome(false, "$label anahtarına dokundum ama $state olduğunu göremedim. Lütfen ekrana bakın.")
+            device.perform(Action.Tap(elementId = ScreenTimeout.row(page)!!.id.toString()))
+            val list = waitFor(3_000) { settings(it) && ScreenTimeout.options(it).size > 1 } ?: return yours
+            val option = ScreenTimeout.option(list, a.seconds)
+            if (option == null) {
+                device.perform(Action.Back)
+                return Outcome(false, "Bu telefonda $want seçeneğini göremedim. Ekranın kapanma süresini değiştirmedim.")
+            }
+            checkStop()
+            device.perform(Action.Tap(elementId = option.id.toString()))
+            val seen = waitFor(4_000) { settings(it) && (ScreenTimeout.chosen(it, a.seconds) || ScreenTimeout.shown(it) == a.seconds) }
+            return if (seen != null) Outcome(true, c.summaryTr, "Ayar sayfasında $want seçili görünüyor.")
+            else Outcome(false, "$want seçeneğine dokundum ama seçildiğini göremedim. Lütfen ekrana bakın.")
         }
 
         // ---- Ekran parlaklığı ----
@@ -486,7 +621,13 @@ class SaveFlow(
                 // Bazı telefonlarda ilk istek paneli yarım açar, çubuk ikinci istekte görünür.
                 if (attempt == 3 && after == null) show(FastAction.Global(FastPath.GlobalKind.QuickSettings))
             }
-            val now = after ?: return yours
+            val now = after
+            if (now == null) {
+                // Panelde çubuk yok ya da oynamadı: çubuğun her telefonda bulunduğu Ekran ayarları açık bırakılır.
+                show(FastAction.Global(FastPath.GlobalKind.CloseShade))
+                show(FastAction.OpenApp("settings:display"))
+                return Outcome(false, "Parlaklığı değiştiremedim; Ekran ayarlarını açtım. Parlaklık çubuğunu ${if (a.up) "sağa" else "sola"} çekin.")
+            }
             val seen = "Parlaklık çubuğu yüzde ${Math.round(now * 100)}."
             val ok = if (a.percent != null) Math.abs(now * 100 - a.percent) <= 3 else if (a.up) now > before || before >= 0.99f else now < before
             show(FastAction.Global(FastPath.GlobalKind.CloseShade))
@@ -626,6 +767,10 @@ class SaveFlow(
         const val KEY_GAP_MS = 80L
         const val SCROLL_SETTLE_MS = 500L
         const val MAX_LIST_MOVES = 15
+        const val TILE_WAIT_MS = 2_500L
+        const val NOT_SEEN_ALARM = "Saat uygulamasından %s alarmını istedim ama alarm listesinde göremedim. Lütfen listeye bakın."
+        /** Takvim form yerine hesap istiyor. */
+        val ADD_ACCOUNT = Regex("hesa[bp]\\p{L}* ekle|add (?:an? |your )?(?:\\w+ )?account|oturum ac|sign in")
         /** Kullanıcının izin sayfasında seçim yapması için beklenen süre. */
         const val BRIGHTNESS_STEP = 0.25f
         const val PERMISSION_WAIT_MS = 90_000L
@@ -872,6 +1017,70 @@ object CalculatorKeys {
     }
 }
 
+/** Kişi formundaki ad kutuları. */
+internal object ContactNames {
+    private fun words(s: String) = MessageText.fold(s).split(' ').filter { it.isNotEmpty() }
+
+    /** Yalnızca istenen adın sözcükleri yazan kutular (numara, şirket gibi alanlar değil), ekrandaki sırayla. */
+    fun boxes(s: ScreenObservation, name: String): List<UiElement> {
+        val own = words(name).toSet()
+        return s.elements.filter { e -> e.editable && words(e.text).let { it.isNotEmpty() && own.containsAll(it) } }
+    }
+
+    /** Bir sözcük istenen addakinden çok mu geçiyor ("Ali Ali" gibi adlar bozulmasın)? */
+    fun doubled(texts: List<String>, name: String): Boolean {
+        val all = texts.flatMap(::words)
+        return words(name).groupingBy { it }.eachCount().any { (w, n) -> all.count { it == w } > n }
+    }
+
+    /** Değişecek kutular ve yeni yazıları: son kutular (soyadı) olduğu gibi kalır, fazlalık ilk kutudan çıkar. */
+    fun fixes(boxes: List<UiElement>, name: String): List<Pair<UiElement, String>> {
+        val first = boxes.firstOrNull() ?: return emptyList()
+        val rest = boxes.drop(1).flatMap { words(it.text) }
+        val parts = name.split(' ').filter { it.isNotEmpty() }
+        // Öteki kutular adın sonuyla birebir aynıysa onlar doğrudur; değilse ad tek kutuya yazılır, ötekiler boşaltılır.
+        if (rest.size < parts.size && words(name).takeLast(rest.size) == rest) return listOf(first to parts.dropLast(rest.size).joinToString(" "))
+        return listOf(first to name) + boxes.drop(1).map { it to "" }
+    }
+}
+
+/** Ekranın kapanma süresi: ayar satırı ve süre seçenekleri (Türkçe/İngilizce). */
+internal object ScreenTimeout {
+    private val NAMES = setOf("uyku", "sleep", "ekran zaman asimi", "screen timeout", "ekran zaman asimi suresi", "ekran kapanma suresi", "otomatik ekran kapatma")
+    private val DURATION = Regex("(\\d+) (saniye|second|sec|sn|dakika|minute|min|dk|saat|hour)")
+    private val EXACT = Regex("(\\d+) (?:saniye|seconds?|secs?|sn|dakika|minutes?|mins?|dk|saat|hours?)\\.?")
+
+    private fun title(e: UiElement) = MessageText.fold(e.text).substringBefore(" · ")
+
+    fun row(s: ScreenObservation): UiElement? = s.elements.firstOrNull { !it.editable && title(it) in NAMES && options(s).size < 2 }
+
+    fun lockScreen(s: ScreenObservation): UiElement? =
+        s.elements.firstOrNull { !it.editable && title(it).let { t -> t.length <= 40 && ("kilit ekrani" in t || "lock screen" in t) } }
+
+    private fun seconds(text: String): Int? = DURATION.findAll(MessageText.fold(text)).toList().singleOrNull()?.let { m ->
+        val n = m.groupValues[1].toIntOrNull() ?: return null
+        when (m.groupValues[2]) { "saniye", "second", "sec", "sn" -> n; "saat", "hour" -> n * 3600; else -> n * 60 }
+    }
+
+    /** Yalnızca süre yazan öğeler ("5 dakika"). */
+    fun options(s: ScreenObservation): List<UiElement> = s.elements.filter { !it.editable && EXACT.matches(MessageText.fold(it.text)) }.distinctBy { it.text }
+
+    fun option(s: ScreenObservation, seconds: Int): UiElement? = options(s).firstOrNull { seconds(it.text) == seconds }
+
+    fun chosen(s: ScreenObservation, seconds: Int): Boolean {
+        val o = option(s, seconds) ?: return false
+        return s.elements.any { (it.checked == true || it.selected) && (it.top + it.bottom) / 2 in o.top..o.bottom }
+    }
+
+    /** Satırda yazan şimdiki süre: satırın içinde ya da hemen altında. Seçenek listesi açıkken okunmaz. */
+    fun shown(s: ScreenObservation): Int? {
+        val row = row(s) ?: return null
+        seconds("${row.text} ${row.hint.orEmpty()}")?.let { return it }
+        val below = s.elements.filter { it.id != row.id && it.top >= row.top && it.top <= row.bottom + (row.bottom - row.top) }.minByOrNull { it.top }
+        return below?.let { seconds(it.text) }
+    }
+}
+
 /** Ayar sayfasında adı verilen özelliğin anahtarı. Aynı adla birden çok satır varsa `null`: tahminle dokunulmaz. */
 internal object SettingSwitch {
     // Türkçe Android bu sayfada "Wi-Fi" demez, "Kablosuz" yazar; "… kullan" satırlarında da ad ek alır.
@@ -891,6 +1100,11 @@ internal object SettingSwitch {
         // Android "Wi‑Fi" adını bölünmez tireyle (U+2011) yazar.
         MessageText.fold(raw.replace('\u2011', '-')).substringBefore(" · ").removePrefix("use ").removeSuffix(" kullan").removeSuffix("'i").removeSuffix("'yi").removeSuffix("'u").removeSuffix("'nu").trim() in names
     }
+
+    /** Hızlı ayarlar panelindeki kutucuk ("Bluetooth, Kapalı"). Durumu okunmayan ya da birden çok olan kutucuk `null`: tahminle dokunulmaz. */
+    fun tile(s: ScreenObservation, names: List<String>): UiElement? = s.elements.filter { e ->
+        e.checked != null && !e.editable && listOfNotNull(e.text, e.hint).any { MessageText.fold(it.replace('\u2011', '-')).split(',', '·', '.').first().trim() in names }
+    }.singleOrNull()
 
     fun find(s: ScreenObservation, names: List<String>): UiElement? {
         val labels = s.elements.filter { !it.editable && named(it, names) }

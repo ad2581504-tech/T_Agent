@@ -94,6 +94,17 @@ class ProviderRouterTest {
     }
 
     @Test
+    fun `no internet is told in plain words within seconds`() = kotlinx.coroutines.runBlocking {
+        val noDns = okhttp3.OkHttpClient.Builder().dns { throw java.net.UnknownHostException(it) }.build()
+        val model = NimChatModel(apiKey = { "x" }, baseUrl = "https://evren.invalid/v1", client = noDns, retryBudgetMs = 30_000)
+        val router = ProviderRouter(hedgeMs = 10) { listOf(ModelRoute("ana", model, null, true), ModelRoute("yedek", model, null, true)) }
+        val started = System.currentTimeMillis()
+        val e = runCatching { router.complete("m", listOf(ChatMessage("user", "a")), 5) }.exceptionOrNull()
+        assertThat((e as ModelException).messageTr).isEqualTo(NimChatModel.OFFLINE)
+        assertThat(System.currentTimeMillis() - started).isLessThan(15_000)
+    }
+
+    @Test
     fun `services without a key are skipped and no key at all is explained`() = runTest {
         val seen = mutableListOf<String>()
         val router = ProviderRouter { listOf(ModelRoute("nvidia", ok("n", seen), null, false), ModelRoute("gemini", ok("g", seen), "x", true)) }

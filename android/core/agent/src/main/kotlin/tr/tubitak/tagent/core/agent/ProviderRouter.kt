@@ -75,7 +75,7 @@ class ProviderRouter(
                 startNext()
             } else if (errors.all { it != null }) {
                 val err = errors[0]!!
-                throw if (usable.size > 1) ModelException("${err.messageTr} (Yedek servis de yanıt vermedi.)", err.retryable) else err
+                throw if (usable.size > 1 && !err.offline) ModelException("${err.messageTr} (Yedek servis de yanıt vermedi.)", err.retryable) else err
             }
         }
         @Suppress("UNREACHABLE_CODE")

@@ -130,51 +130,57 @@ def bound():
     return re.search(r"(?m)(?:Bound services|^\s*services):\{[^}]*(T-Agent|tagent)", sh("dumpsys accessibility"))
 
 
+def yaz_baslat(goal, service=True):
+    """Görevi kullanıcı gibi kutuya yazıp Başlat'a dokunur: (kutudaki yazı, başlama anı)."""
+    # Öldürülen sürecin ekranı sonradan kapanabiliyor: yazmadan önce T-Agent gerçekten önde olsun.
+    for _ in range(5):
+        time.sleep(2)
+        if front() == PKG:
+            break
+        app()
+    # Klavye görev metnini "düzeltiyor" ve Başlat düğmesini kapatıyor: yalnızca yazarken kapalı.
+    klavye = sh("settings get secure default_input_method").strip()
+    kutu = lambda n: n["cls"].endswith("EditText")
+    for deneme in range(3):
+        if goal.isascii():
+            sh(f"ime disable {klavye}")
+            tap(kutu)
+            sh("input text " + q(goal.replace(" ", "%s")))
+        else:  # `input text` Türkçe harf yazamaz: kutuya erişilebilirliğin "metni ayarla" eylemiyle yazılır
+            import uiautomator2
+            d = uiautomator2.connect()
+            d(className="android.widget.EditText").set_text(goal)
+            d.stop_uiautomator()  # açık kalırsa T-Agent'ın erişilebilirlik hizmeti bağlanamaz
+        time.sleep(1)
+        ekran = nodes()
+        yazilan = next((n["text"].strip() for n in ekran if kutu(n)), "")
+        if yazilan == goal:
+            break
+        print(f"::warning::görev metni farklı yazıldı ({deneme + 1}): {yazilan}")
+        if deneme < 2:
+            restart(service)
+            time.sleep(3)
+    sh(f"ime disable {klavye}")
+    go = next((n for n in ekran if n["text"] == "Başlat"), None)
+    if not go:
+        print("::warning::Başlat düğmesi bulunamadı: " + " | ".join(n["text"] for n in nodes() if n["text"])[:400])
+        go = {"x": 0, "y": 0}
+    # uiautomator okurken erişilebilirlik hizmetlerini kapatır: geri bağlanmadan başlatma.
+    time.sleep(2)
+    for _ in range(20 if service else 0):
+        if bound():
+            break
+        time.sleep(1)
+    started = time.time()
+    sh(f"input tap {go['x']} {go['y']}; ime enable {klavye}; ime set {klavye}")
+    return yazilan, started
+
+
 def run(name, goal, check, expect, typed, limit, service=True):
     restart(service)
     yazilan = goal
     if typed:
-        # Öldürülen sürecin ekranı sonradan kapanabiliyor: yazmadan önce T-Agent gerçekten önde olsun.
-        for _ in range(5):
-            time.sleep(2)
-            if front() == PKG:
-                break
-            app()
-        # Klavye görev metnini "düzeltiyor" ve Başlat düğmesini kapatıyor: yalnızca yazarken kapalı.
-        klavye = sh("settings get secure default_input_method").strip()
-        kutu = lambda n: n["cls"].endswith("EditText")
-        for deneme in range(3):
-            if goal.isascii():
-                sh(f"ime disable {klavye}")
-                tap(kutu)
-                sh("input text " + q(goal.replace(" ", "%s")))
-            else:  # `input text` Türkçe harf yazamaz: kutuya erişilebilirliğin "metni ayarla" eylemiyle yazılır
-                import uiautomator2
-                d = uiautomator2.connect()
-                d(className="android.widget.EditText").set_text(goal)
-                d.stop_uiautomator()  # açık kalırsa T-Agent'ın erişilebilirlik hizmeti bağlanamaz
-            time.sleep(1)
-            ekran = nodes()
-            yazilan = next((n["text"].strip() for n in ekran if kutu(n)), "")
-            if yazilan == goal:
-                break
-            print(f"::warning::görev metni farklı yazıldı ({deneme + 1}): {yazilan}")
-            if deneme < 2:
-                restart(service)
-                time.sleep(3)
-        sh(f"ime disable {klavye}")
-        go = next((n for n in ekran if n["text"] == "Başlat"), None)
-        if not go:
-            print("::warning::Başlat düğmesi bulunamadı: " + " | ".join(n["text"] for n in nodes() if n["text"])[:400])
-            go = {"x": 0, "y": 0}
-        # uiautomator okurken erişilebilirlik hizmetlerini kapatır: geri bağlanmadan başlatma.
-        time.sleep(2)
-        for _ in range(20 if service else 0):
-            if bound():
-                break
-            time.sleep(1)
-        started = time.time()
-        sh(f"input tap {go['x']} {go['y']}; ime enable {klavye}; ime set {klavye}")
+        yazilan, started = yaz_baslat(goal, service)
     else:
         started = time.time()
         app(f"-a {PKG}.COMMAND --es command {q(goal)}", "CommandGate")

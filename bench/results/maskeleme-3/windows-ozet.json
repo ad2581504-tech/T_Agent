@@ -1,0 +1,377 @@
+[
+ {
+  "kapsam": "kapsanan",
+  "tur": "Plaka, 1 harf",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:PLAKA-1]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Plaka, 2 harf",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:PLAKA-501]",
+   "kacti": "\"13 TL 4005\" seçildi"
+  },
+  "tam": 499,
+  "kacti": 1
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Plaka, 3 harf",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:PLAKA-1000]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Plaka, bitişik",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:PLAKA-1500]",
+   "kacti": "70TL335"
+  },
+  "tam": 498,
+  "kacti": 2
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Doğum tarihi, gg.aa.yyyy",
+  "n": 500,
+  "ornek": {
+   "tam": "Doğum Tarihi: [MASKELİ:DOGUM-1998]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Doğum tarihi, gg/aa/yyyy",
+  "n": 500,
+  "ornek": {
+   "tam": "Doğum Tarihi: [MASKELİ:DOGUM]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Doğum tarihi, ay adıyla",
+  "n": 500,
+  "ornek": {
+   "tam": "Doğum tarihi: [MASKELİ:DOGUM]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Depolama ve bellek",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "8 GB 256 GB"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Tarih, etiketsiz",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "06.04.2027"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Tarih, başka etiketli",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "Son ödeme tarihi: 03.08.2027"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Fiyat ve adet",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "49 TL 549 adet"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Uçuş ve otobüs seferi",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "PC 5899 kapı 10"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Oda ve blok",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "R Blok 14 no 349"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "T.C. kimlik no",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TCKN]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "IBAN, bitişik",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:IBAN]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "IBAN, dörderli boşluklu",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:IBAN]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, bitişik",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:KART]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, boşluklu",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:KART]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Kart, tireli",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:KART]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "E-posta",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:EPOSTA]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 05XX XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 05XXXXXXXXX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, +90 5XX XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0(5XX) XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0 (5XX) XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Cep, 0 5XX XXX XXXX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Servis anahtarı",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:API_ANAHTARI]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Parola eşi (parola: …)",
+  "n": 500,
+  "ornek": {
+   "tam": "parola=[MASKELİ]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Sabit telefon, 0XXX XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Sabit telefon, (0XXX) XXX XX XX",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:TELEFON]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, … Mah. … Sok. No: …",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, … Caddesi No:…/…",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, numaralı sokak",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Adres, büyük harf",
+  "n": 500,
+  "ornek": {
+   "tam": "[MASKELİ:ADRES]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "kapsanan",
+  "tur": "Ad soyad, etiketli",
+  "n": 500,
+  "ornek": {
+   "tam": "Ad Soyad: [MASKELİ:AD]"
+  },
+  "tam": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "11 hane (kimlik değil)",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "61121398059"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "16 hane (kart değil)",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "9792913858486579"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Fiyat",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "193.288,32 TL"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Tarih ve saat",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "01.12.2026 21:52"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Ürün kodu",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "SKU-3853-8261"
+  },
+  "dokunulmadi": 500
+ },
+ {
+  "kapsam": "yanlış alarm",
+  "tur": "Kargo takip no",
+  "n": 500,
+  "ornek": {
+   "dokunulmadi": "295101918483",
+   "bozuldu": "1) [MASKELİ:KART]) boş"
+  },
+  "dokunulmadi": 494,
+  "bozuldu": 6
+ }
+]

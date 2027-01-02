@@ -95,7 +95,8 @@ pub fn key_to_vk(key: &str) -> Option<u16> {
         "left" | "sol" => vk::LEFT,
         "right" | "sağ" | "sag" => vk::RIGHT,
         "capslock" | "caps" | "büyük harf" | "buyuk harf" => vk::CAPITAL,
-        "printscreen" | "prtsc" | "print" => vk::SNAPSHOT,
+        "printscreen" | "print screen" | "print_screen" | "prtsc" | "prtscn" | "prtscr"
+        | "print" => vk::SNAPSHOT,
         "scrolllock" | "scroll" => vk::SCROLL,
         "pause" | "break" | "duraklat" => vk::PAUSE,
         "numlock" => vk::NUMLOCK,
@@ -691,5 +692,20 @@ mod tests {
         assert!(is_extended_key(vk::DELETE));
         assert!(!is_extended_key(vk::RETURN));
         assert!(!is_extended_key(b'A' as u16));
+    }
+
+    #[test]
+    fn screen_capture_chord_is_known_in_every_spelling() {
+        for key in [
+            "PrtSc",
+            "prtscn",
+            "PrtScr",
+            "Print Screen",
+            "print_screen",
+            "PRINTSCREEN",
+        ] {
+            assert_eq!(key_to_vk(key), Some(vk::SNAPSHOT), "{key}");
+        }
+        assert_eq!(key_to_vk("win"), Some(vk::LWIN));
     }
 }

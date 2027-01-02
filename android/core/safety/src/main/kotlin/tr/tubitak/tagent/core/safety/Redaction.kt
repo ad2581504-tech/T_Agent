@@ -6,7 +6,8 @@ package tr.tubitak.tagent.core.safety
  *
  * Windows sürümündeki `agent-core/src/redaction.rs` kurallarının Kotlin
  * karşılığıdır: TCKN (checksum doğrulamalı), IBAN (TR), kredi kartı (Luhn
- * doğrulamalı), e-posta, cep ve sabit telefon, sokak adresi, etiketli ad soyad,
+ * doğrulamalı), e-posta, cep ve sabit telefon, sokak adresi, etiketli ad soyad ve
+ * doğum tarihi, plaka,
  * API anahtarı / parola eşleri. Doğrulamalı kurallar yanlış pozitifi önler:
  * her 11 haneli sayı TCKN değildir.
  *
@@ -64,13 +65,50 @@ object Redaction {
         ),
         Rule("card", re("""<<(?:\d[ -]?){12,15}\d>>"""), "[MASKELİ:KART]"),
         Rule("tckn", re("""<<(?:\d{11}|\d{3} \d{3} \d{3} \d{2})>>"""), "[MASKELİ:TCKN]"),
+        // Etiketli doğum tarihi: "Doğum Tarihi: 12.03.1950", "doğum tarihim 12 Mart 1950".
+        Rule(
+            "birth",
+            re(
+                """((?i:do[ğĞ]um\s+(?:tar[iİ]h[iİ]|g[üÜ]n[üÜ])\p{L}{0,3}|<<d\.\s*tar[iİ]h[iİ])\s*[:\-]?\s*)""" +
+                    """(\d{1,2}[./-]\d{1,2}[./-]\d{4}|\d{1,2}[ \t]+\p{L}{3,7}[ \t]+\d{4}|\d{4}-\d{2}-\d{2})>>""",
+            ),
+            "DOGUM",
+        ),
+        // Plaka (il kodu, harf ve rakam sayısı ayrıca doğrulanır).
+        Rule("plate", re("""<<(?:0[1-9]|[1-7]\d|8[01])[ -]?([A-Z]{1,3})[ -]?(\d{2,5})>>"""), "PLAKA"),
     )
+
+    private val NOT_PLATE = (
+        "TL USD EUR TRY GHZ MHZ " +
+            "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC OCA NIS HAZ TEM EYL EKI KAS ARA"
+        ).split(" ").toSet()
+
+    /** Plakada harf arttıkça rakam azalır; "16 GB 512" ve "31 DEC 2026" plaka değildir. */
+    private fun isPlate(m: MatchResult): Boolean {
+        val (letters, digits) = m.destructured
+        val count = when (letters.length) { 1 -> 4..5; 2 -> 3..5; else -> 2..4 }
+        val memory = letters in setOf("GB", "MB", "KB", "TB") && digits in setOf("128", "256", "512", "1024", "2048")
+        return digits.length in count && !memory && letters !in NOT_PLATE
+    }
+
+    /** 12 haneli kargo numarası ve ardından gelen kısa sayı kart değildir. */
+    private fun isCard(digits: String): Boolean {
+        val groups = digits.split(' ', '-').map { it.length }
+        val parcel = groups.size == 2 && (groups[0] == 12 && groups[1] <= 2 || groups[0] <= 2 && groups[1] == 12)
+        return !parcel && luhnCheck(digits)
+    }
+
+    /** Eşleşmenin hemen ardında para birimi var mı? ("25 KG 150 TL" plaka değildir.) */
+    private fun isPrice(text: String, m: MatchResult): Boolean {
+        val rest = text.substring(m.range.last + 1).trimStart(' ', '\u00a0')
+        return rest.startsWith("₺") || rest.startsWith("TL") && rest.getOrNull(2)?.isLetterOrDigit() != true
+    }
 
     /** Geri konabilen değerler: (tür, değer). Yalnızca bellekte durur, diske ve modele gitmez. */
     private val hidden = mutableListOf<Pair<String, String>>()
     /** Sınıra gelince yeni değerler numarasız maskelenir. */
     private const val MAX_HIDDEN = 2000
-    private val TAG = Regex("""\[MASKELİ:(EPOSTA|TELEFON|ADRES|AD)-(\d{1,6})\]""")
+    private val TAG = Regex("""\[MASKELİ:(EPOSTA|TELEFON|ADRES|AD|DOGUM|PLAKA)-(\d{1,6})\]""")
 
     private fun hide(kind: String, value: String): String = synchronized(hidden) {
         var i = hidden.indexOf(kind to value)
@@ -116,8 +154,9 @@ object Redaction {
         rule.regex.replace(text) { m ->
             when {
                 rule.kind == "tckn" && !isValidTckn(m.value.replace(" ", "")) -> m.value
-                rule.kind == "card" && !luhnCheck(m.value) -> m.value
-                rule.kind == "name" -> m.groupValues[1] + hide(rule.replacement, m.groupValues[2])
+                rule.kind == "card" && !isCard(m.value) -> m.value
+                rule.kind == "plate" -> if (isPlate(m) && !isPrice(text, m)) hide(rule.replacement, m.value) else m.value
+                rule.kind == "name" || rule.kind == "birth" -> m.groupValues[1] + hide(rule.replacement, m.groupValues[2])
                 rule.kind == "phone" || rule.kind == "email" || rule.kind == "address" -> hide(rule.replacement, m.value)
                 rule.replacement.contains("$1") -> rule.replacement.replace("$1", m.groupValues.getOrElse(1) { "" })
                 else -> rule.replacement
@@ -133,7 +172,8 @@ object Redaction {
             if (hits.isEmpty()) continue
             val counts = when (rule.kind) {
                 "tckn" -> hits.any { isValidTckn(it.replace(" ", "")) }
-                "card" -> hits.any(::luhnCheck)
+                "card" -> hits.any(::isCard)
+                "plate" -> rule.regex.findAll(input).any { isPlate(it) && !isPrice(input, it) }
                 else -> true
             }
             if (counts) kinds += rule.kind

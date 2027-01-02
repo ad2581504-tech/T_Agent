@@ -159,6 +159,17 @@ pub fn read_element_text(el: &UIElement, max_chars: i32) -> Option<String> {
     None
 }
 
+/// Açılır listede seçili öğelerin adı (Ayarlar değeri yalnızca böyle verir).
+fn selected_names(el: &UIElement) -> Option<String> {
+    let items = el
+        .get_pattern::<uiautomation::patterns::UISelectionPattern>()
+        .ok()?
+        .get_selection()
+        .ok()?;
+    let names: Vec<String> = items.iter().filter_map(|i| i.get_name().ok()).collect();
+    Some(names.join(", ")).filter(|n| !n.trim().is_empty())
+}
+
 /// Klavye odağındaki öğenin özeti (yazma doğrulaması için). COM nesnesi
 /// tutmaz; `await` noktaları arasında güvenle taşınabilir.
 #[derive(Debug, Clone)]
@@ -277,6 +288,51 @@ pub fn element_at(x: f64, y: f64) -> Option<ScreenElement> {
             first
         },
     )
+}
+
+/// Noktadaki (`None`: odaktaki) sayfa bağlantısının adresi ve durduğu sayfanın
+/// adresi. Tarayıcılar ikisini de `ValuePattern` ile verir; vermeyende `None`.
+pub fn page_link(at: Option<(f64, f64)>) -> Option<agent_core::action_executor::PageLink> {
+    const LINK_PARENTS: usize = 4;
+    const PAGE_PARENTS: usize = 60;
+    let automation = automation()?;
+    let mut el = match at {
+        Some((x, y)) => automation
+            .element_from_point(uiautomation::types::Point::new(
+                x.round() as i32,
+                y.round() as i32,
+            ))
+            .ok()?,
+        None => automation.get_focused_element().ok()?,
+    };
+    let value = |el: &UIElement| {
+        el.get_pattern::<uiautomation::patterns::UIValuePattern>()
+            .and_then(|v| v.get_value())
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+    };
+    let walker = automation.get_control_view_walker().ok()?;
+    let mut to = None;
+    for _ in 0..LINK_PARENTS {
+        if matches!(el.get_control_type(), Ok(ControlType::Hyperlink)) {
+            to = Some(value(&el)?);
+            break;
+        }
+        el = walker.get_parent(&el).ok()?;
+    }
+    let to = to?;
+    // Çerçeve içindeki reklam da bir "belge"dir; kullanıcının açtığı sayfa en dıştakidir.
+    let mut page = None;
+    for _ in 0..PAGE_PARENTS {
+        if matches!(el.get_control_type(), Ok(ControlType::Document)) {
+            page = value(&el).or(page);
+        }
+        match walker.get_parent(&el) {
+            Ok(parent) => el = parent,
+            Err(_) => break,
+        }
+    }
+    Some(agent_core::action_executor::PageLink { to, page: page? })
 }
 
 /// Yazmadan önce odağın durumu.
@@ -552,8 +608,17 @@ impl UiAParser {
         // görebilmesi için (parola alanları hiç okunmaz).
         let text = if !is_password && has_readable_value(role) {
             read_element_text(el, 4_000)
+                .filter(|t| role != ElementRole::ComboBox || !t.trim().is_empty())
+                .or_else(|| {
+                    (role == ElementRole::ComboBox)
+                        .then(|| selected_names(el))
+                        .flatten()
+                })
                 .map(|t| mask_text(&t))
                 .unwrap_or_default()
+        } else if ct == ControlType::HeaderItem {
+            // Sıralama yönü ("Artan", "Azalan") ada değil duruma yazılır.
+            sanitize(&el.get_item_status().unwrap_or_default())
         } else {
             String::new()
         };
@@ -651,6 +716,43 @@ fn top_windows() -> Vec<windows::Win32::Foundation::HWND> {
         prev = Some(h);
     }
     out
+}
+
+/// Pencerenin süreç adı ve başlığı.
+pub fn describe_window(hwnd: isize) -> agent_core::action_executor::FrontWindow {
+    agent_core::action_executor::FrontWindow {
+        handle: hwnd,
+        app: window_process_name(hwnd).unwrap_or_default(),
+        title: window_title(windows::Win32::Foundation::HWND(
+            hwnd as *mut core::ffi::c_void,
+        )),
+    }
+}
+
+/// Görünür, başlıklı pencereler (üstteki önce); T-Agent'ın kendisi hariç.
+pub fn windows_open() -> Vec<agent_core::action_executor::FrontWindow> {
+    top_windows()
+        .into_iter()
+        .filter(|h| !is_own(*h))
+        .map(|h| describe_window(h.0 as isize))
+        .collect()
+}
+
+fn is_own(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    let mut pid = 0u32;
+    // SAFETY: kapanmış pencere için sıfır döner.
+    unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(hwnd, Some(&mut pid))
+    };
+    pid == std::process::id()
+}
+
+/// Pencereyi öne alır; pencere kapanmışsa `None`.
+pub fn raise(hwnd: isize) -> Option<bool> {
+    let hwnd = windows::Win32::Foundation::HWND(hwnd as *mut core::ffi::c_void);
+    // SAFETY: geçersiz tutamaç için yalnızca `false` döner.
+    let alive = unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(hwnd)) }.as_bool();
+    alive.then(|| bring_to_front(hwnd))
 }
 
 /// Tanılama: üst düzey pencerelerin süreç adı ve başlığı (üstteki önce).

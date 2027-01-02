@@ -1180,7 +1180,7 @@ export default function App() {
             <section>
               <h2>Yapay zekâ</h2>
               <p className="hint">
-                Model: MiMo-V2.6-Pro (yanıt vermezse Qwen3-VL-30B). Servis: EVREN. Tüm
+                Model: DeepSeek-V4.1-Flash (yanıt vermezse Gemma-4-31B). Servis: EVREN. Tüm
                 kurulumlarda aynıdır, değiştirilemez.
               </p>
               <Switch
@@ -1461,6 +1461,11 @@ export default function App() {
                     adımlardan önce size sorarım. Banka ve ödeme sayfalarında işlem yapmam.
                   </li>
                   <li>
+                    <Cloud20Regular aria-hidden /> Görev sırasında ekran bilgisi yapay zekâ servisine
+                    (EVREN, Türkiye) gider. Numara ve e-posta gibi bilgileri gizlemeye çalışırım, ama
+                    bazıları gizlenmeden gidebilir.
+                  </li>
+                  <li>
                     <Stop24Filled aria-hidden /> Her an durdurabilirsiniz: <kbd>Ctrl</kbd>+
                     <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd>
                   </li>
@@ -1640,7 +1645,7 @@ function explainError(text: string): { summary: string; detail?: string } {
     t.includes('bağlan')
   )
     return say(
-      'Yapay zekâ servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+      'Yapay zekâ servisine bağlanılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin. Program açmak ve sesi kısmak gibi hazır komutlar internetsiz de çalışır.',
     );
   return { summary: text };
 }

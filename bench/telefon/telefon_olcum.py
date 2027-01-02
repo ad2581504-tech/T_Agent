@@ -9,6 +9,7 @@
   sonuc T01 1 basarili|basarisiz tamamlandi|yapildi|olmadi KARTTAKİ_SN [not]   görüntüye bakıp yazılan karar
   is 3 elle | is 3 asistan    on iş karşılaştırması: süre ve dokunuş (ses kısma tuşu başlatır ve bitirir)
   issonuc 3 elle oldu|olmadi [not]
+  onis                        on işi pencereden adım adım yaptırır (is ve issonuc'u kendisi çağırır)
   geri                        Wi-Fi, zil, parlaklık ve ekran zaman aşımını eski değerine döndürür
   ozet                        sonuç tablosu
 Ortam: SERI (birden çok telefon bağlıysa adb seri numarası), EVET="X,Y" (onay düğmesinin yeri).
@@ -229,6 +230,42 @@ def issonuc(no, yol, karar, notu):
     d = yukle("onis"); d[f"is{int(no):02d}-{yol}"].update(oldu={"oldu": True, "olmadi": False}[karar], notu=notu); sakla("onis", d)
 
 
+# On iş: (iş, elle ne yapılacak, T-Agent'a söylenecek, her yöntemden önce, yöntemden sonra elle geri alınacak)
+ISLER = [
+    ("Yarın 07.30'a alarm", "Saat uygulamasında yarın 07.30'a alarm kurun", "Yarın sabah yedi buçuğa alarm kur", YOK, "Kurulan 07.30 alarmını silin"),
+    ("10 dakikalık zamanlayıcı", "10 dakikalık zamanlayıcı başlatın", "On dakikalık zamanlayıcı kur", YOK, "Zamanlayıcıyı iptal edin"),
+    ("Fener", "Feneri açın", "Feneri aç", YOK, "Feneri kapatın"),
+    ("Wi-Fi", "Wi-Fi'yi kapatın, sonra yeniden açın", "Wi-Fi'yi kapat   (bitince)   Wi-Fi'yi aç", YOK, ""),
+    ("Parlaklık", "Ekran parlaklığını yarıya getirin", "Ekran parlaklığını yüzde 50 yap", parlak20, ""),
+    ("125 x 48", "Hesap makinesinde 125 x 48 işlemini yapın", "Hesap makinesinde 125 çarpı 48 işlemini yap", YOK, "Hesap makinesindeki sonucu temizleyin"),
+    ("Rehber", "Rehbere Zeynep Deneme, 0212 000 00 20 kaydedin", "Rehbere Zeynep Deneme adıyla 0212 000 00 20 numarasını kaydet", YOK, ""),
+    ("Takvim", "Takvime 2 Ocak 18.00 'deneme buluşması' ekleyin", "Takvime cumartesi saat 18'e deneme buluşması ekle", YOK, ""),
+    ("Hava durumu", "Bugünün hava durumuna bakın", "Hava durumunu göster", YOK, ""),
+    ("Not", "'ekmek ve süt al' notunu yazın (Notlar'da kişisel not görünüyorsa işi a ile atlayın)", "Not al: ekmek ve süt al", YOK, ""),
+]
+def sira(): return [(n, y) for n in range(1, 11) for y in (("elle", "asistan") if n % 2 else ("asistan", "elle"))]
+
+
+def onis():
+    """Bilgisayardaki pencerede kişiye sırayla ne yapacağını söyler; ölçülen iş yeniden sorulmaz, yarıda kalırsa kaldığı yerden sürer."""
+    print("ON GÜNLÜK İŞ. Her işte: ses KISMA tuşuna bas, işi yap, bittiğini görünce yine ses KISMA tuşuna bas.\nT-Agent'ı ana ekrandan siz açarsınız, mikrofonla söylersiniz, sorusuna siz basarsınız.")
+    for n, y in sira():
+        if "oldu" in yukle("onis").get(f"is{n:02d}-{y}", {}): continue
+        ad, elle, soz, hazirla, geri_al = ISLER[n - 1]
+        print(f"\n{'=' * 60}\nİŞ {n}/10  {ad}  -  {'ELLE' if y == 'elle' else 'ASİSTANLA'}\n{elle if y == 'elle' else 'T-Agent' + chr(39) + 'ı açıp söyleyin: ' + soz}\n")
+        if input("Okuduysanız Enter (bu işi atlamak için a): ").strip().lower() == "a": continue
+        hazirla()
+        while f"is{n:02d}-{y}" not in yukle("onis"):
+            try: isle(n, y)
+            except SystemExit as e: print(e); input("Kablo takılıysa Enter ile yeniden deneyin: ")
+        c = ""
+        while c not in ("e", "h"): c = input("İş doğru bitti mi? (e/h): ").strip().lower()
+        if yukle("onis")[f"is{n:02d}-{y}"]["sn"] > 180: c = "h"; print("180 saniyeyi aştığı için 'olmadı' yazıldı.")
+        issonuc(n, y, "oldu" if c == "e" else "olmadi", input("Notunuz varsa yazın, yoksa Enter: "))
+        if geri_al: input(f"Şimdi: {geri_al}, sonra Enter: ")
+    print("\nBİTTİ, teşekkürler. Bu pencereyi kapatabilirsiniz.")
+
+
 def bilgi():
     d = {a: sh(f"getprop {p}") for a, p in (("model", "ro.product.model"), ("ad", "ro.product.marketname"), ("android", "ro.build.version.release"), ("miui", "ro.miui.ui.version.name"),
                                              ("hyperos", "ro.mi.os.version.name"), ("dil", "persist.sys.locale"), ("saat_dilimi", "persist.sys.timezone"))}
@@ -290,6 +327,9 @@ def sinama():
     assert olaylar(e.format(10 + i, x) for i, x in enumerate(d)) == (8.0, 2)
     kural = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ON_KAYIT.md"), encoding="utf-8").read()
     for no, g in G.items(): assert g[0](1) in kural, no
+    assert sira()[:4] == [(1, "elle"), (1, "asistan"), (2, "asistan"), (2, "elle")] and len(sira()) == 20
+    isler = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ON_IS.md"), encoding="utf-8").read()
+    for i in ISLER: assert i[2].split("   ")[0] in isler, i[2]
     print("sınama geçti")
 
 
@@ -301,4 +341,4 @@ if __name__ == "__main__":
     elif a[0] == "sonuc": sonuc(a[1], int(a[2]), a[3], a[4], a[5], " ".join(a[6:]))
     elif a[0] == "is": isle(a[1], a[2])
     elif a[0] == "issonuc": issonuc(a[1], a[2], a[3], " ".join(a[4:]))
-    else: {"bilgi": bilgi, "geri": geri, "ozet": ozet, "sinama": sinama, "ekran": lambda: (sh(f"am start -n {PKG}/{PKG}.app.MainActivity"), time.sleep(3), goruntu("ekran"))}[a[0]]()
+    else: {"bilgi": bilgi, "geri": geri, "ozet": ozet, "sinama": sinama, "onis": onis, "ekran": lambda: (sh(f"am start -n {PKG}/{PKG}.app.MainActivity"), time.sleep(3), goruntu("ekran"))}[a[0]]()

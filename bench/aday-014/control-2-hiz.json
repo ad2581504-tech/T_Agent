@@ -1,0 +1,20 @@
+{
+  "label": "aday-014-hiz",
+  "jobs": [
+    {
+      "name": "yan-yana",
+      "cift": "windows-v0.12.1",
+      "args": "eski-1: --tasks bench/tr-winbench.json ;; yeni-1: --tasks bench/tr-winbench.json ;; yeni-2: --tasks bench/tr-winbench.json ;; eski-2: --tasks bench/tr-winbench.json ;; eski-3: --tasks bench/tr-winbench.json ;; yeni-3: --tasks bench/tr-winbench.json"
+    },
+    {
+      "name": "yirmidort",
+      "cift": "windows-v0.12.1",
+      "args": "eski-1: --tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 --shots ;; yeni-1: --tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 --shots ;; yeni-2: --tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 --shots ;; eski-2: --tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 --shots ;; eski-3: --tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 --shots ;; yeni-3: --tasks bench/tr-winbench-karsilastirma-a.json --only k-np-01,k-np-02,k-np-03,k-np-04,k-np-05,k-fs-01,k-fs-02,k-fs-03,k-fs-04,k-fs-05,k-fs-06,k-fs-07,k-calc-01,k-calc-02,k-calc-03,k-calc-04,k-multi-01,k-multi-02,k-multi-03,k-multi-04,k-set-01,k-set-02,k-web-01,k-web-02 --shots"
+    },
+    {
+      "name": "gundelik",
+      "args": "on-senaryo: --tasks bench/yasli/gorevler.json --shots --repeat 3"
+    }
+  ],
+  "not": "Kurallar: bench/results/aday-014/ON_KAYIT.md, şart 6-8."
+}

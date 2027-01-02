@@ -1,0 +1,81 @@
+
+8099
+CompletedProcess(args=['adb', 'install', '-r', '/tmp/ff.apk'], returncode=0, stdout='Performing Streamed Install\nSuccess\n', stderr='')
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== bos önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     01-01 21:02:28.164  4177  4177 I cr_ChromeActivity: onResumeWithNative: exiting picture in picture if needed
+01-01 21:02:30.653  1803  3862 W Pay     : [eMoney card recovery task] exiting without init: active tapandpay account not found! [CONTEXT service_id=198 ]
+01-01 21:02:30.666  1803  3862 W Pay     : [eMoney txn sync] exiting without init: active tapandpay account not found! [CONTEXT service_id=198 ]
+01-01 21:02:31.691  1803  4170 W Pay     : [eMoney card recovery task] exiting without init: active tapandpay account not found! [CONTEXT service_id=198 ]
+01-01 21:02:31.699  1803  4170 W Pay     : [eMoney txn sync] exiting without init: active tapandpay account not found! [CONTEXT service_id=198 ]
+01-01 21:02:37.513  1803  4167 I Pay     : Running in an emulator. Exiting without registering AIDs [CONTEXT service_id=198 ]
+
+== eski önde: com.google.android.apps.nexuslauncher | At a glance | Fri, Jan 1 | Home | Phone | Messages | Firefox | Chrome | Camera | Google search | Google app | Voice search | Google Lens
+    01-01 21:02:51.647  4897  4897 F libc    : Fatal signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0 in tid 4897 (.android.chrome), pid 4897 (.android.chrome)
+01-01 21:02:51.953  4960  4960 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0000000000000000
+01-01 21:02:51.953  4960  4960 F DEBUG   :       #00 pc 00000000040bc8c4  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:02:51.953  4960  4960 F DEBUG   :       #01 pc 0000000005a8f32f  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:02:51.953  4960  4960 F DEBUG   :       #02 pc 00000000040bbd64  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:02:51.953  4960  4960 F DEBUG   :       #03 pc 0000000003cb2468  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:02:51.953  4960  4960 F DEBUG   :       #04 pc 00000000040da00e  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+ 01-01 21:02:50.305   671  2158 W WindowManager: Exception thrown during dispatchAppVisibility Window{29dfa3a u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity EXITING}
+01-01 21:02:51.647  4897  4897 F libc    : Fatal signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0 in tid 4897 (.android.chrome), pid 4897 (.android.chrome)
+01-01 21:02:51.993   671  1785 I WindowManager: WIN DEATH: Window{3ad3e9 u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity EXITING}
+01-01 21:02:52.071   671  2156 W WindowManager: Exception thrown during dispatchAppVisibility Window{3ad3e9 u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity EXITING}
+01-01 21:02:56.341  3764  3961 I StateMachineV2: Pretend exiting dkib@c020d08
+01-01 21:02:56.342  3764  3961 I StateMachineV2: Pretend exiting dkii@60522ab
+
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== vulkansiz önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     01-01 21:03:14.457  5239  5239 I cr_ChromeActivity: onResumeWithNative: exiting picture in picture if needed
+01-01 21:03:34.015  3764  3875 I StateMachineV2: Pretend exiting dkib@d322c02
+01-01 21:03:34.015  3764  3875 I StateMachineV2: Pretend exiting dkii@91ad94d
+01-01 21:03:34.032  3764  3888 I StateMachineV2: Pretend exiting dkiq@2e5cc81
+01-01 21:03:34.151  3764  3961 I StateMachineV2: Pretend exiting dkjj@ced9126
+01-01 21:03:34.152  3764  3961 I StateMachineV2: Pretend exiting dkio@756e505
+
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== angle-gl önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     01-01 21:03:38.387  5745  5745 I cr_ChromeActivity: onResumeWithNative: exiting picture in picture if needed
+
+   istek: / 127.0.0.1:8099
+   istek: /favicon.ico 127.0.0.1:8099
+== yumusak önde: com.google.android.apps.nexuslauncher | At a glance | Fri, Jan 1 | Home | Phone | Messages | Firefox | Chrome | Camera | Google search | Google app | Voice search | Google Lens
+    01-01 21:04:01.115  5921  5987 F libc    : Fatal signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0 in tid 5987 (Chrome_InProcGp), pid 5921 (.android.chrome)
+01-01 21:04:01.517  6017  6017 F DEBUG   : signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0000000000000000
+01-01 21:04:01.517  6017  6017 F DEBUG   : Abort message: '[FATAL:gpu_init.cc(971)] gpu::InitializeGLThreadSafe() failed.'
+01-01 21:04:01.517  6017  6017 F DEBUG   :       #00 pc 000000000711cb0b  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:04:01.517  6017  6017 F DEBUG   :       #01 pc 0000000004265074  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:04:01.517  6017  6017 F DEBUG   :       #02 pc 000000000711cb25  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:04:01.517  6017  6017 F DEBUG   :       #03 pc 0000000008a323e8  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+01-01 21:04:01.517  6017  6017 F DEBUG   :       #04 pc 000000000901f010  /data/app/~~dzuP7-isme6MwjM551u2fA==/com.google.android.trichromelibrary_694313738-O8uWevNzXeq2t69f4bcUUw==/TrichromeLibrary.apk!libmonochrome_64.so (offset 0x898000) (BuildId: 8adcf5dede4f0fdb7588d446d13e50840cf83aa8)
+ 01-01 21:04:00.858  5921  5987 F chromium: [FATAL:gpu_init.cc(971)] gpu::InitializeGLThreadSafe() failed.
+01-01 21:04:01.115  5921  5987 F libc    : Fatal signal 5 (SIGTRAP), code 128 (SI_KERNEL), fault addr 0x0 in tid 5987 (Chrome_InProcGp), pid 5921 (.android.chrome)
+01-01 21:04:01.291  5921  5921 I cr_ChromeActivity: onResumeWithNative: exiting picture in picture if needed
+01-01 21:04:01.517  6017  6017 F DEBUG   : Abort message: '[FATAL:gpu_init.cc(971)] gpu::InitializeGLThreadSafe() failed.'
+01-01 21:04:01.694   671   689 W WindowManager: Exception thrown during dispatchAppVisibility Window{99c0dae u0 com.android.chrome/org.chromium.chrome.browser.ChromeTabbedActivity EXITING}
+
+   istek: / 127.0.0.1:8099
+== firefox-1 önde: org.mozilla.firefox | D | Deneme sayfası | Deneme sayfası | Devam et | Home screen | Site information | 127.0.0.1:8099 | Share | Tabs Open: 1. Tap to switch tabs. | The tab counter toolbar button. | 1 | Menu
+     
+   istek: / 127.0.0.1:8099
+== firefox-2 önde: org.mozilla.firefox | D | Deneme sayfası | Deneme sayfası | Devam et | Home screen | Site information | 127.0.0.1:8099 | Share | Tabs Open: 2. Tap to switch tabs. | The tab counter toolbar button. | 2 | Menu
+     01-01 21:04:45.713  3764  3958 I StateMachineV2: Pretend exiting dkib@b2828e7
+01-01 21:04:45.713  3764  3958 I StateMachineV2: Pretend exiting dkii@1cad6a6
+01-01 21:04:45.724  3764  3958 I StateMachineV2: Pretend exiting dkiq@cd0fa8a
+01-01 21:04:45.792  3764  3958 I StateMachineV2: Pretend exiting dkjj@20ce8fb
+01-01 21:04:45.792  3764  3958 I StateMachineV2: Pretend exiting dkio@8c147e
+
+   istek: http://detectportal.firefox.com/success.txt?ipv4 detectportal.firefox.com
+   istek: http://detectportal.firefox.com/success.txt?ipv6 detectportal.firefox.com
+   istek: http://www.isbank.com.tr/ www.isbank.com.tr
+== firefox-vekil önde: org.mozilla.firefox | D | Deneme sayfası | Deneme sayfası | Devam et | Home screen | Site information | isbank.com.tr | Share | Tabs Open: 3. Tap to switch tabs. | The tab counter toolbar button. | 3 | Menu
+     
+   istek: http://www.isbank.com.tr/ www.isbank.com.tr
+   istek: http://www.isbank.com.tr/favicon.ico www.isbank.com.tr
+== chrome-vekil önde: com.android.chrome | Chrome notifications make things easier | You’ll be able to easily manage media controls, Incognito sessions, downloads and more | No thanks | Continue
+     01-01 21:05:32.106  7415  7415 I cr_ChromeActivity: onResumeWithNative: exiting picture in picture if needed
+

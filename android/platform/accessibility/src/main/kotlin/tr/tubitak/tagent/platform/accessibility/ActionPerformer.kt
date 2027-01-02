@@ -37,17 +37,30 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
         val sliders = mutableListOf<AccessibilityNodeInfo>()
         fun walk(n: AccessibilityNodeInfo, depth: Int) {
             if (depth > 60 || !n.isVisibleToUser) return
-            if (n.rangeInfo != null && n.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }) sliders += n
+            if (n.rangeInfo != null) sliders += n
             for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, depth + 1) }
         }
         service.windows.mapNotNull { it.root }.filter { it.packageName?.toString() == "com.android.systemui" || it.packageName?.toString() == "miui.systemui.plugin" }.forEach { walk(it, 0) }
         fun named(n: AccessibilityNodeInfo) = listOfNotNull(n.contentDescription, n.text, n.viewIdResourceName).any { t -> "parlak" in t.toString().lowercase() || "bright" in t.toString().lowercase() }
-        val bar = sliders.filter(::named).ifEmpty { sliders }.singleOrNull() ?: return null
+        fun settable(n: AccessibilityNodeInfo) = n.actionList.any { it.id == AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id }
+        // Adı okunmayan çubuk ses çubuğu olabilir: yalnızca paneldeki tek ayarlanabilir çubuksa kabul edilir, sürüklenmez.
+        val bar = sliders.filter(::named).ifEmpty { sliders.filter(::settable) }.singleOrNull()
+        if (bar == null) {
+            // Tanılama: yalnızca tür, kimlik ve eylem numaraları (ekrandaki yazılar değil).
+            android.util.Log.i("TAgent", "parlaklık çubuğu seçilemedi: " + sliders.take(6).joinToString { "${it.className}/${it.viewIdResourceName}/${it.actionList.map { a -> a.id }}" })
+            return null
+        }
         val r = bar.rangeInfo
         val span = (r.max - r.min).takeIf { it > 0 } ?: return null
         val target = change((r.current - r.min) / span)
         val args = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, r.min + target * span) }
-        if (!bar.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)) return null
+        if (!settable(bar) || !bar.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)) {
+            // MIUI 14'te çubuk bu eylemi sunmuyor: parmakla sürüklenir, sonuç yine çubuktan okunur.
+            val b = Rect().also(bar::getBoundsInScreen)
+            if (b.isEmpty || !named(bar)) return null
+            val d = tr.tubitak.tagent.core.agent.SliderDrag.line(b.left, b.top, b.right, b.bottom, (r.current - r.min) / span, target)
+            if (!gesture(d.x1, d.y1, d.x2, d.y2, 400).success) return null
+        }
         delay(600)
         if (!bar.refresh()) return null
         return (bar.rangeInfo.current - r.min) / span
@@ -75,6 +88,10 @@ internal class ActionPerformer(private val service: AccessibilityService, privat
                 .firstOrNull { n -> n.actionList.any { it.id == actionId } }
             if (holder?.performAction(actionId) == true) return ActionOutcome(true)
             center(found)?.let { (cx, cy) -> gesture(cx, cy, cx, cy, LONG_PRESS_MS).takeIf { it.success }?.let { return it } }
+        }
+        // Chrome, sayfadaki öğenin "tıkla" eylemine "oldu" deyip tepki vermiyor (bench/results/gelistirme-dokunma: 0/16, hareket 8/8).
+        if (!long && found != null && found.actionList.any { it.id == AccessibilityNodeInfo.ACTION_NEXT_HTML_ELEMENT }) {
+            center(found)?.let { (cx, cy) -> gesture(cx, cy, cx, cy, 60).takeIf { it.success }?.let { return it } }
         }
         found?.let { n ->
             var target: AccessibilityNodeInfo? = n

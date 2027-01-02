@@ -1,0 +1,35 @@
+[1/10] ik-01 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 6 tur, 65 sn, 33941 token
+[2/10] ik-02 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Failed | 29 tur, 193 sn, 105370 token
+[3/10] ik-03 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 30 tur, 233 sn, 122384 token
+[4/10] ik-04 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 3 tur, 22 sn, 15222 token
+[5/10] ik-05 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 27 tur, 189 sn, 114955 token
+[6/10] ik-06 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 21 tur, 115 sn, 88149 token
+[7/10] ik-07 (deepseek-v4.1-flash, deneme 1)
+  BAŞARILI | ajan: Completed | 14 tur, 155 sn, 71543 token
+[8/10] ik-08 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 29 tur, 222 sn, 120240 token
+[9/10] ik-09 (deepseek-v4.1-flash, deneme 1)
+  BAŞARISIZ | ajan: Failed | 22 tur, 236 sn, 108496 token
+[10/10] ik-10 (deepseek-v4.1-flash, deneme 1)
+[2m2027-01-01T20:54:21.606393Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: q
+[2m2027-01-01T20:54:24.047632Z[0m [33m WARN[0m [2magent_core::runtime[0m[2m:[0m dalış yanıtı çözümlenemedi: bilinmeyen eylem: x
+  BAŞARISIZ | ajan: Failed | 27 tur, 182 sn, 111790 token
+ik-01: medyan 64.5 sn (64.5-64.5), başarı 1/1
+ik-02: medyan 193.2 sn (193.2-193.2), başarı 1/1
+ik-03: medyan 232.7 sn (232.7-232.7), başarı 0/1
+ik-04: medyan 21.6 sn (21.6-21.6), başarı 1/1
+ik-05: medyan 188.7 sn (188.7-188.7), başarı 0/1
+ik-06: medyan 114.7 sn (114.7-114.7), başarı 0/1
+ik-07: medyan 155.4 sn (155.4-155.4), başarı 1/1
+ik-08: medyan 222.2 sn (222.2-222.2), başarı 0/1
+ik-09: medyan 236.5 sn (236.5-236.5), başarı 0/1
+ik-10: medyan 182.5 sn (182.5-182.5), başarı 0/1
+Toplam medyan 1612.0 sn, başarı 4/10; aşamalar (ms): {"action": 133388.3819, "capture": 17596.017699999997, "encode": 3382.6947000000005, "hide_personal": 42501.4144, "model": 1034063.6875000001, "model_first_token": 632519.4417999999, "parse": 221237.06510000004, "wait": 59174.042799999996}
+
+10 görev: başarı 4/10 (%40), yanlış başarı 0. Rapor: out/indirme-kabul\summary.md

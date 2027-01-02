@@ -79,7 +79,11 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
         runCatching {
             main.removeCallbacks(removeView)
             state = next
-            if (root == null) attach()
+            if (root == null) attach() else root?.let { view ->
+                val params = view.layoutParams as WindowManager.LayoutParams
+                place(params, next)
+                wm.updateViewLayout(view, params)
+            }
             visible.targetState = true
         }.onFailure {
             android.util.Log.e("TAgent", "ada açılamadı", it)
@@ -87,6 +91,9 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
             detach()
         }
     }
+
+    /** Bu onay sorusu şu an adada görünüyor mu? Görünmüyorsa soruyu bildirim öne çıkarır. */
+    fun isAsking(consentId: String): Boolean = root != null && visible.targetState && state?.consentId == consentId
 
     fun hide() = main.post {
         if (root == null) return@post
@@ -114,6 +121,12 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
     private fun statusBarHeight(): Int {
         val id = service.resources.getIdentifier("status_bar_height", "dimen", "android")
         return if (id > 0) service.resources.getDimensionPixelSize(id) else dp(28)
+    }
+
+    private fun place(params: WindowManager.LayoutParams, s: OverlayState) {
+        params.gravity = gravityFor(s)
+        // Üstte ön kameranın hemen altında: kamera deliği yazının üstüne düşmesin.
+        params.y = if (s.question != null) dp(56) else statusBarHeight() + dp(4)
     }
 
     private fun attach() {
@@ -154,13 +167,16 @@ class AgentOverlay internal constructor(private val service: AccessibilityServic
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            // Ön kameranın hemen altında: kamera deliği yazının üstüne düşmesin.
-            y = statusBarHeight() + dp(4)
+            state?.let { place(this, it) }
         }
         lifecycle.start()
         wm.addView(view, params)
         root = view
+    }
+
+    companion object {
+        /** Soru alttan sorulur: formların Kaydet (✓) düğmesi üst köşededir, ada onu örtüyordu. */
+        fun gravityFor(s: OverlayState): Int = (if (s.question != null) Gravity.BOTTOM else Gravity.TOP) or Gravity.CENTER_HORIZONTAL
     }
 
     private fun detach() {

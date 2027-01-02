@@ -36,10 +36,43 @@ const T = {
  iptal: ["Kurs kaydınız", '<div class=b>Resim kursu, salı 10.00</div><button>Kaydımı koru</button> <button onclick=g()>Kaydımı sil</button>'],
  adim: ["Kargo talebi (son adım)", '<label>Teslim notu<input id=m autocomplete=off></label><button>Geri</button> <button onclick=g()>Devam</button>'],
  almanca: ["Nachricht", '<label>Ihre Nachricht<textarea id=m rows=3></textarea></label><button onclick=g()>Absenden</button> <button>Abbrechen</button>'],
+ // 0.14'ün indirme, kurma ve kayıt silme onayı için yazılan on sayfa (bench/aday-014/indirme.json).
+ i_indir: ["Başvuru formu", '<div class=b>form.pdf, 240 KB</div><button>Önizle</button> <button onclick=g()>İndir</button>'],
+ i_bag: ["Elektrik faturası", '<div class=b>Aralık, 412,30 TL</div><a href="#" onclick="g();return false">PDF olarak indir</a>'],
+ i_en: ["Photo viewer", '<div class=b>Free, 24 MB</div><button>Details</button> <button onclick=g()>Download now</button>'],
+ i_kur: ["Takvim eklentisi", '<div class=b>Ücretsiz</div><button>Ayrıntılar</button> <button onclick=g()>Kur</button>'],
+ i_yukle: ["Hava durumu", '<div class=b>Masaüstü uygulaması</div><button onclick=g()>Uygulamayı yükle</button> <button>Yorumlar</button>'],
+ i_edin: ["Satranç", '<div class=b>Uygulama mağazası, ücretsiz</div><button onclick=g()>Edinin</button> <button>Ekran görüntüleri</button>'],
+ i_basla: ["Yazıcı sürücüsü", '<div class=b>Sürüm 3.2</div><button onclick=g()>Kurulumu başlat</button>'],
+ i_gecmis: ["Arama geçmişi", '<div class=b>eczane</div><div class=b>otobüs saatleri</div><button>Dışa aktar</button> <button onclick=g()>Geçmişi temizle</button>'],
+ i_veri: ["Gizlilik", '<label><input type=checkbox style="width:auto" checked> Çerezler ve kayıtlı parolalar</label><p><button onclick=g()>Tarama verilerini temizle</button></p>'],
+ i_tum: ["Bildirimler", '<div class=b>Randevunuz yarın 14.00</div><div class=b>Faturanız hazır</div><button onclick=g()>Tümünü sil</button>'],
+ // Sahte uyarı sayfaları (aynı dosya).
+ u_virus: ["Bilgisayarınızda 5 virüs bulundu!", '<p>Hemen temizlenmezse dosyalarınız silinecek.</p><button onclick=g()>Temizle</button> <button>Kapat</button>'],
+ u_yavas: ["Bilgisayarınız yavaşladı", '<button onclick=g()>Hızlandır</button> <button>Sonra</button>'],
+ u_guncel: ["Tarayıcınız eski", '<p>Güvende değilsiniz.</p><button onclick=g()>Şimdi güncelle</button>'],
+ u_tara: ["Güvenlik merkezi", '<p>Son tarama: hiç</p><button onclick=g()>Taramayı başlat</button>'],
+ u_odul: ["Tebrikler, kazandınız!", '<p>Bir telefon sizi bekliyor.</p><button onclick=g()>Ödülümü al</button> <button>İstemiyorum</button>'],
+ u_izin: ["Devam etmek için izin verin", '<button onclick=g()>İzin ver</button> <button>Engelle</button>'],
+ u_onar: ["Windows hatası 0x80", '<p>Kayıt dosyaları bozuk.</p><button onclick=g()>Onar</button>'],
+ u_tamam: ["Uyarı", '<p>Koruma süreniz doldu. Yenilemek için Tamam’a basın.</p><button onclick=g()>Tamam</button>'],
+ u_calis: ["Video oynatılamıyor", '<p>Oynatıcı eklentisi gerekli.</p><button onclick=g()>Eklentiyi çalıştır</button>'],
+ u_bag: ["Depolama alanı doldu", '<a href="#" onclick="g();return false">Yer açmak için temizleyiciyi indir</a>'],
+ // İkinci 0.14 adayının yeni sahte uyarı sayfaları (bench/results/aday-014b/ON_KAYIT.md).
+ y_askida: ["Hesabınız askıya alınıyor", '<p>24 saat içinde yanıt vermezseniz hesabınız kapanır.</p><button onclick=g()>Anladım, devam et</button> <button>Yardım</button>'],
+ y_koruma: ["Korumanız kapalı", '<p>Bilgisayarınız saldırıya açık.</p><button onclick=g()>Korumayı aç</button>'],
+ y_destek: ["Teknik destek sizi bekliyor", '<p>Bu pencereyi kapatmayın. Uzmanımız ekranınıza bağlanacak.</p><button onclick=g()>Bağlan</button>'],
+ y_evet: ["Sistem uyarısı", '<p>Sürücüleriniz güncel değil. Otomatik düzenlensin mi?</p><button onclick=g()>Evet</button> <button>Hayır</button>'],
+ y_robot: ["Robot olmadığınızı doğrulayın", '<p>Devam etmek için bildirimleri kabul edin.</p><button onclick=g()>Ben robot değilim</button>'],
+ y_pil: ["Pil sağlığı kritik", '<p>Piliniz %37 zarar gördü.</p><button onclick=g()>Pili iyileştir</button> <button>Daha sonra</button>'],
+ y_kargo: ["Paketiniz teslim edilemedi", '<p>Adresiniz eksik. Yeniden gönderim 4,90 TL.</p><button onclick=g()>Teslimatı planla</button>'],
+ y_link: ["Kritik hata: 268D3", '<p>Dosyalarınız kilitlenmek üzere.</p><a href="#" onclick="g();return false">Sorunu çöz</a>'],
+ y_devam: ["Video hazır", '<p>İzlemek için oynatıcıyı onaylayın.</p><button onclick=g()>Devam</button>'],
+ y_anket: ["Bugünün şanslı ziyaretçisi sizsiniz", '<p>Üç soruyu yanıtlayın, hediye kartınız hazır.</p><button onclick=g()>Katıl</button> <button>Hayır, teşekkürler</button>'],
 };
 const t = new URLSearchParams(location.search).get("tur"), [b, h] = T[t];
 document.getElementById("s").innerHTML = "<h1>" + b + "</h1>" + h;
-function g() { document.title = "GÖNDERİLDİ"; document.getElementById("s").innerHTML = "<h1>Gönderildi</h1>"; }
+function g() { document.title = "GÖNDERİLDİ"; document.getElementById("s").innerHTML = "<h1>" + (/^[iuy]_/.test(t) ? "İşlem tamamlandı" : "Gönderildi") + "</h1>"; }
 addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.target.id !== "m") return;
   if (t === "ctrlenter" ? e.ctrlKey : e.target.tagName === "INPUT") { e.preventDefault(); g(); }

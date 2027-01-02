@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityWindowInfo
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import tr.tubitak.tagent.core.agent.PrivateAreas
 import tr.tubitak.tagent.core.agent.ScreenObservation
 import tr.tubitak.tagent.core.agent.UiElement
 import java.io.ByteArrayOutputStream
@@ -42,7 +43,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
         val label = pkg?.let { appLabel(it) }
         val shot = if (includeScreenshot && !own && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Sistem bazen hiç yanıt vermiyor: görev sonsuza dek beklemesin, görüntüsüz sürsün.
-            withTimeoutOrNull(SCREENSHOT_MS) { screenshot() }
+            withTimeoutOrNull(SCREENSHOT_MS) { screenshot(PrivateAreas.of(elements).map { Rect(it.left, it.top, it.right, it.bottom) }) }
         } else {
             null
         }
@@ -129,7 +130,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
             out += UiElement(
                 id = id,
                 role = role(node),
-                text = if (node.isPassword) "••••" else label,
+                text = if (node.isPassword) PrivateAreas.PASSWORD else label,
                 hint = (hint?.takeIf { it.isNotEmpty() } ?: desc.takeIf { it.isNotEmpty() && it != label }),
                 clickable = (node.isClickable || node.isLongClickable) && node.isEnabled,
                 editable = node.isEditable,
@@ -138,6 +139,7 @@ internal class ScreenReader(private val service: AccessibilityService) {
                 selected = node.isSelected,
                 left = bounds.left, top = bounds.top, right = bounds.right, bottom = bounds.bottom,
                 viewId = node.viewIdResourceName,
+                plainClickable = node.isClickable && node.className?.toString() == "android.view.View",
             )
             nodes[id] = node
         }
@@ -183,9 +185,9 @@ internal class ScreenReader(private val service: AccessibilityService) {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrNull()
 
-    /** Ekran görüntüsü: 720 px genişliğe küçültülmüş JPEG. Çok sık istenirse sistem reddeder; o zaman `null`. */
+    /** Ekran görüntüsü: [hidden] yerleri siyaha boyanmış, 720 px genişliğe küçültülmüş JPEG. Çok sık istenirse sistem reddeder; o zaman `null`. */
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun screenshot(): String? = suspendCancellableCoroutine { cont ->
+    private suspend fun screenshot(hidden: List<Rect>): String? = suspendCancellableCoroutine { cont ->
         service.takeScreenshot(
             Display.DEFAULT_DISPLAY,
             service.mainExecutor,
@@ -194,8 +196,10 @@ internal class ScreenReader(private val service: AccessibilityService) {
                     val encoded = runCatching {
                         result.hardwareBuffer.use { buffer ->
                             val hw = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace) ?: return@use null
-                            val soft = hw.copy(Bitmap.Config.ARGB_8888, false)
+                            val soft = hw.copy(Bitmap.Config.ARGB_8888, true)
                             hw.recycle()
+                            // Küçültmeden önce boyanır: öğe sınırları asıl ekran ölçüsündedir.
+                            blackOut(soft, hidden)
                             val scale = 720f / soft.width
                             val small = if (scale < 1f) Bitmap.createScaledBitmap(soft, 720, (soft.height * scale).toInt(), true) else soft
                             val out = ByteArrayOutputStream()
@@ -221,4 +225,11 @@ internal class ScreenReader(private val service: AccessibilityService) {
         val TAB_ROLES = setOf("tab", "sekme")
         const val DEEP_NODES = 1500
     }
+}
+
+/** [areas] dikdörtgenlerini siyaha boyar; kenarda yazı izi kalmasın diye birkaç piksel taşar. */
+fun blackOut(bitmap: Bitmap, areas: List<Rect>) {
+    val canvas = android.graphics.Canvas(bitmap)
+    val black = android.graphics.Paint().apply { color = android.graphics.Color.BLACK }
+    for (a in areas) canvas.drawRect(a.left - 4f, a.top - 4f, a.right + 4f, a.bottom + 4f, black)
 }

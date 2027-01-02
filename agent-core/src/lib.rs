@@ -49,6 +49,7 @@ pub mod som;
 pub mod terminology;
 pub mod types;
 pub mod verifier;
+pub mod write_guard;
 
 pub use error::{AgentError, Result};
 

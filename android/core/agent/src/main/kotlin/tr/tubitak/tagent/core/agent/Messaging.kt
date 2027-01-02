@@ -141,7 +141,7 @@ internal object MessageParser {
             val app = norm.indexOfFirst { WHATSAPP.matches(it) || SMS_APP.matches(it) }
             val i = app + 1
             if (app >= 0 && i < norm.size && norm[i].length >= 3 && norm[i] !in SEND_VERBS && norm[i] !in MESSAGE_WORDS &&
-                norm[i] !in NOT_PERSON && !tokens[i].contains('\'') && Regex("^\\p{L}+(y?[ea])$").matches(norm[i])
+                norm[i] !in NOT_PERSON && !norm[i].startsWith("uygulama") && !tokens[i].contains('\'') && Regex("^\\p{L}+(y?[ea])$").matches(norm[i])
             ) {
                 val bare = norm[i].replace(Regex("y?[ea]$"), "")
                 display = capitalize(bare)

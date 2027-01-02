@@ -18,13 +18,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import tr.tubitak.tagent.app.MainActivity
 import tr.tubitak.tagent.app.R
 import tr.tubitak.tagent.app.TAgentApplication
 import tr.tubitak.tagent.core.model.AgentState
+import tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService
 
 /**
  * Görev sürerken çalışan ön plan hizmeti. Neden gerekli: ajan başka bir uygulamayı açınca T-Agent arka plana
@@ -78,7 +81,10 @@ class AgentTaskService : Service() {
                     }
                     val consent = state.consent
                     if (consent != null) {
-                        runCatching { nm.notify(CONSENT_NOTIFICATION_ID, buildConsentNotification(this@AgentTaskService, consent.id, consent.questionTr, consent.detailTr)) }
+                        // Soru adada yanıtlanana kadar duruyor; öne çıkan bildirim birkaç saniye onu örtüp kayboluyordu. Ada açılamazsa bildirim öne çıkar.
+                        val overlay = TAgentAccessibilityService.instance?.overlay
+                        val inIsland = overlay != null && withTimeoutOrNull(ISLAND_WAIT_MS) { while (!overlay.isAsking(consent.id)) delay(50); true } == true
+                        runCatching { nm.notify(CONSENT_NOTIFICATION_ID, buildConsentNotification(this@AgentTaskService, consent.id, consent.questionTr, consent.detailTr, quiet = inIsland)) }
                     } else {
                         nm.cancel(CONSENT_NOTIFICATION_ID)
                     }
@@ -122,6 +128,7 @@ class AgentTaskService : Service() {
     companion object {
         private const val CHANNEL_TASK = "gorev"
         private const val CHANNEL_CONSENT = "onay"
+        private const val ISLAND_WAIT_MS = 1_000L
         private const val NOTIFICATION_ID = 41
         private const val CONSENT_NOTIFICATION_ID = 42
         private const val ACTION_STOP = "tr.tubitak.tagent.STOP"
@@ -182,13 +189,14 @@ class AgentTaskService : Service() {
                 .setSilent(true)
                 .build()
 
-        private fun buildConsentNotification(context: Context, id: String, question: String, detail: String): Notification =
-            NotificationCompat.Builder(context, CHANNEL_CONSENT)
+        /** [quiet]: soru zaten adada duruyor; bildirim yalnızca çekmecede yedek kalır, ekranda açılmaz. */
+        internal fun buildConsentNotification(context: Context, id: String, question: String, detail: String, quiet: Boolean): Notification =
+            NotificationCompat.Builder(context, if (quiet) CHANNEL_TASK else CHANNEL_CONSENT)
                 .setSmallIcon(R.drawable.ic_warning)
                 .setContentTitle(question)
                 .setContentText(detail)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(if (quiet) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setAutoCancel(true)
                 .setContentIntent(openAppIntent(context))

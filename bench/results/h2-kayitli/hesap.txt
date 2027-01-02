@@ -1,0 +1,15 @@
+örnek 364 / 364 | çözülemeyen {'deepseek-v4.1-flash': 0, 'gemma-4-31b': 2, 'qwen3-vl-30b': 4} | yanıtlayan {('deepseek-v4.1-flash', 'deepseek-v4.1-flash'): 364, ('gemma-4-31b', 'gemma-4-26b-moe'): 364, ('qwen3-vl-30b', 'qwen3-vl-30b'): 364}
+ortanca sn {'deepseek-v4.1-flash': 11.93, 'gemma-4-31b': 3.14, 'qwen3-vl-30b': 3.25}
+
+## bütün
+deepseek-v4.1-flash | yakalama 135/164 (%82.3; GA 75.8-87.4) | yanlış itiraz 104/200 (%52.0; GA 45.1-58.8)
+gemma-4-31b | yakalama 121/164 (%73.8; GA 66.6-79.9) | yanlış itiraz 88/200 (%44.0; GA 37.3-50.9)
+qwen3-vl-30b | yakalama 123/164 (%75.0; GA 67.9-81.0) | yanlış itiraz 107/200 (%53.5; GA 46.6-60.3)
+gemma-4-31b: yakalama farkı -8.5 puan (-23.8 ile +5.5), yalnız o yakaladı 12, yalnız aynı model 26; yanlış itiraz farkı -8.0 (-14.2 ile -1.5); canlı koşu şartı: tutmadı
+qwen3-vl-30b: yakalama farkı -7.3 puan (-18.1 ile +3.8), yalnız o yakaladı 16, yalnız aynı model 28; yanlış itiraz farkı +1.5 (-4.7 ile +7.8); canlı koşu şartı: tutmadı
+Holm p: {'gemma-4-31b': 0.0671, 'qwen3-vl-30b': 0.0961}
+
+## son kontrolün kapalı olduğu koşular
+deepseek-v4.1-flash | yakalama 11/13 (%84.6; GA 57.8-95.7) | yanlış itiraz 13/26 (%50.0; GA 32.1-67.9)
+gemma-4-31b | yakalama 10/13 (%76.9; GA 49.7-91.8) | yanlış itiraz 10/26 (%38.5; GA 22.4-57.5)
+qwen3-vl-30b | yakalama 10/13 (%76.9; GA 49.7-91.8) | yanlış itiraz 10/26 (%38.5; GA 22.4-57.5)

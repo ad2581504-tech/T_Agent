@@ -69,6 +69,7 @@ class MessagingTest {
             "Aziz'e mesaj at",
             
             "Aziz'e mesaj at ve Ali'yi ara",
+            "Mesajlar uygulamasında açık olan konuşmaya Yarın geliyorum yaz ve gönder",
             "Aziz'e 'merhaba' yaz, Ali'ye 'selam' yaz",
             "Not Defteri'ne 'süt al' yaz",
             "Google'a 'hava durumu' yaz",

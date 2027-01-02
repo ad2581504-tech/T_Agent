@@ -112,10 +112,11 @@ class AppContainer(context: Context) {
         ownPackage = appContext.packageName,
         log = { taskLog.add(it) },
         localGrounder = { if (settings.settings.first().localGrounder) localModel.grounder() else null },
+        ready = { goal, text -> session.runRewritten(goal, text) },
     )
 
-    /** Uygulama boyunca tek görev denetleyicisi: önce hazır komutlar, sonra gerçek ajan. */
-    val agent = AgentController(
+    /** Tembel: [runtime] hazır komuta çevirdiği görevi buraya geri verir, ikisi birbirini tanır. */
+    private val session: FastPathAgentSession by lazy {
         FastPathAgentSession(
             fast,
             fallback = runtime,
@@ -131,8 +132,14 @@ class AppContainer(context: Context) {
                 log = { taskLog.add(it) },
                 contactSaved = fast::contactSaved,
                 permissionOn = fast::permissionOn,
+                settingOn = fast::settingOn,
             ),
-        ),
+        )
+    }
+
+    /** Uygulama boyunca tek görev denetleyicisi: önce hazır komutlar, sonra gerçek ajan. */
+    val agent = AgentController(
+        session,
         appScope,
         // Yapay zekâ görevi sürerken ön plan hizmeti: telefon T-Agent'ı arka planda dondurmasın.
         onStarted = { goal ->

@@ -7,6 +7,8 @@
     <!-- Hazır komutlar: ikisi de "normal" izin, kullanıcıya sorulmaz. -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- "İnternetim var mı" hazır komutu: yalnızca bağlantı durumu okunur, kullanıcıya sorulmaz (normal izin). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Görev sürerken ön plan hizmeti: bazı telefonlar (Xiaomi HyperOS) arka plandaki uygulamayı dondurur. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

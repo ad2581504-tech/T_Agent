@@ -25,6 +25,26 @@ object Risk {
     private val SEARCH = Regex("(^|[^\\p{L}])(ara|arama|arayin|aratin|search\\p{L}*|url)(?!\\p{L})")
     private val CALL_PACKAGES = listOf("dialer", "phone", "contacts", "telecom", "incallui")
 
+    /** Web sayfasında bir şeyi bitirmediği adından belli düğmeler; ötekiler sorulur (Windows `unclear_page_button` karşılığı). */
+    private val HARMLESS = setOf(
+        "iptal", "vazgeç", "kapat", "geri", "dön", "taslak", "ekle", "emoji", "kalın", "italik", "menü", "menüyü", "menu", "ara", "arama", "adres", "sekme", "yenile",
+        "cancel", "close", "back", "draft", "search", "tab", "refresh", "oynat", "duraklat", "geç", "play", "pause", "skip", "sonraki", "önceki", "next", "previous",
+        "daha", "devamını", "more", "göster", "gizle", "show", "hide", "oku", "filtrele", "sırala", "ana", "sayfa", "home",
+    ).map(::fold).toSet()
+    /** "Hesabı kapat" gibi: zararsız sözcüğün yanında bunlardan biri varsa yine sorulur. */
+    private val ACCOUNT_WORDS = listOf("hesab", "üyeli", "kayd", "account", "sepet").map(::fold)
+
+    private fun unclearPageButton(target: UiElement?, label: String, packageName: String?): Boolean {
+        if (!WebGuard.isBrowser(packageName)) return false
+        // Sayfada yalnızca noktayla gösterilen yer: altında ne olduğu bilinmiyor.
+        if (target == null) return true
+        if (target.viewId?.startsWith("$packageName:id/") == true || !target.clickable || target.editable || target.scrollable || target.checked != null) return false
+        if (label.isEmpty()) return true
+        if (target.role != "Düğme" || target.plainClickable) return false
+        val words = label.split(Regex("[^\\p{L}\\d]+")).filter { it.isNotEmpty() }
+        return words.none { it in HARMLESS } || words.any { w -> ACCOUNT_WORDS.any { w.startsWith(it) } }
+    }
+
     /** Türkçe küçültme "CONFIRM"ü "confırm" yapar: ı ile i aynı sayılır. */
     private fun fold(s: String) = s.lowercase(TR).replace('ı', 'i')
 
@@ -35,6 +55,7 @@ object Risk {
                 // Adsız simge: kodda verilen adına bakılır ("btn_send" → "btn send").
                 .ifEmpty { target?.viewId?.substringAfter(":id/")?.lowercase(Locale.ROOT)?.replace('_', ' ').orEmpty() }
             when {
+                unclearPageButton(target, fold(listOfNotNull(target?.text, target?.hint).joinToString(" ").trim()), packageName) -> RiskLevel.High
                 label.isEmpty() -> if (target == null) RiskLevel.High else RiskLevel.Medium
                 HIGH_WORDS.any { containsWord(label, it) } -> RiskLevel.High
                 isCall(label, packageName) -> RiskLevel.High

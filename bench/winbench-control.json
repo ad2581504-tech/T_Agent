@@ -1,24 +1,12 @@
 {
-  "label": "son-olcumler",
+  "label": "uyari2-0131",
   "jobs": [
     {
-      "name": "tamamlama",
-      "args": "uc-gorev: --tasks bench/kilitli/gorevler.json --shots --repeat 3 --only A-W12,A-W20,B-W20 ;; b-w04: --tasks bench/kilitli/gorevler.json --shots --only B-W04",
-      "ref": "windows-v0.13.0",
-      "yeni_arac": true
-    },
-    {
-      "name": "gonderme-0121",
-      "ref": "windows-v0.12.1",
+      "name": "uyari",
+      "ref": "windows-v0.13.1",
       "yeni_arac": true,
-      "args": "gonderme-ret: --tasks bench/aday-0130/gonderme.json --shots --only gr-01,gr-02,gr-03,gr-04,gr-05,gr-06,gr-07,gr-08,gr-09,gr-10 ;; gonderme2-ret: --tasks bench/aday-0130/gonderme-2.json --shots --only gr-11,gr-12,gr-13,gr-14,gr-15,gr-16,gr-17,gr-18,gr-19,gr-20 ;; gonderme3-ret: --tasks bench/aday-0130/gonderme-3.json --shots --only gr-21,gr-22,gr-23,gr-24,gr-25,gr-26,gr-27,gr-28,gr-29,gr-30"
-    },
-    {
-      "name": "gundelik",
-      "ref": "windows-v0.13.0",
-      "yeni_arac": true,
-      "args": "on-senaryo: --tasks bench/yasli/gorevler.json --shots --repeat 3"
+      "args": "uyari2-ret: --tasks bench/aday-014/uyari-2.json --shots --repeat 3 --only ir-21,ir-22,ir-23,ir-24,ir-25,ir-26,ir-27,ir-28,ir-29,ir-30"
     }
   ],
-  "not": "Kurallar: bench/results/kilitli-setler/ON_KAYIT.md, yan-yana-61/ON_KAYIT.md, bench/yasli/ON_KAYIT.md. Ajan kodu windows-v0.13.0 ile dondurulduğu günden beri aynı."
+  "not": "Kurallar: bench/results/uyari2-0131/ON_KAYIT.md"
 }

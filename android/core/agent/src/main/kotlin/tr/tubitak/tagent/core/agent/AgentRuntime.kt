@@ -8,6 +8,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -77,6 +78,8 @@ class AgentRuntime(
     private val log: (String) -> Unit = {},
     /** Telefonda çalışan konumlandırıcı (GoClick-TR); ayarda kapalı ya da model yoksa `null`. */
     private val localGrounder: suspend () -> LocalGrounder? = { null },
+    /** (görev, yapay zekânın çevirdiği hazır komut) → komutun akışı; komut kurallara uymuyorsa `null`. */
+    private val ready: (String, String) -> Flow<AgentEvent>? = { _, _ -> null },
 ) : AgentSession {
 
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
@@ -164,6 +167,8 @@ class AgentRuntime(
         var openedPackage: String? = null // lastOpened açılınca önde görülen uygulama
         var lastTyped: Pair<String, String?>? = null // (yazılan metin, uygulama)
         var unknownScreens = 0
+        /** Tarayıcıda en son okunan alan adı: sayfa kaydırılınca adres çubuğu gizlenir, site değişmez. */
+        var site: Pair<String, String>? = null
         var unreadable = 0
         var blank = 0
         var idleReminder = false
@@ -311,6 +316,17 @@ class AgentRuntime(
                 }
                 is Action.Fail -> throw Stop(AgentState.Failed, action.reason.ifBlank { "Bu görevi yapamadım." }, fromModel = true)
                 is Action.SystemCommand -> {
+                    val flow = if (action.command == READY && steps[0] == 0) ready(goal, Redaction.restore(action.labelTr)) else null
+                    log("  hazır komut önerisi: ${if (flow != null) "uygulanıyor" else "uygun değil"}")
+                    if (flow != null) {
+                        emitAll(flow)
+                        return
+                    }
+                    queue.clear()
+                    if (action.command == READY) {
+                        note = "Bu görev hazır komuta uymadı; hazir kullanma, işi ekrandan kendin yap."
+                        continue
+                    }
                     note = "system_command kullanılamaz; listedeki eylemlerden birini seç."
                     continue
                 }
@@ -356,10 +372,22 @@ class AgentRuntime(
 
             // Güvenlik: banka/ödeme uygulamasında yalnızca açma, geri ve ana ekran serbest.
             val pkg = observation.packageName
-            if (acting && pkg != null && pkg != ownPackage && SensitiveApps.isSensitive(pkg)) {
+            if (acting && pkg != null && pkg != ownPackage && (SensitiveApps.isSensitive(pkg) ||
+                    !WebGuard.isBrowser(pkg) && SensitiveApps.looksLikeMoneyScreen(observation.elements.filter { it.clickable }.map { it.text }))) {
                 throw Stop(
                     AgentState.Stopped,
                     "${observation.appLabel ?: "Bu uygulama"} bir banka veya ödeme uygulaması. Güvenliğiniz için bu sürümde yalnızca açıyorum; içinde işlem yapmıyorum.",
+                )
+            }
+
+            val address = WebGuard.host(observation)
+            if (pkg != null && address != null) site = pkg to address
+            // Adres çubuğu serbesttir: kullanıcı açık kalmış bir banka sayfasından başka bir siteye gidebilsin.
+            val bank = site?.takeIf { it.first == pkg && WebGuard.isSensitive(it.second) }
+            if (acting && bank != null && !WebGuard.isAddressBar(elementOf(action, observation))) {
+                throw Stop(
+                    AgentState.Stopped,
+                    "${bank.second} bir banka veya ödeme sitesi. Güvenliğiniz için bu sürümde bu sitede işlem yapmıyorum; sayfa açık, siz devam edebilirsiniz.",
                 )
             }
 
@@ -667,6 +695,9 @@ class AgentRuntime(
         private const val SETTLE_STEP_MS = 200L
         private const val SETTLE_MAX_MS = 1_600L
 
+        /** Modelin görevi hazır komuta çevirdiği eylem (bkz. [ReadyRewrite]). */
+        private const val READY = "hazir"
+
         /** Bir yanıttan en çok bu kadar adım alınır. */
         private const val MAX_STEPS = 6
 
@@ -772,12 +803,13 @@ class AgentRuntime(
                 "back" in first -> Action.Back
                 "home" in first -> Action.Home
                 "open" in first -> Action.OpenApp(first.str("open") ?: return null)
+                READY in first -> Action.SystemCommand(READY, first.str(READY) ?: return null)
                 "wait" in first -> Action.Wait((first["wait"] as? JsonPrimitive)?.longOrNull ?: 1500L)
                 else -> null
             }
         }
 
-        private val SHORT_VERBS = listOf("tap", "long", "type", "scroll", "back", "home", "open", "wait")
+        private val SHORT_VERBS = listOf("tap", "long", "type", "scroll", "back", "home", "open", "wait", "hazir")
 
         private fun parseVerdict(raw: String): Verdict {
             val obj = JsonExtract.objects(raw).firstOrNull { "verified" in it }
