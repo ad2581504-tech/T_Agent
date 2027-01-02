@@ -698,6 +698,43 @@ fn top_windows() -> Vec<windows::Win32::Foundation::HWND> {
     out
 }
 
+/// Pencerenin süreç adı ve başlığı.
+pub fn describe_window(hwnd: isize) -> agent_core::action_executor::FrontWindow {
+    agent_core::action_executor::FrontWindow {
+        handle: hwnd,
+        app: window_process_name(hwnd).unwrap_or_default(),
+        title: window_title(windows::Win32::Foundation::HWND(
+            hwnd as *mut core::ffi::c_void,
+        )),
+    }
+}
+
+/// Görünür, başlıklı pencereler (üstteki önce); T-Agent'ın kendisi hariç.
+pub fn windows_open() -> Vec<agent_core::action_executor::FrontWindow> {
+    top_windows()
+        .into_iter()
+        .filter(|h| !is_own(*h))
+        .map(|h| describe_window(h.0 as isize))
+        .collect()
+}
+
+fn is_own(hwnd: windows::Win32::Foundation::HWND) -> bool {
+    let mut pid = 0u32;
+    // SAFETY: kapanmış pencere için sıfır döner.
+    unsafe {
+        windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId(hwnd, Some(&mut pid))
+    };
+    pid == std::process::id()
+}
+
+/// Pencereyi öne alır; pencere kapanmışsa `None`.
+pub fn raise(hwnd: isize) -> Option<bool> {
+    let hwnd = windows::Win32::Foundation::HWND(hwnd as *mut core::ffi::c_void);
+    // SAFETY: geçersiz tutamaç için yalnızca `false` döner.
+    let alive = unsafe { windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(hwnd)) }.as_bool();
+    alive.then(|| bring_to_front(hwnd))
+}
+
 /// Tanılama: üst düzey pencerelerin süreç adı ve başlığı (üstteki önce).
 pub fn window_list() -> Vec<String> {
     top_windows()

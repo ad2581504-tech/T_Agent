@@ -12,6 +12,15 @@ pub struct PageLink {
     pub page: String,
 }
 
+/// Bir üst düzey pencere. Başlık kişisel bilgi taşıyabilir: günlüğe yazılmaz.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrontWindow {
+    pub handle: isize,
+    /// Süreç adı, küçük harf.
+    pub app: String,
+    pub title: String,
+}
+
 /// Eylemleri gerçek girdiye çeviren platform implementasyonu.
 ///
 /// Güvenlik sözleşmesi:
@@ -55,6 +64,27 @@ pub trait ActionExecutor: Send + Sync {
     /// Okunamıyorsa `None`; o bağlantı kullanıcıya sorulur.
     fn link(&self, _at: Option<(f64, f64)>) -> Option<PageLink> {
         None
+    }
+
+    /// Odaktaki alanın tam metni; parola alanında ve okunamıyorsa `None`.
+    /// Maskelenmez: yalnızca bellekte karşılaştırılır.
+    fn focused_text(&self) -> Option<String> {
+        None
+    }
+
+    /// Ajanın çalıştığı ön pencere. T-Agent'ın kendisi öndeyse ondan önceki.
+    fn front_window(&self) -> Option<FrontWindow> {
+        None
+    }
+
+    /// Görünür pencereler (üstteki önce).
+    fn windows(&self) -> Vec<FrontWindow> {
+        Vec::new()
+    }
+
+    /// Pencereyi öne alır. `None`: pencere artık yok.
+    fn raise_window(&self, _handle: isize) -> Option<bool> {
+        Some(false)
     }
 
     /// Dosya eylemiyle silinecek öğelerin gerçek yolları; silmeden önce sorulur.

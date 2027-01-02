@@ -878,6 +878,35 @@ impl ActionExecutor for WindowsExecutor {
         uia::page_link(at)
     }
 
+    fn focused_text(&self) -> Option<String> {
+        if !self.focus_target() {
+            return None;
+        }
+        uia::focused_info().and_then(|f| f.text)
+    }
+
+    fn front_window(&self) -> Option<agent_core::action_executor::FrontWindow> {
+        let handle = if self.keep_focus_off_self(false) {
+            self.last_external.lock().ok().and_then(|l| *l)?
+        } else {
+            uia::foreground_handle()
+        };
+        (handle != 0).then(|| uia::describe_window(handle))
+    }
+
+    fn windows(&self) -> Vec<agent_core::action_executor::FrontWindow> {
+        uia::windows_open()
+    }
+
+    fn raise_window(&self, handle: isize) -> Option<bool> {
+        let raised = uia::raise(handle)?;
+        if raised {
+            // Odak yeni pencereye yerleşsin.
+            std::thread::sleep(Duration::from_millis(80));
+        }
+        Some(raised)
+    }
+
     fn selected_files(&self) -> Option<Vec<std::path::PathBuf>> {
         // Kullanıcı onay verince öne T-Agent geçmiş olabilir.
         self.focus_target()

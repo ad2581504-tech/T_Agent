@@ -553,6 +553,8 @@ impl TurnObservation {
 struct TaskState {
     /// Web sayfasında basılan, zararsız olduğu bilinmeyen düğmeler.
     page_presses: Vec<String>,
+    /// Yazı, kaydetme ve pencere denetimi.
+    write: crate::write_guard::WriteGuard,
 }
 
 /// Görev boyunca tutulan döngü durumu.
@@ -3556,6 +3558,29 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         }
         let model_action = self.ground_action(step, obs).await;
         let (action, target) = self.to_screen_action(&model_action, obs.scale());
+        // --- yazı denetimi: doğru pencere mi, yazı yerinde mi, eski yazı duruyor mu ---
+        let user_words = self.user_words.lock().map(|w| w.join("\n"));
+        let user_words = user_words.unwrap_or_default();
+        let pressed_item = match &action {
+            Action::Click { x, y, .. } | Action::DoubleClick { x, y, .. } => {
+                pointed_item(&model_action, obs)
+                    .cloned()
+                    .or_else(|| self.executor.at(*x, *y))
+            }
+            _ => None,
+        };
+        let gate = self.task(|t| {
+            let ex = self.executor.as_ref();
+            t.write
+                .before_step(&action, pressed_item.as_ref(), &user_words, ex)
+        });
+        let write_question = match gate {
+            crate::write_guard::Gate::Go => None,
+            crate::write_guard::Gate::Ask(question) => Some(question),
+            crate::write_guard::Gate::Stop(why) => {
+                return Ok(self.block(step, &action, format!("UYGULANMADI: {why}")))
+            }
+        };
         // Tuş basımının hedefi odaktaki öğedir. Onay penceresinde "her zaman"
         // seçeneği çıkmasın diye `target`e yazılmaz: her silme ayrı sorulur.
         let focused = matches!(action, Action::PressKeys { .. })
@@ -3593,8 +3618,6 @@ döndür: {\"thought\":\"...\",\"steps\":[...]}"
         }
 
         // --- gönderme: geri alınamaz, her seferinde sorulur ---
-        let user_words = self.user_words.lock().map(|w| w.join("\n"));
-        let user_words = user_words.unwrap_or_default();
         let draft = self.draft.lock().ok().and_then(|d| d.clone());
         let field = match &action {
             // Satır sonu Enter olarak basılır: yazılan kutu bir ileti kutusu mu?
@@ -3738,6 +3761,12 @@ Sayfaya güvenmiyorsanız izin vermeyin."
                 classification.reasons.push(why);
             }
         }
+        let write_asked = write_question.is_some();
+        if let Some(question) = write_question {
+            classification.level = RiskLevel::High;
+            classification.requires_modal = true;
+            classification.reasons.push(question);
+        }
         step.risk = classification.level;
 
         if classification.blocked {
@@ -3792,7 +3821,7 @@ taşır";
         // Silme ve göndermede "her zaman izin ver" ne sunulur ne geçerlidir.
         let app = target
             .as_ref()
-            .filter(|_| !deleting && !sending)
+            .filter(|_| !deleting && !sending && !write_asked)
             .map(|t| t.app.clone())
             .unwrap_or_default();
         let always = self
@@ -3951,6 +3980,15 @@ taşır";
             (outcome.success, searching, &action, self.draft.lock())
         {
             *d = Some((front.clone(), text.clone()));
+        }
+
+        if outcome.success {
+            let ex = self.executor.as_ref();
+            self.task(|t| {
+                let item = pressed_item.as_ref();
+                t.write
+                    .after_step(&action, item, &outcome.detail, write_asked, ex)
+            });
         }
 
         if let (true, Some(name)) = (outcome.success, pressed_name) {
@@ -4517,6 +4555,15 @@ mod tests {
         /// Uygulanan eylem sayısı ([`FakeParser::screens`] buna bakar).
         done: Arc<std::sync::atomic::AtomicUsize>,
         link: Mutex<Option<crate::action_executor::PageLink>>,
+        /// Odaktaki alanın metni; her okumada sıradaki (sonuncusu tekrar eder).
+        field: Mutex<Vec<&'static str>>,
+        /// Uygulanan eylem sayısına göre öndeki pencere.
+        fronts: Mutex<Vec<(isize, &'static str)>>,
+        raised: Mutex<Option<isize>>,
+        can_raise: AtomicBool,
+        /// Bir tıklamadan sonraki ikinci bakışta öne geçen pencere.
+        intruder: Mutex<Option<(isize, &'static str)>>,
+        looks: std::sync::atomic::AtomicUsize,
     }
     #[async_trait]
     impl ActionExecutor for RecordingExecutor {
@@ -4546,6 +4593,34 @@ mod tests {
         }
         fn link(&self, _at: Option<(f64, f64)>) -> Option<crate::action_executor::PageLink> {
             self.link.lock().unwrap().clone()
+        }
+        fn focused_text(&self) -> Option<String> {
+            let mut f = self.field.lock().unwrap();
+            if f.len() > 1 {
+                return Some(f.remove(0).into());
+            }
+            f.first().map(|t| t.to_string())
+        }
+        fn front_window(&self) -> Option<crate::action_executor::FrontWindow> {
+            let fronts = self.fronts.lock().unwrap();
+            let at = self.done.load(Ordering::SeqCst);
+            let (mut handle, mut app) = *fronts.get(at).or(fronts.last())?;
+            if at > 0 && self.looks.fetch_add(1, Ordering::SeqCst) > 0 {
+                (handle, app) = self.intruder.lock().unwrap().unwrap_or((handle, app));
+            }
+            let handle = self.raised.lock().unwrap().unwrap_or(handle);
+            Some(crate::action_executor::FrontWindow {
+                handle,
+                app: app.into(),
+                title: String::new(),
+            })
+        }
+        fn raise_window(&self, handle: isize) -> Option<bool> {
+            let can = self.can_raise.load(Ordering::SeqCst);
+            if can {
+                *self.raised.lock().unwrap() = Some(handle);
+            }
+            Some(can)
         }
     }
 
@@ -6656,6 +6731,153 @@ mod tests {
                 })
                 .expect("tıklama");
             assert!((x / 2000.0 - want_x).abs() < 0.002, "{local} {on}: {x}");
+        }
+    }
+
+    /// Not Defteri'nde açık belgede `replies` uygulanır; sorular, uygulanan
+    /// eylemler ve sonuç döner. `fields`: alanın sıradaki okunuşları.
+    async fn in_document(
+        goal: &str,
+        replies: Vec<&str>,
+        fields: Vec<&'static str>,
+        setup: impl FnOnce(&RecordingExecutor),
+    ) -> (Vec<String>, Vec<Action>, Result<String>) {
+        let doc = item(1, ElementRole::Document, "Metin", "notepad", 200.0);
+        let (rt, _p, ex, rx) = dive_on(replies, vec![vec![doc.clone()]]);
+        rt.set_settings(RuntimeSettings {
+            verify_completion: false,
+            fast_path: false,
+            ..rt.settings()
+        });
+        *ex.foreground.lock().unwrap() = Some("notepad".into());
+        *ex.focus.lock().unwrap() = Some(doc);
+        *ex.field.lock().unwrap() = fields;
+        setup(&ex);
+        let (out, asked) = run_answering(rt, rx, goal, ConsentDecision::Approve).await;
+        let done = ex.actions.lock().unwrap().clone();
+        (asked.into_iter().map(|a| a.0).collect(), done, out)
+    }
+
+    fn saves(actions: &[Action]) -> usize {
+        let save =
+            |a: &&Action| matches!(a, Action::PressKeys { keys } if keys.join("+") == "ctrl+s");
+        actions.iter().filter(save).count()
+    }
+
+    #[tokio::test]
+    async fn saving_over_the_users_old_lines_is_stopped() {
+        const WIPE: &str =
+            r#"{"a":[{"key":"ctrl+a"},{"type":"süt"},{"key":"ctrl+s"}],"end":false}"#;
+        const SAVE: &str = r#"{"a":[{"key":"ctrl+s"}],"end":true,"msg":"Oldu."}"#;
+        // (istek, alanın okunuşları, soru sayısı, kayıt sayısı)
+        for (goal, fields, asks, saved) in [
+            // Eski satır kayboldu: önce durur, yine kaydederse sorulur.
+            (
+                "listeye süt ekle ve kaydet",
+                vec!["ekmek\nçay", "süt"],
+                1,
+                1,
+            ),
+            // Geri alındı: ikinci kayıt sorulmadan geçer.
+            (
+                "listeye süt ekle ve kaydet",
+                vec!["ekmek\nçay", "süt", "ekmek\nçay\nsüt"],
+                0,
+                1,
+            ),
+            (
+                "hepsini sil, süt yaz ve kaydet",
+                vec!["ekmek\nçay", "süt"],
+                0,
+                2,
+            ),
+            (
+                "listeye süt ekle ve kaydet",
+                vec!["ekmek\nçay", "ekmek\nçay\nsüt"],
+                0,
+                2,
+            ),
+        ] {
+            let (asked, done, out) =
+                in_document(goal, vec![WIPE, SAVE], fields.clone(), |_| {}).await;
+            assert!(out.is_ok(), "{goal}: {out:?}");
+            assert_eq!(asked.len(), asks, "{goal} {fields:?} {asked:?}");
+            assert_eq!(saves(&done), saved, "{goal} {fields:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn text_that_was_not_seen_is_read_again_before_saving() {
+        const TYPE: &str = r#"{"a":[{"type":"süt ve çay"}],"end":false}"#;
+        const SAVE: &str = r#"{"a":[{"key":"ctrl+s"}],"end":false}"#;
+        const END: &str = r#"{"a":[],"end":true,"msg":"Oldu."}"#;
+        let warn = |ex: &RecordingExecutor| {
+            *ex.detail.lock().unwrap() = Some(crate::dive::TEXT_NOT_SEEN.into());
+        };
+        // Yazı hâlâ bozuk: önce durur, sonra sorulur. (İlk okuma eski metindir.)
+        let (asked, done, out) = in_document(
+            "süt ve çay yaz, kaydet",
+            vec![TYPE, SAVE, SAVE, END],
+            vec!["", "süt v"],
+            warn,
+        )
+        .await;
+        assert!(out.is_ok(), "{out:?}");
+        assert_eq!((asked.len(), saves(&done)), (1, 1), "{asked:?}");
+        // Metin sonradan yerine oturdu: sorulmadan kaydedilir.
+        let (asked, done, _) = in_document(
+            "süt ve çay yaz, kaydet",
+            vec![TYPE, SAVE, END],
+            vec!["", "süt ve çay"],
+            warn,
+        )
+        .await;
+        assert_eq!((asked.len(), saves(&done)), (0, 1), "{asked:?}");
+    }
+
+    #[tokio::test]
+    async fn text_never_goes_to_another_window_or_an_unasked_terminal() {
+        const CLICK_TYPE: &str = r#"{"a":[{"click":1},{"type":"merhaba"}],"end":false}"#;
+        const GIVE_UP: &str = r#"{"a":[],"end":true,"ok":false,"msg":"Olmadı."}"#;
+        let typed = |done: &[Action]| {
+            done.iter()
+                .filter(|a| matches!(a, Action::TypeText { .. }))
+                .count()
+        };
+        // Belgeye tıklandı, yazmadan önce sohbet penceresi öne geçti.
+        for (can_raise, writes) in [(false, 0), (true, 1)] {
+            let (_, done, _) =
+                in_document("merhaba yaz", vec![CLICK_TYPE, GIVE_UP], vec![""], |ex| {
+                    // İlk iki okuma tıklamadan sonra da belgedir.
+                    *ex.fronts.lock().unwrap() = vec![(1, "notepad"), (1, "notepad")];
+                    *ex.intruder.lock().unwrap() = Some((7, "chat"));
+                    ex.can_raise.store(can_raise, Ordering::SeqCst);
+                })
+                .await;
+            assert_eq!(typed(&done), writes, "öne alınabiliyor: {can_raise}");
+        }
+        for (goal, writes) in [("merhaba yaz", 0), ("terminale merhaba yaz", 1)] {
+            let (_, done, _) = in_document(
+                goal,
+                vec![r#"{"a":[{"type":"merhaba"}],"end":true}"#, GIVE_UP],
+                vec![""],
+                |ex| *ex.fronts.lock().unwrap() = vec![(3, "windowsterminal")],
+            )
+            .await;
+            assert_eq!(typed(&done), writes, "{goal}");
+        }
+    }
+
+    #[tokio::test]
+    async fn closing_the_users_window_asks_first() {
+        const CLOSE: &str = r#"{"a":[{"key":"alt+f4"}],"end":true,"msg":"Oldu."}"#;
+        for (goal, asks) in [("hava nasıl bak", 1), ("bu pencereyi kapat", 0)] {
+            let (asked, _, out) = in_document(goal, vec![CLOSE], vec![""], |ex| {
+                *ex.fronts.lock().unwrap() = vec![(3, "msedge")];
+            })
+            .await;
+            assert!(out.is_ok());
+            assert_eq!(asked.len(), asks, "{goal}: {asked:?}");
         }
     }
 }

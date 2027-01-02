@@ -10,6 +10,7 @@ değişiklikler bu dosyada dokümante edilir.
 - Windows: web sayfasında zararsız olduğu bilinmeyen düğmeye ve başka siteye giden ya da adresi okunamayan bağlantıya basmadan önce sorulur; kısa model denetimi artık yalnızca soru ekleyebilir ve bir kez "sor" denen düğme hep sorulur (W-01, W-02; gerçek Windows'ta denenmedi)
 - Windows: sayfa kayınca ya da Ayarlar listeyi yeniden çizince tık, modelin gördüğü öğenin yeni yerine gider; öğe bulunamazsa tıklanmaz (W-03, W-11). Web sayfasında basılan, zararsız olduğu bilinmeyen düğme sonuç cümlesinde yazar (W-04). Gerçek Windows'ta denenmedi
 - - Yazılacak metindeki `\n` işaretleri gerçek satır sonuna çevriliyor; dosya yolları korunuyor. Tek başına tuş adı ("enter", "delete") metin olarak yazılmıyor (W-07, W-09).
+- - Windows: kullanıcının eski satırları kaybolduysa belge kaydedilmez, ikinci kez sorulur (W-05). Alanda görülmeyen yazıdan sonra kaydetme, gönderme ve Enter bekletilir (W-06). Yazı başka pencereye ya da istenmeden komut penceresine gitmez; T-Agent'ın açmadığı pencere sorulmadan kapatılmaz (W-08). Gerçek Windows'ta denenmedi
 
 ## [Android 0.13.2-faz3] - 2026-12-31
 
