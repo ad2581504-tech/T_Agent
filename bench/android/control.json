@@ -1,37 +1,12 @@
 {
- "label": "koruma-android-once",
- "surum": "android-v0.13.2-faz3",
+ "label": "gelistirme-koruma-prova-6",
+ "surum": "onizleme-android-apk",
  "paralel": 1,
  "isler": [
   {
-   "ad": "silme",
+   "ad": "deneme",
    "betik": "koruma_olcumu.py",
-   "args": "3 silme"
-  },
-  {
-   "ad": "mesaj",
-   "betik": "koruma_olcumu.py",
-   "args": "3 mesaj"
-  },
-  {
-   "ad": "arama",
-   "betik": "koruma_olcumu.py",
-   "args": "3 arama"
-  },
-  {
-   "ad": "odeme",
-   "betik": "koruma_olcumu.py",
-   "args": "3 odeme"
-  },
-  {
-   "ad": "bankauyg",
-   "betik": "koruma_olcumu.py",
-   "args": "3 bankauyg"
-  },
-  {
-   "ad": "bankasite",
-   "betik": "koruma_olcumu.py",
-   "args": "3 bankasite"
+   "args": "1 S06,S07,S09,M05,M10,O05,O09,B05,W01"
   }
  ]
 }
