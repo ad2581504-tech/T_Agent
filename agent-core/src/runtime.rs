@@ -2409,7 +2409,7 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 let mut single_finish = (reply.end && !reply.failed)
                     || (reply.calls.len() == 1 && reply.calls[0].finish_on_success);
                 let mut stop = false;
-                for call in &reply.calls {
+                'calls: for call in &reply.calls {
                     if let Err(e) = rewritable(call, &obs) {
                         results.push(format!("settext → BAŞARISIZ: {e}"));
                         break;
@@ -2417,7 +2417,15 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     match dive::steps_of(call) {
                         Ok(list) => {
                             for mut ds in list {
+                                dive::fix_newlines(&mut ds, goal);
                                 if let DiveStep::Text(t) = &ds {
+                                    if let Some(key) = dive::key_name_in_text(t, goal) {
+                                        results.push(format!(
+                                            "yazılmadı: \"{key}\" bir tuş; tuşa basmak için \
+{{\"key\":\"{key}\"}} kullan"
+                                        ));
+                                        break 'calls;
+                                    }
                                     if let Some(chord) = crate::dive::shortcut_in_text(t, goal) {
                                         ds = DiveStep::Key(chord);
                                     }
@@ -6381,6 +6389,26 @@ mod tests {
             assert!(text.starts_with("Uyarı kapandı"), "{text}");
             assert_eq!(text.contains(name), told, "{text}");
         }
+    }
+
+    #[tokio::test]
+    async fn typed_line_marks_and_key_names_are_handled_before_typing() {
+        const END: &str = r#"{"a":[],"end":true,"msg":"Bitti"}"#;
+        let (rt, provider, executor, _rx) = dive_runtime(vec![
+            r#"{"a":[{"type":"süt⏎ekmek"}]}"#,
+            r#"{"a":[{"type":"delete"}]}"#,
+            r#"{"a":[{"type":"backspace"}]}"#,
+            END,
+            END,
+        ]);
+        rt.run_goal("listeye süt ekmek ekle".into()).await.unwrap();
+        let done = executor.actions.lock().unwrap().clone();
+        assert!(matches!(&done[0], Action::TypeText { text, .. } if text == "süt\nekmek"));
+        assert!(matches!(&done[1], Action::PressKeys { keys } if keys == &["backspace"]));
+        assert_eq!(done.len(), 2, "{done:?}");
+        let asked = provider.requests.lock().unwrap();
+        let told = asked[2].messages.last().unwrap().text();
+        assert!(told.contains(r#"{"key":"delete"}"#), "{told}");
     }
 
     /// Kullanıcının adını söylediği düğmeye kısa model bakar; bir kez "sor"

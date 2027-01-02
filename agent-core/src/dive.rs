@@ -880,7 +880,8 @@ fn expand(name: &str, args: &Value) -> Result<Vec<DiveStep>, String> {
 /// yazılmasın diye tuşa çevrilir. Yalnızca zararsız düzenleme tuşları; görev
 /// kısayollardan söz ediyorsa gerçekten metindir.
 pub fn shortcut_in_text(text: &str, goal: &str) -> Option<Vec<String>> {
-    const SAFE: [&str; 10] = [
+    const SAFE: [&str; 11] = [
+        "backspace",
         "esc",
         "ctrl+a",
         "ctrl+c",
@@ -902,9 +903,78 @@ pub fn shortcut_in_text(text: &str, goal: &str) -> Option<Vec<String>> {
         || goal.contains("kisayol")
         || goal
             .split(|c: char| !c.is_alphanumeric())
-            .any(|w| w == "esc" || w.starts_with("tuş"));
+            .any(|w| w == "esc" || w == "backspace" || w.starts_with("tuş"));
     (!about_keys && SAFE.contains(&chord.as_str()))
         .then(|| chord.split('+').map(String::from).collect())
+}
+
+/// Yazılacak metin yalnızca bir tuşun adıysa o ad ("enter", "delete"). Silme ve
+/// gönderme etkisi olduğu için tuşa çevrilmez, yazılmaz da: model uyarılır.
+pub fn key_name_in_text(text: &str, goal: &str) -> Option<&'static str> {
+    let word = fold(text);
+    let about_keys = words(goal).any(|w| w == word || w.starts_with("tuş") || w == "kisayol");
+    ["enter", "delete", "del", "tab"]
+        .into_iter()
+        .find(|k| *k == word && !about_keys)
+}
+
+fn words(s: &str) -> impl Iterator<Item = String> {
+    fold(s)
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(String::from)
+        .collect::<Vec<_>>()
+        .into_iter()
+}
+
+/// Ekran listesinde satır sonu "⏎" diye gösterilir; model bunu ya da ters bölü
+/// ve "n" ikilisini geri yazarsa belgeye o karakterler girerdi. Kullanıcı
+/// kendisi istediyse ve dosya yolunda (`C:\notlar`) dokunulmaz.
+pub fn real_newlines(text: &str, goal: &str) -> String {
+    let mut out = if goal.contains('⏎') {
+        text.to_string()
+    } else {
+        text.replace('⏎', "\n")
+    };
+    if out.contains("\\n") && !goal.contains("\\n") {
+        out = out
+            .split_inclusive(char::is_whitespace)
+            .map(|piece| {
+                if in_path(piece) {
+                    piece.to_string()
+                } else {
+                    piece.replace("\\r\\n", "\n").replace("\\n", "\n")
+                }
+            })
+            .collect();
+    }
+    out
+}
+
+/// Ters bölüler bir dosya yolunun parçası mı?
+fn in_path(piece: &str) -> bool {
+    let first = piece.trim_start_matches(['"', '\'', '(']);
+    let root = first.split('\\').next().unwrap_or_default();
+    piece.contains(":\\")
+        || piece.contains('%')
+        || first.starts_with("\\\\")
+        || first.starts_with(".\\")
+        || (!root.is_empty() && crate::files::is_root_name(root))
+}
+
+/// Yazı ve dosya metni taşıyan adımlarda satır sonlarını düzeltir; yollara dokunmaz.
+pub fn fix_newlines(step: &mut DiveStep, goal: &str) {
+    match step {
+        DiveStep::Text(t)
+        | DiveStep::File(FileOp::NewFile { text: t, .. } | FileOp::Append { text: t, .. }) => {
+            *t = real_newlines(t, goal);
+        }
+        DiveStep::File(FileOp::Edit { find, text, .. }) => {
+            *find = real_newlines(find, goal);
+            *text = real_newlines(text, goal);
+        }
+        _ => {}
+    }
 }
 
 /// Türkçe büyük/küçük harf ve noktalı/noktasız i farkını yok sayan biçim.
@@ -1032,6 +1102,59 @@ impl DiveSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn line_marks_become_real_line_breaks_but_paths_do_not() {
+        let fix = |t: &str| real_newlines(t, "listeye ekle");
+        assert_eq!(fix("a⏎b"), "a\nb");
+        assert_eq!(fix(r"süt\nekmek\r\npeynir"), "süt\nekmek\npeynir");
+        for path in [
+            r"C:\notlar\yeni.txt",
+            r"Yol: C:\notlar\yeni.txt olsun",
+            r"\\sunucu\notlar",
+            r"Belgeler\notlar",
+            "düz metin",
+        ] {
+            assert_eq!(fix(path), path);
+        }
+        assert_eq!(real_newlines("a⏎b", "⏎ işaretini yaz"), "a⏎b");
+        assert_eq!(real_newlines(r"a\nb", r"koda \n yaz"), r"a\nb");
+
+        let mut step = DiveStep::File(FileOp::Edit {
+            path: r"C:\notlar\n.txt".into(),
+            find: "a⏎b".into(),
+            text: "c⏎d".into(),
+            all: false,
+        });
+        fix_newlines(&mut step, "düzelt");
+        let DiveStep::File(FileOp::Edit {
+            path, find, text, ..
+        }) = &step
+        else {
+            panic!("{step:?}");
+        };
+        assert_eq!(
+            (path.as_str(), find.as_str(), text.as_str()),
+            (r"C:\notlar\n.txt", "a\nb", "c\nd")
+        );
+    }
+
+    #[test]
+    fn a_lone_key_name_is_not_typed() {
+        let back = Some(vec!["backspace".to_string()]);
+        assert_eq!(shortcut_in_text("backspace", "son harfi sil"), back);
+        assert_eq!(
+            shortcut_in_text("backspace", "backspace kelimesini yaz"),
+            None
+        );
+        assert_eq!(shortcut_in_text("backspace nedir", "not al"), None);
+        assert_eq!(shortcut_in_text("delete", "satırı sil"), None);
+        assert_eq!(key_name_in_text("Delete", "satırı sil"), Some("delete"));
+        assert_eq!(key_name_in_text("enter", "gönder"), Some("enter"));
+        assert_eq!(key_name_in_text("enter", "enter yaz"), None);
+        assert_eq!(key_name_in_text("enter tuşu", "not al"), None);
+        assert_eq!(key_name_in_text("ekmek", "not al"), None);
+    }
     use crate::provider::{ContentPart, Role};
 
     #[test]
