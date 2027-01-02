@@ -89,6 +89,22 @@ class KnownBugsTest {
         assertThat(AgentOverlay.gravityFor(OverlayState("Çalışıyorum")) and Gravity.VERTICAL_GRAVITY_MASK).isEqualTo(Gravity.TOP)
     }
 
+    /** Bildirim, yalnızca ada o soruyu gerçekten gösteriyorsa sessiz kalır. */
+    @Test
+    fun theIslandReportsTheQuestionItIsShowing() {
+        val overlay = org.robolectric.Robolectric.setupService(tr.tubitak.tagent.platform.accessibility.TAgentAccessibilityService::class.java).overlay
+        // Adanın animasyonu hiç bitmez: kuyruk boşalana dek değil, birkaç adım ilerletilir.
+        val idle = { repeat(20) { shadowOf(android.os.Looper.getMainLooper()).runOneTask() } }
+        assertThat(overlay.isAsking("c1")).isFalse()
+        overlay.show(OverlayState("Çalışıyorum")); idle()
+        assertThat(overlay.isAsking("c1")).isFalse()
+        overlay.show(OverlayState("Onayınızı bekliyorum", "c1", "Kaydedeyim mi?")); idle()
+        assertThat(overlay.isAsking("c1")).isTrue()
+        assertThat(overlay.isAsking("c2")).isFalse()
+        overlay.hide(); idle()
+        assertThat(overlay.isAsking("c1")).isFalse()
+    }
+
     @Test
     fun hiddenAreasAreBlackInTheScreenshot() {
         val b = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
