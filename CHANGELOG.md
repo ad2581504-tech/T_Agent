@@ -11,6 +11,7 @@ değişiklikler bu dosyada dokümante edilir.
 - Windows: sayfa kayınca ya da Ayarlar listeyi yeniden çizince tık, modelin gördüğü öğenin yeni yerine gider; öğe bulunamazsa tıklanmaz (W-03, W-11). Web sayfasında basılan, zararsız olduğu bilinmeyen düğme sonuç cümlesinde yazar (W-04). Gerçek Windows'ta denenmedi
 - - Yazılacak metindeki `\n` işaretleri gerçek satır sonuna çevriliyor; dosya yolları korunuyor. Tek başına tuş adı ("enter", "delete") metin olarak yazılmıyor (W-07, W-09).
 - - Windows: kullanıcının eski satırları kaybolduysa belge kaydedilmez, ikinci kez sorulur (W-05). Alanda görülmeyen yazıdan sonra kaydetme, gönderme ve Enter bekletilir (W-06). Yazı başka pencereye ya da istenmeden komut penceresine gitmez; T-Agent'ın açmadığı pencere sorulmadan kapatılmaz (W-08). Gerçek Windows'ta denenmedi
+- - Windows: aynı düğme, numarası ya da görev çubuğundaki saat değişse de tekrar sayılır; 3. kezde model uyarılır, 6.da görev durur (W-10). İki pencere kendiliğinden yer değiştirip duruyorsa görev biter (W-12). Gerçek Windows'ta denenmedi
 
 ## [Android 0.13.2-faz3] - 2026-12-31
 

@@ -534,6 +534,34 @@ impl TurnObservation {
         self.image.as_ref().map(|i| i.scale).unwrap_or(1.0)
     }
 
+    /// Yalnızca öndeki uygulamanın öğeleri: görev çubuğundaki saat ya da
+    /// arkadaki pencere değişince ekran yeni sayılmaz.
+    fn front_signature(&self, app: &str) -> u64 {
+        use std::hash::{Hash, Hasher};
+        let all = &self.parsed.elements;
+        let ours = |e: &&ScreenElement| e.app.eq_ignore_ascii_case(app);
+        let any = all.iter().any(|e| ours(&e));
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for e in all.iter().filter(|e| !any || ours(e)) {
+            (&e.caption, &e.text).hash(&mut h);
+        }
+        h.finish()
+    }
+
+    /// Yazı alanlarının ve belgelerin içeriği; hiç alan yoksa `None`.
+    fn fields_signature(&self) -> Option<u64> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        let mut any = false;
+        for e in &self.parsed.elements {
+            if matches!(e.role, ElementRole::Edit | ElementRole::Document) && !e.text.is_empty() {
+                any = true;
+                e.text.hash(&mut h);
+            }
+        }
+        any.then(|| h.finish())
+    }
+
     /// Ekrandaki öğe adları + değerlerinin özeti; iki tur arasında
     /// değişiklik olup olmadığını anlamak için (konumlar dahil değildir).
     fn signature(&self) -> u64 {
@@ -1917,7 +1945,7 @@ eylem hedefe ulaşmamış olabilir. Ekran görüntüsünden kontrol et ve gereki
                 }
 
                 // Tekrar döngüsü: ekranda etkisi olmadığı görülen aynı eylem.
-                let key = action_key(&step.action);
+                let key = action_key(&step.action, &obs);
                 if let Some(k) = &key {
                     let n = st.no_effect.get(k).copied().unwrap_or(0);
                     if n >= self.config.max_no_effect_repeats {
@@ -2120,6 +2148,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
         let mut carried: Option<TurnObservation> = None;
         let mut prev: Option<(u64, Vec<String>)> = None;
         let mut last_window: Option<(String, String)> = None;
+        let mut left_in_front: Option<String> = None;
+        let mut focus_flips: HashMap<[String; 2], u32> = HashMap::new();
         let mut trouble = false;
         let mut opened_url = false;
         // "Bitti" iddiası güncel ekran görüntüsüyle bir kez sınandı mı?
@@ -2199,6 +2229,32 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                     || idle >= 2
                     || std::mem::take(&mut stuck);
                 let app = self.executor.foreground_app().unwrap_or_default();
+                // Adımdan sonra başka pencere kendiliğinden öne geçtiyse. Günlüğe
+                // yalnızca uygulama adı yazılır, başlık kişisel olabilir.
+                if let Some(left) = left_in_front.take().filter(|a| *a != app) {
+                    self.audit.append_lossy(AuditEntry::new(
+                        "window.front",
+                        "changed",
+                        format!("{left} -> {app}"),
+                    ));
+                    let mut pair = [left.clone(), app.clone()];
+                    pair.sort();
+                    let n = focus_flips.entry(pair).or_insert(0u32);
+                    *n += 1;
+                    if *n >= 2 * MAX_FOCUS_FLIPS {
+                        break 'run Err(AgentError::Action(format!(
+                            "\"{left}\" ile \"{app}\" pencereleri sürekli yer değiştirdi; iş \
+ilerlemedi"
+                        )));
+                    }
+                    if *n >= MAX_FOCUS_FLIPS {
+                        trouble = true;
+                        pending.push_str(&format!(
+                            "\nNOT: \"{left}\" önde bırakıldı ama \"{app}\" {n}. kez kendiliğinden \
+öne geçti. Aynı pencereyi yeniden öne alma; işi öndeki pencerede ya da başka yoldan yap."
+                        ));
+                    }
+                }
                 record_start.get_or_insert_with(|| start_app(&app));
                 // Görüntü politikası: her turda değil, yalnızca gerekince.
                 let window = (app.clone(), obs.window_title().to_string());
@@ -2486,7 +2542,10 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                         )));
                     }
                 }
-                let repeated = repeats.seen(steps.iter().map(|(ds, _, _)| ds), sig);
+                let Repeat {
+                    times: repeated,
+                    already_done,
+                } = repeats.seen(steps.iter().map(|(ds, s, _)| (ds, &s.action)), &obs, &app);
                 if repeated >= MAX_REPEATS {
                     break 'run Err(AgentError::Action(format!(
                         "aynı adımlar {repeated} kez denendi ve görev ilerlemedi"
@@ -2579,7 +2638,7 @@ tam yazıldıysa yalnızca enter'a bas, eksikse düzelt."
                         );
                         break;
                     }
-                    let key = action_key(&step.action);
+                    let key = action_key(&step.action, &obs);
                     if let Some(k) = &key {
                         let n = st.no_effect.get(k).copied().unwrap_or(0);
                         if n >= self.config.max_no_effect_repeats {
@@ -2720,6 +2779,7 @@ tamam, geri alma",
                     }
                 }
                 if acted {
+                    left_in_front = self.executor.foreground_app();
                     self.wait_until_stable(STABLE_MAX).await;
                 }
                 if stop && all_ok {
@@ -2801,6 +2861,13 @@ tamam, geri alma",
                     }
                 }
 
+                if already_done && repeated > 1 {
+                    results.push(
+                        "NOT: bu düğmeye daha önce de bastın ve yazı alanları değişmedi; bu iş \
+zaten yapılmış olabilir."
+                            .into(),
+                    );
+                }
                 if repeated >= WARN_REPEATS {
                     results.push(format!(
                         "DÖNGÜ: bu adımları {repeated}. kez deniyorsun ve iş bitmedi. Aynısını \
@@ -4052,6 +4119,9 @@ olabilir. Yeni listedeki numaralarla sürdür.";
 const MAX_IDLE_TURNS: u32 = 4;
 /// Aynı adımların kaçıncı tekrarında uyarılıp güçlü modele geçilir / durulur.
 const WARN_REPEATS: u32 = 3;
+/// Aynı iki pencere bu kadar kendiliğinden yer değiştirirse model uyarılır,
+/// iki katında görev biter.
+const MAX_FOCUS_FLIPS: u32 = 3;
 const MAX_REPEATS: u32 = 6;
 
 /// Döngü tespiti: model aynı adım dizisini tekrar tekrar mı veriyor? Araya
@@ -4059,22 +4129,35 @@ const MAX_REPEATS: u32 = 6;
 #[derive(Default)]
 struct RepeatGuard {
     batches: HashMap<String, u32>,
+    targets: HashMap<String, Presses>,
+}
+
+/// Bir hedefe görev boyunca basışlar.
+#[derive(Default)]
+struct Presses {
+    /// Basıldığı andaki ekranlar: yeni ekran ilerlemedir ("Sonraki", rakam).
+    screens: HashSet<u64>,
+    /// Daha önce basılmış ekranda yeniden basış sayısı.
+    again: u32,
+    fields: Option<u64>,
 }
 
 impl RepeatGuard {
     /// Bu dizinin kaçıncı kez verildiği. Tekrarı doğal olan adımlar
     /// (kaydırma, gezinme tuşları, "sonraki" tıklaması, "Evet" yazıp alt satıra
-    /// geçme) ancak ekran da aynıysa tekrar sayılır; salt bekleme hiç sayılmaz.
+    /// geçme) ancak ekran da aynıysa tekrar sayılır; bekleme hiç sayılmaz.
     fn seen<'a>(
         &mut self,
-        steps: impl Iterator<Item = &'a crate::dive::DiveStep>,
-        screen: u64,
-    ) -> u32 {
+        steps: impl Iterator<Item = (&'a crate::dive::DiveStep, &'a Action)>,
+        obs: &TurnObservation,
+        app: &str,
+    ) -> Repeat {
         use crate::dive::DiveStep;
+        let screen = obs.front_signature(app);
         let mut key = String::new();
-        let (mut specific, mut advances, mut only_waits) = (false, false, true);
-        for s in steps {
-            only_waits &= matches!(s, DiveStep::Wait(_));
+        let (mut specific, mut advances) = (false, false);
+        let mut pressed = HashSet::new();
+        for (s, action) in steps.filter(|(s, _)| !matches!(s, DiveStep::Wait(_))) {
             advances |= matches!(s, DiveStep::Key(k) if k.iter().any(|k| {
                 matches!(k.to_lowercase().as_str(), "down" | "up" | "left" | "right" | "tab" | "enter" | "pagedown")
             }));
@@ -4086,18 +4169,45 @@ impl RepeatGuard {
                     | DiveStep::OpenPath(_)
                     | DiveStep::File(_)
             );
-            key.push_str(&format!("{s:?};"));
+            match action_key(action, obs).filter(|_| matches!(s, DiveStep::Click { .. })) {
+                Some(k) => {
+                    key.push_str(&k);
+                    pressed.insert(k);
+                }
+                None => key.push_str(&format!("{s:?}")),
+            }
+            key.push(';');
         }
-        if key.is_empty() || only_waits {
-            return 0;
+        let mut out = Repeat::default();
+        if key.is_empty() {
+            return out;
         }
         if !specific || advances {
             key.push_str(&screen.to_string());
         }
         let n = self.batches.entry(key).or_insert(0);
         *n += 1;
-        *n
+        out.times = *n;
+        let fields = obs.fields_signature();
+        for k in pressed {
+            let p = self.targets.entry(k).or_default();
+            out.already_done |= !p.screens.is_empty() && fields.is_some() && p.fields == fields;
+            p.fields = fields;
+            if !p.screens.insert(screen) {
+                p.again += 1;
+                out.times = out.times.max(p.again + 1);
+            }
+        }
+        out
     }
+}
+
+/// [`RepeatGuard::seen`] sonucu.
+#[derive(Default)]
+struct Repeat {
+    times: u32,
+    /// Aynı düğmeye, alanların içeriği değişmeden yeniden basılıyor.
+    already_done: bool,
 }
 
 /// Tıklanan öğenin ekran listesindeki kaydı; konumla tıklandıysa yok.
@@ -4180,28 +4290,18 @@ fn action_point(action: &Action) -> Option<(f64, f64)> {
     }
 }
 
-/// Tekrar algılama için eylemin kararlı anahtarı (görüntü koordinatları
-/// 20 px ızgaraya yuvarlanır). Terminal eylemler ve bekleme için `None`.
-fn action_key(action: &Action) -> Option<String> {
-    let cell = |v: f64| (v / 20.0).round() as i64;
+/// Tekrar algılama için eylemin kararlı anahtarı. Tıklamada öğenin adı, türü
+/// ve uygulaması; adsızsa kaba konum: numaralar her okumada değişebilir.
+/// Terminal eylemler ve bekleme için `None`.
+fn action_key(action: &Action, obs: &TurnObservation) -> Option<String> {
+    let cell = |v: f64| (v / 40.0).round() as i64;
+    let place = |x: f64, y: f64| match pointed_item(action, obs) {
+        Some(e) => format!("{}:{:?}:{}", crate::dive::fold(&e.caption), e.role, e.app),
+        None => format!("{}:{}", cell(x), cell(y)),
+    };
     Some(match action {
-        Action::Click {
-            x,
-            y,
-            button,
-            element_id,
-        } => format!(
-            "click:{button:?}:{}:{}:{}",
-            cell(*x),
-            cell(*y),
-            element_id.as_deref().unwrap_or("")
-        ),
-        Action::DoubleClick { x, y, element_id } => format!(
-            "dclick:{}:{}:{}",
-            cell(*x),
-            cell(*y),
-            element_id.as_deref().unwrap_or("")
-        ),
+        Action::Click { x, y, button, .. } => format!("click:{button:?}:{}", place(*x, *y)),
+        Action::DoubleClick { x, y, .. } => format!("dclick:{}", place(*x, *y)),
         Action::RightClick { x, y } => format!("rclick:{}:{}", cell(*x), cell(*y)),
         Action::TypeText { text, .. } => format!("type:{text}"),
         Action::PressKeys { keys } => format!("keys:{}", keys.join("+").to_lowercase()),
@@ -4564,6 +4664,9 @@ mod tests {
         /// Bir tıklamadan sonraki ikinci bakışta öne geçen pencere.
         intruder: Mutex<Option<(isize, &'static str)>>,
         looks: std::sync::atomic::AtomicUsize,
+        /// Her eylemden sonraki ilk bakışın ardından öne geçen uygulama.
+        thief: Mutex<Option<&'static str>>,
+        seen_at: std::sync::atomic::AtomicUsize,
     }
     #[async_trait]
     impl ActionExecutor for RecordingExecutor {
@@ -4580,6 +4683,12 @@ mod tests {
         }
         fn set_kill_switch(&self, _active: bool) {}
         fn foreground_app(&self) -> Option<String> {
+            if let Some(thief) = *self.thief.lock().unwrap() {
+                let at = self.done.load(Ordering::SeqCst);
+                if self.seen_at.swap(at, Ordering::SeqCst) == at {
+                    return Some(thief.into());
+                }
+            }
             self.foreground.lock().unwrap().clone()
         }
         fn focused(&self) -> Option<ScreenElement> {
@@ -6879,5 +6988,115 @@ mod tests {
             assert!(out.is_ok());
             assert_eq!(asked.len(), asks, "{goal}: {asked:?}");
         }
+    }
+
+    /// `n` turda listenin ikinci öğesine basılır; ekranları `screen` verir.
+    async fn press_again(
+        n: usize,
+        screen: impl Fn(usize) -> Vec<ScreenElement>,
+    ) -> (usize, Result<String>, Vec<String>) {
+        // Her tıklama iki eylemdir: imleci götür, bas.
+        let screens: Vec<_> = (0..=2 * n).map(|done| screen(done / 2)).collect();
+        let replies: Vec<String> = (0..n)
+            .map(|turn| {
+                let pressed = &screen(turn)[1];
+                let id = pressed.id.trim_start_matches("el-");
+                format!(r#"{{"a":[{{"click":{id}}}],"end":false}}"#)
+            })
+            .chain([r#"{"a":[],"end":true,"msg":"Oldu."}"#.to_string()])
+            .collect();
+        let replies = replies.iter().map(String::as_str).collect();
+        let (rt, provider, ex, _rx) = dive_on(replies, screens);
+        rt.set_settings(RuntimeSettings {
+            verify_completion: false,
+            fast_path: false,
+            ..rt.settings()
+        });
+        *ex.foreground.lock().unwrap() = Some("calculatorapp".into());
+        let out = rt.run_goal("işi bitir".into()).await;
+        let asked = provider.requests.lock().unwrap();
+        let notes = asked.iter().map(|r| r.messages.last().unwrap().text());
+        (clicks(&ex).len(), out, notes.collect())
+    }
+
+    #[tokio::test]
+    async fn a_button_whose_number_changes_is_still_the_same_button() {
+        let screen = |i: usize| {
+            let field = ScreenElement {
+                text: "aynı yazı".into(),
+                ..item(1, ElementRole::Edit, "Yazı", "calculatorapp", 20.0)
+            };
+            let y = 100.0 + i as f64 * 3.0;
+            let id = 10 + i as u32;
+            vec![
+                field,
+                item(id, ElementRole::Button, "Tümünü uygula", "calculatorapp", y),
+                // Görev çubuğundaki saat ekranı yeni yapmaz.
+                item(
+                    90,
+                    ElementRole::Button,
+                    &format!("Saat 12:{i:02}"),
+                    "explorer",
+                    700.0,
+                ),
+            ]
+        };
+        let (pressed, out, notes) = press_again(9, screen).await;
+        assert!(out.unwrap_err().to_string().contains("ilerlemedi"));
+        assert_eq!(pressed, 5, "6. tekrarda durur");
+        assert!(notes[2].contains("zaten yapılmış olabilir"), "{}", notes[2]);
+        assert!(!notes[1].contains("zaten yapılmış olabilir"));
+    }
+
+    #[tokio::test]
+    async fn digits_and_next_buttons_may_repeat() {
+        for name in ["1", "Sonraki"] {
+            let screen = |i: usize| {
+                let shown = ScreenElement {
+                    text: format!("sayfa {i}"),
+                    ..item(1, ElementRole::Edit, "Görünen", "calculatorapp", 20.0)
+                };
+                vec![
+                    shown,
+                    item(2, ElementRole::Button, name, "calculatorapp", 100.0),
+                ]
+            };
+            let (pressed, out, notes) = press_again(10, screen).await;
+            assert_eq!(out.unwrap(), "Oldu.", "{name}");
+            assert_eq!(pressed, 10, "{name}");
+            assert!(notes.iter().all(|n| !n.contains("DÖNGÜ")), "{name}");
+        }
+    }
+
+    #[tokio::test]
+    async fn two_windows_fighting_for_the_front_end_the_task() {
+        let screens: Vec<Vec<ScreenElement>> = (0..40)
+            .map(|i| {
+                vec![item(
+                    1,
+                    ElementRole::Button,
+                    &format!("Ad {i}"),
+                    "notepad",
+                    90.0,
+                )]
+            })
+            .collect();
+        let replies = vec![r#"{"a":[{"scroll":-3,"at":1}],"end":false}"#; 20];
+        let (rt, provider, ex, _rx) = dive_on(replies, screens);
+        *ex.foreground.lock().unwrap() = Some("notepad".into());
+        *ex.thief.lock().unwrap() = Some("msedge");
+        let err = rt.run_goal("aşağı in ve bak".into()).await.unwrap_err();
+        assert!(err.to_string().contains("yer değiştirdi"), "{err}");
+        let asked = provider.requests.lock().unwrap();
+        assert_eq!(asked.len(), 6);
+        let warned = |i: usize| {
+            asked[i]
+                .messages
+                .last()
+                .unwrap()
+                .text()
+                .contains("kendiliğinden")
+        };
+        assert!(!warned(2) && warned(3));
     }
 }
