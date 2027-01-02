@@ -15,6 +15,7 @@ değişiklikler bu dosyada dokümante edilir.
 - - Windows: istenen dosya yoksa, belge kaydedilmemişse ya da istenen ikinci pencere açılmamışsa "bitti" kabul edilmez; dosyaya bakılamadıysa bu söylenir (W-13). Biten işler her turda modele verilir ve yarım kalan görevin sonucunda yazar (W-14). Bilgi sorusunda ayar değiştiren adım sorulur (W-15). Okunamayan ilk yanıttan sonra güçlü model denenir (W-16). Gerçek Windows'ta denenmedi
 - - Windows: ajana yazılmış gibi duran metin başka bir penceredeyse gizlenir ve görev sürer; görev penceresindeyse yine sorulur (W-17). Böyle bir metin görüldüyse sonuçta yazar (W-18). Gerçek Windows'ta denenmedi
 - - Windows: `win+prtsc` her yazımıyla tanınır (W-19), açılır listede seçili değer okunur (W-20), ters sıralı listede "bitti" kabul edilmez (W-22), yeni açılan belgenin metni 1,5 sn'ye dek beklenir (W-23), izin verilmeyen konumda görev ikinci denemede biter (W-24), okunamayan e-posta etiketinin sağı karartılır (W-25), fiyat ve kargo numarası gizlenmez (W-26, Android'de de), parametreli kısayolda kullanıcıdan açması istenir (W-27), servis kesintisi adıyla söylenir (W-31). Gerçek Windows'ta denenmedi
+- - Windows: iki pencere istendiyse ve yalnızca bir pencere açıksa "bitti" kabul edilmez; Not Defteri'nde yeni pencere için ctrl+shift+n kullanılır (W-21). Gerçek Windows'ta denenmedi
 
 ## [Android 0.13.2-faz3] - 2026-12-31
 

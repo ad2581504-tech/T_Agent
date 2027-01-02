@@ -141,13 +141,11 @@ pub fn check(
             );
         }
     }
-    let two = words
-        .windows(4)
-        .chain([&words[words.len().saturating_sub(4)..]])
-        .any(|w| {
-            let n = w.iter().position(|x| matches!(*x, "iki" | "2"));
-            n.is_some_and(|n| w[n..].iter().any(|x| x.starts_with("pencere")))
-        });
+    // "iki ayrı Not Defteri penceresi": sayı ile pencere arasında ad olabilir.
+    let two = words.iter().enumerate().any(|(i, w)| {
+        let mut near = words.iter().skip(i + 1).take(4);
+        matches!(*w, "iki" | "2") && near.any(|x| x.starts_with("pencere"))
+    });
     if let (true, Some(front)) = (two && apps_used < 2, &front) {
         let open = ex.windows();
         let same = open.iter().filter(|w| w.app == front.app).count();
@@ -231,5 +229,48 @@ mod tests {
         assert!(!sorted_backwards(&words, &header("Sıralanmış (Azalan)")));
         assert!(!sorted_backwards(&words, &header("")));
         assert!(!sorted_backwards(&["boyut", "kaç"], &header("artan")));
+    }
+
+    struct Desk(Vec<(&'static str, &'static str)>);
+    #[async_trait::async_trait]
+    impl crate::action_executor::ActionExecutor for Desk {
+        async fn execute(
+            &self,
+            _a: &crate::types::Action,
+        ) -> crate::Result<crate::types::ActionOutcome> {
+            Err(crate::AgentError::Killed)
+        }
+        fn set_kill_switch(&self, _active: bool) {}
+        fn front_window(&self) -> Option<crate::action_executor::FrontWindow> {
+            self.windows().into_iter().next()
+        }
+        fn windows(&self) -> Vec<crate::action_executor::FrontWindow> {
+            let all = self.0.iter().enumerate();
+            all.map(|(i, (app, title))| crate::action_executor::FrontWindow {
+                handle: i as isize + 1,
+                app: app.to_string(),
+                title: title.to_string(),
+            })
+            .collect()
+        }
+    }
+
+    #[test]
+    fn one_window_or_an_unsaved_title_is_not_done() {
+        let two = "iki ayrı Not Defteri penceresi aç";
+        let one = vec![("notepad", "a - Not Defteri"), ("msedge", "Sayfa")];
+        let both = vec![("notepad", "a"), ("notepad", "b")];
+        assert!(matches!(
+            check(two, 1, &[], &Desk(one.clone())),
+            Finish::Missing(_)
+        ));
+        assert_eq!(check(two, 1, &[], &Desk(both)), Finish::Ok);
+        // İki ayrı uygulamada çalışıldıysa ikisi de penceredir.
+        assert_eq!(check(two, 2, &[], &Desk(one.clone())), Finish::Ok);
+        assert_eq!(check("pencere aç", 1, &[], &Desk(one)), Finish::Ok);
+        for (title, ok) in [("*plan - Not Defteri", false), ("plan - Not Defteri", true)] {
+            let found = check("yazıyı kaydet", 1, &[], &Desk(vec![("notepad", title)]));
+            assert_eq!(found == Finish::Ok, ok, "{title}");
+        }
     }
 }
