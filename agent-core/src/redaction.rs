@@ -210,7 +210,11 @@ pub fn personal_boxes(lines: &[Vec<(String, BBox)>]) -> Vec<BBox> {
             .map(|(w, _)| w.as_str())
             .collect::<Vec<_>>()
             .join(" ");
-        for (a, b) in image_spans(&text) {
+        let spans = image_spans(&text);
+        if let Some(b) = unread_email(&text, line, &spans) {
+            boxes.push(b);
+        }
+        for (a, b) in spans {
             // Sözcükler arasındaki boşluk da kapanır: tek bant.
             let mut band: Option<BBox> = None;
             let mut at = 0;
@@ -231,6 +235,50 @@ pub fn personal_boxes(lines: &[Vec<(String, BBox)>]) -> Vec<BBox> {
         }
     }
     boxes
+}
+
+/// "E-posta:" etiketi okunup yanındaki adres okunamadıysa etiketin sağı.
+fn unread_email(text: &str, line: &[(String, BBox)], spans: &[(usize, usize)]) -> Option<BBox> {
+    static LABEL: OnceLock<Regex> = OnceLock::new();
+    let label = LABEL
+        .get_or_init(|| {
+            Regex::new(r"(?i:\be[- ]?(?:posta|ma[iıİ]l))(?i:\s+adres\p{L}*)?\s*[:;]")
+                .expect("geçerli desen")
+        })
+        .find(text)?;
+    if spans.iter().any(|(_, b)| *b > label.end()) {
+        return None;
+    }
+    let mut at = 0;
+    let (mut left, mut right) = (None, 0.0f64);
+    for (word, w) in line {
+        let to = at + word.len();
+        if at < label.end() {
+            left = Some(BBox::new(w.x + w.w, w.y, 0.0, w.h));
+        }
+        right = right.max(w.x + w.w);
+        at = to + 1;
+    }
+    let l = left?;
+    // Adres sığacak kadar; kare dışı kırpılır.
+    let width = (right - l.x).max(l.h * 20.0);
+    Some(BBox::new(l.x, l.y, width, l.h))
+}
+
+/// 12 haneli kargo numarası ve ardından gelen kısa sayı kart değildir.
+fn is_card(digits: &str) -> bool {
+    let groups: Vec<usize> = digits.split([' ', '-']).map(str::len).collect();
+    let parcel = matches!(groups[..], [12, 1..=2] | [1..=2, 12]);
+    !parcel && luhn_check(digits)
+}
+
+/// Eşleşmenin hemen ardında para birimi var mı? ("25 KG 150 TL" plaka değildir.)
+fn is_price(rest: &str) -> bool {
+    let rest = rest.trim_start_matches([' ', '\u{a0}']);
+    rest.starts_with('₺')
+        || rest
+            .strip_prefix("TL")
+            .is_some_and(|r| !r.starts_with(|c: char| c.is_alphanumeric()))
 }
 
 /// Plakada harf arttıkça rakam azalır; "16 GB 512" ve "31 DEC 2026" plaka değildir.
@@ -293,19 +341,25 @@ pub fn luhn_check(digits: &str) -> bool {
 pub fn mask_text(input: &str) -> String {
     let mut out = input.to_string();
     for (kind, re, replacement) in rules() {
+        let before = std::mem::take(&mut out);
         out = re
-            .replace_all(&out, |caps: &regex::Captures| {
+            .replace_all(&before, |caps: &regex::Captures| {
                 let matched = caps.get(0).map(|m| m.as_str()).unwrap_or("");
                 match *kind {
                     "tckn" if !is_valid_tckn(&matched.replace(' ', "")) => matched.to_string(),
                     "phone" | "email" | "address" => hide(replacement, matched),
-                    "plate" if !is_plate(&caps[1], &caps[2]) => matched.to_string(),
+                    "plate"
+                        if !is_plate(&caps[1], &caps[2])
+                            || is_price(&before[caps.get(0).map_or(0, |m| m.end())..]) =>
+                    {
+                        matched.to_string()
+                    }
                     "plate" => hide(replacement, matched),
                     "name" | "birth" => {
                         let part = |i| caps.get(i).map_or("", |m| m.as_str());
                         format!("{}{}", part(1), hide(replacement, part(2)))
                     }
-                    "card" if !luhn_check(matched) => matched.to_string(),
+                    "card" if !is_card(matched) => matched.to_string(),
                     _ => {
                         // Gruplu desenlerde $1 korunur ("api_key=[MASKELİ]").
                         if replacement.contains("$1") {
@@ -337,13 +391,17 @@ pub fn mask_with_report(input: &str) -> (String, Vec<&'static str>) {
                     }
                 }
                 "card" => {
-                    let all_valid = re.find_iter(input).all(|m| luhn_check(m.as_str()));
+                    let all_valid = re.find_iter(input).all(|m| is_card(m.as_str()));
                     if all_valid {
                         kinds.push(*kind);
                     }
                 }
                 "plate" => {
-                    if re.captures_iter(input).any(|c| is_plate(&c[1], &c[2])) {
+                    let end = |c: &regex::Captures| c.get(0).map_or(0, |m| m.end());
+                    if re
+                        .captures_iter(input)
+                        .any(|c| is_plate(&c[1], &c[2]) && !is_price(&input[end(&c)..]))
+                    {
                         kinds.push(*kind);
                     }
                 }
@@ -553,5 +611,47 @@ mod tests {
         ] {
             assert!(mask_text(t).contains("[MASKELİ:"), "{t}");
         }
+    }
+
+    #[test]
+    fn prices_and_parcel_numbers_are_not_personal() {
+        // 12 haneli numara ile yanındaki tek rakam birlikte Luhn'u tutturuyor.
+        let twelve = "411111111111";
+        let last = (0..10).find(|d| luhn_check(&format!("{twelve}{d}")));
+        let parcel = format!("Kargo {twelve} {} adet", last.unwrap());
+        for t in [parcel.as_str(), "25 KG 150 TL", "40 AD 250₺"] {
+            assert_eq!(mask_text(t), t);
+            assert!(mask_with_report(t).1.is_empty(), "{t}");
+        }
+        // Gerçekler kaçmaz.
+        for t in [
+            "34 ABC 123 TLF",
+            "Kart 4111 1111 1111 1111",
+            "Kart 411111111111 1111",
+        ] {
+            assert!(mask_text(t).contains("[MASKELİ"), "{t}");
+        }
+    }
+
+    #[test]
+    fn an_unread_email_is_covered_from_its_label_on() {
+        let word = |t: &str, x: f64, w: f64| (t.to_string(), BBox::new(x, 10.0, w, 20.0));
+        // Değer hiç okunmadı ya da tanınmaz okundu.
+        let none = vec![word("E-posta:", 50.0, 80.0)];
+        let odd = vec![
+            word("E-mail:", 50.0, 80.0),
+            word("ayse(aornek", 140.0, 700.0),
+        ];
+        for (line, right) in [(none, 500.0), (odd, 840.0)] {
+            let b = personal_boxes(&[line]);
+            assert!(
+                b.iter().any(|b| b.x <= 130.0 && b.x + b.w >= right),
+                "{b:?}"
+            );
+        }
+        // Okunan adres kendi yerinde kapanır; etiketsiz satıra dokunulmaz.
+        let read = vec![word("E-posta:", 50.0, 80.0), word("a@b.co", 140.0, 60.0)];
+        assert!(personal_boxes(&[read]).iter().all(|b| b.x >= 140.0));
+        assert!(personal_boxes(&[vec![word("Konu:", 50.0, 80.0)]]).is_empty());
     }
 }

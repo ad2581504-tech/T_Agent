@@ -879,7 +879,7 @@ impl ActionExecutor for WindowsExecutor {
     }
 
     fn user_file(&self, name: &str) -> Option<Option<u64>> {
-        agent_core::files::find_named(name, &user_roots()).ok()
+        agent_core::files::find_named(name, &user_roots())
     }
 
     fn focused_text(&self) -> Option<String> {

@@ -110,6 +110,9 @@ fn leaf(p: &str) -> &str {
         .unwrap_or(p)
 }
 
+/// Kapalı konum hatasının değişmez parçası; döngü buradan tanır.
+pub const NOT_ALLOWED: &str = "kullanıcının klasörlerinde değil";
+
 /// İşlem yapılabilecek kullanıcı klasörleri.
 #[derive(Debug, Clone, Default)]
 pub struct Roots {
@@ -234,7 +237,7 @@ pub fn resolve(raw: &str, roots: &Roots) -> Result<PathBuf, String> {
 fn ensure_allowed(path: &Path, roots: &Roots) -> Result<(), String> {
     let deny = || {
         Err(format!(
-            "\"{}\" kullanıcının klasörlerinde değil; Masaüstü/..., Belgeler/... biçiminde ver ya da Dosya Gezgini'ni kullan",
+            "\"{}\" {NOT_ALLOWED}; Masaüstü/..., Belgeler/... biçiminde ver ya da Dosya Gezgini'ni kullan",
             path.display()
         ))
     };
@@ -724,8 +727,8 @@ fn copy_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
 }
 
 /// Kullanıcı klasörlerinde adı `name` ile biten dosyanın boyutu (en büyüğü).
-/// `Ok(None)`: yok. `Err`: klasörler bitmeden sınıra gelindi, bilinmiyor.
-pub fn find_named(name: &str, roots: &Roots) -> Result<Option<u64>, ()> {
+/// `Some(None)`: yok. `None`: klasörler bitmeden sınıra gelindi, bilinmiyor.
+pub fn find_named(name: &str, roots: &Roots) -> Option<Option<u64>> {
     const MAX_DEPTH: usize = 4;
     const MAX_ENTRIES: usize = 20_000;
     let name = crate::dive::fold(name);
@@ -739,7 +742,7 @@ pub fn find_named(name: &str, roots: &Roots) -> Result<Option<u64>, ()> {
         for e in entries.flatten() {
             count += 1;
             if count > MAX_ENTRIES {
-                return found.map(Some).ok_or(());
+                return found.map(Some);
             }
             let Ok(kind) = e.file_type() else { continue };
             if kind.is_dir() {
@@ -755,8 +758,8 @@ pub fn find_named(name: &str, roots: &Roots) -> Result<Option<u64>, ()> {
         }
     }
     match found {
-        None if cut => Err(()),
-        other => Ok(other),
+        None if cut => None,
+        other => Some(other),
     }
 }
 
@@ -1101,15 +1104,15 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(dir.join("Haftalık Plan.txt"), "abc").unwrap();
         std::fs::write(dir.join("boş.txt"), "").unwrap();
-        assert_eq!(find_named("plan.txt", &r), Ok(Some(3)));
-        assert_eq!(find_named("boş.txt", &r), Ok(Some(0)));
-        assert_eq!(find_named("yok.txt", &r), Ok(None));
+        assert_eq!(find_named("plan.txt", &r), Some(Some(3)));
+        assert_eq!(find_named("boş.txt", &r), Some(Some(0)));
+        assert_eq!(find_named("yok.txt", &r), Some(None));
         // Okunamayan klasör varsa "yok" denmez.
         let broken = Roots {
             home: r.home.clone(),
             named: vec![(DESKTOP, r.home.join("olmayan"))],
         };
-        assert_eq!(find_named("yok.txt", &broken), Err(()));
+        assert_eq!(find_named("yok.txt", &broken), None);
         let _ = std::fs::remove_dir_all(&base);
     }
 }

@@ -436,6 +436,9 @@ pub fn installed(
         return Err("Başlat menüsünde bu adla birden çok uygulama var");
     }
     if !launchable(target, args, windir) {
+        if !args.trim().is_empty() && launchable(target, "", windir) {
+            return Err("kısayolu parametreyle çalışıyor, güvenlik için ben açmıyorum; kullanıcıya \"Başlat menüsünden siz açın, sonra devam edeyim\" de ve \"ok\":false ile bitir");
+        }
         return Err("bu tür programlar (komut satırı, sistem aracı, kurucu) adıyla açılmaz");
     }
     Ok(AppTarget {
@@ -603,5 +606,30 @@ mod tests {
         ] {
             assert!(resolve(bad).is_none(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_shortcut_with_arguments_is_left_to_the_user() {
+        let list = [
+            (
+                "Sohbet".to_string(),
+                r"C:\Users\a\AppData\Local\Sohbet\Update.exe".to_string(),
+                "--processStart Sohbet.exe".to_string(),
+            ),
+            (
+                "Kabuk".to_string(),
+                r"C:\Windows\System32\cmd.exe".to_string(),
+                "/c dir".to_string(),
+            ),
+        ];
+        let open = |app: &str| installed(app, &format!("{app} aç"), &list, WIN).unwrap_err();
+        assert!(!open("Kabuk").contains("siz açın"));
+        let list = [(
+            "Sohbet".to_string(),
+            r"C:\Program Files\Sohbet\sohbet.exe".to_string(),
+            "--profil 1".to_string(),
+        )];
+        let why = installed("Sohbet", "Sohbet aç", &list, WIN).unwrap_err();
+        assert!(why.contains("siz açın"), "{why}");
     }
 }

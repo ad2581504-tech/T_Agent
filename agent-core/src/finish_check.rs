@@ -3,6 +3,7 @@
 //! bilemez; ayrı, kısa bir model çağrısına sorulur. "Evet" yalnızca kullanıcı
 //! onayı doğurur; yanıt yoksa ya da okunamıyorsa da kullanıcıya sorulur.
 
+use crate::types::ScreenElement;
 use serde::Deserialize;
 
 use crate::provider::{ChatMessage, ChatRequest};
@@ -92,10 +93,34 @@ pub fn wanted_file(goal: &str) -> Option<String> {
     before.or_else(|| words[verb..].iter().find_map(|w| file(w)))
 }
 
+/// Gezgin listesi istenen sıranın tersine mi dizili? Sütun başlığının yönüne
+/// bakar; yön okunamıyorsa `false`.
+fn sorted_backwards(words: &[&str], screen: &[ScreenElement]) -> bool {
+    let down = said(words, &["büyükten", "yeniden", "azalan"]);
+    let up = said(words, &["küçükten", "eskiden", "artan"]);
+    if down == up || !said(words, &["sirala", "diz"]) {
+        return false;
+    }
+    let columns: &[&str] = match () {
+        _ if said(words, &["boyut", "büyüklük"]) => &["boyut", "size"],
+        _ if said(words, &["tarih", "yeni", "eski"]) => &["değiştirme", "tarih", "date"],
+        _ => return false,
+    };
+    screen.iter().any(|e| {
+        let (name, state) = (crate::dive::fold(&e.caption), crate::dive::fold(&e.text));
+        let asc = state.contains("artan") || state.contains("ascending");
+        let desc = state.contains("azalan") || state.contains("descending");
+        e.app.eq_ignore_ascii_case("explorer")
+            && columns.iter().any(|c| name.starts_with(c))
+            && ((down && asc) || (up && desc))
+    })
+}
+
 /// Modele yeniden sormadan, kodla kesin bakılabilenlere bakar.
 pub fn check(
     goal: &str,
     apps_used: usize,
+    screen: &[ScreenElement],
     ex: &dyn crate::action_executor::ActionExecutor,
 ) -> Finish {
     let folded = crate::dive::fold(goal);
@@ -132,6 +157,9 @@ pub fn check(
                     .into(),
             );
         }
+    }
+    if sorted_backwards(&words, screen) {
+        return Finish::Missing("liste istenen sıranın tersine dizili".into());
     }
     let Some(name) = wanted_file(goal) else {
         return Finish::Ok;
@@ -178,5 +206,30 @@ mod tests {
         ] {
             assert_eq!(wanted_file(goal).as_deref(), want, "{goal}");
         }
+    }
+
+    #[test]
+    fn a_list_sorted_the_other_way_is_not_done() {
+        let header = |state: &str| {
+            vec![ScreenElement {
+                id: "el-1".into(),
+                bbox: crate::types::BBox::new(0.0, 0.0, 10.0, 10.0),
+                role: crate::types::ElementRole::Text,
+                caption: "Boyut".into(),
+                confidence: 1.0,
+                text: state.into(),
+                is_password: false,
+                automation_id: String::new(),
+                class_name: String::new(),
+                app: "explorer".into(),
+            }]
+        };
+        let goal = "dosyaları boyuta göre büyükten küçüğe sırala";
+        let words = crate::dive::fold(goal);
+        let words: Vec<&str> = words.split(' ').collect();
+        assert!(sorted_backwards(&words, &header("Sıralanmış (Artan)")));
+        assert!(!sorted_backwards(&words, &header("Sıralanmış (Azalan)")));
+        assert!(!sorted_backwards(&words, &header("")));
+        assert!(!sorted_backwards(&["boyut", "kaç"], &header("artan")));
     }
 }

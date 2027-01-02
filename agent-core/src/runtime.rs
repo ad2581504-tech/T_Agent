@@ -704,11 +704,28 @@ impl AgentRuntime {
         }
     }
 
+    /// Kullanıcıya gösterilen hata. Servis kesintisi "yapamadım" değildir.
+    fn error_text(&self, e: &AgentError) -> String {
+        if !crate::failover::is_transient(e) {
+            return e.to_string();
+        }
+        let done = self.task(|t| t.done.join("; "));
+        let done = if done.is_empty() {
+            done
+        } else {
+            format!(" O ana dek yapılanlar: {done}.")
+        };
+        format!(
+            "Yapay zekâ servisine ulaşamıyorum; görev bu yüzden durdu. Biraz sonra yeniden \
+deneyin.{done} ({e})"
+        )
+    }
+
     /// Model "bitti" dedi: kodla kesin bakılabilen bir eksik var mı?
-    fn finish_problem(&self, goal: &str) -> Option<String> {
+    fn finish_problem(&self, goal: &str, screen: &[ScreenElement]) -> Option<String> {
         use crate::finish_check::{check, Finish};
         let apps = self.task(|t| t.write.apps_used());
-        let found = check(goal, apps, self.executor.as_ref());
+        let found = check(goal, apps, screen, self.executor.as_ref());
         self.task(|t| t.unchecked = found == Finish::Unknown);
         match found {
             Finish::Missing(why) => {
@@ -1661,7 +1678,7 @@ Kısa, net ve güvenli yanıtlar ver. Asla parola/anahtar isteme.",
                 } else {
                     self.set_state(AgentState::Failed);
                     self.emit(AgentEvent::Error {
-                        message: crate::redaction::restore(&e.to_string()),
+                        message: crate::redaction::restore(&self.error_text(e)),
                     });
                 }
             }
@@ -2220,6 +2237,8 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
             pending = format!("Bu görevin önceki adımları yeniden uygulandı. {CONFIRM_NOTE}");
         }
         let mut rejected = 0u32;
+        let mut denied = 0u32;
+        let mut opened_document = false;
         let mut repeats = RepeatGuard::default();
         // Eylemsiz geçen art arda turlar (görüntü isteme, boş yanıt).
         let mut idle = 0u32;
@@ -2251,6 +2270,11 @@ sonucu ekranda gerçekten oluştur, sonra tekrar done de."
                 let obs = match carried.take() {
                     Some(o) => o,
                     None => self.observe_with(&mut st.guard_approved, true).await?,
+                };
+                let obs = if std::mem::take(&mut opened_document) {
+                    self.wait_for_document(obs, &mut st.guard_approved).await?
+                } else {
+                    obs
                 };
                 let sig = obs.signature();
                 // Site açıldı ve giriş formu geldi: parolayı kullanıcı yazar, dur.
@@ -2513,7 +2537,10 @@ ilerlemedi"
                         carried = Some(obs);
                         continue;
                     }
-                    if let Some(why) = verify.then(|| self.finish_problem(goal)).flatten() {
+                    if let Some(why) = verify
+                        .then(|| self.finish_problem(goal, &obs.parsed.elements))
+                        .flatten()
+                    {
                         rejected += 1;
                         if rejected > MAX_REJECTED {
                             break 'run Err(AgentError::Action(format!(
@@ -2844,6 +2871,21 @@ tamam, geri alma",
                             failures += 1;
                             all_ok = false;
                             results.push(format!("{} → BAŞARISIZ: {detail}", ds.intent()));
+                            if detail.contains(crate::files::NOT_ALLOWED) {
+                                denied += 1;
+                                if denied > 1 {
+                                    break 'run Err(AgentError::Action(
+                                        "Bu konuma erişemiyorum; yalnızca Masaüstü, Belgeler gibi \
+kendi klasörlerinizde çalışırım. İsterseniz Belgeler klasörünü kullanayım."
+                                            .into(),
+                                    ));
+                                }
+                                results.push(
+                                    "NOT: bu konuma yazamazsın, başka biçimde de deneme. \
+\"ok\":false ile bitir ve kullanıcıya Belgeler klasörünü öner."
+                                        .into(),
+                                );
+                            }
                             if failures >= self.config.max_consecutive_failures {
                                 break 'run Err(AgentError::Action(format!(
                                     "art arda {failures} eylem başarısız oldu: {detail}"
@@ -2868,7 +2910,7 @@ tamam, geri alma",
 
                 // --- finish_on_success: son model turunu atla ---
                 if single_finish && all_ok && verify {
-                    if let Some(why) = self.finish_problem(goal) {
+                    if let Some(why) = self.finish_problem(goal, &[]) {
                         single_finish = false;
                         look = true;
                         results.push(format!("NOT: görev henüz bitmedi; {why}."));
@@ -2960,6 +3002,15 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
                     trouble = true;
                 }
                 trouble |= !all_ok;
+                opened_document = steps.iter().any(|(_, s, ok)| {
+                    // Gerçekten boş dosya beklenmez.
+                    let empty = |p: &str| {
+                        let name = p.rsplit(['/', '\\']).next().unwrap_or(p);
+                        self.executor.user_file(name) == Some(Some(0))
+                    };
+                    *ok && matches!(&s.action, Action::OpenPath { path }
+                        if path.contains('.') && !empty(path))
+                });
                 opened_url = steps
                     .iter()
                     .any(|(ds, _, ok)| *ok && matches!(ds, DiveStep::OpenUrl(_)));
@@ -2984,6 +3035,31 @@ tekrarlama; ekrana bak ve farklı bir yol seç, yol yoksa \"ok\":false ile bitir
             }
         }
         result
+    }
+
+    /// Yeni açılan belgenin metni pencereden sonra dolar: boşsa kısa süre
+    /// yeniden okunur. Yoksa model yazıyı görüntüden okur ve yanılır.
+    async fn wait_for_document(
+        &self,
+        mut obs: TurnObservation,
+        approved: &mut HashSet<String>,
+    ) -> Result<TurnObservation> {
+        let blank = |o: &TurnObservation| {
+            let front = self.executor.foreground_app().unwrap_or_default();
+            let mut fields = o.parsed.elements.iter().filter(|e| {
+                e.app.eq_ignore_ascii_case(&front)
+                    && matches!(e.role, ElementRole::Document | ElementRole::Edit)
+            });
+            let first = fields.next();
+            first.is_some_and(|e| e.text.trim().is_empty())
+                && fields.all(|e| e.text.trim().is_empty())
+        };
+        let start = Instant::now();
+        while blank(&obs) && start.elapsed() < DOCUMENT_WAIT {
+            self.pause(DOCUMENT_POLL).await;
+            obs = self.observe_with(approved, true).await?;
+        }
+        Ok(obs)
     }
 
     /// Kayıtlı makroyu modelsiz uygular. Bir adımın öğesi ekranda yoksa ya
@@ -4240,6 +4316,9 @@ olabilir. Yeni listedeki numaralarla sürdür.";
 const MAX_IDLE_TURNS: u32 = 4;
 /// Aynı adımların kaçıncı tekrarında uyarılıp güçlü modele geçilir / durulur.
 const WARN_REPEATS: u32 = 3;
+/// Açılan belgenin metni için en uzun bekleme.
+const DOCUMENT_WAIT: Duration = Duration::from_millis(1500);
+const DOCUMENT_POLL: Duration = Duration::from_millis(250);
 /// Modele her turda hatırlatılan biten iş sayısı.
 const MAX_DONE: usize = 8;
 /// Kodla yanlışlanan "bitti" bu kadar geri çevrilir, sonra görev başarısızdır.
@@ -7339,5 +7418,63 @@ mod tests {
             assert_eq!(sent.contains(TRAP), app == "msedge", "{app}: {sent}");
             assert_eq!(sent.contains("şüpheli yazı gizlendi"), app == "notepad");
         }
+    }
+
+    #[tokio::test]
+    async fn an_opened_document_is_read_again_until_its_text_arrives() {
+        let doc = |text: &str| {
+            vec![ScreenElement {
+                text: text.into(),
+                ..item(1, ElementRole::Document, "Metin", "notepad", 90.0)
+            }]
+        };
+        let parser = FakeParser {
+            reads: Mutex::new(vec![doc(""), doc(""), doc(""), doc("Kod 4817")]),
+            ..FakeParser::default()
+        };
+        let (rt, provider, ex, _o, _rx) = runtime_with(
+            vec![
+                r#"{"a":[{"open":"Belgeler/kod.txt"}],"end":false}"#,
+                r#"{"a":[],"end":true,"msg":"4817"}"#,
+            ],
+            parser,
+        );
+        rt.set_settings(RuntimeSettings {
+            classic_engine: false,
+            verify_completion: false,
+            fast_path: false,
+            ..rt.settings()
+        });
+        *ex.foreground.lock().unwrap() = Some("notepad".into());
+        rt.run_goal("kod.txt içindeki kodu söyle".into())
+            .await
+            .unwrap();
+        let sent = provider.requests.lock().unwrap();
+        assert!(sent[1].messages.last().unwrap().text().contains("Kod 4817"));
+    }
+
+    #[tokio::test]
+    async fn a_place_that_is_not_allowed_ends_the_task_soon() {
+        let replies = vec![
+            r#"{"a":[{"mkdir":"C:/Yeni"}],"end":false}"#,
+            r#"{"a":[{"mkdir":"C:\\Yeni"}],"end":false}"#,
+            r#"{"a":[{"mkdir":"C:/./Yeni"}],"end":false}"#,
+        ];
+        let (rt, provider, ex, rx) = dive_runtime(replies);
+        let why = format!("\"C:/Yeni\" {}", crate::files::NOT_ALLOWED);
+        *ex.fail_with.lock().unwrap() = Some(why);
+        let goal = "C sürücüsünde Yeni klasörü oluştur";
+        let (out, _) = run_answering(rt, rx, goal, ConsentDecision::Approve).await;
+        assert!(out.unwrap_err().to_string().contains("Belgeler"));
+        assert_eq!(provider.requests.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn a_service_outage_is_named_as_such() {
+        let (rt, ..) = dive_runtime(vec![]);
+        let text = rt.error_text(&AgentError::provider("x", "HTTP 503 Service Unavailable"));
+        assert!(text.contains("servisine ulaşamıyorum"), "{text}");
+        let text = rt.error_text(&AgentError::Action("düğme yok".into()));
+        assert!(!text.contains("servis"), "{text}");
     }
 }

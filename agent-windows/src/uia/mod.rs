@@ -159,6 +159,17 @@ pub fn read_element_text(el: &UIElement, max_chars: i32) -> Option<String> {
     None
 }
 
+/// Açılır listede seçili öğelerin adı (Ayarlar değeri yalnızca böyle verir).
+fn selected_names(el: &UIElement) -> Option<String> {
+    let items = el
+        .get_pattern::<uiautomation::patterns::UISelectionPattern>()
+        .ok()?
+        .get_selection()
+        .ok()?;
+    let names: Vec<String> = items.iter().filter_map(|i| i.get_name().ok()).collect();
+    Some(names.join(", ")).filter(|n| !n.trim().is_empty())
+}
+
 /// Klavye odağındaki öğenin özeti (yazma doğrulaması için). COM nesnesi
 /// tutmaz; `await` noktaları arasında güvenle taşınabilir.
 #[derive(Debug, Clone)]
@@ -597,8 +608,17 @@ impl UiAParser {
         // görebilmesi için (parola alanları hiç okunmaz).
         let text = if !is_password && has_readable_value(role) {
             read_element_text(el, 4_000)
+                .filter(|t| role != ElementRole::ComboBox || !t.trim().is_empty())
+                .or_else(|| {
+                    (role == ElementRole::ComboBox)
+                        .then(|| selected_names(el))
+                        .flatten()
+                })
                 .map(|t| mask_text(&t))
                 .unwrap_or_default()
+        } else if ct == ControlType::HeaderItem {
+            // Sıralama yönü ("Artan", "Azalan") ada değil duruma yazılır.
+            sanitize(&el.get_item_status().unwrap_or_default())
         } else {
             String::new()
         };

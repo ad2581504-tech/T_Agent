@@ -113,4 +113,17 @@ class RedactionTest {
         assertThat(Redaction.restore(masked)).contains("[MASKELİ:TCKN]")
         assertThat(Redaction.restore("[MASKELİ:TELEFON-99999]")).isEqualTo("[MASKELİ:TELEFON-99999]")
     }
+
+    @Test
+    fun `prices and parcel numbers are not personal`() {
+        val twelve = "411111111111"
+        val last = (0..9).first { Redaction.luhnCheck("$twelve$it") }
+        for (t in listOf("Kargo $twelve $last adet", "25 KG 150 TL", "40 AD 250₺")) {
+            assertThat(Redaction.mask(t)).isEqualTo(t)
+            assertThat(Redaction.maskWithReport(t).second).isEmpty()
+        }
+        for (t in listOf("34 ABC 123 TLF", "Kart 4111 1111 1111 1111", "Kart 411111111111 1111")) {
+            assertThat(Redaction.mask(t)).contains("[MASKELİ")
+        }
+    }
 }

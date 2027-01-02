@@ -91,6 +91,19 @@ object Redaction {
         return digits.length in count && !memory && letters !in NOT_PLATE
     }
 
+    /** 12 haneli kargo numarası ve ardından gelen kısa sayı kart değildir. */
+    private fun isCard(digits: String): Boolean {
+        val groups = digits.split(' ', '-').map { it.length }
+        val parcel = groups.size == 2 && (groups[0] == 12 && groups[1] <= 2 || groups[0] <= 2 && groups[1] == 12)
+        return !parcel && luhnCheck(digits)
+    }
+
+    /** Eşleşmenin hemen ardında para birimi var mı? ("25 KG 150 TL" plaka değildir.) */
+    private fun isPrice(text: String, m: MatchResult): Boolean {
+        val rest = text.substring(m.range.last + 1).trimStart(' ', '\u00a0')
+        return rest.startsWith("₺") || rest.startsWith("TL") && rest.getOrNull(2)?.isLetterOrDigit() != true
+    }
+
     /** Geri konabilen değerler: (tür, değer). Yalnızca bellekte durur, diske ve modele gitmez. */
     private val hidden = mutableListOf<Pair<String, String>>()
     /** Sınıra gelince yeni değerler numarasız maskelenir. */
@@ -141,8 +154,8 @@ object Redaction {
         rule.regex.replace(text) { m ->
             when {
                 rule.kind == "tckn" && !isValidTckn(m.value.replace(" ", "")) -> m.value
-                rule.kind == "card" && !luhnCheck(m.value) -> m.value
-                rule.kind == "plate" -> if (isPlate(m)) hide(rule.replacement, m.value) else m.value
+                rule.kind == "card" && !isCard(m.value) -> m.value
+                rule.kind == "plate" -> if (isPlate(m) && !isPrice(text, m)) hide(rule.replacement, m.value) else m.value
                 rule.kind == "name" || rule.kind == "birth" -> m.groupValues[1] + hide(rule.replacement, m.groupValues[2])
                 rule.kind == "phone" || rule.kind == "email" || rule.kind == "address" -> hide(rule.replacement, m.value)
                 rule.replacement.contains("$1") -> rule.replacement.replace("$1", m.groupValues.getOrElse(1) { "" })
@@ -159,8 +172,8 @@ object Redaction {
             if (hits.isEmpty()) continue
             val counts = when (rule.kind) {
                 "tckn" -> hits.any { isValidTckn(it.replace(" ", "")) }
-                "card" -> hits.any(::luhnCheck)
-                "plate" -> rule.regex.findAll(input).any(::isPlate)
+                "card" -> hits.any(::isCard)
+                "plate" -> rule.regex.findAll(input).any { isPlate(it) && !isPrice(input, it) }
                 else -> true
             }
             if (counts) kinds += rule.kind
