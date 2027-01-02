@@ -17,6 +17,10 @@ EYLEM: {"tap":ID} {"long":ID} {"type":"metin","in":ID} (arama/adres alanında "e
 {"back":1} {"home":1} {"open":"WhatsApp"} {"wait":1500}
 ID = ÖĞELER listesindeki numara. Listede yoksa {"tap":{"x":540,"y":1200},"target":"Gönder düğmesi"}.
 scroll: up/down/left/right; "right" sonraki sayfayı/fotoğrafı getirir.
+Hiç adım atılmadıysa ve görevin TAMAMI şu kalıplardan biriyse ekranla uğraşma, yalnızca {"a":[{"hazir":"KOMUT"}]} ver:
+  Ahmet'e "yazı" yaz | WhatsApp'tan Ahmet'e "yazı" yaz | Ahmet'i ara | 06:45'e alarm kur | 10 dakikalık zamanlayıcı kur | not al: yazı |
+  feneri aç | sesi artır | sesi %50 yap | parlaklığı azalt | Wi-Fi'yi kapat | müziği durdur | fotoğraf çek | pil durumu | ne kadar boş yerim var
+  Kişi adını ve yazıyı kullanıcının sözcükleriyle aynen yaz. Görevde başka bir iş de varsa ya da emin değilsen hazir kullanma.
 Bitti (sonuç ekranda AÇIKÇA görünüyor): {"a":[],"end":true,"msg":"kısa özet"}
 Yapılamıyor: {"a":[],"fail":"neden"}
 Kurallar:

@@ -8,6 +8,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -77,6 +78,8 @@ class AgentRuntime(
     private val log: (String) -> Unit = {},
     /** Telefonda çalışan konumlandırıcı (GoClick-TR); ayarda kapalı ya da model yoksa `null`. */
     private val localGrounder: suspend () -> LocalGrounder? = { null },
+    /** (görev, yapay zekânın çevirdiği hazır komut) → komutun akışı; komut kurallara uymuyorsa `null`. */
+    private val ready: (String, String) -> Flow<AgentEvent>? = { _, _ -> null },
 ) : AgentSession {
 
     private val pending = ConcurrentHashMap<String, CompletableDeferred<ConsentDecision>>()
@@ -313,6 +316,17 @@ class AgentRuntime(
                 }
                 is Action.Fail -> throw Stop(AgentState.Failed, action.reason.ifBlank { "Bu görevi yapamadım." }, fromModel = true)
                 is Action.SystemCommand -> {
+                    val flow = if (action.command == READY && steps[0] == 0) ready(goal, Redaction.restore(action.labelTr)) else null
+                    log("  hazır komut önerisi: ${if (flow != null) "uygulanıyor" else "uygun değil"}")
+                    if (flow != null) {
+                        emitAll(flow)
+                        return
+                    }
+                    queue.clear()
+                    if (action.command == READY) {
+                        note = "Bu görev hazır komuta uymadı; hazir kullanma, işi ekrandan kendin yap."
+                        continue
+                    }
                     note = "system_command kullanılamaz; listedeki eylemlerden birini seç."
                     continue
                 }
@@ -681,6 +695,9 @@ class AgentRuntime(
         private const val SETTLE_STEP_MS = 200L
         private const val SETTLE_MAX_MS = 1_600L
 
+        /** Modelin görevi hazır komuta çevirdiği eylem (bkz. [ReadyRewrite]). */
+        private const val READY = "hazir"
+
         /** Bir yanıttan en çok bu kadar adım alınır. */
         private const val MAX_STEPS = 6
 
@@ -786,12 +803,13 @@ class AgentRuntime(
                 "back" in first -> Action.Back
                 "home" in first -> Action.Home
                 "open" in first -> Action.OpenApp(first.str("open") ?: return null)
+                READY in first -> Action.SystemCommand(READY, first.str(READY) ?: return null)
                 "wait" in first -> Action.Wait((first["wait"] as? JsonPrimitive)?.longOrNull ?: 1500L)
                 else -> null
             }
         }
 
-        private val SHORT_VERBS = listOf("tap", "long", "type", "scroll", "back", "home", "open", "wait")
+        private val SHORT_VERBS = listOf("tap", "long", "type", "scroll", "back", "home", "open", "wait", "hazir")
 
         private fun parseVerdict(raw: String): Verdict {
             val obj = JsonExtract.objects(raw).firstOrNull { "verified" in it }

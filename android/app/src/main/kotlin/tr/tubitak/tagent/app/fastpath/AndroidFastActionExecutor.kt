@@ -63,6 +63,8 @@ class AndroidFastActionExecutor(
             note = "\"Yazı boyutu\" kaydırıcısını sağa çekin.",
         )
         FastAction.Battery -> battery()
+        is FastAction.PhoneInfo -> phoneInfo(action.kind)
+        is FastAction.VolumeLevel -> volumeLevel(action.percent)
         is FastAction.TellTime -> tellTime(action.date)
         is FastAction.Ringer -> ringer(action.vibrate)
         is FastAction.Panel -> panel(action.feature, action.on)
@@ -287,6 +289,44 @@ class AndroidFastActionExecutor(
         val text = "Pil yüzde $level" + if (charging) ", şarj oluyor." else "."
         val advice = if (!charging && level <= 20) " Telefonu şarja takmanızı öneririm." else ""
         return FastOutcome(true, verified = true, detailTr = text + advice)
+    }
+
+    private fun phoneInfo(kind: FastAction.InfoKind): FastOutcome {
+        val text = when (kind) {
+            FastAction.InfoKind.Storage -> {
+                val fs = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+                "Telefonda ${gb(fs.availableBytes)} GB boş yer var (toplam ${gb(fs.totalBytes)} GB)."
+            }
+            FastAction.InfoKind.NextAlarm -> nextAlarm()?.let {
+                "Sıradaki alarm " + it.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM EEEE HH:mm", java.util.Locale.forLanguageTag("tr-TR"))) + "."
+            } ?: "Kurulu alarm yok."
+            FastAction.InfoKind.Network -> {
+                val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+                val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+                when {
+                    caps == null || !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> "İnternet bağlantısı yok."
+                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "İnternete bağlısınız (Wi-Fi)."
+                    caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "İnternete bağlısınız (mobil veri)."
+                    else -> "İnternete bağlısınız."
+                }
+            }
+        }
+        return FastOutcome(true, verified = true, detailTr = text)
+    }
+
+    private fun gb(bytes: Long) = String.format(java.util.Locale.forLanguageTag("tr-TR"), "%.1f", bytes / 1e9)
+
+    private fun volumeLevel(percent: Int): FastOutcome {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return FastOutcome(false, detailTr = "Ses ayarına ulaşılamadı.")
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val want = Math.round(max * percent / 100f)
+        return try {
+            audio.setStreamVolume(AudioManager.STREAM_MUSIC, want, AudioManager.FLAG_SHOW_UI)
+            val now = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+            if (now == want) FastOutcome(true, verified = true, detailTr = "Ses seviyesi $now/$max.") else FastOutcome(false, detailTr = "Telefon sesi değiştirmedi. Yan taraftaki ses tuşunu kullanabilirsiniz.")
+        } catch (_: SecurityException) {
+            FastOutcome(false, detailTr = "\"Rahatsız Etmeyin\" açıkken ses değiştirilemiyor. Önce onu kapatın.")
+        }
     }
 
     private fun tellTime(date: Boolean): FastOutcome {

@@ -28,6 +28,7 @@ internal object FastPathMore {
         // "ve", "sonra" birden fazla iş demektir: modele gider.
         if ("ve" in words || ("sonra" in words && "öğleden" !in words)) return null
         return emergency(words)
+            ?: phoneInfo(words)
             ?: timeIntent(words)
             ?: youtube(raw, words)
             ?: navigate(raw, words)
@@ -35,6 +36,27 @@ internal object FastPathMore {
             ?: translate(raw, words)
             ?: callContact(raw, words)
             ?: music(words)
+    }
+
+    // ---- Telefondan okunan bilgiler ----
+
+    private val STORAGE = setOf("telefonda", "telefonumda", "telefonun", "telefonumun", "hafızada", "hafızasında", "depolamada", "depolama", "alanı", "alanım", "alan", "ne", "kadar", "kaç", "gb", "boş", "yer", "yerim", "var", "kaldı", "kalmış")
+    private val NEXT_ALARM = setOf("sıradaki", "sonraki", "ilk", "alarm", "alarmı", "alarmım", "kaçta", "kaça", "ne", "zaman", "zamana", "saat", "hangi", "saatte", "kurulu", "var")
+    private val NETWORK = setOf("internet", "internetim", "internete", "bağlı", "bağlıyım", "mıyım", "var", "bağlantım", "bağlantısı", "telefon", "telefonum", "çalışıyor")
+
+    /** "Ne kadar boş yerim var", "sıradaki alarmım kaçta", "internetim var mı": bütün sözcükler tanınmalı. */
+    private fun phoneInfo(words: List<String>): FastCommand? {
+        fun cmd(kind: FastAction.InfoKind, intent: String) = FastCommand("info:${kind.name.lowercase()}", FastAction.PhoneInfo(kind), intent, "")
+        return when {
+            words.size < 2 -> null
+            words.all { it in STORAGE } && words.any { it in setOf("yer", "yerim", "alan", "alanı", "alanım") } && words.any { it == "boş" || it == "kaldı" || it == "kalmış" } ->
+                cmd(FastAction.InfoKind.Storage, "Boş yeri oku")
+            words.all { it in NEXT_ALARM } && words.any { it.startsWith("alarm") } && words.any { it in setOf("kaçta", "kaça", "zaman", "zamana", "saatte") } ->
+                cmd(FastAction.InfoKind.NextAlarm, "Sıradaki alarmı oku")
+            words.all { it in NETWORK } && words[0].startsWith("internet") && words.any { it in setOf("var", "bağlı", "bağlıyım", "çalışıyor") } ->
+                cmd(FastAction.InfoKind.Network, "İnternet bağlantısını oku")
+            else -> null
+        }
     }
 
     // ---- Acil durum ----

@@ -61,6 +61,13 @@ object FastPath {
         /** Pil yüzdesini ve şarj durumunu söyle (sistemden okunur, doğrulanmış). */
         data object Battery : FastAction
 
+        /** Telefonun kendisinden okunan bilgi (yapay zekâsız, doğrulanmış). */
+        data class PhoneInfo(val kind: InfoKind) : FastAction
+        enum class InfoKind { Storage, NextAlarm, Network }
+
+        /** Medya sesini yüzde [percent] yap. */
+        data class VolumeLevel(val percent: Int) : FastAction
+
         /** Saati veya tarihi söyle. */
         data class TellTime(val date: Boolean) : FastAction
 
@@ -351,6 +358,7 @@ object FastPath {
         while (words.isNotEmpty() && words.last() in QUESTION) words.removeAt(words.lastIndex)
         parseQuestion(words)?.let { return it }
         parseBrightness(words)?.let { return it }
+        parseVolumeLevel(words)?.let { return it }
         if (words.size < 2 || "ve" in words || "sonra" in words && "öğleden" !in words) return null
         val verb = words.last()
         val objectWords = words.dropLast(1)
@@ -621,6 +629,15 @@ object FastPath {
         if (rest.size != 2 || !rest[0].startsWith("parlaklı")) return null
         val p = PERCENT.matchEntire(rest[1])?.groupValues?.get(1)?.toInt()?.takeIf { it <= 100 } ?: return null
         return FastCommand("brightness:$p", FastAction.Brightness(up = p >= 50, percent = p), "Ekran parlaklığını yüzde $p yap", "Ekran parlaklığı yüzde $p yapıldı.")
+    }
+
+    /** "Sesi yüzde 50 yap", "sesi yarıya indir". */
+    private fun parseVolumeLevel(words: List<String>): FastCommand? {
+        if (words.size !in 3..5 || words.last() !in BRIGHTNESS_VERBS) return null
+        val rest = words.dropLast(1).filterNot { it == "yüzde" || it == "telefonun" || it == "medya" || it == "seviyesini" }
+        if (rest.size != 2 || rest[0] !in setOf("sesi", "sesini", "ses")) return null
+        val p = if (rest[1] == "yarıya") 50 else PERCENT.matchEntire(rest[1])?.groupValues?.get(1)?.toInt()?.takeIf { it <= 100 } ?: return null
+        return FastCommand("volume:$p", FastAction.VolumeLevel(p), "Sesi yüzde $p yap", "Ses yüzde $p yapıldı.")
     }
 
     private val UNITS = mapOf("saniye" to 1, "dakika" to 60, "dk" to 60, "saat" to 3600)

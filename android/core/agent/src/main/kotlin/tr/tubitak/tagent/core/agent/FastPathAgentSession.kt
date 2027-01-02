@@ -50,8 +50,31 @@ class FastPathAgentSession(
     private val saves: SaveFlow? = null,
 ) : AgentSession {
 
+    /** Bu görev zaten hazır komut olarak denendi: yapay zekâ onu yeniden buraya gönderip döngü kuramasın. */
+    @Volatile private var triedReady = false
+
     override fun start(goal: String): Flow<AgentEvent> {
-        val command = FastPath.match(goal) ?: return fallback.start(goal)
+        val command = FastPath.match(goal)
+        triedReady = command != null
+        return command?.let { execute(it, goal) } ?: fallback.start(goal)
+    }
+
+    /** Yapay zekâ [goal] görevini [text] hazır komutuna çevirdi; kurallara uyuyorsa komutun akışı, uymuyorsa `null`. */
+    fun runRewritten(goal: String, text: String): Flow<AgentEvent>? {
+        if (triedReady) return null
+        val command = ReadyRewrite.command(goal, text) ?: return null
+        if (command.action is FastAction.SendMessage && messages == null) return null
+        triedReady = true
+        return execute(command, goal).map { e ->
+            when (e) {
+                is AgentEvent.Notice -> if (e.messageTr.startsWith("Hazır komut:")) e.copy(messageTr = "Cümlenizi hazır komuta çevirdim: ${command.intentTr}") else e
+                is AgentEvent.Finished -> e.copy(result = e.result.copy(summaryTr = e.result.summaryTr.replace("(Hazır komut; modele sorulmadı.)", "(Yapay zekâ cümlenizi hazır komuta çevirdi.)")))
+                else -> e
+            }
+        }
+    }
+
+    private fun execute(command: FastPath.FastCommand, goal: String): Flow<AgentEvent> {
         val action = command.action
         if (action is FastAction.SendMessage) {
             if (messages == null) return fallback.start(goal)
